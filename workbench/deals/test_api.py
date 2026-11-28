@@ -665,6 +665,19 @@ class DealsAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(set(deal.related_offers.all()), {offer, other})
 
+        # Offers of other open deals are a warning
+        second = factories.DealFactory.create(
+            owned_by=user, customer=offer.project.customer
+        )
+        second_url = f"/api/deals/{second.pk}/offers/"
+        response = post(second_url, {"offers": [offer.pk]})
+        self.assertEqual(response.json()["detail"][0]["code"], "other-open-deal")
+        self.assertIn(deal.code, errors(response)[0][1])
+        response = post(
+            f"{second_url}?ignore_warnings=other-open-deal", {"offers": [offer.pk]}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
         remove = f"{url}remove/"
         response = post(remove, {"offers": [other.code]}, "?dry_run=true")
         self.assertEqual(

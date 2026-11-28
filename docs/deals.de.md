@@ -37,7 +37,9 @@ beiträgst, ihre Offerten nicht noch einmal.
 «Offerte verbinden» verbindet Offerten in Vorbereitung oder offerierte
 mit einem offenen Geschäft; eine Offerte eines Projekts einer anderen
 Kundschaft braucht eine Bestätigung (z.B. eine Agentur und ihre
-Kundschaft). Das Projekt zeigt die Geschäfte bei seinen Offerten.
+Kundschaft), ebenso eine Offerte, die schon mit einem anderen offenen
+Geschäft verbunden ist (das Abschliessen eines davon erledigt die
+Offerte). Das Projekt zeigt die Geschäfte bei seinen Offerten.
 
 Offerten lassen sich auch nachträglich mit einem akzeptierten Geschäft
 verbinden, ausser sie wurden abgelehnt, etwa die detaillierte Offerte zu

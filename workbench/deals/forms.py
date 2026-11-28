@@ -652,6 +652,27 @@ class RelatedOfferForm(Form):
                 },
                 code="other-customer",
             )
+        if (
+            not self.remove
+            and "offer" not in self.errors
+            and (
+                others := offer.deals
+                .filter(status=Deal.OPEN)
+                .exclude(pk=self.deal.pk)
+                .order_by("pk")
+            )
+        ):
+            self.add_warning(
+                _(
+                    "The offer %(offer)s is linked to other open deals already:"
+                    " %(deals)s. Closing one of them settles the offer."
+                )
+                % {
+                    "offer": offer.code,
+                    "deals": ", ".join(f"{deal.code} {deal.title}" for deal in others),
+                },
+                code="other-open-deal",
+            )
         return data
 
     def save(self):
