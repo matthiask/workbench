@@ -80,7 +80,8 @@ Contents:
   the offered gross margin (squeeze, key data, cash data) and the cash data's
   accepted offers not invoiced.
 - **Open projects**: `closed_on` empty. `open(on=D)`: `closed_on` empty or
-  after D, and created by D. `external()` leaves out internal projects.
+  after D (the creation date doesn't matter, invoices and logged work may be
+  dated before it). `external()` leaves out internal projects.
   Figures based on projects (accruals, planned invoicing, offers) leave out
   internal projects in the cash data API; open invoices always include all
   invoices.
@@ -403,9 +404,14 @@ Caveats: Budget retainer offers hold budget, real services are added later ("ser
 
 Chart (CONTROLLING, `workbench/projects/charts.py:budget_chart`): cumulative per week (per month if the project spans more than 26 weeks) from the first logged entry, invoice or accepted offer until today or the closing date: logbook value (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, hours without effort rate not valued, like the tiles), invoiced (Σ `total_excl_tax` of invoiced invoices by `invoiced_on`) and accepted offers (Σ `total_excl_tax` by `closed_on`, else `offered_on`, budget retainers included). Not shown if nothing valued has been logged.
 
-Warnings "Projected invoices appear to be incomplete" and "Projected invoices exceed the budgeted work and costs" (open projects with budgeted services): Σ `ProjectedInvoice.gross_margin` is compared to the services' gross margin = `gs.total_service_cost` − `gs.total_discount` (Σ discount of the offers not declined and not budget retainers, i.e. of the offers whose services `total_service_cost` counts) − `gs.total_service_third_party_costs`. Incomplete: falls short by more than 1,000 (`PROJECTED_INVOICE_LEEWAY`) while the services' gross margin exceeds the invoiced gross margin; exceeds: larger at all.
+Projected invoices warnings (open projects, at most one, the first which applies). With budgeted services, Σ `ProjectedInvoice.gross_margin` is compared to the services' gross margin = `gs.total_service_cost` − `gs.total_discount` (Σ discount of the offers not declined and not budget retainers, i.e. of the offers whose services `total_service_cost` counts) − `gs.total_service_third_party_costs` and to the invoiced gross margin of `project_gross_margin()`:
 
-Warning "Projected invoices exceed the accepted offer total": Σ `ProjectedInvoice.gross_margin` exceeds `project_gross_margin(project)["offered"]` by more than 1,000 (`PROJECTED_INVOICE_LEEWAY`); the third party costs it shows are the total of the counting side of `accepted_offers_by_project()` minus `offered`.
+- "No projected invoices have been entered": no projections and nothing invoiced.
+- "Projected invoices exceed the budgeted work and costs": larger than the larger of the services' and the invoiced gross margin (what has been invoiced beyond the budget may have been projected).
+- "Projected invoices appear to be incomplete": fall short of the services' gross margin by more than 1,000 (`PROJECTED_INVOICE_LEEWAY`) while the services' gross margin exceeds the invoiced gross margin.
+- "Projected invoices exceed the accepted offer total" (projects with accepted offers): larger than the larger of `project_gross_margin(project)["offered"]` and the invoiced gross margin by more than 1,000; the third party costs it shows are the total of the counting side of `accepted_offers_by_project()` minus `offered`.
+
+Without budgeted services (not internal projects): "Projected invoice total isn't large enough to cover logged work" when the logbook value (`gs.total_logged_cost`) exceeds the larger of the invoiced gross margin and the projections by more than 1,000.
 
 ---
 
