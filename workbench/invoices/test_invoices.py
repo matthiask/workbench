@@ -2334,6 +2334,61 @@ class InvoicesTest(TestCase):
             " cancelled, create a new invoice instead.",
         )
 
+    def test_change_cancelled_invoice_with_down_payment(self):
+        """Changing a cancelled invoice keeps the down payments it deducted,
+        it can't be reopened"""
+        project = factories.ProjectFactory.create()
+        kwargs = {
+            "project": project,
+            "customer": project.customer,
+            "contact": project.contact,
+            "postal_address": "Anything\nStreet\nCity",
+            "invoiced_on": in_days(0),
+            "due_on": in_days(15),
+            "status": Invoice.SENT,
+        }
+        down_payment = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT, subtotal=1000, **kwargs
+        )
+        final = factories.InvoiceFactory.create(
+            subtotal=5000,
+            down_payment_total=1000,
+            **kwargs | {"status": Invoice.CANCELED},
+            payment_notice="Wrong",
+        )
+        self.assertEqual(final.total_excl_tax, 4000)
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            final.urls["update"],
+            invoice_to_dict(
+                final,
+                payment_notice="Wrong amount",
+                **{WarningsForm.ignore_warnings_id: "on"},
+            ),
+        )
+        self.assertRedirects(response, final.urls["detail"])
+        final.refresh_from_db()
+        self.assertEqual(final.down_payment_total, 1000)
+        self.assertEqual(final.total_excl_tax, 4000)
+        down_payment.refresh_from_db()
+        self.assertIsNone(down_payment.down_payment_applied_to)
+
+        response = self.client.post(
+            final.urls["update"],
+            invoice_to_dict(
+                final,
+                status=Invoice.SENT,
+                closed_on="",
+                **{WarningsForm.ignore_warnings_id: "on"},
+            ),
+        )
+        self.assertContains(
+            response,
+            "The down payments of this invoice have been released when it was"
+            " cancelled, create a new invoice instead.",
+        )
+
     def test_reopen_cancelled_services_invoice(self):
         """Cancelling a services invoice releases its logged entries, it
         can't be reopened anymore"""

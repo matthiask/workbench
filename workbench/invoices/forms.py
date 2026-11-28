@@ -654,6 +654,9 @@ class InvoiceForm(PostalAddressSelectionForm):
         if (
             self.instance.type not in {Invoice.DOWN_PAYMENT, Invoice.CREDIT}
             and self.instance.project_id
+            # Cancelling released the down payments, the invoice keeps
+            # deducting them (it can't be reopened)
+            and self.instance._orig_status != Invoice.CANCELED
         ):
             eligible_down_payment_invoices = Invoice.objects.invoiced().filter(
                 Q(project=self.instance.project),
@@ -1029,7 +1032,10 @@ class InvoiceForm(PostalAddressSelectionForm):
         elif instance.type == instance.CREDIT:
             instance.subtotal = -self.cleaned_data["subtotal"]
 
-        if "apply_down_payment" not in self.cleaned_data:
+        if self.instance._orig_status == Invoice.CANCELED:
+            pass
+
+        elif "apply_down_payment" not in self.cleaned_data:
             # No down payments can be applied (anymore), release those which
             # aren't sent or paid anymore
             if instance.pk:
