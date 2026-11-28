@@ -43,6 +43,7 @@ from workbench.contacts.models import (
     Person,
     PhoneNumber,
     PostalAddress,
+    archive_organization_without_people,
     normalize_phone_number,
     organization_postal_addresses,
     unarchive_organization,
@@ -1553,6 +1554,17 @@ def _change_person_fields(person, data, error):
         error(e["loc"], e["msg"])
 
 
+def _update_organizations_archival(person, *, previous, archival_changed, moving):
+    """Like the person form"""
+    if archival_changed:
+        update_organization_archival(person)
+    elif moving:
+        unarchive_organization(person)
+    if moving and previous:
+        # Like merging, it may have no active people anymore
+        archive_organization_without_people(previous)
+
+
 def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
     """Warnings of the person form (and for duplicate names) are errors
     unless they are ignored; ``name`` is the name before the update"""
@@ -1685,6 +1697,7 @@ def person_update(
             error,
         ),
     ]
+    previous = person.organization
     moving = _move_to_organization(person, data, error)
     if moving:
         # Like the person form, the groups which apply to organizations go
@@ -1718,10 +1731,9 @@ def person_update(
         person.save()
         if data.primary_contact is not None:
             take_over_organization(person)
-        if archival_changed:
-            update_organization_archival(person)
-        elif moving:
-            unarchive_organization(person)
+        _update_organizations_archival(
+            person, previous=previous, archival_changed=archival_changed, moving=moving
+        )
         for group in add:
             person.add_to_group(group)
         for group in remove:

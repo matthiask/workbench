@@ -277,7 +277,10 @@ class ContactsTest(TestCase):
         self.assertRedirects(response, person.urls["detail"])
         self.assertEqual(
             messages(response),
-            ["Person 'Vorname Nachname' has been updated successfully."],
+            [
+                "The Organization Ltd has been archived with its last person.",
+                "Person 'Vorname Nachname' has been updated successfully.",
+            ],
         )
 
     def test_lists(self):
@@ -1303,6 +1306,42 @@ class ContactsTest(TestCase):
         recurring.ends_on = dt.date.today() - dt.timedelta(days=1)
         recurring.save()
         self.assertEqual(update_organization_archival(person), organization)
+
+    def test_moving_last_person_archives_organization(self):
+        """Moving the last active person to another organization archives the
+        previous one, like merging, in the form and the API"""
+        for via in ["form", "api"]:
+            with self.subTest(via=via):
+                person = factories.PersonFactory.create(
+                    organization=factories.OrganizationFactory.create()
+                )
+                previous = person.organization
+                new = factories.OrganizationFactory.create()
+                self.client.force_login(person.primary_contact)
+
+                if via == "form":
+                    response = self.client.post(
+                        person.urls["update"],
+                        person_to_dict(
+                            person, organization=new.pk, salutation="Dear Anna"
+                        ),
+                    )
+                    self.assertRedirects(response, person.urls["detail"])
+                    self.assertIn(
+                        f"{previous.name} has been archived with its last person.",
+                        messages(response),
+                    )
+                else:
+                    response = self.client.patch(
+                        f"/api/contacts/people/{person.pk}/",
+                        {"organization": new.pk},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(response.status_code, 200, response.content)
+                previous.refresh_from_db()
+                self.assertTrue(previous.is_archived)
+                new.refresh_from_db()
+                self.assertFalse(new.is_archived)
 
     def test_active_person_unarchives_organization(self):
         """Creating or moving an active person into an archived organization

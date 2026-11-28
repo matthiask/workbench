@@ -32,6 +32,7 @@ from workbench.contacts.models import (
     Person,
     PhoneNumber,
     PostalAddress,
+    archive_organization_without_people,
     in_group_q,
     organization_postal_addresses,
     postal_address_choices,
@@ -834,6 +835,11 @@ class PersonForm(ModelForm):
 
     def save(self, *, commit=True):
         created = not self.instance.pk
+        previous = (
+            Organization.objects.filter(pk=self.initial.get("organization")).first()
+            if "organization" in self.changed_data
+            else None
+        )
         instance = super().save()
         if instance.organization:
             self._save_organization_groups(instance)
@@ -848,12 +854,16 @@ class PersonForm(ModelForm):
         for formset in self.formsets.values():
             formset.save()
         if "is_archived" in self.changed_data:
-            organization = update_organization_archival(instance)
+            organizations = [update_organization_archival(instance)]
         elif "organization" in self.changed_data:
-            organization = unarchive_organization(instance)
+            organizations = [unarchive_organization(instance)]
         else:
-            organization = None
-        if organization:
+            organizations = []
+        # Like merging, the previous organization may have no active people
+        # anymore
+        if previous and previous != instance.organization:
+            organizations.append(archive_organization_without_people(previous))
+        for organization in filter(None, organizations):
             messages.info(
                 self.request,
                 (
