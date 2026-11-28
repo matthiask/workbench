@@ -816,6 +816,16 @@ class PlanningAPITest(TestCase):
         (error,) = response.json()["detail"]
         self.assertEqual(error["code"], "weeks-outside-employment")
 
+        # Also when moving to another project
+        response = self.batch({
+            "work": [pw.pk],
+            "move_by_weeks": 1,
+            "project": factories.ProjectFactory.create().pk,
+        })
+        self.assertEqual(response.status_code, 422, response.content)
+        (error,) = response.json()["detail"]
+        self.assertEqual(error["code"], "weeks-outside-employment")
+
         response = self.batch(
             {"work": [pw.pk], "move_by_weeks": 1},
             "?ignore_warnings=weeks-outside-employment",

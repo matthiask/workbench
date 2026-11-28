@@ -551,10 +551,9 @@ class PlannedWorkBatchForm(Form):
 
         work = data.get("work", ())
         # Moving to another project removes the offer and the milestone
-        if data.get("project"):
-            return data
+        moving = bool(data.get("project"))
 
-        if move_by_weeks := data.get("move_by_weeks"):
+        if (move_by_weeks := data.get("move_by_weeks")) and not moving:
             delta = dt.timedelta(days=7 * move_by_weeks)
             moved = {unit: [week + delta for week in unit.weeks] for unit in work}
             if any(
@@ -589,7 +588,9 @@ class PlannedWorkBatchForm(Form):
             if outside:
                 self.add_warning(" ".join(outside), code="weeks-outside-employment")
 
-        if declined := [unit for unit in work if unit.offer and unit.offer.is_declined]:
+        if not moving and (
+            declined := [unit for unit in work if unit.offer and unit.offer.is_declined]
+        ):
             self.add_warning(
                 _("The following work belongs to declined offers: %(work)s")
                 % {"work": ", ".join(str(unit) for unit in declined)},
