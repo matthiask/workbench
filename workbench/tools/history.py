@@ -338,6 +338,22 @@ def _awt_absence_cfg(user):
     }
 
 
+def _awt_own_cfg(fields):
+    """Employments and vacation days overrides of others are only visible
+    with personnel administration, like their annual working time"""
+
+    def cfg(user):
+        if user.features[FEATURES.PERSONNEL_ADMINISTRATION]:
+            return {"fields": fields}
+        return {
+            "allow": lambda instance: instance.user_id == user.pk,
+            "fields": fields,
+            "actions": lambda actions: actions.filter(row_data__user_id=str(user.pk)),
+        }
+
+    return cfg
+
+
 def _contacts_organization_cfg(user):
     related = [(Person, "organization_id")]
     if user.features[FEATURES.HOSTING]:
@@ -418,6 +434,12 @@ def _invoices_invoice_cfg(user):
         "fields": EVERYTHING,
         "related": [(CreditEntry, "invoice_id")],
     }
+
+
+def _projects_budgettransfer_cfg(user):
+    if not user.features[FEATURES.CONTROLLING]:
+        raise Http404
+    return {"fields": EVERYTHING}
 
 
 def _invoices_service_cfg(user):
@@ -664,17 +686,15 @@ HISTORY = {
         "fields": EVERYTHING,
         "related": [(LoggedCost, "expense_report_id")],
     },
-    Employment: {
-        "fields": {
-            "user",
-            "date_from",
-            "date_until",
-            "percentage",
-            "vacation_weeks",
-            "notes",
-        }
-    },
-    VacationDaysOverride: {"fields": EVERYTHING},
+    Employment: _awt_own_cfg({
+        "user",
+        "date_from",
+        "date_until",
+        "percentage",
+        "vacation_weeks",
+        "notes",
+    }),
+    VacationDaysOverride: _awt_own_cfg(EVERYTHING),
     EmailAddress: {"fields": EVERYTHING},
     PhoneNumber: {"fields": EVERYTHING},
     PostalAddress: {"fields": EVERYTHING},
@@ -695,7 +715,7 @@ HISTORY = {
     Milestone: {"fields": EVERYTHING},
     Campaign: _projects_campaign_cfg,
     Project: _projects_project_cfg,
-    BudgetTransfer: {"fields": EVERYTHING},
+    BudgetTransfer: _projects_budgettransfer_cfg,
     ProjectService: _projects_service_cfg,
     InternalType: {"fields": EVERYTHING},
     InternalTypeUser: {"fields": EVERYTHING},

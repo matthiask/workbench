@@ -10,8 +10,9 @@ from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import APIToken
 from workbench.audit.models import LoggedAction
+from workbench.awt.models import VacationDaysOverride
 from workbench.planning.models import ExternalWork
-from workbench.projects.models import Project
+from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.history import EVERYTHING, Prettifier
 from workbench.tools.validation import monday
 
@@ -334,6 +335,55 @@ class HistoryTest(TestCase):
         self.client.force_login(offer.owned_by)
         url = f"/history/offers_offer/id/{offer.pk}/"
         self.assert_only_visible_with(url, "'Total'", FEATURES.CONTROLLING)
+
+    def test_budget_transfer_visibility(self):
+        """Budget transfers are only visible with CONTROLLING"""
+        project = factories.ProjectFactory.create()
+        transfer = BudgetTransfer.objects.create(
+            from_project=project,
+            to_project=factories.ProjectFactory.create(),
+            title="Transfer",
+            amount=1000,
+            notes="Umbuchung",
+            created_by=project.owned_by,
+        )
+        self.client.force_login(project.owned_by)
+        url = f"/history/projects_budgettransfer/id/{transfer.pk}/"
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
+            self.assertContains(self.client.get(url), "Umbuchung")
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_awt_visibility(self):
+        """Others' employments and vacation days overrides are only visible
+        with PERSONNEL_ADMINISTRATION"""
+        user = factories.UserFactory.create()
+        other = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=other, notes="Unbezahlt")
+        VacationDaysOverride.objects.create(
+            user=other,
+            year=2026,
+            type=VacationDaysOverride.Type.ABSOLUTE,
+            days=10,
+            notes="Familie",
+        )
+        self.client.force_login(user)
+        for url, text in [
+            (f"/history/awt_employment/user_id/{other.pk}/", "Unbezahlt"),
+            (f"/history/awt_vacationdaysoverride/user_id/{other.pk}/", "Familie"),
+        ]:
+            with self.subTest(url=url):
+                self.assert_only_visible_with(
+                    url, text, FEATURES.PERSONNEL_ADMINISTRATION
+                )
+
+        # Their own are visible
+        self.client.force_login(other)
+        with override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.NEVER}):
+            self.assertContains(
+                self.client.get(f"/history/awt_employment/user_id/{other.pk}/"),
+                "Unbezahlt",
+            )
 
     def test_logged_cost_visibility(self):
         """Foreign currency cost fields are only visible with FOREIGN_CURRENCIES"""
