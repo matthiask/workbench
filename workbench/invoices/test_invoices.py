@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.accounts.features import F
 from workbench.contacts.models import Person
 from workbench.invoices.models import Invoice
 from workbench.invoices.tasks import autodunning
@@ -2700,6 +2701,28 @@ class InvoicesTest(TestCase):
 
         response = self.client.get("/invoices/reminders/")
         self.assertContains(response, "Not reminded yet", 1)
+
+        # Only overdue invoices are marked as reminded
+        not_due = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-10), due_on=in_days(5), status=Invoice.SENT
+        )
+        self.client.post("/invoices/reminders/", {"invoice": [not_due.pk]})
+        not_due.refresh_from_db()
+        self.assertIsNone(not_due.last_reminded_on)
+
+    @override_settings(FEATURES={"CONTROLLING": F.NEVER, "BOOKKEEPING": F.NEVER})
+    def test_credit_entries_require_controlling(self):
+        """Credit entries and the invoice autocomplete require controlling"""
+        entry = factories.CreditEntryFactory.create()
+        self.client.force_login(factories.UserFactory.create())
+        for url in [
+            "/credit-control/",
+            entry.get_absolute_url(),
+            "/invoices/autocomplete/?q=a",
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertNotEqual(response.status_code, 200)
 
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after

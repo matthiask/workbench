@@ -26,9 +26,11 @@ urlpatterns = [
     ),
     path(
         "autocomplete/",
-        generic.AutocompleteView.as_view(
-            model=Invoice,
-            queryset=Invoice.objects.select_related("project", "owned_by"),
+        controlling_only(
+            generic.AutocompleteView.as_view(
+                model=Invoice,
+                queryset=Invoice.objects.select_related("project", "owned_by"),
+            )
         ),
         name="invoices_invoice_autocomplete",
     ),
