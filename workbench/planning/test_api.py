@@ -307,6 +307,11 @@ class PlanningAPITest(TestCase):
         factories.PlannedWorkFactory.create(
             project=project, user=left, weeks=[monday()]
         )
+        factories.EmploymentFactory.create(
+            user=left,
+            date_from=dt.date(2020, 1, 1),
+            date_until=monday() - dt.timedelta(days=1),
+        )
         factories.PlannedWorkFactory.create(
             project=project, offer=offer, weeks=[monday()]
         )

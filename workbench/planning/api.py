@@ -365,6 +365,7 @@ def _apply_planned_work(  # noqa: C901
     Like ``PlannedWorkForm``: a service type is required (only work which
     never had one may keep none, e.g. when sending back the context), and
     declined offers are a warning which is an error unless ignored."""
+    old_user_id, old_weeks = (pw.user_id, list(pw.weeks)) if pw.pk else (None, None)
     if "notes" in values and values["notes"] is None:
         values = {**values, "notes": ""}
     if (
@@ -411,7 +412,7 @@ def _apply_planned_work(  # noqa: C901
             })
 
     if (
-        ("weeks" in values or "user" in values)
+        (pw.user_id != old_user_id or pw.weeks != old_weeks)
         and pw.user_id
         and "weeks-outside-employment" not in ignore_warnings
         and (outside := weeks_outside_employment(pw.user, pw.weeks or []))
