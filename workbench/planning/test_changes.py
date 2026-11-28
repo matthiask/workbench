@@ -206,6 +206,32 @@ class ChangesTest(TestCase):
         )
 
     @travel("2021-10-18")
+    def test_former_correction(self):
+        """Absences which were working time corrections don't show their
+        former reason and days"""
+        self.set_current_user()
+
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(d) for d in (7, 14)])
+        absence = factories.AbsenceFactory.create(
+            user=pw.user,
+            starts_on=in_days(7),
+            days=-3,
+            reason=factories.Absence.CORRECTION,
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+        absence.reason = factories.Absence.VACATION
+        absence.days = 1
+        absence.save()
+
+        [change] = updates.absence_changes(since=timezone.now() - dt.timedelta(days=1))[
+            pw.project.owned_by
+        ]
+        self.assertEqual(change["type"], updates.CREATE)
+        self.assertNotIn("changes", change)
+
+    @travel("2021-10-18")
     def test_absences_are_not_reported_for_suppressed_projects(self):
         self.set_current_user()
 

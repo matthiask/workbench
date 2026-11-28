@@ -483,8 +483,17 @@ def absence_changes(*, since):
             for action in actions
             for data in (action.row_data, action.new_row_data)
         )
+        type = change_type(actions)
+        # Former working time corrections are reported as created, their
+        # old values are only visible to the person and HR
+        if type == UPDATE and any(
+            data["reason"] == Absence.CORRECTION
+            for action in actions
+            for data in (action.row_data, action.new_row_data)
+        ):
+            type = CREATE
         obj = change_obj(
-            change_type(actions),
+            type,
             actions,
             aux={
                 "object": pretty_absence(
