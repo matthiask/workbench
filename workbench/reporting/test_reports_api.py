@@ -216,6 +216,11 @@ class ReportsAPITest(TestCase):
             "/api/reports/budget/", {"owned_by": "ab", "inactive_owners": True}
         )
         self.assertEqual(response.status_code, 422)
+        # Also one owner who left
+        left = factories.UserFactory.create(_short_name="zz", is_active=False)
+        factories.ProjectFactory.create(owned_by=left)
+        [row] = self.get("/api/reports/budget/", owned_by="zz")["projects"]
+        self.assertEqual(row["owned_by"], "zz")
 
         # The cleanup filters look at today's open projects, they don't
         # combine with a cutoff date or the closed projects

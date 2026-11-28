@@ -493,6 +493,16 @@ class ProjectBudgetStatisticsForm(Form):
                 [choice for choice in users if choice[0] not in open_project_owners],
             ),
         ]
+        # Links and the API may filter by one user who left
+        if str(data and data.get("owned_by") or "").isdigit() and (
+            inactive := User.objects.filter(
+                pk=data["owned_by"], is_active=False
+            ).first()
+        ):
+            self.fields["owned_by"].choices = [
+                *self.fields["owned_by"].choices,
+                (inactive.id, inactive),
+            ]
 
     def clean(self):
         data = super().clean()
