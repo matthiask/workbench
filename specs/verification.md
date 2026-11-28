@@ -336,58 +336,53 @@ after "Verification: Findings of the seventh round", up to wb 0.59.0).
 
 ## Round 8 (2026-11-28)
 
-Four agents (money lifecycle, reports, time, contacts/deals/API). Fixed so
-far: breaks after midnight keep their day when changed, re-importing
-unchanged planned work doesn't warn about employments.
+Four agents (money lifecycle, reports, time, contacts/deals/API). The
+verified bugs and the decisions below have been implemented (the commits
+after "Verification: Findings of the eighth round", up to wb 0.61.0, which
+older CLIs have to upgrade to: `/api/deals/stats/` returns maintenance
+without deal as `gross_margin`).
 
-### Open bugs
-
-- Planning changes mail: absences which were working time corrections
-  before show their old reason and days to colleagues.
-- Planning batch update: moving to another project skips the
-  `weeks-outside-employment` warning.
-- Editing a cancelled final invoice wipes its down payment deduction
-  (changes the total, also of frozen invoices) and allows reopening it.
-- Flat rates reprice services of offers in preparation without updating
-  the offers' totals.
-- Reminders mix the customers of a contact who moved (dunning letter,
-  sending reminders, autodunning).
-- `/invoices/reminders/` and the credit entries have no feature check; the
-  reminders POST accepts any invoice.
-- The history shows budget transfers without `CONTROLLING`.
-- `PATCH /api/contacts/people/` with a new organization and
-  `remove_groups` removes the groups from the new organization.
-- The deals API doesn't return the contact.
-- The projects API returns campaign, flat rate and internal type without
-  the features.
-- Squeeze's outreach lists people without outreach hours or contributions.
-- `GET /api/deals/stats/` returns maintenance gross margin as
-  `total_excl_tax`.
-- The budget statistics XLSX labels the owner "contact person".
-- `docs/metrics.md`: `open(on=)` doesn't check the creation date anymore;
-  the projected invoices warnings.
-
-### Decided, to implement
+### Decided
 
 - Maintenance is only kept out of "maintenance without deal" by open or
   accepted deals, like offers.
-- Deleting a final invoice in preparation which closed its project warns
-  (the project stays closed, its offers discarded).
 - Moving the last active person to another organization archives the old
   one, like merging.
-- The history shows others' vacation days overrides and employment notes
-  only to the person and `PERSONNEL_ADMINISTRATION`.
+- The history shows others' employments and vacation days overrides only
+  with `PERSONNEL_ADMINISTRATION`.
 - Absences with more days than working days (weekdays without holidays)
-  warn.
+  warn; the code stays `more-days-than-weekdays`.
 - Site contacts and providers of external work are unarchived when used.
 - Warnings: closing a project in the project form with unapplied down
   payments or invoices in preparation; deleting an invoice which has been
-  sent; deleting an invoice created by a recurring invoice (its period
-  isn't created again); linking an offer which is linked to another open
-  deal.
+  sent, of a recurring invoice or of a closed project (deleting a final
+  invoice doesn't reopen its project); linking an offer which is linked
+  to another open deal.
+- No warning for final invoices deducting a down payment dated after them.
+- The reminders overview stays available without `CONTROLLING` (only
+  overdue invoices are marked as reminded); credit entries and the invoice
+  autocomplete require it. The offer autocomplete stays open (deals).
+- The budget statistics XLSX's "contact person" is `Project.owned_by`'s
+  label, not a bug.
 
-### Smaller risks, open
+### Risks, not tested (for a later round)
 
-- Budget statistics API can't filter by an owner who left.
-- Reopening a deal with `offers` says it has no related offers.
-- The invoice and offer autocompletes have no feature check.
+- Moving single logbook entries (`LoggedMoveForm`) doesn't check the week
+  lock and has no `different-rate` warning, unlike the bulk moves.
+- The absence changes mail goes to the projects of both users when an
+  absence moves to another user.
+- `Employment.save()` only trims overlaps, shortening or deleting the later
+  employment leaves a gap; overlapping employments of old data count labor
+  costs twice.
+- `archive_unused_contacts()` counts invoices by `created_at`, not by being
+  open or dunned.
+- `BudgetTransferForm.available_amount()` adds the edited transfer back
+  onto a margin floored at 0.
+- After cancelling an offer invoice whose service has a later surplus
+  invoice, the next invoice defaults to the logbook.
+- Merging an invoiced service into a service of an accepted offer makes it
+  count as invoiced.
+- Open invoices at the end of a month differ between the key data API and
+  cash data during the first days of the next month; the project's logged
+  costs include future-dated ones, the budget statistics don't.
+- `create_timestamp` is CSRF exempt and prefers the session over the token.
