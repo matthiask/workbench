@@ -104,6 +104,26 @@ class BreaksTest(TestCase):
         self.assertContains(response, 'value="2020-01-02"')
         self.assertNotContains(response, 'value="2020-01-01"')
 
+    @travel("2020-01-02 12:00")
+    def test_break_after_midnight(self):
+        """Breaks after midnight stay on their day when changed"""
+        user = factories.UserFactory.create()
+        brk = Break.objects.create(
+            user=user,
+            starts_at=c(dt.date(2020, 1, 2), dt.time(0, 30)),
+            ends_at=c(dt.date(2020, 1, 2), dt.time(0, 45)),
+        )
+        self.client.force_login(user)
+
+        response = self.client.patch(
+            f"/api/logbook/breaks/{brk.pk}/",
+            {"description": "Snack"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        brk.refresh_from_db()
+        self.assertEqual(brk.starts_at, c(dt.date(2020, 1, 2), dt.time(0, 30)))
+
     def test_break_from_timestamps(self):
         """The breaks form URL contains expected values when using timestamps"""
         user = factories.UserFactory.create()

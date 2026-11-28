@@ -951,7 +951,7 @@ class BreakForm(ModelForm):
             initial.setdefault("ends_at", localtime(timezone.now()).time())
 
         else:
-            initial.setdefault("day", kwargs["instance"].starts_at.date())
+            initial.setdefault("day", localtime(kwargs["instance"].starts_at).date())
             initial.setdefault(
                 "starts_at", localtime(kwargs["instance"].starts_at).time()
             )
