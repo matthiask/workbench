@@ -77,6 +77,38 @@ class ProjectsAPITest(TestCase):
             data = self.client.get(f"/api/projects/{project.pk}/").json()
             self.assertEqual([data[field] for field in fields], [None, None, None])
 
+    def test_close_with_open_invoices(self):
+        """Closing a project with unapplied down payments or invoices in
+        preparation warns, like final invoices"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            type=Invoice.DOWN_PAYMENT,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+            subtotal=1000,
+        )
+        draft = factories.InvoiceFactory.create(
+            project=project, customer=project.customer
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"closed_on": in_days(0).isoformat()},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        detail = response.json()["detail"]
+        self.assertEqual(
+            [error["code"] for error in detail],
+            ["down-payments-not-applied", "invoices-in-preparation"],
+        )
+        self.assertIn(down_payment.code, detail[0]["msg"])
+        self.assertIn(draft.code, detail[1]["msg"])
+
     def test_stats(self):
         """Statistics of the selected projects"""
         project = factories.ProjectFactory.create()

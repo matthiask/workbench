@@ -46,7 +46,9 @@ Das Schliessen:
 - fragt, ob die geplante Arbeit nach der laufenden Woche gelöscht werden
   soll,
 - lässt das Erfassen noch 14 Tage mit einer Warnung zu und sperrt es
-  dann.
+  dann,
+- warnt vor Anzahlungen, die noch mit keiner Rechnung verrechnet wurden,
+  und vor Rechnungen, die noch in Vorbereitung sind.
 
 Leere das Datum, um das Projekt wieder zu öffnen. Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne

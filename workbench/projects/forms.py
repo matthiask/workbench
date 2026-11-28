@@ -10,7 +10,7 @@ from django.utils.translation import gettext, gettext_lazy as _, override
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
-from workbench.invoices.models import ProjectedInvoice
+from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.projects.merge import merge_services
 from workbench.projects.models import BudgetTransfer, Campaign, Project, Service
 from workbench.reporting.models import FreezeDate
@@ -435,6 +435,8 @@ class ProjectForm(ModelForm):
                 code="flat-rate-but-already-services",
             )
 
+        self._closing_warnings(data)
+
         if (
             set(self.changed_data) & {"closed_on"}
             and self.instance.closed_on
@@ -464,6 +466,46 @@ class ProjectForm(ModelForm):
             )
 
         return data
+
+    def _closing_warnings(self, data):
+        """Like final invoices closing the project"""
+        if not (
+            self.instance.pk
+            and "closed_on" in self.changed_data
+            and data.get("closed_on")
+            and not self.instance.closed_on
+        ):
+            return
+        if not_applied := (
+            Invoice.objects
+            .invoiced()
+            .filter(
+                project=self.instance,
+                type=Invoice.DOWN_PAYMENT,
+                down_payment_applied_to__isnull=True,
+            )
+            .order_by("_code")
+        ):
+            self.add_warning(
+                _(
+                    "Down payments of this project haven't been applied to any"
+                    " invoice: %(invoices)s. Are you sure you want to close"
+                    " the project?"
+                )
+                % {"invoices": ", ".join(invoice.code for invoice in not_applied)},
+                code="down-payments-not-applied",
+            )
+        if in_preparation := self.instance.invoices.filter(
+            status=Invoice.IN_PREPARATION
+        ).order_by("_code"):
+            self.add_warning(
+                _(
+                    "Invoices of this project are still in preparation:"
+                    " %(invoices)s. Are you sure you want to close the project?"
+                )
+                % {"invoices": ", ".join(invoice.code for invoice in in_preparation)},
+                code="invoices-in-preparation",
+            )
 
     def save(self):
         instance = super().save(commit=False)
