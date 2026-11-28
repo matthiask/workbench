@@ -489,11 +489,11 @@ class Person(Model):
         else:
             self.groups.add(group)
 
-    def remove_from_group(self, group):
+    def remove_from_group(self, group, *, from_organization=True):
         """Also removes groups which apply to organizations from the
         organization, like unchecking them in the person form"""
         self.groups.remove(group)
-        if group.applies_to_organizations and self.organization:
+        if from_organization and group.applies_to_organizations and self.organization:
             self.organization.groups.remove(group)
 
     @property

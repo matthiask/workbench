@@ -202,6 +202,8 @@ class ContactsAPITest(TestCase):
         old = person.organization
         old.groups.add(industry, removed)
         new = factories.OrganizationFactory.create()
+        # The new organization keeps the groups it has already
+        new.groups.add(removed)
         self.client.force_login(person.primary_contact)
 
         response = self.client.patch(
@@ -210,8 +212,9 @@ class ContactsAPITest(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["groups"], ["Industry"])
-        self.assertEqual(list(new.groups.all()), [industry])
+        # Through the new organization
+        self.assertEqual(response.json()["groups"], ["Industry", "Removed"])
+        self.assertEqual(set(new.groups.all()), {industry, removed})
         # The previous organization keeps its groups
         self.assertEqual(set(old.groups.all()), {industry, removed})
 

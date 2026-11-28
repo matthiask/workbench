@@ -1725,7 +1725,8 @@ def person_update(
         for group in add:
             person.add_to_group(group)
         for group in remove:
-            person.remove_from_group(group)
+            # Like the person form, a new organization keeps its groups
+            person.remove_from_group(group, from_organization=not moving)
         person = Person.objects.select_related("organization", "primary_contact").get(
             pk=person.pk
         )
