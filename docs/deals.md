@@ -45,7 +45,8 @@ accept the deal instead if it has been won after all.
 "Link project" links projects to open or accepted deals, for work sold
 without offer such as a maintenance contract or a mandate. The accepted
 deals report counts the invoices of maintenance projects without deal
-on their own; a linked project is covered by its deal.
+on their own; a linked project is covered by its deal, unless the deal
+has been declined.
 
 ## Closing a deal
 

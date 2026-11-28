@@ -53,7 +53,8 @@ Akzeptieren einer solchen Offerte. Wurde das Geschäft doch gewonnen,
 Geschäften, für Arbeit, die ohne Offerte verkauft wird, etwa ein
 Wartungsvertrag oder ein Mandat. Die gewonnenen Geschäfte zählen die
 Rechnungen von Wartungsprojekten ohne Geschäft separat dazu; ein
-verbundenes Projekt ist durch sein Geschäft abgedeckt.
+verbundenes Projekt ist durch sein Geschäft abgedeckt, ausser das
+Geschäft wurde abgelehnt.
 
 ## Ein Geschäft abschliessen
 

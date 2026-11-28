@@ -54,8 +54,9 @@ def accepted_deals(date_range, *, users=None):
             project__in=Project.objects
             .filter(type=Project.MAINTENANCE)
             .exclude(offers__status=Offer.ACCEPTED)
-            .exclude(deals__isnull=False)
-            .exclude(offers__deals__isnull=False),
+            # Declined deals don't cover anything, like with offers
+            .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+            .exclude(offers__deals__status__in=[Deal.OPEN, Deal.ACCEPTED]),
         )
         .select_related("project__owned_by", "project__customer")
         .order_by("invoiced_on", "pk")

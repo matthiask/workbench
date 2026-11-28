@@ -899,6 +899,39 @@ class DealsTest(TestCase):
         )
         self.assertEqual(data["by_month"][0]["maintenance_without_deal"], "300.00")
 
+    def test_maintenance_with_declined_deals(self):
+        """Declined deals don't cover maintenance, like accepted offers whose
+        deals have all been declined"""
+        project = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        factories.DealFactory.create(
+            customer=project.customer, status=Deal.DECLINED
+        ).related_projects.add(project)
+        factories.DealFactory.create(
+            customer=project.customer, status=Deal.DECLINED
+        ).related_offers.add(
+            factories.OfferFactory.create(project=project, status=Offer.DECLINED)
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            status=Invoice.SENT,
+            subtotal=300,
+            liable_to_vat=False,
+        )
+
+        stats = accepted_deals([dt.date.today(), dt.date.today()])
+        self.assertEqual(
+            [(row["project"], row["sum"]) for row in stats["maintenance"]],
+            [(project, Decimal(300))],
+        )
+
+        # An open deal covers it
+        factories.DealFactory.create(customer=project.customer).related_projects.add(
+            project
+        )
+        stats = accepted_deals([dt.date.today(), dt.date.today()])
+        self.assertEqual(stats["maintenance"], [])
+
     def test_maintenance_without_deal_third_party_costs(self):
         """Third party costs repeated on the final invoice and its down
         payment are deducted once"""
