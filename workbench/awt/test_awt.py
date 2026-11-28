@@ -458,7 +458,7 @@ class AWTTest(TestCase):
             response = post(monday + dt.timedelta(days=6), 6)
             self.assertContains(response, "more-days-than-weekdays")
             self.assertContains(
-                response, "more days (6.00d) than its period has weekdays (5)"
+                response, "more days (6.00d) than its period has working days (5.00d)"
             )
             response = post(
                 monday + dt.timedelta(days=6),
@@ -468,6 +468,21 @@ class AWTTest(TestCase):
             self.assertEqual(response.status_code, 201)
             response = post(monday + dt.timedelta(days=6), 5)
             self.assertEqual(response.status_code, 201)
+
+            # Holidays aren't working days
+            Holiday.objects.create(
+                working_time_model=user.working_time_model,
+                date=monday + dt.timedelta(days=7),
+                name="Holiday",
+            )
+            response = post(
+                monday + dt.timedelta(days=13),
+                5,
+                **{"modal-starts_on": (monday + dt.timedelta(days=7)).isoformat()},
+            )
+            self.assertContains(
+                response, "more days (5.00d) than its period has working days (4.00d)"
+            )
 
             user._features.append(FEATURES.PERSONNEL_ADMINISTRATION)
             user.save()

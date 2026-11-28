@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 from urllib.parse import urlencode
 
 from django import forms
@@ -13,7 +14,7 @@ from workbench.awt.changes import (
     is_reported_move,
     personnel_administration,
 )
-from workbench.awt.models import Absence, Year
+from workbench.awt.models import Absence, Holiday, Year
 from workbench.tools.formats import days as format_days
 from workbench.tools.forms import Form, ModelForm, Textarea, WarningsForm, add_prefix
 from workbench.tools.validation import monday
@@ -77,6 +78,21 @@ def weekdays(starts_on, ends_on):
         (starts_on + dt.timedelta(days=i)).weekday() < 5
         for i in range((ends_on - starts_on).days + 1)
     )
+
+
+def working_days(user, starts_on, ends_on):
+    """Weekdays less the holidays of the user's working time model"""
+    days = weekdays(starts_on, ends_on)
+    if user:
+        days -= sum(
+            min(holiday.fraction, 1)
+            for holiday in Holiday.objects.filter(
+                working_time_model=user.working_time_model_id,
+                date__range=[starts_on, ends_on],
+            )
+            if holiday.date.weekday() < 5
+        )
+    return days
 
 
 def employed(user, starts_on, ends_on):
@@ -220,14 +236,17 @@ class AbsenceForm(ModelForm, WarningsForm):
             and {"starts_on", "ends_on", "days", "reason"} & set(self.changed_data)
         ):
             ends_on = data.get("ends_on") or starts_on
-            available = weekdays(starts_on, ends_on)
+            available = working_days(data.get("user"), starts_on, ends_on)
             if ends_on >= starts_on and days > available:
                 self.add_warning(
                     _(
                         "The absence has more days (%(days)s) than its period has"
-                        " weekdays (%(weekdays)s)."
+                        " working days (%(weekdays)s)."
                     )
-                    % {"days": format_days(days), "weekdays": available},
+                    % {
+                        "days": format_days(days),
+                        "weekdays": format_days(Decimal(available)),
+                    },
                     code="more-days-than-weekdays",
                 )
 
