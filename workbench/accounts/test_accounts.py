@@ -323,6 +323,17 @@ class AccountsTest(TestCase):
 
 
 class EmploymentDurationTest(TestCase):
+    @travel("2030-06-01 12:00")
+    def test_today_is_the_applications(self):
+        """Today is the application's day, not the database's"""
+        factories.EmploymentFactory.create(
+            user=factories.UserFactory.create(),
+            date_from=dt.date(2029, 6, 1),
+        )
+        stats = average_employment_duration()
+        self.assertAlmostEqual(stats["current_users"], Decimal(365 / 365.24), 3)
+        self.assertAlmostEqual(stats["all_users"], Decimal(365 / 365.24), 3)
+
     def test_average_employment_duration(self):
         """Only the past part of employments counts, future employments
         don't count at all"""

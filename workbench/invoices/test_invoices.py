@@ -13,6 +13,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import deactivate_all
+from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import F
@@ -76,6 +77,13 @@ class InvoicesTest(TestCase):
 
     def setUp(self):
         deactivate_all()
+
+    @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
+    def test_dates_after_midnight(self):
+        """Creation dates are local: after midnight it's the next day"""
+        invoice = factories.InvoiceFactory.create()
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.pretty_status, "In preparation since 29.11.2026")
 
     def test_down_payment_invoice(self):
         """Down payment invoices do not have service details and validate the

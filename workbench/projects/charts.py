@@ -3,6 +3,8 @@ from collections import defaultdict
 from decimal import Decimal
 from itertools import accumulate
 
+from django.utils import timezone
+
 from workbench.invoices.models import Invoice
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.tools.charts import nice_step
@@ -169,7 +171,9 @@ def budget_chart(project, *, today=None):
     ]
     offers = [
         (
-            offer.closed_on or offer.offered_on or project.created_at.date(),
+            offer.closed_on
+            or offer.offered_on
+            or timezone.localdate(project.created_at),
             offer.total_excl_tax,
         )
         for offer in project.offers.all()

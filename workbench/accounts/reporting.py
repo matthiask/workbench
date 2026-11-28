@@ -88,10 +88,10 @@ with date_from_until as (
         user_id,
         date_from,
         -- Only the past part of employments counts
-        least(date_until, current_date) as date_until
+        least(date_until, %(today)s) as date_until
     from awt_employment e
     left join accounts_user u on e.user_id=u.id
-    where u.is_active=TRUE and date_from <= current_date
+    where u.is_active=TRUE and date_from <= %(today)s
 ),
 durations as (
 select user_id, sum(date_until - date_from) as duration
@@ -100,7 +100,7 @@ group by user_id
 )
 select avg(duration)/365.24 from durations
         """,
-        [],
+        {"today": dt.date.today()},
     )[0][0]
 
     stats["all_users"] = query(
@@ -110,9 +110,9 @@ with date_from_until as (
         user_id,
         date_from,
         -- Only the past part of employments counts
-        least(date_until, current_date) as date_until
+        least(date_until, %(today)s) as date_until
     from awt_employment
-    where date_from <= current_date
+    where date_from <= %(today)s
 ),
 durations as (
 select user_id, sum(date_until - date_from) as duration
@@ -121,7 +121,7 @@ group by user_id
 )
 select avg(duration)/365.24 from durations
         """,
-        [],
+        {"today": dt.date.today()},
     )[0][0]
 
     return stats

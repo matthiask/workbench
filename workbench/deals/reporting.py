@@ -90,7 +90,7 @@ def accepted_deals(date_range, *, users=None):
             valuetypes.add(value.type)
 
             age_by_valuetype[value.type].append(
-                (deal.closed_on - deal.created_at.date()).days
+                (deal.closed_on - timezone.localdate(deal.created_at)).days
             )
 
     # Third party costs aren't won business, deals don't contain them either

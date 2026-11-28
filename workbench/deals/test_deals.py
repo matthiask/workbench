@@ -26,6 +26,13 @@ class DealsTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
+    def test_dates_after_midnight(self):
+        """Creation dates are local: after midnight it's the next day"""
+        deal = factories.DealFactory.create()
+        deal.refresh_from_db()
+        self.assertEqual(deal.pretty_status, "Open since 29.11.2026")
+
     def test_list(self):
         """Filtering smoke test"""
         deal = factories.DealFactory.create()

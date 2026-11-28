@@ -242,7 +242,7 @@ class Deal(Model):
     @property
     def pretty_status(self):
         d = {
-            "created_at": local_date_format(self.created_at.date()),
+            "created_at": local_date_format(timezone.localdate(self.created_at)),
             "closed_on": self.closed_on and local_date_format(self.closed_on),
             "decision_expected_on": self.decision_expected_on
             and local_date_format(self.decision_expected_on),
@@ -262,7 +262,7 @@ class Deal(Model):
         elif self.decision_expected_on:
             css = "warning" if self.decision_expected_on < dt.date.today() else "info"
         else:
-            open_since = (dt.date.today() - self.created_at.date()).days
+            open_since = (dt.date.today() - timezone.localdate(self.created_at)).days
             if (
                 open_since
                 > {self.UNKNOWN: 90, self.LOW: 90, self.NORMAL: 45, self.HIGH: 20}[

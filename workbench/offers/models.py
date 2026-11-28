@@ -319,7 +319,7 @@ class Offer(ModelWithTotal):
     def pretty_status(self):
         if self.status == self.IN_PREPARATION:
             return _("In preparation since %(created_at)s") % {
-                "created_at": local_date_format(self.created_at.date())
+                "created_at": local_date_format(timezone.localdate(self.created_at))
             }
         if self.status == self.OFFERED:
             if self.project.closed_on:

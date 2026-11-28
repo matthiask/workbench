@@ -126,7 +126,8 @@ def _others_hours(user):
 
 def _birthdays():
     with connections["default"].cursor() as cursor:
-        cursor.execute("""
+        cursor.execute(
+            """
 SELECT
     id, given_name, family_name, date_of_birth, year_of_birth_unknown, is_active_user
 FROM (
@@ -137,14 +138,16 @@ FROM (
         date_of_birth,
         year_of_birth_unknown,
         u.is_active AS is_active_user,
-        (current_date - date_of_birth) % 365.24 AS diff
+        (%s - date_of_birth) %% 365.24 AS diff
     FROM contacts_person p
     LEFT OUTER JOIN accounts_user u ON p.id=u.person_id
     WHERE date_of_birth is not null AND is_archived=FALSE
 ) AS subquery
 WHERE diff < 7 or diff > 350
-ORDER BY (diff + 180) % 365 DESC
-            """)
+ORDER BY (diff + 180) %% 365 DESC
+            """,
+            [dt.date.today()],
+        )
         return [
             {
                 "id": row[0],

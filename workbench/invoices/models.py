@@ -444,7 +444,7 @@ class Invoice(ModelWithTotal):
                 if self.last_reminded_on
                 else None
             ),
-            "created_at": local_date_format(self.created_at.date()),
+            "created_at": local_date_format(timezone.localdate(self.created_at)),
             "closed_on": (
                 local_date_format(self.closed_on) if self.closed_on else None
             ),
@@ -540,7 +540,7 @@ class Invoice(ModelWithTotal):
             return text % {"day": local_date_format(day)} if day else None
 
         lines = [
-            line(_("Created on %(day)s"), self.created_at.date()),
+            line(_("Created on %(day)s"), timezone.localdate(self.created_at)),
             line(_("Invoiced on %(day)s"), self.invoiced_on),
             line(_("Due on %(day)s"), self.due_on),
             line(_("Last reminded on %(day)s"), self.last_reminded_on),

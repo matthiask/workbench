@@ -77,6 +77,13 @@ class OffersTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
+    def test_dates_after_midnight(self):
+        """Creation dates are local: after midnight it's the next day"""
+        offer = factories.OfferFactory.create()
+        offer.refresh_from_db()
+        self.assertEqual(offer.pretty_status, "In preparation since 29.11.2026")
+
     def test_create_offer(self):
         """Create an offer and generate a PDF"""
         project = factories.ProjectFactory.create()
