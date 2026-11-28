@@ -1070,6 +1070,8 @@ class ProjectsTest(TestCase):
         self.assertEqual(service.service_cost, 250)
         grouped.refresh_from_db()
         self.assertEqual(grouped.effort_rate, 250)
+        # The offer's total follows
+        self.assertEqual(grouped.offer.subtotal, 250)
         sent.refresh_from_db()
         self.assertEqual(sent.effort_rate, 200)
 

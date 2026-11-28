@@ -471,12 +471,21 @@ class ProjectForm(ModelForm):
         if self.instance.pk and self.instance.flat_rate is not None:
             with override(settings.WORKBENCH.PDF_LANGUAGE):
                 # Invoiced services keep their rate
-                for service in self.instance.services.editable().exclude(
-                    pk__in=self.instance.services.invoiced()
+                offers = set()
+                for service in (
+                    self.instance.services
+                    .editable()
+                    .exclude(pk__in=self.instance.services.invoiced())
+                    .select_related("offer")
                 ):
                     service.effort_type = gettext("flat rate")
                     service.effort_rate = self.instance.flat_rate
                     service.save(skip_related_model=True)
+                    if service.offer:
+                        offers.add(service.offer)
+                # Their totals follow
+                for offer in offers:
+                    offer.save()
         instance.save()
         if "customer" in self.changed_data:
             instance.invoices.update(customer=instance.customer)
