@@ -608,7 +608,11 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
         console.print(table)
     if maintenance:
         table = make_table(
-            "Project", "Title", "Owner", "Invoiced>", title="Maintenance without deal"
+            "Project",
+            "Title",
+            "Owner",
+            "Gross margin>",
+            title="Maintenance without deal",
         )
         for row in maintenance:
             project = row["project"]
@@ -616,7 +620,7 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
                 link(project["code"], project["url"]),
                 project["title"],
                 row["owned_by"],
-                format_amount(row["total_excl_tax"]),
+                format_amount(row["gross_margin"]),
             )
         console.print(table)
     declined = data["declined"]

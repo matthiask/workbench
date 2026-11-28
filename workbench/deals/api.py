@@ -292,8 +292,9 @@ class AcceptedByMonth(Schema):
 class AcceptedMaintenance(Schema):
     project: ProjectSummary
     owned_by: str = Field(description="The project's owner.")
-    total_excl_tax: Amount = Field(
-        description="Invoiced in the period, without third party costs."
+    gross_margin: Amount = Field(
+        description="The invoiced gross margin of the period (without third"
+        " party costs)."
     )
 
 
@@ -442,7 +443,7 @@ def deal_stats(request, filters: Query[DealStatsFilter]):
                 {
                     "project": project_summary(row["project"], request),
                     "owned_by": row["project"].owned_by.get_short_name(),
-                    "total_excl_tax": row["sum"],
+                    "gross_margin": row["sum"],
                 }
                 for row in accepted["maintenance"]
             ],

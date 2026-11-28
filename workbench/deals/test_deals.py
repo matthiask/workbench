@@ -924,6 +924,12 @@ class DealsTest(TestCase):
         self.assertEqual(stats["maintenance"][0]["sum"], Decimal(2800))
         self.assertEqual(stats["by_month_and_valuetype"][0]["maintenance"], 2800)
 
+        self.client.force_login(project.owned_by)
+        [row] = self.client.get("/api/deals/stats/").json()["accepted"][
+            "maintenance_without_deal"
+        ]
+        self.assertEqual(row["gross_margin"], "2800.00")
+
     def test_related_offers(self):
         """Offers can be linked to deals"""
         offer = factories.OfferFactory.create(
