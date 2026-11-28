@@ -291,7 +291,12 @@ def outreach(date_range):
     projects = Project.objects.select_related("customer").in_bulk(
         chain.from_iterable(hours_by_project.values())
     )
-    deals = {row["user"]: row["deals"] for row in accepted_deals(date_range)["by_user"]}
+    # Only contributions to deals, not offers or maintenance without deal
+    deals = {
+        row["user"]: row["deals"]
+        for row in accepted_deals(date_range)["by_user"]
+        if row["deals"]
+    }
     users = User.objects.in_bulk(hours_by_project.keys())
     rows = []
     for user in sorted({*users.values(), *deals}):

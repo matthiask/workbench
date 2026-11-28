@@ -410,6 +410,12 @@ class SqueezeTest(TestCase):
         third_deal.values.create(type=factories.ValueTypeFactory.create(), value=1000)
         third_deal.save()
         third_deal.contributions.create(user=third, weight=100)
+        # Accepted offers without deal aren't contributions
+        offer = factories.OfferFactory.create()
+        factories.ServiceFactory.create(project=offer.project, offer=offer, cost=100)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = dt.date.today()
+        offer.save()
 
         result = squeeze_data((in_days(-1), in_days(1)))["outreach"]
         self.assertEqual(result["internal_types"], [outreach])
