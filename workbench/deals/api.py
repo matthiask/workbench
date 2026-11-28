@@ -950,7 +950,9 @@ def deal_status(
     elif data.offers:
         errors.append({
             "loc": ["body", "data", "offers"],
-            "msg": _("This deal has no related offers to settle."),
+            "msg": _("Offers are only settled when closing a deal.")
+            if deal.status == Deal.OPEN
+            else _("This deal has no related offers to settle."),
         })
     if "delete_planned_work" in form.fields and data.delete_planned_work is not None:
         values["delete_planned_work"] = int(data.delete_planned_work)

@@ -549,6 +549,14 @@ class DealsAPITest(TestCase):
         self.assertEqual((deal.status, offer.status), (Deal.ACCEPTED, Offer.OFFERED))
         self.assertEqual(deal.closed_on, dt.date.today())
 
+        # Reopening doesn't settle offers
+        response = post({"status": "open", "offers": [offer.pk]})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["msg"],
+            "Offers are only settled when closing a deal.",
+        )
+
         response = post({"status": "open"})
         deal.refresh_from_db()
         self.assertEqual((deal.status, deal.closed_on), (Deal.OPEN, None))
