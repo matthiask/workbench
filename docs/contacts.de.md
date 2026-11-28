@@ -55,7 +55,8 @@ Adressfelder folgen zum Sortieren und Filtern.
 - **Archiviere** Kontakte, die nicht mehr gebraucht werden: Sie bleiben
   mit ihrer Geschichte erhalten, werden aber für neue Projekte, Geschäfte
   und Rechnungen nicht mehr angeboten. Werden sie wieder als Kunde oder
-  Kontakt verwendet (z.B. über die API), sind sie nicht mehr archiviert.
+  Kontakt, Kontakt einer Site oder für Kundenarbeit («Erbracht von») verwendet (auch
+  über die API), sind sie nicht mehr archiviert.
   Beim Archivieren einer
   Organisation bietet Workbench an, ihre Personen mitzuarchivieren, und
   warnt vor ihren aktiven Sites und laufenden Stapelrechnungen; wird

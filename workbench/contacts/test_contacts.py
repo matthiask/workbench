@@ -1343,6 +1343,38 @@ class ContactsTest(TestCase):
                 new.refresh_from_db()
                 self.assertFalse(new.is_archived)
 
+    def test_site_contacts_and_external_work_unarchive(self):
+        """Archived people used as site contacts and organizations providing
+        external work are unarchived"""
+        person = factories.PersonFactory.create(is_archived=True)
+        site = factories.SiteFactory.create()
+        provider = factories.OrganizationFactory.create(is_archived=True)
+        project = factories.ProjectFactory.create()
+        factories.service_types()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            f"/api/hosting/sites/{site.pk}/contacts/",
+            {"person": person.pk, "role": "outage"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        person.refresh_from_db()
+        self.assertFalse(person.is_archived)
+
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/external-work/",
+            {
+                "title": "Photos",
+                "provided_by": provider.pk,
+                "service_type": "consulting",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        provider.refresh_from_db()
+        self.assertFalse(provider.is_archived)
+
     def test_active_person_unarchives_organization(self):
         """Creating or moving an active person into an archived organization
         and merging people unarchive the organization"""

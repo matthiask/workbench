@@ -153,6 +153,8 @@ class SiteForm(ModelForm):
 
 @add_prefix("modal")
 class SiteContactForm(ModelForm):
+    used_contacts = ("person",)
+
     class Meta:
         model = SiteContact
         fields = ["person", "role"]

@@ -371,6 +371,8 @@ class ExternalWorkSearchForm(Form):
 
 @add_prefix("modal")
 class ExternalWorkForm(ModelForm):
+    used_contacts = ("provided_by",)
+
     class Meta:
         model = ExternalWork
         fields = (

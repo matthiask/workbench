@@ -339,6 +339,9 @@ class ModelForm(WarningsForm, forms.ModelForm):
 
         return data
 
+    # Fields whose organizations and people are unarchived when used
+    used_contacts = ("contact", "customer")
+
     def save(self, commit=True):  # noqa: FBT002
         adding = self.instance._state.adding
         instance = super().save(commit=commit)
@@ -356,7 +359,7 @@ class ModelForm(WarningsForm, forms.ModelForm):
         )
 
         unarchived = []
-        for name in ["contact", "customer"]:
+        for name in self.used_contacts:
             if name not in self.fields or not (adding or name in self.changed_data):
                 continue
             value = self.cleaned_data.get(name)
