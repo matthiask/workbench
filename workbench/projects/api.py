@@ -174,6 +174,7 @@ class ProjectOut(Schema):
 
 
 def project_out(project, request):
+    features = request.user.features
     return {
         "id": project.id,
         "code": project.code,
@@ -192,10 +193,13 @@ def project_out(project, request):
             "code": project.campaign.code,
             "title": project.campaign.title,
         }
-        if project.campaign
+        if project.campaign and features[FEATURES.CAMPAIGNS]
         else None,
-        "internal_type": project.internal_type.name if project.internal_type else None,
-        "flat_rate": project.flat_rate,
+        # Like the web interface, without the features these are hidden
+        "internal_type": project.internal_type.name
+        if project.internal_type and features[FEATURES.INTERNAL_TYPES]
+        else None,
+        "flat_rate": project.flat_rate if features[FEATURES.CONTROLLING] else None,
         "budget_alert_at": project.budget_alert_at,
         "suppress_planning_update_mails": project.suppress_planning_update_mails,
         "created_at": project.created_at,

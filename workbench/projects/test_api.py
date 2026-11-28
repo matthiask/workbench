@@ -57,6 +57,26 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(item["contact"]["full_name"], project.contact.full_name)
         self.assertEqual(item["created_at"][:10], project.created_at.date().isoformat())
 
+    def test_feature_fields(self):
+        """Campaign, flat rate and internal type are only shown with their
+        features, like in the web interface"""
+        internal_type = InternalType.objects.create(name="Outreach", percentage=10)
+        project = factories.ProjectFactory.create(
+            campaign=factories.CampaignFactory.create(),
+            flat_rate=150,
+            internal_type=internal_type,
+        )
+        self.client.force_login(project.owned_by)
+        fields = ["campaign", "flat_rate", "internal_type"]
+        features = [FEATURES.CAMPAIGNS, FEATURES.CONTROLLING, FEATURES.INTERNAL_TYPES]
+
+        with override_settings(FEATURES=dict.fromkeys(features, F.ALWAYS)):
+            data = self.client.get(f"/api/projects/{project.pk}/").json()
+            self.assertTrue(all(data[field] for field in fields), data)
+        with override_settings(FEATURES=dict.fromkeys(features, F.NEVER)):
+            data = self.client.get(f"/api/projects/{project.pk}/").json()
+            self.assertEqual([data[field] for field in fields], [None, None, None])
+
     def test_stats(self):
         """Statistics of the selected projects"""
         project = factories.ProjectFactory.create()
