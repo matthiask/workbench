@@ -1117,6 +1117,41 @@ class InvoicesAPITest(TestCase):
         sent.refresh_from_db()
         self.assertIsNone(sent.down_payment_applied_to)
 
+    def test_delete_warnings(self):
+        """Deleting invoices which have been sent, were created by recurring
+        invoices or whose project is closed warns"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        def codes(invoice):
+            response = self.client.delete(f"/api/invoices/{invoice.pk}/")
+            self.assertEqual(response.status_code, 422, response.content)
+            return [error.get("code") for error in response.json()["detail"]]
+
+        sent = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+        )
+        sent.status = Invoice.IN_PREPARATION
+        sent.save()
+        self.assertEqual(codes(sent), ["invoice-was-sent"])
+
+        recurring = factories.RecurringInvoiceFactory.create(customer=project.customer)
+        created = factories.InvoiceFactory.create(
+            customer=project.customer, recurring_invoice=recurring
+        )
+        self.assertEqual(codes(created), ["recurring-invoice-period"])
+
+        final = factories.InvoiceFactory.create(
+            project=project, customer=project.customer
+        )
+        project.closed_on = in_days(0)
+        project.save()
+        self.assertEqual(codes(final), ["project-closed"])
+
     def test_services_create_update_delete(self):
         """Services of services invoices in preparation are created, changed
         and deleted with the form of the web interface"""

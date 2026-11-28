@@ -17,6 +17,7 @@ from django_fast_export.csv import StreamingCSVResponse, all_values, all_verbose
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
+from workbench.audit.models import LoggedAction
 from workbench.contacts.forms import PostalAddressSelectionForm
 from workbench.contacts.models import Organization, Person
 from workbench.hosting.models import Site
@@ -1712,6 +1713,44 @@ class InvoiceDeleteForm(ModelForm):
                     " invoice."
                 ),
                 code="release-down-payments",
+            )
+
+        sent = [
+            str(status) for status in (Invoice.SENT, Invoice.PAID, Invoice.CANCELED)
+        ]
+        if (
+            LoggedAction.objects
+            .for_model(Invoice)
+            .filter(row_data__id=str(self.instance.pk))
+            .filter(Q(row_data__status__in=sent) | Q(changed_fields__status__in=sent))
+            .exists()
+        ):
+            self.add_warning(
+                _(
+                    "This invoice has been sent before. Delete it only if the"
+                    " customer hasn't received it, else cancel it."
+                ),
+                code="invoice-was-sent",
+            )
+
+        if self.instance.recurring_invoice:
+            self.add_warning(
+                _(
+                    "This invoice has been created by the recurring invoice"
+                    " %(recurring_invoice)s, its period won't be created again."
+                )
+                % {"recurring_invoice": self.instance.recurring_invoice},
+                code="recurring-invoice-period",
+            )
+
+        if self.instance.project and self.instance.project.closed_on:
+            self.add_warning(
+                _(
+                    "The project has been closed, also if this invoice closed"
+                    " it. Deleting the invoice doesn't reopen the project nor"
+                    " its discarded offers."
+                ),
+                code="project-closed",
             )
 
     def delete(self):

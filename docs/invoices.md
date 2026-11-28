@@ -97,7 +97,11 @@ can't be changed anymore; cancel that invoice first.
 - Invoices **in preparation** are deleted, sent ones are **cancelled**
   ("Cancel invoice"). Both release the logged entries and down payments
   for another invoice. A cancelled services invoice or one with down
-  payments can't be reopened: create a new invoice instead.
+  payments can't be reopened: create a new invoice instead. Deleting
+  warns about invoices which have been sent before (cancel them if the
+  customer has received them), invoices of recurring invoices (their
+  period isn't created again) and invoices of closed projects (the project
+  stays closed, also if the invoice closed it).
 
 Workbench lets you change sent invoices, but warns. The warnings are
 meant as help: if the changed invoice is what it should have been from

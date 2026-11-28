@@ -107,7 +107,12 @@ zuerst jene Rechnung.
   **storniert** («Rechnung stornieren»). Beides gibt die erfassten
   Einträge und Anzahlungen für eine andere Rechnung frei. Eine
   stornierte Leistungsrechnung oder eine mit Anzahlungen lässt sich nicht
-  wieder öffnen: Erstelle stattdessen eine neue Rechnung.
+  wieder öffnen: Erstelle stattdessen eine neue Rechnung. Beim Löschen
+  warnt Workbench bei Rechnungen, die schon versandt waren (storniere
+  sie, wenn die Kundschaft sie erhalten hat), bei Rechnungen von
+  Stapelrechnungen (ihre Periode wird nicht nochmals erstellt) und bei
+  Rechnungen geschlossener Projekte (das Projekt bleibt geschlossen, auch
+  wenn die Rechnung es geschlossen hat).
 
 Workbench lässt dich versandte Rechnungen ändern, warnt aber. Die
 Warnungen sind als Hilfe gemeint: Wenn die geänderte Rechnung von Anfang
