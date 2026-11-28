@@ -30,12 +30,12 @@
                 {% if contact.id %}
                   <div class="d-inline-flex gap-1">
                     <a
-                      href="{% url 'invoices_dunning_letter' contact_id=contact.id %}"
+                      href="{% url 'invoices_dunning_letter' customer_id=customer.id contact_id=contact.id %}"
                       class="btn btn-quiet btn-sm py-0"
                     >{% translate 'Generate' %}</a>
                     <a
                       data-ajaxmodal
-                      href="{% url 'invoices_send_reminder' contact_id=contact.id %}"
+                      href="{% url 'invoices_send_reminder' customer_id=customer.id contact_id=contact.id %}"
                       class="btn btn-quiet btn-sm py-0"
                     >{% translate 'Select recipient' %}</a>
                   </div>

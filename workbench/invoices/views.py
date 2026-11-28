@@ -9,7 +9,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from workbench import generic
-from workbench.contacts.models import Person
+from workbench.contacts.models import Organization, Person
 from workbench.invoices import sending
 from workbench.invoices.forms import SendReminderForm
 from workbench.invoices.models import Invoice
@@ -170,11 +170,11 @@ def reminders(request):
     )
 
 
-def dunning_letter(request, contact_id):
+def dunning_letter(request, customer_id, contact_id):
     if invoices := list(
         Invoice.objects
         .overdue()
-        .filter(contact=contact_id)
+        .filter(customer=customer_id, contact=contact_id)
         .select_related("customer", "contact__organization", "owned_by", "project")
     ):
         pdf, response = pdf_response(
@@ -188,10 +188,11 @@ def dunning_letter(request, contact_id):
     return redirect("invoices_reminders")
 
 
-def send_reminder(request, contact_id):
+def send_reminder(request, customer_id, contact_id):
+    customer = get_object_or_404(Organization, pk=customer_id)
     contact = get_object_or_404(Person, pk=contact_id)
     args = (request.POST,) if request.method == "POST" else ()
-    form = SendReminderForm(*args, contact=contact, request=request)
+    form = SendReminderForm(*args, customer=customer, contact=contact, request=request)
 
     if form.is_valid():
         form.process()

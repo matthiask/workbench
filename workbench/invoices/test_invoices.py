@@ -2685,7 +2685,9 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Not reminded yet", 2)
         # print(response, response.content.decode("utf-8"))
 
-        response = self.client.get(f"/invoices/reminders/{invoice.contact_id}/")
+        response = self.client.get(
+            f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/"
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
 
@@ -2709,6 +2711,41 @@ class InvoicesTest(TestCase):
         self.client.post("/invoices/reminders/", {"invoice": [not_due.pk]})
         not_due.refresh_from_db()
         self.assertIsNone(not_due.last_reminded_on)
+
+    def test_reminders_of_a_contact_who_moved(self):
+        """Reminders are per customer and contact, a contact who moved gets
+        separate reminders for the invoices of each organization"""
+        old = factories.OrganizationFactory.create(
+            accounts_payable_email="kreditoren@alt.example.com"
+        )
+        new = factories.OrganizationFactory.create(
+            accounts_payable_email="kreditoren@neu.example.com"
+        )
+        person = factories.PersonFactory.create(organization=old)
+        overdue = {
+            "contact": person,
+            "invoiced_on": in_days(-60),
+            "due_on": in_days(-45),
+            "status": Invoice.SENT,
+        }
+        old_invoice = factories.InvoiceFactory.create(customer=old, **overdue)
+        person.organization = new
+        person.save()
+        new_invoice = factories.InvoiceFactory.create(customer=new, **overdue)
+        self.client.force_login(factories.UserFactory.create())
+
+        url = f"/invoices/reminders/{old.pk}/{person.pk}/"
+        response = self.client.get(f"{url}send/")
+        self.assertContains(response, old_invoice.code)
+        self.assertNotContains(response, new_invoice.code)
+        self.assertContains(response, "kreditoren@alt.example.com")
+        self.assertNotContains(response, "kreditoren@neu.example.com")
+        self.assertEqual(self.client.get(url)["content-type"], "application/pdf")
+        response = self.client.get("/invoices/reminders/")
+        self.assertContains(response, f'href="{url}"')
+        self.assertContains(
+            response, f'href="/invoices/reminders/{new.pk}/{person.pk}/"'
+        )
 
     @override_settings(FEATURES={"CONTROLLING": F.NEVER, "BOOKKEEPING": F.NEVER})
     def test_credit_entries_require_controlling(self):

@@ -129,12 +129,12 @@ urlpatterns = [
     ),
     path("reminders/", views.reminders, name="invoices_reminders"),
     path(
-        "reminders/<int:contact_id>/",
+        "reminders/<int:customer_id>/<int:contact_id>/",
         bookkeeping_only(views.dunning_letter),
         name="invoices_dunning_letter",
     ),
     path(
-        "reminders/<int:contact_id>/send/",
+        "reminders/<int:customer_id>/<int:contact_id>/send/",
         bookkeeping_only(views.send_reminder),
         name="invoices_send_reminder",
     ),

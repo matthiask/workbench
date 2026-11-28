@@ -209,7 +209,8 @@ def autodunning():
         "\n".join(
             str(line)
             for line in [
-                contact.organization if contact else customer,
+                # The contact may have moved to another organization since
+                customer,
                 contact,
                 # The amounts the customers owe, like the reminders
                 currency(sum(invoice.total for invoice in contact_invoices)),

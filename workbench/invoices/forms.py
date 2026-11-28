@@ -2075,16 +2075,18 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
 class SendReminderForm(Form):
     def __init__(self, *args, **kwargs):
+        self.customer = kwargs.pop("customer")
         self.contact = kwargs.pop("contact")
         super().__init__(*args, **kwargs)
 
+        # Per customer, the contact may have moved to another organization
         self.invoices = (
             Invoice.objects
             .overdue()
-            .filter(contact=self.contact)
+            .filter(customer=self.customer, contact=self.contact)
             .select_related("customer", "contact__organization", "owned_by", "project")
         )
-        organization = self.contact.organization
+        organization = self.customer
         self.emails = list(
             dict.fromkeys(
                 filter(
