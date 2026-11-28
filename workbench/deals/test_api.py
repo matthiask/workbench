@@ -57,6 +57,7 @@ class DealsAPITest(TestCase):
 
         data = self.client.get(f"/api/deals/{deal.pk}/").json()
         self.assertEqual(data["code"], deal.code)
+        self.assertEqual(data["contact"]["id"], deal.contact_id)
 
     def test_stats(self):
         """Accepted and declined deals of a period, and their history"""

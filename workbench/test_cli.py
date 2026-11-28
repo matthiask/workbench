@@ -3202,6 +3202,8 @@ planned_work:
             probability=Deal.NORMAL,
             decision_expected_on=dt.date(2026, 12, 31),
         )
+        result = self.wb("deals", "show", deal.pk)
+        self.assertIn(person.full_name, result.output)
         result = self.wb(
             "deals",
             "update",

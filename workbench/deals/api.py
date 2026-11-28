@@ -22,7 +22,12 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS, DealProbability, DealStatus, OfferStatus, key
-from workbench.contacts.api import OrganizationOut, organization_out
+from workbench.contacts.api import (
+    OrganizationOut,
+    PersonSummary,
+    organization_out,
+    person_summary,
+)
 from workbench.contacts.models import Person
 from workbench.deals.forms import (
     DealForm,
@@ -97,6 +102,7 @@ class DealOut(Schema):
     title: str
     description: str
     customer: OrganizationOut
+    contact: PersonSummary | None
     owned_by: str
     status: DealStatus
     status_label: str
@@ -127,6 +133,7 @@ def deal_out(deal, request):
         "title": deal.title,
         "description": deal.description,
         "customer": organization_out(deal.customer, request),
+        "contact": person_summary(deal.contact, request) if deal.contact else None,
         "owned_by": deal.owned_by.get_short_name(),
         "status": key("deal_status", deal.status),
         "status_label": deal.get_status_display(),
@@ -176,7 +183,7 @@ def deal_out(deal, request):
 def with_related(deals):
     """Fetches what ``deal_out()`` needs"""
     return deals.select_related(
-        "customer", "owned_by", "closing_type"
+        "customer", "contact", "owned_by", "closing_type"
     ).prefetch_related(
         "values__type",
         "contributors",

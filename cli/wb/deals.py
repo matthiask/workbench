@@ -764,6 +764,12 @@ def _echo_deal(data):
         [
             ("ID", data["id"]),
             ("Customer", link(data["customer"]["name"], data["customer"]["url"])),
+            (
+                "Contact",
+                link(data["contact"]["full_name"], data["contact"]["url"])
+                if data.get("contact")
+                else None,
+            ),
             ("Owned by", data["owned_by"]),
             (
                 "Contributions",
