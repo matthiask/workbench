@@ -353,6 +353,7 @@ class TimestampsTest(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    @travel("2026-11-27 12:00")  # Timestamps an hour ago are on the same day
     def test_latest_logbook_entry(self):
         """Timestamps are automatically created for logged hours"""
         now = timezone.now()
@@ -550,6 +551,7 @@ class TimestampsTest(TestCase):
         self.assertEqual(len(slices), 3)
         self.assertEqual(slices[1]["comment"], "<detected>")
 
+    @travel("2026-11-27 12:00")  # Timestamps an hour ago are on the same day
     def test_gap_between_logbook_entries(self):
         """A slice is automatically generated if the gap between subsequent
         logbook entries if there is a gap in-between"""
@@ -584,6 +586,7 @@ class TimestampsTest(TestCase):
         self.assertEqual(len(Timestamp.objects.slices(user)), 1)
         self.assertEqual(user.latest_created_at, t.logged_break.ends_at)
 
+    @travel("2026-11-27 12:00")  # Timestamps an hour ago are on the same day
     def test_hours_autocreate_timestamp_from_detected(self):
         """The buttons for <detected> gaps lead to a form which fills the gap
         instead of appending new slices"""
