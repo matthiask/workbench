@@ -919,3 +919,14 @@ class RecurringTest(TestCase):
         ri = factories.RecurringInvoiceFactory.create(subtotal=100)
         self.assertEqual(ri.tax_rate, default_tax_rate())
         self.assertEqual(ri.total, Decimal("108.10"))
+
+    @travel("2023-12-15 12:00")
+    def test_tax_rate_of_invoice_date(self):
+        """Invoices created before a rate change for a period after it get the
+        rate of their invoice date"""
+        ri = factories.RecurringInvoiceFactory.create(
+            subtotal=100, starts_on=dt.date(2024, 1, 1), periodicity="yearly"
+        )
+        (invoice,) = ri.create_invoices()
+        self.assertEqual(invoice.invoiced_on, dt.date(2024, 1, 1))
+        self.assertEqual(invoice.tax_rate, Decimal("8.10"))

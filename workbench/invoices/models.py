@@ -1087,6 +1087,8 @@ class RecurringInvoice(ModelWithTotal):
             subtotal=self.subtotal,
             discount=self.discount,
             liable_to_vat=self.liable_to_vat,
+            # Invoices created before a rate change for a later period
+            tax_rate=default_tax_rate(invoiced_on),
             third_party_costs=self.third_party_costs,
         )
 

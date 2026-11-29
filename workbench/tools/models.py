@@ -96,8 +96,10 @@ HoursField = partial(
 HoursFieldAllowNegatives = partial(models.DecimalField, max_digits=10, decimal_places=1)
 
 
-def default_tax_rate():
-    return Decimal("7.70") if dt.date.today().year < 2024 else Decimal("8.10")
+def default_tax_rate(day=None):
+    """The tax rate valid on the day, today by default"""
+    day = day or dt.date.today()
+    return Decimal("7.70") if day.year < 2024 else Decimal("8.10")
 
 
 class ModelWithTotal(Model):
