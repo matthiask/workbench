@@ -489,6 +489,22 @@ class AWTTest(TestCase):
             response = post(monday, 3, reason="correction")
             self.assertEqual(response.status_code, 201)
 
+    def test_working_days_with_holidays_on_the_same_day(self):
+        """Several holidays on the same day don't remove more than that day,
+        like the suggested days count it"""
+        from workbench.awt.forms import working_days
+
+        user = factories.UserFactory.create()
+        monday = dt.date(2026, 12, 21)
+        for kind in Holiday.Kind:
+            Holiday.objects.create(
+                working_time_model=user.working_time_model,
+                date=monday,
+                name="Holiday",
+                kind=kind,
+            )
+        self.assertEqual(working_days(user, monday, monday + dt.timedelta(days=4)), 4)
+
     def test_absence_in_open_ended_employment(self):
         """Employments without an end cover all absences after their start"""
         user = factories.UserFactory.create()

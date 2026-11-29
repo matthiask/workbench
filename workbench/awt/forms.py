@@ -1,4 +1,5 @@
 import datetime as dt
+from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -81,17 +82,18 @@ def weekdays(starts_on, ends_on):
 
 
 def working_days(user, starts_on, ends_on):
-    """Weekdays less the holidays of the user's working time model"""
+    """Weekdays less the holidays of the user's working time model; several
+    holidays on the same day (public and company) free that day once"""
     days = weekdays(starts_on, ends_on)
     if user:
-        days -= sum(
-            min(holiday.fraction, 1)
-            for holiday in Holiday.objects.filter(
-                working_time_model=user.working_time_model_id,
-                date__range=[starts_on, ends_on],
-            )
-            if holiday.date.weekday() < 5
-        )
+        free = defaultdict(lambda: Decimal(0))
+        for holiday in Holiday.objects.filter(
+            working_time_model=user.working_time_model_id,
+            date__range=[starts_on, ends_on],
+        ):
+            if holiday.date.weekday() < 5:
+                free[holiday.date] += holiday.fraction
+        days -= sum(min(fraction, 1) for fraction in free.values())
     return days
 
 
