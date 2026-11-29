@@ -463,7 +463,8 @@ class ContactsTest(TestCase):
         factories.PersonFactory.create(given_name="Groupless")
 
         self.client.force_login(person.primary_contact)
-        with self.assertNumQueries(11):
+        # Including the savepoint and its release of ATOMIC_REQUESTS
+        with self.assertNumQueries(13):
             response = self.client.get(person.urls["list"])
         self.assertContains(response, "Acme Ltd.")
         self.assertContains(response, ">Newsletter</a>")
