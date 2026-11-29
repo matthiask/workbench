@@ -481,7 +481,8 @@ document.addEventListener("keydown", (e) => {
 // Some special cases...
 on("click", "[data-hours-button]", (_e, el) => {
   el.blur()
-  const value = prompt(el.dataset.hoursButton)
+  // Also with a decimal comma (7,5)
+  const value = prompt(el.dataset.hoursButton)?.replace(",", ".")
   if (Number.parseFloat(value)) {
     const days = _sel("#id_modal-days")
     // The working time per day of the user's year, see initSuggestedDays()
