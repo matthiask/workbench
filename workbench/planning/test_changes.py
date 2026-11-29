@@ -459,3 +459,18 @@ class ChangesTest(TestCase):
         [milestone] = c[pw.user][pw.project]["objects"]
         self.assertEqual(milestone["type"], updates.DELETE)
         self.assertEqual(milestone["object"], "Launch (01.11.2021)")
+
+    def test_changes_without_user(self):
+        """Changes without a user (migrations, the shell) don't break the
+        mail, they aren't attributed to anyone"""
+        self.set_current_user()
+        with travel("2026-11-24 10:00"):
+            factories.PlannedWorkFactory.create(weeks=[dt.date(2026, 12, 7)])
+            set_user_name("Migrations")
+            factories.PlannedWorkFactory.create(weeks=[dt.date(2026, 12, 7)])
+        LoggedAction.objects.update(
+            created_at=timezone.make_aware(dt.datetime(2026, 11, 24, 10))
+        )
+        with travel("2026-11-30 03:00"):
+            updates.changes_mails()
+        self.assertTrue(mail.outbox)

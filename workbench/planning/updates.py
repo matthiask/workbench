@@ -254,7 +254,8 @@ def changes(*, since):
         project = project_for_action(actions[-1], current=True)
         if project.suppress_planning_update_mails:
             continue
-        by = {users.get(audit_user_id(a.user_name)) for a in actions}
+        # Changes without a user (migrations, the shell) aren't attributed
+        by = set(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))
 
         if key[0] == "planning_milestone":
             milestones[project].append(
