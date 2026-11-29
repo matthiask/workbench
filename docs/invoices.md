@@ -128,7 +128,7 @@ recurring invoice or creating invoices more days before their period
 warns when it creates the invoices of several periods at once, so do
 recurring invoices starting with a period which is over already. New invoices are created in
 preparation, marked as sent, or mailed automatically (the list filters by it); the
-owner gets a mail (the people with controlling if the owner has left).
+owner gets a mail (the people with bookkeeping if the owner has left).
 Invoices get the tax rate of their invoice date, also when they're created
 before a rate change.
 The recurring invoice shows the mail it sends, with

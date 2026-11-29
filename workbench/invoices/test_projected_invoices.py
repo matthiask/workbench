@@ -61,18 +61,21 @@ class ProjectedInvoicesTest(TestCase):
         self.assertEqual(mail.outbox[0].reply_to, [manager.email])
 
     @travel("2021-11-28")
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.USER})
+    @override_settings(
+        FEATURES={FEATURES.BOOKKEEPING: F.USER, FEATURES.CONTROLLING: F.USER}
+    )
     def test_unsent_projected_invoices_of_owners_who_left(self):
-        """Reminders of owners who left go to the people with controlling"""
+        """Reminders of owners who left go to the people with bookkeeping"""
         project = factories.ProjectFactory.create(
             owned_by=factories.UserFactory.create(is_active=False)
         )
         factories.ProjectedInvoiceFactory.create(
             project=project, invoiced_on=dt.date(2021, 11, 15), gross_margin=1000
         )
-        controlling = factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
         send_unsent_projected_invoices_reminders()
-        self.assertEqual([m.to for m in mail.outbox], [[controlling.email]])
+        self.assertEqual([m.to for m in mail.outbox], [[bookkeeping.email]])
 
     @travel("2021-11-28")
     def test_unsent_projected_invoices_up_to_the_month_end(self):

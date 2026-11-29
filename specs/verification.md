@@ -253,7 +253,7 @@ round", up to wb 0.58.0).
   logged costs grow without an invoice.
 - Needs action respects postponed reminders; overdue invoices of people
   who left without open project go to the active owner of the closed
-  project, else to those with `CONTROLLING`. Invoices in preparation of
+  project, else to those with `BOOKKEEPING`. Invoices in preparation of
   people who left stay unassigned.
 - The planning batch update warns like the planned work form; deleting
   planned or external work deletes emptied future milestones; milestones
@@ -608,7 +608,7 @@ decisions below have been implemented too.
   start's time; the timer's time input reads "1.5" as one second.
 - Backlog invoices of recurring invoices which are mailed automatically
   are overdue at once (due 15 days after their period's start).
-- Without people with controlling, mails of owners who left go nowhere.
+- Without people with bookkeeping, mails of owners who left go nowhere.
 - The notes digest only covers yesterday, a skipped run loses notes; the
   Brevo upload window is UTC and overlapping.
 - `pdf_response()` activates the PDF language for the rest of the request.

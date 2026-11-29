@@ -88,7 +88,7 @@ class InvoiceQuerySet(SearchQuerySet):
                     project__closed_on__isnull=True,
                 )
                 # Without open project, overdue invoices go to the active
-                # owner of the closed project, else to controlling
+                # owner of the closed project, else to bookkeeping
                 | Q(
                     overdue_q(),
                     owned_by__is_active=False,
@@ -105,7 +105,7 @@ class InvoiceQuerySet(SearchQuerySet):
                         overdue_q(),
                         owned_by__is_active=False,
                     )
-                    if user.is_active and user.features[FEATURES.CONTROLLING]
+                    if user.is_active and user.features[FEATURES.BOOKKEEPING]
                     else Q(pk__in=[])
                 ),
             )

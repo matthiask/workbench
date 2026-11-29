@@ -13,7 +13,7 @@ from workbench.reporting.project_budget_statistics import project_budget_statist
 def send_budget_alerts():
     """
     Notify project owners when the logged cost of a project reaches the
-    threshold they configured on the project (the people with controlling
+    threshold they configured on the project (the people with bookkeeping
     if the owner has left).
 
     The mail is sent once per threshold; setting a new threshold on the project
@@ -32,7 +32,7 @@ def send_budget_alerts():
     if not reached:
         return
 
-    # Alerts of owners who left go to the people with controlling, like
+    # Alerts of owners who left go to the people with bookkeeping, like
     # their overdue invoices in "needs action"
     by_owner = defaultdict(list)
     for stat in reached:

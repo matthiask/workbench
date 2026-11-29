@@ -32,7 +32,7 @@ def create_recurring_invoices_and_notify():
     by_owner = defaultdict(list)
     for ri in RecurringInvoice.objects.renewal_candidates():
         for invoice in ri.create_invoices():
-            # Invoices of owners who left go to the people with controlling
+            # Invoices of owners who left go to the people with bookkeeping
             for user in User.objects.responsible(invoice.owned_by):
                 by_owner[user].append((ri, invoice))
 
@@ -94,7 +94,7 @@ def send_unsent_projected_invoices_reminders():
     by_user = defaultdict(list)
 
     for project in upi:
-        # Projects of owners who left go to the people with controlling
+        # Projects of owners who left go to the people with bookkeeping
         for user in User.objects.responsible(project["project"].owned_by):
             by_user[user].append(project)
 
