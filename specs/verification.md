@@ -615,3 +615,67 @@ decisions below have been implemented too.
 - The people vCard export is cut at `BATCH_MAX_ITEMS`; the debtors ZIP may
   contain an invoice twice; the logged hours XLSX has two "total" columns.
 - `Deal.last_closed()` loses its hint after deals' audit pruning (3 years).
+
+## Round 13 (2026-11-29)
+
+Four agents (round 12's open risks, money in and out, project timelines
+through the reports, user lifecycles/planning/contacts/API). The timeline
+through all reports (down payment, invoice from the offer, surplus, credit,
+accruals at every month end) found no inconsistencies. Fixed: PDF errors in
+the PDF language (`pdf_response()` is a context manager now), the logged
+hours XLSX's two "total" columns, QR bills assuming Switzerland for unknown
+country prefixes, the proposed mail asking to pay credits, the planning
+import deleting milestones it updates, a stale line in `docs/metrics.md`.
+
+### Decided (being implemented)
+
+- Mails of owners who left fall back to the admins when nobody has
+  bookkeeping; the admins are told to give someone bookkeeping.
+- The timer refuses breaks across midnight; its time input reads decimals
+  as hours and rejects negative values.
+- Recurring invoices sent or marked as sent automatically on day 15 or
+  later warn that they'd be overdue at once; dates stay as they are (the
+  15 days are hard-coded).
+- Leaving "paid" with an assigned payment warns (`has-payment`).
+- Cancelled invoices get no QR bill.
+- The people vCard export has no limit.
+- Planned work in or after its milestone's week is the coded warning
+  `weeks-after-milestone` in the API too.
+- Reopening projects and reactivating sites unarchives their contacts.
+- ZKB rows with an empty reference get one derived from the row.
+- User text in PDFs is escaped.
+
+### Decided, no change
+
+- No warning for payment dates before the invoice date, nor for invoices
+  going from preparation straight to paid.
+- The notes digest only covers yesterday, the Brevo upload window stays.
+- `Deal.last_closed()` / `Offer.last_closed()` lose their hint after audit
+  pruning (3/5 years): negligible.
+- The expense report PDF stays in the PDF language.
+
+### Open questions
+
+- Budget transfers are ignored by the budget statistics' delta: the source
+  keeps an accrual (invoiced more than worked) until it's closed, the target
+  shows work not invoiced (also in cash data) which will never be invoiced.
+  The statistics answer whether invoices should be sent, squeeze whether
+  the work was profitable; to be thought through.
+- Copied offers don't take over the deal links: with the original declined
+  and the copy accepted, the copy counts as "offer without deal" next to
+  the deal (counted twice) until someone links it.
+
+### Risks, not tested
+
+- The Hochrechnung's "Planned" includes the current accrual delta in the
+  gross margin so far while projections are used up by invoices only.
+- Budget retainers' offered gross margin ignores the third party costs of
+  the services releasing them until those are logged.
+- The budget statistics' "No invoices" filter uses today's invoices at past
+  cutoff dates.
+- The project's projected vs. invoiced chart steps on invoice dates only
+  and labels negative steps "+-".
+- ZKB collective credits ("Gutschriften QR (n)") become one entry.
+- Bookkeeping can't create expense reports for people who left.
+- Sites of owners who left aren't reassigned anywhere; team planning shows
+  inactive members' work without capacity.
