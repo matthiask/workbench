@@ -15,6 +15,7 @@ from workbench.contacts.models import (
     Organization,
     Person,
     archive_organization_without_people,
+    organization_in_use,
     unarchive_organization,
 )
 from workbench.tools.substitute_with import substitute_with
@@ -111,8 +112,12 @@ def merge_organizations(*, duplicate, keep):
             if not getattr(keep, field) and getattr(duplicate, field):
                 setattr(keep, field, getattr(duplicate, field))
                 changed = True
-        # Active people unarchive their organization, also merged ones
-        if keep.is_archived and duplicate.people.filter(is_archived=False).exists():
+        # Active people and open projects etc. unarchive their organization,
+        # also merged ones
+        if keep.is_archived and (
+            duplicate.people.filter(is_archived=False).exists()
+            or organization_in_use(duplicate)
+        ):
             keep.is_archived = False
             changed = True
         if changed:

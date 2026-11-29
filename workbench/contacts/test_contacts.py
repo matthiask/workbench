@@ -1635,7 +1635,8 @@ class ContactsTest(TestCase):
         self.assertEqual(keep.phone_number, "+41441234567")
 
     def test_merge_into_archived_organization(self):
-        """Merging active people into an archived organization unarchives it"""
+        """Merging active people or open projects into an archived organization
+        unarchives it"""
         keep = factories.OrganizationFactory.create(is_archived=True)
         duplicate = factories.OrganizationFactory.create()
         factories.PersonFactory.create(organization=duplicate)
@@ -1652,6 +1653,14 @@ class ContactsTest(TestCase):
         merge_organizations(duplicate=duplicate, keep=keep)
         keep.refresh_from_db()
         self.assertTrue(keep.is_archived)
+
+        # Open projects keep organizations active, also merged ones
+        duplicate = factories.OrganizationFactory.create()
+        factories.PersonFactory.create(organization=duplicate, is_archived=True)
+        factories.ProjectFactory.create(customer=duplicate, contact=None)
+        merge_organizations(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertFalse(keep.is_archived)
 
     def test_organization_email_addresses(self):
         """Organizations have a central and an accounts payable address, the

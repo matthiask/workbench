@@ -578,23 +578,31 @@ def archive_organization_without_people(organization):
     """Archive the organization if it has no active people anymore, unless it
     has open projects or deals, active sites or running recurring invoices.
     Returns the organization if it changed."""
-    from workbench.deals.models import Deal
-    from workbench.projects.models import Project
-
     if (
         organization.is_archived
         or organization.people.active().exists()
-        or Project.objects.open().filter(customer=organization).exists()
-        or Deal.objects.filter(customer=organization, status=Deal.OPEN).exists()
-        or any(
-            queryset.exists()
-            for queryset in organization.active_sites_and_running_recurring_invoices()
-        )
+        or organization_in_use(organization)
     ):
         return None
     organization.is_archived = True
     organization.save()
     return organization
+
+
+def organization_in_use(organization):
+    """Open projects or deals, active sites or running recurring invoices keep
+    organizations active"""
+    from workbench.deals.models import Deal
+    from workbench.projects.models import Project
+
+    return (
+        Project.objects.open().filter(customer=organization).exists()
+        or Deal.objects.filter(customer=organization, status=Deal.OPEN).exists()
+        or any(
+            queryset.exists()
+            for queryset in organization.active_sites_and_running_recurring_invoices()
+        )
+    )
 
 
 def unarchive_organization(person):
