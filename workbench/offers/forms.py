@@ -308,6 +308,25 @@ class OfferForm(PostalAddressSelectionForm):
                     code="work-completed",
                 )
 
+        if (
+            (closed_on := data.get("closed_on"))
+            and (offered_on := data.get("offered_on"))
+            and closed_on < offered_on
+            and {"closed_on", "offered_on", "status"} & set(self.changed_data)
+        ):
+            # Possible, e.g. accepted by phone before the offer was sent
+            self.add_warning(
+                _(
+                    "The offer has been closed on %(closed_on)s, before it has"
+                    " been offered on %(offered_on)s. Are you sure?"
+                )
+                % {
+                    "closed_on": local_date_format(closed_on),
+                    "offered_on": local_date_format(offered_on),
+                },
+                code="closed-before-offered",
+            )
+
         budget_retainer_warning(
             self,
             self.project,

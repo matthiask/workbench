@@ -572,6 +572,25 @@ class SetStatusForm(ModelForm):
                             "error": " ".join(str(e) for e in exc.messages),
                         },
                     )
+        # Possible, e.g. accepted by phone before the offer was sent
+        if (closed_on := data.get("closed_on")) and (
+            sent_later := [
+                offer
+                for offer in data.get("related_offers", ())
+                if offer.offered_on and offer.offered_on > closed_on
+            ]
+        ):
+            self.add_warning(
+                _(
+                    "Offers have been sent after %(closed_on)s: %(offers)s."
+                    " Are you sure?"
+                )
+                % {
+                    "closed_on": local_date_format(closed_on),
+                    "offers": ", ".join(str(offer) for offer in sent_later),
+                },
+                code="closed-before-offered",
+            )
         if (closed_on := data.get("closed_on")) and closed_on > in_days(90):
             self.add_warning(
                 _(

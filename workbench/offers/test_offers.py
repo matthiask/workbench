@@ -1372,6 +1372,38 @@ class OffersTest(TestCase):
         offer.refresh_from_db()
         self.assertEqual(offer.title, "Renamed")
 
+    def test_closed_before_offered(self):
+        """Closing dates before the offered date warn (e.g. accepted by phone
+        before the offer was sent)"""
+        offer = factories.OfferFactory.create(
+            status=Offer.OFFERED,
+            offered_on=in_days(-10),
+            valid_until=in_days(20),
+            postal_address="Anything\nStreet\nCity",
+        )
+        self.client.force_login(offer.owned_by)
+        data = {
+            "title": "Website",
+            "owned_by": offer.owned_by_id,
+            **services_formset(),
+            "discount": "0",
+            "liable_to_vat": "1",
+            "tax_rate": "8.10",
+            "postal_address": "Anything\nStreet\nCity",
+            "offered_on": in_days(-10).isoformat(),
+            "valid_until": in_days(20).isoformat(),
+            "closed_on": in_days(-20).isoformat(),
+            "status": Offer.ACCEPTED,
+        }
+        response = self.client.post(offer.urls["update"], data)
+        self.assertContains(response, 'value="closed-before-offered"')
+
+        response = self.client.post(
+            offer.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "closed-before-offered"},
+        )
+        self.assertEqual(response.status_code, 302)
+
     def test_decline_offer_with_planned_work(self):
         """Declining an offer with linked planning entries forces a decision"""
         offer = factories.OfferFactory.create()

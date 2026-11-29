@@ -315,6 +315,34 @@ class DealsTest(TestCase):
         form = response.context["form"]
         self.assertEqual(form["related_offers"].value(), [offer.pk])
 
+    def test_closed_before_offers_were_sent(self):
+        """Closing a deal before its offers were sent warns"""
+        deal = factories.DealFactory.create()
+        offer = factories.OfferFactory.create(
+            title="Website",
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+            status=Offer.OFFERED,
+            offered_on=in_days(-5),
+            valid_until=in_days(30),
+        )
+        deal.related_offers.add(offer)
+        self.client.force_login(deal.owned_by)
+        data = {
+            "closed_on": in_days(-10).isoformat(),
+            "closing_type": factories.ClosingTypeFactory.create(
+                represents_a_win=True
+            ).pk,
+            "related_offers": [offer.pk],
+        }
+        url = deal.urls["set_status"] + f"?status={Deal.ACCEPTED}"
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="closed-before-offered"')
+
+        response = self.client.post(
+            url, data | {WarningsForm.ignore_warnings_id: "closed-before-offered"}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()
