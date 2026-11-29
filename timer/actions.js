@@ -6,6 +6,7 @@ import {
   formatDate,
   formatTime,
   newActivityPosition,
+  parseTimeInput,
   timestamp,
 } from "./utils.js"
 
@@ -253,25 +254,9 @@ const formatForPrompt = (s) => {
   return `${h}:${pad(m)}:${pad(sec)}`
 }
 
-const parseTimeInput = (input) => {
-  const parts = input.trim().split(":")
-  if (parts.length === 3) {
-    const [h, m, s] = parts.map(Number)
-    if ([h, m, s].some(Number.isNaN)) return Number.NaN
-    return h * 3600 + m * 60 + s
-  }
-  if (parts.length === 2) {
-    // m:s — one colon is NOT interpreted as h:m
-    const [m, s] = parts.map(Number)
-    if ([m, s].some(Number.isNaN)) return Number.NaN
-    return m * 60 + s
-  }
-  return Number.parseInt(input, 10)
-}
-
 export function overwriteBreakElapsed(dispatch, activity) {
   const input = prompt(
-    gettext("Overwrite elapsed time (h:m:s or m:s or seconds)"),
+    gettext("Overwrite elapsed time (h:m:s, m:s, hours like 1.5 or seconds)"),
     formatForPrompt(Math.ceil(timestamp() - activity.startedAt)),
   )
   if (input === null) return
@@ -287,7 +272,7 @@ export function overwriteBreakElapsed(dispatch, activity) {
 
 export function overwriteSeconds(dispatch, { activity, current }) {
   const input = prompt(
-    gettext("Overwrite time (h:m:s or m:s or seconds)"),
+    gettext("Overwrite time (h:m:s, m:s, hours like 1.5 or seconds)"),
     formatForPrompt(Math.ceil(activity.seconds)),
   )
   if (input === null) return

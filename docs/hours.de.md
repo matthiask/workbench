@@ -171,6 +171,10 @@ eine leere Stelle oder Escape hebt die Auswahl auf.
 die ins Fenster passen. «Rückgängig» stellt die vorherigen Positionen
 wieder her, bis eine der Aktivitäten verschoben wird.
 
+Ein Klick auf die Zeit einer Aktivität oder einer laufenden Pause
+überschreibt sie: h:m:s, m:s, Stunden mit Dezimalpunkt oder -komma (1.5
+oder 1,5) oder Sekunden.
+
 Eine Pause im Timer endet, wenn du sie speicherst oder eine andere
 Aktivität startest. Pausen können nicht über Mitternacht gehen: Eine
 Pause, die an einem anderen Tag begonnen hat, wird nicht gespeichert,

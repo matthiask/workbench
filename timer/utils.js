@@ -26,6 +26,25 @@ export function breakFields(startedAt, endedAt) {
   }
 }
 
+// Seconds from what's entered when overwriting a time: h:m:s, m:s (one
+// colon is NOT interpreted as h:m), hours with a decimal point or comma
+// ("1.5", "1,5") or seconds. Anything else, also negative values, is NaN.
+export function parseTimeInput(input) {
+  const value = input.trim()
+  if (value.includes(":")) {
+    const parts = value.split(":").map((part) => part.trim())
+    if (parts.length > 3 || !parts.every((part) => /^\d+$/.test(part))) {
+      return Number.NaN
+    }
+    return parts.reduce((sum, part) => sum * 60 + Number(part), 0)
+  }
+  if (/^(\d+[.,]\d*|[.,]\d+)$/.test(value)) {
+    return Math.round(Number(value.replace(",", ".")) * 3600)
+  }
+  if (/^\d+$/.test(value)) return Number(value)
+  return Number.NaN
+}
+
 export function timestamp() {
   return Date.now() / 1000
 }

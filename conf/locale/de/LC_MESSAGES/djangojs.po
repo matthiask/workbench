@@ -203,12 +203,12 @@ msgid "Open logged hours form"
 msgstr "Öffne das Stundenformular"
 
 #: conf/strings.js timer/actions.js
-msgid "Overwrite elapsed time (h:m:s or m:s or seconds)"
-msgstr "Vergangene Zeit überschreiben (h:m:s, m:s oder Sekunden)"
+msgid "Overwrite elapsed time (h:m:s, m:s, hours like 1.5 or seconds)"
+msgstr "Vergangene Zeit überschreiben (h:m:s, m:s, Stunden wie 1,5 oder Sekunden)"
 
 #: conf/strings.js timer/actions.js
-msgid "Overwrite time (h:m:s or m:s or seconds)"
-msgstr "Zeit überschreiben (h:m:s, m:s oder Sekunden)"
+msgid "Overwrite time (h:m:s, m:s, hours like 1.5 or seconds)"
+msgstr "Zeit überschreiben (h:m:s, m:s, Stunden wie 1,5 oder Sekunden)"
 
 #: conf/strings.js timer/activity.js
 msgid "Pause"

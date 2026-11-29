@@ -8,6 +8,7 @@ import {
   formatDate,
   formatTime,
   freeSpot,
+  parseTimeInput,
   position,
   prettyDuration,
 } from "./utils.js"
@@ -42,6 +43,18 @@ test("breaks are local and can't span midnight", () => {
   } finally {
     if (tz === undefined) delete process.env.TZ
     else process.env.TZ = tz
+  }
+})
+
+test("time input: h:m:s, m:s, seconds or hours with decimals", () => {
+  assert.equal(parseTimeInput("1:02:03"), 3723)
+  assert.equal(parseTimeInput("2:30"), 150)
+  assert.equal(parseTimeInput(" 600 "), 600)
+  assert.equal(parseTimeInput("1.5"), 5400)
+  assert.equal(parseTimeInput("1,5"), 5400)
+  assert.equal(parseTimeInput(".25"), 900)
+  for (const input of ["-600", "-1.5", "0:-5", "1h", "abc", "", "1.5.2"]) {
+    assert.ok(Number.isNaN(parseTimeInput(input)), input)
   }
 })
 
