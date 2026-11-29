@@ -335,3 +335,9 @@ class ExchangeRatesTest(TestCase):
                 "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2019-10-12/v1/currencies/chf.json",
             ),
         )
+
+    def test_empty_rates_are_not_stored(self, mock_get):
+        """Empty responses aren't stored, the day is fetched again later"""
+        with self.assertRaises(ValueError):
+            ExchangeRates.objects.for_day(dt.date(2019, 12, 11))
+        self.assertFalse(ExchangeRates.objects.exists())

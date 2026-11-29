@@ -121,8 +121,12 @@ class ExchangeRatesQuerySet(models.QuerySet):
         try:
             return self.get(day=day)
         except self.model.DoesNotExist:
+            rates = exchange_rates(day)
+            # Not stored, else the day would stay without rates
+            if not rates.get("rates"):
+                raise ValueError(f"No exchange rates for {day}") from None
             instance, _created = self.update_or_create(
-                day=day, defaults={"rates": exchange_rates(day)}
+                day=day, defaults={"rates": rates}
             )
             return instance
 
