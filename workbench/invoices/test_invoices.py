@@ -170,6 +170,35 @@ class InvoicesTest(TestCase):
         self.assertEqual(offer.status, Offer.DISCARDED)
         self.assertEqual(project.planned_work.count(), 0)
 
+    def test_requests_are_atomic(self):
+        """A request failing halfway leaves nothing behind (ATOMIC_REQUESTS):
+        no invoice and no closed project"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        data = {
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "tax_rate": "8.10",
+            "postal_address": "Anything\nStreet\nCity",
+            "subtotal": 2500,
+            "third_party_costs": 0,
+            "close_project": "on",
+        }
+        with (
+            mock.patch(
+                "workbench.invoices.forms.discard_offers_in_preparation",
+                side_effect=RuntimeError("boom"),
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post(project.urls["createinvoice"] + "?type=fixed", data)
+        self.assertEqual(Invoice.objects.count(), 0)
+        project.refresh_from_db()
+        self.assertIsNone(project.closed_on)
+
     def test_final_invoice_down_payments_not_applied(self):
         """Closing the project with its final invoice warns about sent down
         payments which aren't applied to any invoice"""

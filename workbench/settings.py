@@ -135,12 +135,13 @@ AUTHENTICATION_BACKENDS = ["authlib.backends.EmailBackend"]
 
 DATABASES = {"default": django_database_url(env("DATABASE_URL", required=True))}
 DATABASES["default"] |= {
+    # Requests write everything or nothing
+    "ATOMIC_REQUESTS": True,
     "CONN_HEALTH_CHECKS": True,
     "CONN_MAX_AGE": 300,
     "DISABLE_SERVER_SIDE_CURSORS": True,
 }
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
-ATOMIC_REQUESTS = True
 
 # Search APIs return pages of 100 results, at most 10000 (limit and offset)
 NINJA_PAGINATION_PER_PAGE = 100
