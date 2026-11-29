@@ -7,6 +7,7 @@ from itertools import accumulate, groupby
 from django import forms
 from django.contrib import messages
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
@@ -617,8 +618,11 @@ class DateRangeFilterForm(Form):
 
     def __init__(self, data, *args, **kwargs):
         data = data.copy()
-        data.setdefault("date_from", monday().isoformat())
-        data.setdefault("date_until", (monday() + dt.timedelta(days=6)).isoformat())
+        # Also emptied fields, the reports need a period
+        if not data.get("date_from"):
+            data["date_from"] = monday().isoformat()
+        if not data.get("date_until"):
+            data["date_until"] = (monday() + dt.timedelta(days=6)).isoformat()
         super().__init__(data, *args, **kwargs)
 
     def periods(self):
@@ -633,8 +637,10 @@ class LastMonthDateRangeFilterForm(DateRangeFilterForm):
     def __init__(self, data, *args, **kwargs):
         data = data.copy()
         date_from, date_until = last_month_range()
-        data.setdefault("date_from", date_from.isoformat())
-        data.setdefault("date_until", date_until.isoformat())
+        if not data.get("date_from"):
+            data["date_from"] = date_from.isoformat()
+        if not data.get("date_until"):
+            data["date_until"] = date_until.isoformat()
         super().__init__(data, *args, **kwargs)
 
 
@@ -815,6 +821,12 @@ def date_range_and_users_filter_view(request, form, *, template_name, stats_fn):
 @filter_form(DateRangeFilterForm)
 def labor_costs_view(request, form):
     date_range = [form.cleaned_data["date_from"], form.cleaned_data["date_until"]]
+
+    for parameter in ["project", "cost_center"]:
+        if not (
+            (value := request.GET.get(parameter, "0")).isascii() and value.isdigit()
+        ):
+            raise Http404
 
     if project := request.GET.get("project"):
         return render(

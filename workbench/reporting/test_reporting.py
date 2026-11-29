@@ -206,6 +206,26 @@ class ReportingTest(TestCase):
         )
         self.assertEqual(planned(), 1000)
 
+    def test_malformed_parameters(self):
+        """Empty dates fall back to the default period, IDs which aren't
+        numbers are a 404"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in [
+            "/report/squeeze/",
+            "/report/accepted-deals/",
+            "/report/labor-costs/",
+            "/report/green-hours/",
+            "/report/logging/",
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(f"{url}?date_from=&date_until=")
+                self.assertEqual(response.status_code, 200)
+
+        for parameter in ["project", "cost_center"]:
+            with self.subTest(parameter=parameter):
+                response = self.client.get(f"/report/labor-costs/?{parameter}=abc")
+                self.assertEqual(response.status_code, 404)
+
     def test_labor_costs(self):
         """The labor costs report does a few things"""
         user1 = factories.EmploymentFactory.create().user
