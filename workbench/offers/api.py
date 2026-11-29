@@ -379,13 +379,9 @@ def offer_pdf(
     """The offer (by ID or code) as PDF, like in the web interface, optionally
     with a signature line for the customer's agreement"""
     offer = by_id_or_code(Offer.objects.all(), offer_id)
-    pdf, response = pdf_response(offer_filename(offer))
     try:
-        pdf.init_letter()
-        pdf.process_offer(offer)
-        if signature_line:
-            pdf.add_agreement(offer)
-        pdf.generate()
+        with pdf_response(offer_filename(offer)) as (pdf, response):
+            pdf.offer_pdf(offer, signature_line=signature_line)
     except Exception as exc:
         raise HttpError(422, _("Unable to generate the PDF: {}").format(exc)) from exc
     return response

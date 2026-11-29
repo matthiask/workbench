@@ -1,5 +1,6 @@
 import datetime as dt
 import re
+from contextlib import contextmanager
 from copy import deepcopy
 from decimal import Decimal as D
 
@@ -7,7 +8,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.utils.text import Truncator, capfirst
-from django.utils.translation import activate, gettext as _, override
+from django.utils.translation import gettext as _, override
 from django_countries import countries
 from pdfdocument.document import (
     TA_RIGHT,
@@ -700,6 +701,13 @@ class PDFDocument(_PDFDocument):
             drawing = svg2rlg(f.name)
             self.story.append(drawing)
 
+    def offer_pdf(self, offer, *, signature_line=False):
+        self.init_letter()
+        self.process_offer(offer)
+        if signature_line:
+            self.add_agreement(offer)
+        self.generate()
+
     def offers_pdf(self, *, project, offers, signature_line=False, version=None):
         """Offers of earlier states (``version`` is a datetime) have their
         ``history_items``"""
@@ -880,15 +888,18 @@ def invoice_filename(invoice):
     )
 
 
+@contextmanager
 def pdf_response(filename, *, as_attachment=True, **kwargs):
-    activate(settings.WORKBENCH.PDF_LANGUAGE)
-    kwargs["pdfdocument"] = PDFDocument
-    pdf, response = _pdf_response(filename, as_attachment=as_attachment, **kwargs)
-    # pdfdocument replaces underscores and non-ASCII characters with dashes
-    response["Content-Disposition"] = content_disposition_header(
-        as_attachment, f"{filename}.pdf"
-    )
-    return pdf, response
+    """The PDF document and its response, built in the PDF language (only
+    inside the block, error messages after it are in the user's language)"""
+    with override(settings.WORKBENCH.PDF_LANGUAGE):
+        kwargs["pdfdocument"] = PDFDocument
+        pdf, response = _pdf_response(filename, as_attachment=as_attachment, **kwargs)
+        # pdfdocument replaces underscores and non-ASCII characters with dashes
+        response["Content-Disposition"] = content_disposition_header(
+            as_attachment, f"{filename}.pdf"
+        )
+        yield pdf, response
 
 
 POSTAL_CODE_AND_CITY = re.compile(

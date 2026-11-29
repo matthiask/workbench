@@ -936,11 +936,11 @@ def invoice_service_delete(request, service_id: int, *, dry_run: DryRun = False)
 def invoice_pdf(request, invoice_id: str):
     """The invoice (by ID or code) as PDF, like in the web interface"""
     invoice = by_id_or_code(Invoice.objects.all(), invoice_id)
-    pdf, response = pdf_response(invoice_filename(invoice))
     try:
-        pdf.init_invoice_letter()
-        pdf.process_invoice(invoice)
-        pdf.generate()
+        with pdf_response(invoice_filename(invoice)) as (pdf, response):
+            pdf.init_invoice_letter()
+            pdf.process_invoice(invoice)
+            pdf.generate()
     except Exception as exc:
         raise HttpError(422, _("Unable to generate the PDF: {}").format(exc)) from exc
     return response

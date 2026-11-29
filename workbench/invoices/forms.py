@@ -125,15 +125,15 @@ class InvoiceSearchForm(Form):
                 )
                 return HttpResponseRedirect("?error=1")
 
-            pdf, response = pdf_response(
+            with pdf_response(
                 "invoices",
                 as_attachment=request.GET.get("disposition") == "attachment",
-            )
-            for invoice in queryset:
-                pdf.init_invoice_letter()
-                pdf.process_invoice(invoice)
-                pdf.restart()
-            pdf.generate()
+            ) as (pdf, response):
+                for invoice in queryset:
+                    pdf.init_invoice_letter()
+                    pdf.process_invoice(invoice)
+                    pdf.restart()
+                pdf.generate()
             return response
 
         if request.GET.get("export") == "xlsx":

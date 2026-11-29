@@ -47,73 +47,76 @@ class ExpenseReportPDFView(generic.DetailView):
             )
             return redirect(self.object)
 
-        pdf, response = pdf_response(
+        with pdf_response(
             self.object.code,
             as_attachment=request.GET.get("disposition") == "attachment",
-        )
-        pdf.init_report()
-        pdf.h1(_("expense report"))
-        pdf.spacer(2 * mm)
-        pdf.table(
-            [
-                (capfirst(_("of")), self.object.owned_by.get_full_name()),
-                (capfirst(_("created at")), local_date_format(self.object.created_at)),
-                (capfirst(_("status")), capfirst(self.object.pretty_status)),
-            ],
-            pdf.style.tableColumnsLeft,
-            pdf.style.table,
-        )
-        pdf.spacer(5 * mm)
-
-        counter = count(1)
-        expenses = expenses_by_currency(
-            self.object.expenses.select_related("service__project__owned_by").order_by(
-                "rendered_on", "pk"
-            )
-        )
-
-        for currency_code, sublist in sorted(expenses.items()):
-            pdf.table(
-                [(_("receipt"), "", "")]
-                + [
-                    (
-                        "%d." % (next(counter),),
-                        MarkupParagraph(
-                            f"{local_date_format(cost.rendered_on)}<br />{cost.service.project}: {cost.service}<br />{cost.description}<br />&nbsp;",
-                            pdf.style.normal,
-                        ),
-                        currency(cost.third_party_costs)
-                        if cost.expense_cost is None
-                        else currency(cost.expense_cost),
-                    )
-                    for cost in sublist
-                ],
-                (10 * mm, pdf.bounds.E - pdf.bounds.W - 10 * mm - 16 * mm, 16 * mm),
-                pdf.style.tableHead,
-            )
-
-            pdf.spacer(0.7 * mm)
-            total_cost = reduce(
-                operator.add,
-                (cost.expense_cost or cost.third_party_costs for cost in sublist),
-                Z2,
-            )
+        ) as (pdf, response):
+            pdf.init_report()
+            pdf.h1(_("expense report"))
+            pdf.spacer(2 * mm)
             pdf.table(
                 [
+                    (capfirst(_("of")), self.object.owned_by.get_full_name()),
                     (
-                        "{} {}".format(
-                            capfirst(_("total")),
-                            currency_code,
-                        ),
-                        currency(total_cost),
-                    )
+                        capfirst(_("created at")),
+                        local_date_format(self.object.created_at),
+                    ),
+                    (capfirst(_("status")), capfirst(self.object.pretty_status)),
                 ],
-                pdf.style.tableColumns,
-                pdf.style.tableHeadLine,
+                pdf.style.tableColumnsLeft,
+                pdf.style.table,
             )
-            pdf.spacer()
+            pdf.spacer(5 * mm)
 
-        pdf.generate()
+            counter = count(1)
+            expenses = expenses_by_currency(
+                self.object.expenses.select_related(
+                    "service__project__owned_by"
+                ).order_by("rendered_on", "pk")
+            )
+
+            for currency_code, sublist in sorted(expenses.items()):
+                pdf.table(
+                    [(_("receipt"), "", "")]
+                    + [
+                        (
+                            "%d." % (next(counter),),
+                            MarkupParagraph(
+                                f"{local_date_format(cost.rendered_on)}<br />{cost.service.project}: {cost.service}<br />{cost.description}<br />&nbsp;",
+                                pdf.style.normal,
+                            ),
+                            currency(cost.third_party_costs)
+                            if cost.expense_cost is None
+                            else currency(cost.expense_cost),
+                        )
+                        for cost in sublist
+                    ],
+                    (10 * mm, pdf.bounds.E - pdf.bounds.W - 10 * mm - 16 * mm, 16 * mm),
+                    pdf.style.tableHead,
+                )
+
+                pdf.spacer(0.7 * mm)
+                total_cost = reduce(
+                    operator.add,
+                    (cost.expense_cost or cost.third_party_costs for cost in sublist),
+                    Z2,
+                )
+                pdf.table(
+                    [
+                        (
+                            "{} {}".format(
+                                capfirst(_("total")),
+                                currency_code,
+                            ),
+                            currency(total_cost),
+                        )
+                    ],
+                    pdf.style.tableColumns,
+                    pdf.style.tableHeadLine,
+                )
+                pdf.spacer()
+
+            pdf.generate()
 
         return response
 

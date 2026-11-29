@@ -19,17 +19,14 @@ class OfferPDFView(generic.DetailView):
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
 
-        pdf, response = pdf_response(
-            offer_filename(self.object),
-            as_attachment=request.GET.get("disposition") == "attachment",
-        )
-
         try:
-            pdf.init_letter()
-            pdf.process_offer(self.object)
-            if request.GET.get("signature_line"):
-                pdf.add_agreement(self.object)
-            pdf.generate()
+            with pdf_response(
+                offer_filename(self.object),
+                as_attachment=request.GET.get("disposition") == "attachment",
+            ) as (pdf, response):
+                pdf.offer_pdf(
+                    self.object, signature_line=request.GET.get("signature_line")
+                )
         except Exception as exc:  # noqa: BLE001
             messages.error(
                 request, gettext("Unable to generate the PDF: {}").format(exc)
@@ -50,15 +47,15 @@ class ProjectOfferPDFView(generic.DetailView):
             messages.error(request, gettext("No offers in project."))
             return redirect(self.object)
 
-        pdf, response = pdf_response(
+        with pdf_response(
             offers_filename(self.object),
             as_attachment=request.GET.get("disposition") == "attachment",
-        )
-        pdf.offers_pdf(
-            project=self.object,
-            offers=offers,
-            signature_line=request.GET.get("signature_line"),
-        )
+        ) as (pdf, response):
+            pdf.offers_pdf(
+                project=self.object,
+                offers=offers,
+                signature_line=request.GET.get("signature_line"),
+            )
 
         return response
 
@@ -107,18 +104,26 @@ def offer_history_pdf(request, pk, event_id):
         offer = next((o for o in offers if str(o.pk) == offer_id), None)
         if offer is None:
             raise Http404
-        pdf, response = pdf_response(offer_filename(offer), as_attachment=as_attachment)
-        pdf.init_letter()
-        pdf.process_offer(offer, items=offer.history_items, version=state.created_at)
-        pdf.generate()
+        with pdf_response(offer_filename(offer), as_attachment=as_attachment) as (
+            pdf,
+            response,
+        ):
+            pdf.init_letter()
+            pdf.process_offer(
+                offer, items=offer.history_items, version=state.created_at
+            )
+            pdf.generate()
         return response
 
     offers = [offer for offer in offers if offer.status not in Offer.NOT_PURSUED]
     if not offers:
         messages.error(request, gettext("No offers in project."))
         return redirect(project.urls["offer_history"])
-    pdf, response = pdf_response(offers_filename(project), as_attachment=as_attachment)
-    pdf.offers_pdf(project=project, offers=offers, version=state.created_at)
+    with pdf_response(offers_filename(project), as_attachment=as_attachment) as (
+        pdf,
+        response,
+    ):
+        pdf.offers_pdf(project=project, offers=offers, version=state.created_at)
     return response
 
 

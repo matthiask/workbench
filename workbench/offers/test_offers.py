@@ -1645,6 +1645,19 @@ class OffersTest(TestCase):
             f"{project.code}_M%C3%BCller-S%C3%B6hne-AG_Website-Relaunch-2027_Offerten.pdf",
         )
 
+    def test_pdf_error_in_users_language(self):
+        """Errors generating PDFs are shown in the user's language, not the
+        PDF's"""
+        offer = factories.OfferFactory.create()
+        self.client.force_login(offer.owned_by)
+
+        with patch(
+            "workbench.tools.pdf.PDFDocument.process_offer",
+            side_effect=Exception("boom"),
+        ):
+            response = self.client.get(offer.urls["pdf"])
+        self.assertEqual(messages(response), ["Unable to generate the PDF: boom"])
+
     def test_closed_on_editable(self):
         """The acceptance date can be edited"""
         offer = factories.OfferFactory.create(

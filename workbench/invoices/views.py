@@ -24,15 +24,14 @@ class InvoicePDFView(generic.DetailView):
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
 
-        pdf, response = pdf_response(
-            invoice_filename(self.object),
-            as_attachment=request.GET.get("disposition") == "attachment",
-        )
-
         try:
-            pdf.init_invoice_letter()
-            pdf.process_invoice(self.object)
-            pdf.generate()
+            with pdf_response(
+                invoice_filename(self.object),
+                as_attachment=request.GET.get("disposition") == "attachment",
+            ) as (pdf, response):
+                pdf.init_invoice_letter()
+                pdf.process_invoice(self.object)
+                pdf.generate()
         except Exception as exc:  # noqa: BLE001
             messages.error(
                 request, gettext("Unable to generate the PDF: {}").format(exc)
@@ -177,12 +176,12 @@ def dunning_letter(request, customer_id, contact_id):
         .filter(customer=customer_id, contact=contact_id)
         .select_related("customer", "contact__organization", "owned_by", "project")
     ):
-        pdf, response = pdf_response(
+        with pdf_response(
             f"reminders-{slugify(invoices[0].contact.name_with_organization)}",
             as_attachment=True,
-        )
-        pdf.dunning_letter(invoices=invoices)
-        pdf.generate()
+        ) as (pdf, response):
+            pdf.dunning_letter(invoices=invoices)
+            pdf.generate()
         return response
     messages.error(request, gettext("No overdue invoices for this contact."))
     return redirect("invoices_reminders")

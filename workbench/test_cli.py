@@ -693,7 +693,7 @@ class CLITest(TestCase):
             result = self.wb("invoices", "pdf", invoice.pk, "-o", target)
         self.assertEqual(result.exit_code, 1)
         # The user's language
-        self.assertEqual(result.output, "Konnte das PDF nicht generieren: Broken\n")
+        self.assertEqual(result.output, "Unable to generate the PDF: Broken\n")
 
     def test_people(self):
         """People are created from YAML files"""
