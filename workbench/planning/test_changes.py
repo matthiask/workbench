@@ -8,6 +8,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.middleware import set_user_name
+from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.planning import updates
 from workbench.tools.validation import in_days
@@ -332,11 +333,17 @@ class ChangesTest(TestCase):
         self.assertTrue(updates.absence_changes(since=since))
 
         self.into_last_week()
+        # In the recipient's language
+        User.objects.filter(pk=pw.user.pk).update(language="de")
         updates.changes_mails()
         self.assertEqual(len(mail.outbox), 2)
         for message in mail.outbox:
-            self.assertIn("Absenzen von Personen", message.body)
             self.assertIn("Herbstferien", message.body)
+        [german] = [m for m in mail.outbox if m.to == [pw.user.email]]
+        [english] = [m for m in mail.outbox if m.to != [pw.user.email]]
+        self.assertIn("Absenzen von Personen", german.body)
+        self.assertIn("Planungsupdates vom", german.subject)
+        self.assertIn("Absences of people in your projects", english.body)
 
     @travel("2021-10-18")
     def test_absence_updates_and_deletions(self):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:51+0100\n"
+"POT-Creation-Date: 2026-11-29 07:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6431,6 +6431,32 @@ msgstr "Externe Planungsansicht"
 #: workbench/templates/planning/campaign_planning_external.html
 msgid "back to campaign planning"
 msgstr "Zurück zur Kampagnenplanung"
+
+#: workbench/templates/planning/changes_mail.txt
+#, python-format
+msgid "Planning updates of %(today)s"
+msgstr "Planungsupdates vom %(today)s"
+
+#: workbench/templates/planning/changes_mail.txt
+#, python-format
+msgid "Hello %(user)s"
+msgstr "Hallo %(user)s"
+
+#: workbench/templates/planning/changes_mail.txt
+msgid "This mail sums up the planning updates since last Monday."
+msgstr "In diesem Mail werden die Planungsupdates seit letztem Montag zusammengefasst."
+
+#: workbench/templates/planning/changes_mail.txt
+msgid "Thank you for taking a moment to check the changes."
+msgstr "Merci, dass Du dir einen Moment Zeit nimmst, die Änderungen zu überprüfen."
+
+#: workbench/templates/planning/changes_mail.txt
+msgid "Changed by"
+msgstr "Geändert von"
+
+#: workbench/templates/planning/changes_mail.txt
+msgid "Absences of people in your projects"
+msgstr "Absenzen von Personen in Deinen Projekten"
 
 #: workbench/templates/planning/externalwork_detail.html
 #: workbench/templates/planning/plannedwork_detail.html

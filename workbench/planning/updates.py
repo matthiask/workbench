@@ -11,7 +11,7 @@ from django.core.exceptions import FieldDoesNotExist
 from django.db.models.expressions import RawSQL
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, override
 
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction, audit_user_id
@@ -578,11 +578,20 @@ def changes_mails():
     # Last week, changes made this Monday before the mail come next Monday
     until = start_of_monday()
     since = until - dt.timedelta(days=7)
-    c = changes(since=since, until=until)
-    a = absence_changes(since=since, until=until)
+    # The texts of the changes are in the recipient's language
+    languages = sorted(set(User.objects.active().values_list("language", flat=True)))
+    for language in languages:
+        with override(language):
+            _send_changes_mails(
+                changes(since=since, until=until),
+                absence_changes(since=since, until=until),
+                language=language,
+            )
 
+
+def _send_changes_mails(c, a, *, language):
     for user in sorted(set(c) | set(a)):
-        if not user.is_active:
+        if not user.is_active or user.language != language:
             continue
         # No mail listing only the recipient's own changes
         objects = [

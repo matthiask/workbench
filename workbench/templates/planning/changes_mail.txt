@@ -1,11 +1,11 @@
-{% autoescape off %}
-Planungsupdates vom {% now "d.m.Y" %}
+{% load i18n %}{% autoescape off %}
+{% now "d.m.Y" as today %}{% blocktranslate %}Planning updates of {{ today }}{% endblocktranslate %}
 
-Hallo {{ user }}
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
 
-In diesem Mail werden die Planungsupdates seit letztem Montag zusammengefasst.
+{% translate "This mail sums up the planning updates since last Monday." %}
 
-Merci, dass Du dir einen Moment Zeit nimmst, die Änderungen zu überprüfen.
+{% translate "Thank you for taking a moment to check the changes." %}
 
 {{ WORKBENCH.URL }}{{ user.urls.planning }}
 
@@ -14,7 +14,7 @@ Merci, dass Du dir einen Moment Zeit nimmst, die Änderungen zu überprüfen.
 ========================================================================
 {{ project }}
 {{ WORKBENCH.URL }}{{ project.urls.planning }}
-Geändert von {% for user in planning_changes.by %}{{ user }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+{% translate "Changed by" %} {% for user in planning_changes.by %}{{ user }}{% if not forloop.last %}, {% endif %}{% endfor %}.
 
 {% for obj in planning_changes.objects %}- {{ obj.pretty_type }}: {{ obj.object }}{% if obj.changes %}
   ({% for change in obj.changes %}{{ change.pretty_field|default:change.field }}: {{ change.old }} ==> {{ change.new }}{% if not forloop.last %} / {% endif %}{% endfor %}){% endif %}
@@ -23,11 +23,11 @@ Geändert von {% for user in planning_changes.by %}{{ user }}{% if not forloop.l
 {% endfor %}
 {% if absences %}
 ========================================================================
-Absenzen von Personen in Deinen Projekten
+{% translate "Absences of people in your projects" %}
 
 {% for obj in absences %}- {{ obj.pretty_type }}: {{ obj.object }}{% if obj.changes %}
   ({% for change in obj.changes %}{{ change.pretty_field|default:change.field }}: {{ change.old }} ==> {{ change.new }}{% if not forloop.last %} / {% endif %}{% endfor %}){% endif %}{% if obj.by %}
-  Geändert von {% for user in obj.by %}{{ user }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+  {% translate "Changed by" %} {% for user in obj.by %}{{ user }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
 {% endfor %}
 {% endif %}
 {% endautoescape %}
