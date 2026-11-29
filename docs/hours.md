@@ -42,8 +42,8 @@ like absences), the limits in advance apply to them too. Projects stay open for 
 after they have been closed; after that, their entries can't be changed
 or deleted anymore.
 
-The form warns about entries which look wrong: a duplicate of your
-previous entry, a project closed recently, an entry already invoiced,
+The form warns about entries which look wrong: a duplicate of the
+previous entry of the same person (also when logging for someone else), a project closed recently, an entry already invoiced,
 hours for invoicing lower or much higher than the hours worked, and,
 where enabled, logging late and too few breaks. Check the entry and
 choose "Ignore warnings" if it's correct.

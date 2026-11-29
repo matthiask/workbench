@@ -143,6 +143,26 @@ class LogbookTest(TestCase):
         response = send()
         self.assertContains(response, "This project has been closed too long ago.")
 
+    def test_duplicate_for_someone_else(self):
+        """Logging the same hours twice for someone else warns too"""
+        service = factories.ServiceFactory.create()
+        project = service.project
+        other = factories.UserFactory.create()
+        self.client.force_login(project.owned_by)
+        data = {
+            "modal-rendered_by": other.id,
+            "modal-rendered_on": dt.date.today().isoformat(),
+            "modal-service": service.id,
+            "modal-hours": "0.1",
+            "modal-description": "Test",
+        }
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(project.urls["createhours"], data, headers=headers)
+        self.assertEqual(response.status_code, 201)
+        response = self.client.post(project.urls["createhours"], data, headers=headers)
+        self.assertContains(response, "This seems to be a duplicate. Is it?")
+
     def test_only_services_of_the_project(self):
         """Hours and costs are only logged on services of the project which
         allow logging"""

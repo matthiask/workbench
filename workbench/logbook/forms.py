@@ -698,8 +698,10 @@ class LoggedHoursForm(ModelForm):
                 self.add_warning(msg, code="take-a-break")
 
         try:
+            # The latest entry of the person the hours are logged for, also
+            # when logging them for someone else
             latest = LoggedHours.objects.filter(
-                Q(rendered_by=self.request.user), ~Q(id=self.instance.id)
+                Q(rendered_by=data.get("rendered_by")), ~Q(id=self.instance.id)
             ).latest("pk")
         except LoggedHours.DoesNotExist:
             pass

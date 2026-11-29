@@ -48,7 +48,7 @@ geschlossenen Projekten kann noch 14 Tage lang erfasst werden; danach
 lassen sich ihre Einträge weder ändern noch löschen.
 
 Das Formular warnt vor Einträgen, die falsch aussehen: ein Duplikat
-deines vorherigen Eintrags, ein kürzlich geschlossenes Projekt, ein schon
+des vorherigen Eintrags derselben Person (auch beim Erfassen für jemand anderen), ein kürzlich geschlossenes Projekt, ein schon
 verrechneter Eintrag, Stunden für Verrechnung tiefer oder viel höher als
 die gearbeiteten Stunden und, wo eingeschaltet, spätes Erfassen und zu
 wenig Pausen. Prüfe den Eintrag und wähle «Warnungen ignorieren», wenn er
