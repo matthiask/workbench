@@ -783,6 +783,13 @@ class BreaksAPITest(TestCase):
         self.assertEqual(brk.starts_at, _at(dt.date.today(), "12:00"))
         self.assertEqual(brk.description, "Lunch")
 
+        # The same break again is a warning, ignorable by its code
+        response = post(data)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "maybe-duplicate")
+        response = post(data, "?dry_run=1&ignore_warnings=maybe-duplicate")
+        self.assertEqual(response.status_code, 200, response.content)
+
         # Query parameters of the timer are ignored, no timestamps
         response = post(
             {"day": in_days(-1).isoformat(), "starts_at": "15:00", "ends_at": "15:10"},

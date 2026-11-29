@@ -1048,6 +1048,21 @@ class BreakForm(ModelForm):
                 exclude=["user"]
             )
 
+            # E.g. the timer's save and auto-save racing, or a retried request
+            if (
+                Break.objects
+                .filter(
+                    user=self.instance.user if self.instance.pk else self.request.user,
+                    starts_at=data["starts_at"],
+                    ends_at=data["ends_at"],
+                )
+                .exclude(pk=self.instance.pk)
+                .exists()
+            ):
+                self.add_warning(
+                    _("This seems to be a duplicate. Is it?"), code="maybe-duplicate"
+                )
+
         return data
 
     def save(self):

@@ -118,7 +118,9 @@ wenn viele Zeitmarken der laufenden Woche noch nicht erfasst sind.
 Sie beginnt bei deiner letzten Aktivität des Tages und endet jetzt, passe
 beides bei Bedarf an. <kbd>Ctrl-Shift-B</kbd> zeigt deine Pausen. Wo
 eingeschaltet, warnt Workbench, wenn du mehr als 5,5, 7 oder 9 Stunden am
-Tag mit weniger als 15, 30 oder 60 Minuten Pause gearbeitet hast.
+Tag mit weniger als 15, 30 oder 60 Minuten Pause gearbeitet hast. Eine
+Pause mit demselben Tag und denselben Zeiten wie eine deiner Pausen warnt
+ebenfalls, wahrscheinlich ist sie ein Duplikat.
 
 Pausen werden in der laufenden oder der vorherigen Woche erfasst,
 geändert und gelöscht, bis eine Woche im Voraus.

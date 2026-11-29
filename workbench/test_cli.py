@@ -4016,6 +4016,16 @@ planned_work:
         self.assertIn(f"Logged {brk.pk} ", result.output)
         self.assertIn("ab 12:00–12:30 (30 min) | Lunch", result.output)
 
+        result = self.wb("breaks", "create", "12:00", "12:30", "Lunch")
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("maybe-duplicate", result.output)
+        result = self.wb(
+            "breaks",
+            *("create", "12:00", "12:30", "--ignore-warning", "maybe-duplicate"),
+            "--dry-run",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+
         result = self.wb("breaks", "create", "13:00", "12:00")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Breaks should end later than they begin.", result.output)

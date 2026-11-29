@@ -107,7 +107,9 @@ of the current week haven't been logged yet.
 it starts at your latest activity of the day and ends now, adjust both if
 needed. <kbd>Ctrl-Shift-B</kbd> lists your breaks. Where enabled,
 Workbench warns when you've worked more than 5.5, 7 or 9 hours a day
-with less than 15, 30 or 60 minutes of breaks.
+with less than 15, 30 or 60 minutes of breaks. Logging a break with the
+same day and times as one of your breaks warns too, it's probably a
+duplicate.
 
 Breaks are logged, changed and deleted in the current or the previous
 week, up to a week in advance.

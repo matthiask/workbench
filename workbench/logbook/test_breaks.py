@@ -390,6 +390,51 @@ class BreaksTest(TestCase):
         )
         self.assertEqual(response.status_code, 204)
 
+    def test_duplicate_break(self):
+        """Posting the same break twice (e.g. the timer's save and auto-save
+        racing) warns"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        data = {
+            "modal-day": dt.date.today().isoformat(),
+            "modal-starts_at": "12:00",
+            "modal-ends_at": "12:30",
+        }
+        headers = {"x-requested-with": "XMLHttpRequest"}
+        # Others' breaks aren't duplicates
+        Break.objects.create(
+            user=factories.UserFactory.create(),
+            starts_at=c(dt.date.today(), dt.time(12, 0)),
+            ends_at=c(dt.date.today(), dt.time(12, 30)),
+        )
+
+        response = self.client.post(Break.urls["create"], data, headers=headers)
+        self.assertEqual(response.status_code, 201)
+
+        response = self.client.post(
+            Break.urls["create"],
+            {**data, "modal-description": "Lunch"},
+            headers=headers,
+        )
+        self.assertContains(response, "This seems to be a duplicate.")
+
+        response = self.client.post(
+            Break.urls["create"],
+            {**data, WarningsForm.ignore_warnings_id: "maybe-duplicate"},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Break.objects.filter(user=user).count(), 2)
+
+        # Changing a break doesn't find itself
+        brk = Break.objects.filter(user=user).first()
+        response = self.client.post(
+            brk.urls["update"],
+            {**data, "modal-description": "Lunch", "modal-ends_at": "12:45"},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 202)
+
     def test_break_warning(self):
         """Various places show a take-a-break warning if too much work and no break"""
         service = factories.ServiceFactory.create()

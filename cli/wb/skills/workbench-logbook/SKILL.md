@@ -109,3 +109,5 @@ warning:
 
 `wb breaks` lists the user's breaks of this week. Only their own breaks
 can be changed or deleted, and breaks have to be logged promptly.
+`maybe-duplicate` warns about a break with the same day and times as an
+existing one: check `wb breaks` instead of ignoring it.
