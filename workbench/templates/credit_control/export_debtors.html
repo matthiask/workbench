@@ -1,3 +1,5 @@
 {% extends "generic/object_form.html" %}
 {% load i18n %}
+{% block form_attrs %}data-download{% endblock %}
+
 {% block submit_label %}{% translate 'Export' %}{% endblock %}

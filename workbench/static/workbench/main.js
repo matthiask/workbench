@@ -338,6 +338,37 @@ on("submit", ".modal-dialog form", async (e, form) => {
   }
 })
 
+// Don't submit full page forms twice (double clicks, impatience): a second
+// submission cancels the first navigation but not its request, e.g. a fixed
+// amount invoice would be created twice. The form stays inert until the page
+// unloads. Registered on the window so that it runs after all other handlers
+// and leaves alone what they handle themselves (modal forms, confirmations).
+// Forms which don't leave the page (a new tab, a download) stay usable.
+window.addEventListener("submit", (e) => {
+  const form = e.target
+  if (!(form instanceof HTMLFormElement)) return
+  if (form.dataset.submitted !== undefined) {
+    e.preventDefault()
+    return
+  }
+  if (e.defaultPrevented || "download" in form.dataset) return
+  const method = e.submitter?.getAttribute("formmethod") || form.method
+  const target = e.submitter?.getAttribute("formtarget") || form.target
+  if (method.toLowerCase() !== "post" || (target && target !== "_self")) return
+  form.dataset.submitted = ""
+  form.inert = true
+  form.classList.add("wb-submitting")
+})
+// Going back restores the page from the bfcache, including the inert form
+window.addEventListener("pageshow", (e) => {
+  if (!e.persisted) return
+  for (const form of document.querySelectorAll("form[data-submitted]")) {
+    delete form.dataset.submitted
+    form.inert = false
+    form.classList.remove("wb-submitting")
+  }
+})
+
 // Autosubmit forms
 function autosubmit(_e, el) {
   const form = el.form
