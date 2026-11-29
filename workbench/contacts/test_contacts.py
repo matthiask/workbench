@@ -312,6 +312,15 @@ class ContactsTest(TestCase):
         response = self.client.get("/contacts/people/?export=vcard")
         self.assertEqual(response.status_code, 200)
 
+    @override_settings(BATCH_MAX_ITEMS=1)
+    def test_people_vcard_export_without_limit(self):
+        """The vCard export of the people list contains everyone, unlike
+        batch PDFs it isn't limited"""
+        factories.PersonFactory.create_batch(2)
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/contacts/people/?export=vcard")
+        self.assertEqual(response.content.count(b"BEGIN:VCARD"), 2)
+
     def test_people_xlsx_export(self):
         """The export of the people list has the columns of a mailing list
         first, and the group and the date in the file name"""

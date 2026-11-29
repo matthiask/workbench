@@ -611,8 +611,8 @@ decisions below have been implemented too.
 - The notes digest only covers yesterday, a skipped run loses notes; the
   Brevo upload window is UTC and overlapping.
 - `pdf_response()` activates the PDF language for the rest of the request.
-- The people vCard export is cut at `BATCH_MAX_ITEMS`; the debtors ZIP may
-  contain an invoice twice; the logged hours XLSX has two "total" columns.
+- The debtors ZIP may contain an invoice twice; the logged hours XLSX has
+  two "total" columns.
 - `Deal.last_closed()` loses its hint after deals' audit pruning (3 years).
 
 ## Round 13 (2026-11-29)

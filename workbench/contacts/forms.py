@@ -3,7 +3,6 @@ import json
 from collections import OrderedDict
 
 from django import forms
-from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Exists, Func, OuterRef, Prefetch, Q, Subquery
@@ -369,7 +368,7 @@ class PersonSearchForm(Form):
                     person_to_vcard(person).serialize()
                     for person in queryset.prefetch_related(
                         "phonenumbers", "emailaddresses", "postaladdresses"
-                    )[: settings.BATCH_MAX_ITEMS]
+                    )
                 ),
             )
         return None
