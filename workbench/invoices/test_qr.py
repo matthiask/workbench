@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import TestCase
 
 from workbench.tools.pdf import get_debtor_address
@@ -73,6 +74,51 @@ DEBTOR_ADDRESSES = [
         "Beispiel GmbH\nMusterweg 1\n1010 Wien\nAustria",
         address("Beispiel GmbH", "Musterweg", "1", "1010", "Wien", "AT"),
     ),
+    (
+        "Amt für Beispiele\nMusterhof, Mustergasse 47\nPostfach, 3000 Bern 8",
+        address("Amt für Beispiele", "Musterhof, Mustergasse", "47", "3000", "Bern 8"),
+    ),
+    (
+        "Amt für Beispiele\nPostfach, 3000 Bern 8",
+        address("Amt für Beispiele", "Postfach", "", "3000", "Bern 8"),
+    ),
+    # The whole address on one line
+    (
+        "Hans Muster, Musterweg 1, 8000 Zürich",
+        address("Hans Muster", "Musterweg", "1", "8000", "Zürich"),
+    ),
+    # Without space after the postal code
+    (
+        "Beispiel AG\nMusterweg 1\n8000Zürich",
+        address("Beispiel AG", "Musterweg", "1", "8000", "Zürich"),
+    ),
+]
+
+# Lines after the postal code and town (references, who requested the
+# invoice) aren't part of the address, they go to the bill's additional
+# information
+REMARKS = [
+    (
+        "Beispiel AG\nMusterweg 1\n3000 Bern 16\nReferenz: Ombudsstelle 42",
+        address("Beispiel AG", "Musterweg", "1", "3000", "Bern 16"),
+        ["Referenz: Ombudsstelle 42"],
+    ),
+    (
+        "Beispiel AG\nMusterweg 1\n1010 Wien\nÖsterreich\n\nBestellt von: Hans Muster",
+        address("Beispiel AG", "Musterweg", "1", "1010", "Wien", "AT"),
+        ["Bestellt von: Hans Muster"],
+    ),
+    (
+        "Referenz: 42\nBeispiel AG\nMusterweg 1\n3000 Bern",
+        address("Beispiel AG", "Musterweg", "1", "3000", "Bern"),
+        ["Referenz: 42"],
+    ),
+    # Labelled lines are remarks also without postal code and town
+    (
+        "Beispiel AG\nMusterweg 1\nReferenz: 42",
+        None,
+        ["Referenz: 42"],
+    ),
 ]
 
 
@@ -81,7 +127,10 @@ class QRTest(TestCase):
         """Debtor addresses are structured from the invoice's postal address"""
         for have, want in DEBTOR_ADDRESSES:
             with self.subTest(have=have):
-                self.assertEqual(get_debtor_address(have), want)
+                self.assertEqual(get_debtor_address(have), (want, []))
+        for have, want, remarks in REMARKS:
+            with self.subTest(have=have):
+                self.assertEqual(get_debtor_address(have), (want, remarks))
 
     def test_invoice_pdf(self):
         """Invoices with foreign addresses and with addresses without postal
@@ -103,3 +152,41 @@ class QRTest(TestCase):
                 response = self.client.get(invoice.urls["pdf"])
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response["content-type"], "application/pdf")
+
+    def test_remarks_on_the_bill(self):
+        """References below the address go to the bill's additional
+        information, they come along with the payment"""
+        from unittest import mock
+
+        import qrbill.bill
+
+        from workbench import factories
+        from workbench.invoices.models import Invoice
+
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            status=Invoice.SENT,
+            postal_address="Beispiel AG\nMusterweg 1\n3000 Bern\nReferenz: PO 4711",
+        )
+        self.client.force_login(invoice.owned_by)
+        original = qrbill.bill.QRBill
+        creditor = {
+            "account": "CH9300762011623852957",
+            "creditor": {
+                "name": "Beispiel Agentur AG",
+                "street": "Musterweg",
+                "house_num": "1",
+                "pcode": "8000",
+                "city": "Zürich",
+                "country": "CH",
+            },
+        }
+        with (
+            mock.patch.object(settings.WORKBENCH, "QRBILL", creditor, create=True),
+            mock.patch.object(qrbill.bill, "QRBill", wraps=original) as bill,
+        ):
+            response = self.client.get(invoice.urls["pdf"])
+        self.assertEqual(response.status_code, 200)
+        info = bill.call_args.kwargs["additional_information"]
+        self.assertIn(invoice.code, info)
+        self.assertIn("Referenz: PO 4711", info)

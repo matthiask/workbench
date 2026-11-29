@@ -679,16 +679,19 @@ class PDFDocument(_PDFDocument):
         from qrbill.bill import QRBill, StructuredAddress
         from svglib.svglib import svg2rlg
 
+        debtor, remarks = get_debtor_address(invoice.postal_address)
         bill = QRBill(
             amount=str(invoice.total),
-            additional_information="{}: {}".format(
-                capfirst(_("invoice")), invoice.code
-            ),
+            # References etc. below the address go along with the payment
+            additional_information="; ".join([
+                "{}: {}".format(capfirst(_("invoice")), invoice.code),
+                *remarks,
+            ])[:140],
             language=settings.WORKBENCH.PDF_LANGUAGE,
             **settings.WORKBENCH.QRBILL,
         )
 
-        if debtor := get_debtor_address(invoice.postal_address):
+        if debtor:
             bill.debtor = StructuredAddress(**debtor)
 
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as f:
@@ -889,14 +892,17 @@ def pdf_response(filename, *, as_attachment=True, **kwargs):
 
 
 POSTAL_CODE_AND_CITY = re.compile(
-    r"^(?:(?P<prefix>[A-Z]{1,2})-)?(?P<pcode>\d{4,5})\s+(?P<city>.+)$"
+    r"^(?:(?P<before>.+?),\s*)?"
+    r"(?:(?P<prefix>[A-Z]{1,2})-)?(?P<pcode>\d{4,5})\s*(?P<city>\D.*)$"
 )
+# E.g. "Referenz: PO 4711", "Bestellt von: Hans Muster"
+LABELLED = re.compile(r"^[^\d:]{2,40}:\s*\S")
 STREET_AND_HOUSE_NUMBER = re.compile(r"^(?P<street>.*?\D)\s+(?P<house_num>\d+\s?\w?)$")
 
 
 def _country(line):
     """The code of a country name in the languages of the addresses, or None"""
-    for language in ["de", "en", "fr", "it"]:
+    for language in ("de", "en", "fr", "it"):
         if code := countries.by_name(line.strip(), language=language):
             return code
     return None
@@ -904,17 +910,35 @@ def _country(line):
 
 def get_debtor_address(postal_address):
     """The structured debtor address of a QR bill (SIX, since November 2025)
-    from an invoice's postal address: the name lines, street and house
-    number, postal code and town, and the country's name for foreign
-    addresses. None without postal code and town, the payer fills in the
-    debtor then."""
+    from an invoice's postal address and the lines after it, which aren't
+    part of the address (e.g. a reference): ``(address, remarks)``.
+
+    The address is the last line with a postal code and town (also after a
+    post office box, ``Postfach, 3000 Bern``), the country's name below it
+    for foreign addresses, street and house number above it and the name
+    lines. Without postal code and town there's no debtor, the payer fills
+    it in then."""
     lines = [line.strip() for line in postal_address.splitlines() if line.strip()]
-    country = None
-    if len(lines) > 1 and (code := _country(lines[-1])):
-        country = code
-        lines = lines[:-1]
-    if not lines or not (match := POSTAL_CODE_AND_CITY.match(lines[-1])):
-        return None
+    # The whole address on one line
+    if len(lines) == 1:
+        lines = [part.strip() for part in lines[0].split(",") if part.strip()]
+    # Labelled lines are remarks wherever they are
+    labelled = [line for line in lines if LABELLED.match(line)]
+    lines = [line for line in lines if not LABELLED.match(line)]
+    index = next(
+        (
+            i
+            for i in reversed(range(1, len(lines)))
+            if POSTAL_CODE_AND_CITY.match(lines[i])
+        ),
+        None,
+    )
+    if index is None:
+        return None, labelled
+    match = POSTAL_CODE_AND_CITY.match(lines[index])
+    before, rest = lines[:index], lines[index + 1 :]
+    country = _country(rest[0]) if rest else None
+    remarks = [*labelled, *(rest[1:] if country else rest)]
     pcode, city = match["pcode"], match["city"]
     if not country:
         # Liechtenstein uses Swiss postal codes, 9485 to 9498
@@ -923,17 +947,19 @@ def get_debtor_address(postal_address):
             if match["prefix"] == "FL" or 9485 <= int(pcode) <= 9498
             else {"D": "DE", "A": "AT", "F": "FR", "I": "IT"}.get(match["prefix"], "CH")
         )
-    lines = lines[:-1]
     street = house_num = ""
-    if len(lines) > 1:
-        street = lines.pop()
+    if len(before) > 1:
+        street = before.pop()
         if number := STREET_AND_HOUSE_NUMBER.match(street):
             street, house_num = number["street"], number["house_num"]
+    elif match["before"]:
+        # E.g. a post office box, without street
+        street = match["before"]
     return {
-        "name": " ".join(lines)[:70],
+        "name": " ".join(before)[:70],
         "street": street[:70],
         "house_num": house_num[:16],
         "pcode": pcode,
         "city": city[:35],
         "country": country,
-    }
+    }, remarks
