@@ -182,11 +182,16 @@ def pretty_deleted_object_work(x, *, users):
     return f"{x['title']} ({u}, {x['planned_hours']}h, {weeks})"
 
 
-def changes(*, since):
+def _actions(since, until, **filters):
+    """Audit log entries of the period (open-ended without ``until``)"""
+    actions = LoggedAction.objects.filter(created_at__gte=since, **filters)
+    return actions.filter(created_at__lt=until) if until else actions
+
+
+def changes(*, since, until=None):
     users = {user.id: user for user in User.objects.all()}
-    queryset = LoggedAction.objects.filter(
-        created_at__gte=since,
-        table_name__in=["planning_milestone", "planning_plannedwork"],
+    queryset = _actions(
+        since, until, table_name__in=["planning_milestone", "planning_plannedwork"]
     ).order_by("created_at", "event_id")
     projects = {
         project.id: project
@@ -509,7 +514,7 @@ def _absence_change(actions, *, users, today):
     return obj
 
 
-def absence_changes(*, since):
+def absence_changes(*, since, until=None):
     """
     Absence changes of people one shares projects with
 
@@ -521,9 +526,7 @@ def absence_changes(*, since):
     users = {user.id: user for user in User.objects.all()}
     actions_by_object = defaultdict(list)
 
-    for action in LoggedAction.objects.filter(
-        created_at__gte=since, table_name="awt_absence"
-    ):
+    for action in _actions(since, until, table_name="awt_absence"):
         actions_by_object[change_object_key(action)].append(action)
 
     if not actions_by_object:
@@ -572,9 +575,11 @@ def changes_mails():
     if dt.date.today().weekday() != 0:
         return
 
-    since = start_of_monday() - dt.timedelta(days=7)
-    c = changes(since=since)
-    a = absence_changes(since=since)
+    # Last week, changes made this Monday before the mail come next Monday
+    until = start_of_monday()
+    since = until - dt.timedelta(days=7)
+    c = changes(since=since, until=until)
+    a = absence_changes(since=since, until=until)
 
     for user in sorted(set(c) | set(a)):
         if not user.is_active:

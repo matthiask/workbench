@@ -22,6 +22,14 @@ class ChangesTest(TestCase):
         set_user_name(f"user-{user.pk}-{user.get_short_name()}")
         return user
 
+    def into_last_week(self):
+        """The audit trigger stamps created_at from the database clock which
+        time_machine doesn't move: changes made during the test (newer than
+        the travelled now) are moved into last week, the mail's window"""
+        LoggedAction.objects.filter(created_at__gt=timezone.now()).update(
+            created_at=updates.start_of_monday() - dt.timedelta(hours=1)
+        )
+
     def test_deleted_project_changes(self):
         """Deleted projects and work still appears in the view"""
 
@@ -78,6 +86,7 @@ class ChangesTest(TestCase):
         }
         self.assertEqual(changed["date"], ("18.10.2021", "19.10.2021"))
 
+        self.into_last_week()
         updates.changes_mails()
         self.assertEqual(len(mail.outbox), 2)
         for message in mail.outbox:
@@ -122,6 +131,7 @@ class ChangesTest(TestCase):
         pw.planned_hours = 50
         pw.save()
 
+        self.into_last_week()
         updates.changes_mails()
         self.assertEqual([m.to for m in mail.outbox], [[owner.email]])
         self.assertEqual(mail.outbox[0].reply_to, [user.email])
@@ -130,6 +140,7 @@ class ChangesTest(TestCase):
         set_user_name(f"user-{owner.pk}-{owner.get_short_name()}")
         factories.MilestoneFactory.create(project=pw.project, date=in_days(7))
 
+        self.into_last_week()
         updates.changes_mails()
         self.assertEqual(len(mail.outbox), 2)
         [own] = [m for m in mail.outbox if m.to == [user.email]]
@@ -320,6 +331,7 @@ class ChangesTest(TestCase):
         self.assertEqual(updates.changes(since=since), {})
         self.assertTrue(updates.absence_changes(since=since))
 
+        self.into_last_week()
         updates.changes_mails()
         self.assertEqual(len(mail.outbox), 2)
         for message in mail.outbox:
@@ -474,3 +486,18 @@ class ChangesTest(TestCase):
         with travel("2026-11-30 03:00"):
             updates.changes_mails()
         self.assertTrue(mail.outbox)
+
+    def test_changes_mail_week(self):
+        """The mail lists the changes of last week, those made on Monday
+        before the mail come next Monday"""
+        self.set_current_user()
+        factories.PlannedWorkFactory.create(weeks=[dt.date(2026, 12, 7)])
+        LoggedAction.objects.update(
+            created_at=timezone.make_aware(dt.datetime(2026, 11, 30, 0, 30))
+        )
+        with travel("2026-11-30 03:00"):
+            updates.changes_mails()
+        self.assertEqual(len(mail.outbox), 0)
+        with travel("2026-12-07 03:00"):
+            updates.changes_mails()
+        self.assertEqual(len(mail.outbox), 2)
