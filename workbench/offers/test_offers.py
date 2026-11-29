@@ -219,6 +219,13 @@ class OffersTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
 
+        # Fullwidth brackets become brackets when normalizing, escaping has
+        # to come after it
+        offer.title = "Konzept \uff1cb\uff1e"
+        offer.save()
+        response = self.client.get(project.urls["offers_pdf"])
+        self.assertEqual(response.status_code, 200)
+
     def test_offers_pdf_not_pursued(self):
         """The project's offers PDF leaves out declined and discarded offers"""
         project = factories.ProjectFactory.create()

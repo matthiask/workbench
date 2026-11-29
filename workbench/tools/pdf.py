@@ -22,8 +22,9 @@ from pdfdocument.document import (
     colors,
     getSampleStyleSheet,
     mm,
+    normalize,
     register_fonts_from_paths,
-    sanitize,
+    sanitize as _sanitize,
 )
 from pdfdocument.utils import pdf_response as _pdf_response
 
@@ -32,6 +33,12 @@ from workbench.tools.formats import Z2, currency, hours, local_date_format
 
 
 register_fonts_from_paths(font_name="Rep", **settings.WORKBENCH.FONTS)
+
+
+def sanitize(text):
+    """Escape text for ``MarkupParagraph``, after normalizing it like the
+    paragraph does (NFKC turns fullwidth brackets into ``<`` and ``>``)"""
+    return _sanitize(normalize(text))
 
 
 Z = D("0.00")
