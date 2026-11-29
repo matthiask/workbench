@@ -668,17 +668,34 @@ thirteenth round", up to wb 0.65.0.
   the deal (counted twice) until someone links it. Revisited in isolation:
   https://github.com/matthiask/workbench/issues/152
 
-### Risks, not tested
+### Risks, settled
 
-- The Hochrechnung's "Planned" includes the current accrual delta in the
-  gross margin so far while projections are used up by invoices only.
-- Budget retainers' offered gross margin ignores the third party costs of
-  the services releasing them until those are logged.
-- The budget statistics' "No invoices" filter uses today's invoices at past
-  cutoff dates.
-- The project's projected vs. invoiced chart steps on invoice dates only
-  and labels negative steps "+-".
-- ZKB collective credits ("Gutschriften QR (n)") become one entry.
-- Bookkeeping can't create expense reports for people who left.
-- Sites of owners who left aren't reassigned anywhere; team planning shows
-  inactive members' work without capacity.
+Investigated after the round. Fixed: the projected vs. invoiced chart
+steps on days with logged third party costs too (its end matches the
+profitability's "Invoiced") and labels decreases without "+"; bookkeeping
+creates expense reports for others and for people who left; active sites
+of people who left have the problem "Owner has left"; members who left
+with planned work in the range get capacity rows in the team planning and
+the planning export API.
+
+Decided:
+
+- The budget statistics' "No invoices" filter finds projects to invoice
+  now (a task, not a look back): other cutoff dates are rejected, closed
+  projects stay possible.
+- The Hochrechnung's "Planned" stays pessimistic, net of today's accruals
+  (documented): Workbench rather underestimates, like the bookkeeping.
+- ZKB collective credits stay one entry: none in the data so far, and the
+  details have no reference; bookkeeping marks the invoices paid by hand.
+
+Open:
+
+- Budget retainers: services without offer releasing a retainer count
+  their hours as accepted, their third party costs only once logged, so
+  the offered gross margin is too high until then (retainer 20,000,
+  released service with 3,000 third party costs: 20,000 instead of
+  17,000). Options: offered third party costs = max(the retainer's, the
+  released services') plus other accepted offers', or the released ones
+  on top. Partly released retainers also make the project page warn that
+  the projections exceed the budgeted work and costs (the services' gross
+  margin leaves out the unreleased part of the retainer).
