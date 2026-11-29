@@ -329,6 +329,33 @@ class BreaksTest(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    @travel("2020-01-02 12:00")
+    def test_change_break_after_midnight(self):
+        """Breaks shortly after midnight (the previous day in UTC) can be
+        changed"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        day = dt.date(2020, 1, 2)
+        brk = Break.objects.create(
+            user=user,
+            starts_at=c(day, dt.time(0, 30)),
+            ends_at=c(day, dt.time(1, 30)),
+        )
+        brk.refresh_from_db()  # UTC
+        brk.full_clean()
+
+        response = self.client.post(
+            brk.urls["update"],
+            {
+                "modal-day": day.isoformat(),
+                "modal-starts_at": "00:30",
+                "modal-ends_at": "01:30",
+                "modal-description": "Snack",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 202)
+
     def test_delete_old_break(self):
         """Old breaks can't be deleted, like they can't be logged or changed"""
         user = factories.UserFactory.create()

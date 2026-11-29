@@ -256,7 +256,11 @@ class Break(Model):
         super().clean_fields(exclude=exclude)
         errors = {}
         if self.starts_at and self.ends_at:
-            if self.starts_at.date() != self.ends_at.date():
+            # Local days, values loaded from the database are in UTC
+            if (
+                timezone.localtime(self.starts_at).date()
+                != timezone.localtime(self.ends_at).date()
+            ):
                 errors["ends_at"] = _("Breaks must start and end on the same day.")
 
             if self.starts_at >= self.ends_at:
