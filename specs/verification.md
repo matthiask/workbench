@@ -508,34 +508,9 @@ after "Verification: Findings of the tenth round", up to wb 0.63.0).
 ## Round 11 (2026-11-29)
 
 Four agents with new splits (sales end to end, invoices and payments, time
-and capacity, permissions/API/CLI/contacts).
-
-### To fix
-
-- Deleting an invoice with a credit entry crashes (web and API); sending a
-  reminder without overdue invoices left crashes; dunning letters use the
-  postal address of the oldest invoice; a discount larger than the
-  subtotal saves a negative total (also recurring invoices); deleting a
-  credit entry doesn't warn that the invoice stays paid; converting
-  expenses in a currency missing from the day's rates crashes.
-- The project offers PDF totals all offers with the first offer's tax rate.
-- `?timestamp=` re-links timestamps already linked; deleting a break
-  deletes its timestamp; squeeze's employment percentage counts months of
-  next year as 0%.
-- Brevo sends the least preferred email address and stops at the first
-  failed request.
-- The projected invoices form, the project's offer and invoice forms and
-  the planning views don't check their features.
-- `POST /api/projects/{id}/offers/` skips the `budget-retainer` warning;
-  postponing reminders through the API doesn't use the form (no codes, no
-  `dry_run`), neither has `POST /api/notes/`.
-- Mails about unsent projected invoices and created recurring invoices go
-  to owners who left.
-- Skills: notes don't mail the owner; accepted deals take all offers not
-  declined; `status-change-but-already-closed`; `--without-deal` misses
-  offers whose deals were all declined; accepted deals count the offers'
-  gross margin; the hosting skill's `wb recurring-invoices create --site
-  --contact`; `wb people merge` help on primary contacts.
+and capacity, permissions/API/CLI/contacts). The verified bugs and the
+decisions below have been implemented (the commits after "Verification:
+Findings of the eleventh round", up to wb 0.64.0).
 
 ### Decided
 
@@ -554,3 +529,27 @@ and capacity, permissions/API/CLI/contacts).
   preparation as before, the form notes it.
 - Archived value types with a weekly target count in the targets
   (documented: remove the target when archiving).
+
+### Risks, not tested (for a later round)
+
+- Exchange rates are stored even when the API returns an empty body, all
+  conversions of that day fail for good (`ExchangeRates.for_day()`).
+- The PostFinance import hashes notice and day without the amount: two
+  payments with the same notice on one day collapse; a malformed ZKB
+  amount (`InvalidOperation`) fails the whole upload.
+- `Invoice._code` is `MAX+1` without a unique constraint.
+- Auto dunning wants a credit entry of the last 3 days, it runs on
+  Tuesdays (a statement without Monday payments looks outdated).
+- The batch assignment of credit entries can hit the one-to-one
+  constraint when an invoice got assigned meanwhile.
+- Down payment lines on customer PDFs show the owner's short name; expense
+  report PDFs may list CHF twice (with and without currency).
+- History URLs accept any attribute lookup, also of hidden fields.
+- API routes without `ignore_warnings` whose web forms may warn (check the
+  OpenAPI schema systematically).
+- "Enter hours" in the absence form divides by 8, not by the year's
+  working time per day; late logging into past years doesn't warn like
+  absences do.
+- Copying a budget retainer doesn't warn; accepted offers may get a
+  closing date before their offered date; re-accepting through the API
+  dates offers today without hint.
