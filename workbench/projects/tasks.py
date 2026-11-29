@@ -1,23 +1,13 @@
 from collections import defaultdict
 
+from authlib.email import render_to_mail
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import override
 
 from workbench.accounts.models import User
 from workbench.projects.models import Project
 from workbench.reporting.project_budget_statistics import project_budget_statistics
-from workbench.tools.formats import currency
-
-
-BUDGET_ALERT_TEMPLATE = """\
-{project}
-{base_url}{project_url}
-{logbook_label}: {logbook}
-{alert_at_label}: {alert_at}
-{sold_label}: {sold}
-"""
 
 
 def send_budget_alerts():
@@ -50,38 +40,14 @@ def send_budget_alerts():
             by_owner[user].append(stat)
 
     for user, stats in by_owner.items():
-        body = "\n\n".join(
-            BUDGET_ALERT_TEMPLATE.format(
-                project=stat["project"],
-                base_url=settings.WORKBENCH.URL,
-                project_url=stat["project"].get_absolute_url(),
-                logbook_label=_("Logbook"),
-                logbook=currency(stat["logbook"]),
-                alert_at_label=_("Alert at"),
-                alert_at=currency(stat["project"].budget_alert_at),
-                sold_label=_("Sold"),
-                sold=currency(stat["sold"]),
-            )
-            for stat in stats
-        )
-        EmailMultiAlternatives(
-            _("Budget alert"),
-            f"""\
-Hallo {user}
-
-Bei folgenden Projekten wurde der von Dir hinterlegte Betrag erreicht:
-
-{body}
-
-Bitte prüfe, ob das Kostendach erhöht werden muss oder ob Du
-mit der Kundschaft Kontakt aufnehmen möchtest.
-
-Diese Meldung erscheint einmal pro hinterlegtem Betrag. Wenn Du
-erneut gewarnt werden möchtest, hinterlege einen neuen Betrag.
-""",
-            to=[user.email],
-            reply_to=[user.email],
-        ).send()
+        # In the recipient's language
+        with override(user.language):
+            render_to_mail(
+                "projects/budget_alert_mail",
+                {"user": user, "stats": stats, "WORKBENCH": settings.WORKBENCH},
+                to=[user.email],
+                reply_to=[user.email],
+            ).send()
 
     now = timezone.now()
     Project.objects.filter(id__in=[stat["project"].id for stat in reached]).update(

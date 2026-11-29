@@ -103,6 +103,18 @@ class BudgetAlertsTest(TestCase):
         self.assertEqual([m.to for m in mail.outbox], [[controlling.email]])
         self.assertIn(project.get_absolute_url(), mail.outbox[0].body)
 
+    def test_alert_language(self):
+        """Alerts are in the language of their recipient"""
+        project = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500),
+            owned_by=factories.UserFactory.create(language="de"),
+        )
+        self.log_cost(project, Decimal(600))
+        send_budget_alerts()
+        self.assertEqual(mail.outbox[0].subject, "Budgetwarnung")
+        self.assertIn("Kostendach", mail.outbox[0].body)
+        self.assertIn(project.get_absolute_url(), mail.outbox[0].body)
+
     def test_closed_projects_are_skipped(self):
         """Closed projects do not produce alerts anymore"""
         project = factories.ProjectFactory.create(

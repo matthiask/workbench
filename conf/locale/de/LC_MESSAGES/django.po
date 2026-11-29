@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:52+0100\n"
+"POT-Creation-Date: 2026-11-29 07:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4951,22 +4951,6 @@ msgstr "Budgetverschiebungen"
 msgid "Moving budget to the same project does not do anything."
 msgstr "Budget auf dasselbe Projekt zu verschieben bewirkt nichts."
 
-#: workbench/projects/tasks.py workbench/tools/xlsx.py
-msgid "Logbook"
-msgstr "Logbuch"
-
-#: workbench/projects/tasks.py
-msgid "Alert at"
-msgstr "Warnen ab"
-
-#: workbench/projects/tasks.py
-msgid "Sold"
-msgstr "Verkauft"
-
-#: workbench/projects/tasks.py
-msgid "Budget alert"
-msgstr "Budgetwarnung"
-
 #: workbench/projects/urls.py
 #, python-format
 msgid "Reassign logbook entries of %(instance)s"
@@ -6438,6 +6422,7 @@ msgid "Planning updates of %(today)s"
 msgstr "Planungsupdates vom %(today)s"
 
 #: workbench/templates/planning/changes_mail.txt
+#: workbench/templates/projects/budget_alert_mail.txt
 #, python-format
 msgid "Hello %(user)s"
 msgstr "Hallo %(user)s"
@@ -6528,6 +6513,34 @@ msgstr "Erfasst"
 #: workbench/templates/reporting/_budget_statistics_table.html
 msgid "undefined rate"
 msgstr "Stundensatz fehlt"
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "Budget alert"
+msgstr "Budgetwarnung"
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "The amount set on the following projects has been reached:"
+msgstr "Bei folgenden Projekten wurde der hinterlegte Betrag erreicht:"
+
+#: workbench/templates/projects/budget_alert_mail.txt workbench/tools/xlsx.py
+msgid "Logbook"
+msgstr "Logbuch"
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "Alert at"
+msgstr "Warnen ab"
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "Sold"
+msgstr "Verkauft"
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "Please check whether the cost cap has to be raised or whether you want to contact the customer."
+msgstr "Bitte prüfe, ob das Kostendach erhöht werden muss oder ob Du mit der Kundschaft Kontakt aufnehmen möchtest."
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "This message appears once per amount. Set a new amount to be warned again."
+msgstr "Diese Meldung erscheint einmal pro hinterlegtem Betrag. Wenn Du erneut gewarnt werden möchtest, hinterlege einen neuen Betrag."
 
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"

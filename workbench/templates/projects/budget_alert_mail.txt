@@ -1,0 +1,16 @@
+{% load i18n workbench %}{% autoescape off %}{% translate "Budget alert" %}
+
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+
+{% translate "The amount set on the following projects has been reached:" %}
+{% for stat in stats %}
+{{ stat.project }}
+{{ WORKBENCH.URL }}{{ stat.project.get_absolute_url }}
+{% translate "Logbook" %}: {{ stat.logbook|currency }}
+{% translate "Alert at" %}: {{ stat.project.budget_alert_at|currency }}
+{% translate "Sold" %}: {{ stat.sold|currency }}
+{% endfor %}
+{% translate "Please check whether the cost cap has to be raised or whether you want to contact the customer." %}
+
+{% translate "This message appears once per amount. Set a new amount to be warned again." %}
+{% endautoescape %}
