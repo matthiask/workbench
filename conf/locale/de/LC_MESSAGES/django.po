@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 06:34+0100\n"
+"POT-Creation-Date: 2026-11-29 06:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3927,6 +3927,7 @@ msgid "Add note"
 msgstr "Notiz hinzufügen"
 
 #: workbench/offers/api.py workbench/projects/forms.py
+#: workbench/projects/views.py
 msgid "This service has been invoiced already, its effort type and rate cannot be changed."
 msgstr "Diese Leistung wurde bereits verrechnet, ihr Aufwandtyp und ihr Stundensatz können nicht geändert werden."
 
@@ -4987,6 +4988,14 @@ msgstr "Weniger wert als die aufgewendete Zeit"
 #: workbench/projects/views.py workbench/templates/base.html
 msgid "Jump to project"
 msgstr "Zu Projekt springen"
+
+#: workbench/projects/views.py
+msgid "Cannot change a service bound to an offer which has been sent."
+msgstr "Leistungen von bereits verschickten Offerten können nicht geändert werden."
+
+#: workbench/projects/views.py
+msgid "The project has a flat rate, its services use it."
+msgstr "Das Projekt hat einen Pauschalsatz, seine Leistungen verwenden ihn."
 
 #: workbench/projects/views.py
 #: workbench/templates/projects/project_statistics.html

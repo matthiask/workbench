@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.db.models import F
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from xlsxdocument import XLSXDocument
@@ -233,8 +233,37 @@ class OffersRenumberView(generic.UpdateView):
 
 
 def assign_service_type(request, pk):
-    service = Service.objects.get(pk=pk)
-    service_type = ServiceType.objects.get(pk=request.GET.get("service_type"))
+    service = get_object_or_404(
+        Service.objects.select_related("offer", "project"), pk=pk
+    )
+    if (
+        not (value := request.GET.get("service_type", "")).isascii()
+        or not value.isdigit()
+    ):
+        raise Http404
+    service_type = get_object_or_404(ServiceType, pk=value)
+
+    # The rules of the service form
+    if error := (
+        (
+            service.offer
+            and service.offer.status > service.offer.SERVICE_GROUP
+            and _("Cannot change a service bound to an offer which has been sent.")
+        )
+        or (
+            service.project.flat_rate is not None
+            and _("The project has a flat rate, its services use it.")
+        )
+        or (
+            service.is_invoiced
+            and _(
+                "This service has been invoiced already,"
+                " its effort type and rate cannot be changed."
+            )
+        )
+    ):
+        messages.error(request, error)
+        return redirect(service)
 
     service.effort_type = service_type.title
     service.effort_rate = service_type.hourly_rate

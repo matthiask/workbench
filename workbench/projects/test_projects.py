@@ -1014,6 +1014,49 @@ class ProjectsTest(TestCase):
         self.assertEqual(service.effort_type, "consulting")
         self.assertEqual(service.effort_rate, 250)
 
+    def test_assign_service_type_rules(self):
+        """Assigning a service type follows the service form's rules: invoiced
+        services, services of sent offers and of flat rate projects keep
+        their rate; bad IDs are a 404"""
+        consulting = factories.service_types().consulting
+        invoiced = factories.ServiceFactory.create(effort_type="", effort_rate=None)
+        invoice = factories.InvoiceFactory.create(
+            project=invoiced.project,
+            type=Invoice.SERVICES,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+        )
+        invoice.services.create(project_service=invoiced, title="Line")
+        offered = factories.ServiceFactory.create(
+            effort_type="",
+            effort_rate=None,
+            offer=factories.OfferFactory.create(status=Offer.ACCEPTED),
+        )
+        flat = factories.ServiceFactory.create(
+            project=factories.ProjectFactory.create(flat_rate=100)
+        )
+        self.client.force_login(invoiced.project.owned_by)
+        for service in [invoiced, offered, flat]:
+            with self.subTest(service=service):
+                rate = service.effort_rate
+                self.client.get(
+                    service.urls["assign_service_type"]
+                    + f"?service_type={consulting.pk}"
+                )
+                service.refresh_from_db()
+                self.assertEqual(service.effort_rate, rate)
+
+        for query in [
+            "",
+            "?service_type=",
+            "?service_type=abc",
+            "?service_type=999999",
+        ]:
+            with self.subTest(query=query):
+                response = self.client.get(invoiced.urls["assign_service_type"] + query)
+                self.assertEqual(response.status_code, 404)
+
     def test_create_services_with_flat_rates(self):
         """Projects with flat rates do not allow changing effort rates on services"""
         project = factories.ProjectFactory.create(flat_rate=250)
