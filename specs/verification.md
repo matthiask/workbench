@@ -604,18 +604,13 @@ decisions below have been implemented too.
 - A deferred unique constraint can make two offers created at the same
   time on one project fail at commit (500) instead of sharing a code.
 
-### Risks, not tested (for a later round)
+### Risks, settled in round 13
 
-- The timer sends breaks across midnight with the end's day and the
-  start's time; the timer's time input reads "1.5" as one second.
-- Backlog invoices of recurring invoices which are mailed automatically
-  are overdue at once (due 15 days after their period's start).
-- The notes digest only covers yesterday, a skipped run loses notes; the
-  Brevo upload window is UTC and overlapping.
-- `pdf_response()` activates the PDF language for the rest of the request.
-- The debtors ZIP may contain an invoice twice; the logged hours XLSX has
-  two "total" columns.
-- `Deal.last_closed()` loses its hint after deals' audit pruning (3 years).
+Checked in round 13 and fixed or decided there: the timer's breaks across
+midnight and time input, recurring invoices overdue at once, mails without
+bookkeeping, `pdf_response()`, the vCard export, the logged hours XLSX;
+dismissed: the debtors ZIP (one entry per invoice), `Deal.last_closed()`
+(only deals reopened for more than 3 years lose the hint).
 
 ## Round 13 (2026-11-29)
 
@@ -628,15 +623,21 @@ hours XLSX's two "total" columns, QR bills assuming Switzerland for unknown
 country prefixes, the proposed mail asking to pay credits, the planning
 import deleting milestones it updates, a stale line in `docs/metrics.md`.
 
-### Decided (being implemented)
+### Decided
+
+Implemented in the commits after "Verification: Findings of the
+thirteenth round", up to wb 0.65.0.
 
 - Mails of owners who left fall back to the admins when nobody has
-  bookkeeping; the admins are told to give someone bookkeeping.
-- The timer refuses breaks across midnight; its time input reads decimals
-  as hours and rejects negative values.
+  bookkeeping; the admins are reminded on Mondays to give someone
+  bookkeeping while people who left still own open things.
+- The timer refuses breaks across midnight (an alert, the break stays;
+  its form opens on the start's day, the end defaults to now); its time
+  input reads decimals as hours and rejects negative values.
 - Recurring invoices sent or marked as sent automatically on day 15 or
-  later warn that they'd be overdue at once; dates stay as they are (the
-  15 days are hard-coded).
+  later warn that they'd be overdue at once (`recurring-invoice-overdue`,
+  only when changing these settings); dates stay as they are (the 15 days
+  are hard-coded).
 - Leaving "paid" with an assigned payment warns (`has-payment`).
 - Cancelled invoices get no QR bill.
 - The people vCard export has no limit.
