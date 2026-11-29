@@ -221,6 +221,13 @@ class SendInvoiceView(generic.UpdateView):
     template_name = "invoices/send_invoice.html"
     title = gettext_lazy("Release and send %(object)s")
 
+    def post(self, request, *args, **kwargs):
+        # Locked and re-read (the request is atomic): an invoice sent from
+        # two tabs at the same moment waits for the first request and is then
+        # rejected by SendInvoiceForm.clean() instead of being mailed twice
+        self.object = Invoice.objects.select_for_update().get(pk=self.object.pk)
+        return super().post(request, *args, **kwargs)
+
     def form_valid(self, form):
         try:
             self.object = form.save()

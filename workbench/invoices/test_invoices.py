@@ -3442,6 +3442,30 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Cannot create an invoice with a date of")
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_send_concurrently(self):
+        """An invoice sent from two tabs at the same moment is mailed once:
+        the second request waits for the first one's lock and re-reads the
+        status (simulated by a copy loaded before the first one was sent)"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        stale = Invoice.objects.get(pk=invoice.pk)
+        self.client.force_login(invoice.owned_by)
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(
+            invoice.urls["send"], self.send_data(), headers=headers
+        )
+        self.assertEqual(response.status_code, 202)
+        with mock.patch(
+            "workbench.invoices.views.SendInvoiceView.get_object", return_value=stale
+        ):
+            response = self.client.post(
+                invoice.urls["send"], self.send_data(), headers=headers
+            )
+        self.assertContains(response, "Only invoices in preparation can be sent.")
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_settle(self):
         """Sent invoices are marked as paid or cancelled in a modal with only
         the closing date, the status and the payment notice"""
