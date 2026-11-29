@@ -193,6 +193,27 @@ class NeedsActionTest(TestCase):
                 {on_project, without_project},
             )
 
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_overdue_invoices_of_inactive_users_without_bookkeeping(self):
+        """Without people with bookkeeping, overdue invoices of people who
+        left without open project go to the admins"""
+        admin = factories.UserFactory.create(is_admin=True)
+        user = factories.UserFactory.create()
+        invoice = factories.InvoiceFactory.create(
+            owned_by=factories.UserFactory.create(is_active=False),
+            status=Invoice.SENT,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-30),
+        )
+        self.assertEqual(list(Invoice.objects.maybe_actionable(user=user)), [])
+        self.assertEqual(list(Invoice.objects.maybe_actionable(user=admin)), [invoice])
+
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        self.assertEqual(list(Invoice.objects.maybe_actionable(user=admin)), [])
+        self.assertEqual(
+            list(Invoice.objects.maybe_actionable(user=bookkeeping)), [invoice]
+        )
+
     @override_settings(
         FEATURES={
             FEATURES.CONTROLLING: F.USER,

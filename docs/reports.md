@@ -83,4 +83,5 @@ what isn't part of a services invoice yet and the total invoiced.
 "Profitability" estimates the project's rate per hour. A **budget
 alert** on the project mails its owner once when the logged work
 reaches the amount set (the people with bookkeeping if the owner has
-left); changing the amount sets it again.
+left, the admins while nobody has bookkeeping); changing the amount sets
+it again.

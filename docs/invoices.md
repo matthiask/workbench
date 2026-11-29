@@ -128,7 +128,9 @@ recurring invoice or creating invoices more days before their period
 warns when it creates the invoices of several periods at once, so do
 recurring invoices starting with a period which is over already. New invoices are created in
 preparation, marked as sent, or mailed automatically (the list filters by it); the
-owner gets a mail (the people with bookkeeping if the owner has left).
+owner gets a mail (the people with bookkeeping if the owner has left, the
+admins while nobody has bookkeeping; they get a reminder on Mondays to
+give it to someone).
 Invoices are dated on the day their period starts and due 15 days later:
 marking them as sent or mailing them on day 15 of the period or later
 warns, they'd be overdue at once.

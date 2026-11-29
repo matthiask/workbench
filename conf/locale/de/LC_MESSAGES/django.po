@@ -7698,6 +7698,32 @@ msgstr "Suchanfrage fehlt."
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
 
+#: workbench/templates/accounts/nobody_with_bookkeeping_mail.txt
+msgid "Nobody has bookkeeping"
+msgstr "Niemand hat Buchhaltung"
+
+#: workbench/templates/accounts/nobody_with_bookkeeping_mail.txt
+msgid ""
+"Nobody has the feature bookkeeping. Until someone does, mails about the "
+"projects and invoices of people who left go to the admins (recurring "
+"invoices, unsent projected invoices, budget alerts), and their overdue "
+"invoices without open project are shown to the admins in needs action."
+msgstr ""
+"Niemand hat das Feature Buchhaltung. Bis jemand es hat, gehen Mails zu "
+"Projekten und Rechnungen von Mitarbeiter:innen, die nicht mehr da sind, an "
+"die Admins (wiederkehrende Rechnungen, nicht verschickte geplante Rechnungen, "
+"Budgetwarnungen), und ihre überfälligen Rechnungen ohne offenes Projekt "
+"erscheinen bei den Admins unter «Benötigt eine Aktion»."
+
+#: workbench/templates/accounts/nobody_with_bookkeeping_mail.txt
+msgid ""
+"Please give someone bookkeeping, or reassign the open projects, invoices and "
+"recurring invoices of the people who left."
+msgstr ""
+"Bitte gib jemandem Buchhaltung oder weise die offenen Projekte, Rechnungen "
+"und wiederkehrenden Rechnungen der Mitarbeiter:innen, die nicht mehr da "
+"sind, neu zu."
+
 #, python-format
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."

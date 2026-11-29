@@ -117,13 +117,21 @@ class UserManager(BaseUserManager):
         """Active users who have the feature"""
         return [user for user in self.active() if user.features[feature]]
 
+    def bookkeeping_or_admins(self):
+        """The people with bookkeeping, or the admins if nobody has
+        bookkeeping (they're told to give it to someone,
+        ``nobody_with_bookkeeping_notice()``)"""
+        return self.with_feature(FEATURES.BOOKKEEPING) or list(
+            self.active().filter(is_admin=True)
+        )
+
     def responsible(self, user):
-        """The user, or the people with bookkeeping if the user has left
-        (mails about their projects and invoices which should have been
-        reassigned)"""
+        """The user, or the people with bookkeeping (else the admins) if the
+        user has left (mails about their projects and invoices which should
+        have been reassigned)"""
         if user.is_active:
             return [user]
-        return self.with_feature(FEATURES.BOOKKEEPING)
+        return self.bookkeeping_or_admins()
 
     def by_short_name(self, short_name):
         """Users with this short name (case-insensitive, unique); a blank

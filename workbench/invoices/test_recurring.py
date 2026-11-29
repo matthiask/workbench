@@ -610,6 +610,23 @@ class RecurringTest(TestCase):
         create_recurring_invoices_and_notify()
         self.assertEqual([m.to for m in mail.outbox], [[bookkeeping.email]])
 
+    @override_settings(
+        FEATURES={FEATURES.BOOKKEEPING: F.USER},
+        RECURRING_INVOICES_CC=["hosting@example.com"],
+    )
+    def test_create_and_notify_owner_who_left_without_bookkeeping(self):
+        """Without people with bookkeeping, invoices of owners who left are
+        announced to the admins"""
+        factories.RecurringInvoiceFactory.create(
+            owned_by=factories.UserFactory.create(is_active=False)
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        factories.UserFactory.create(is_admin=True, is_active=False)
+        factories.UserFactory.create()
+        create_recurring_invoices_and_notify()
+        self.assertEqual([m.to for m in mail.outbox], [[admin.email]])
+        self.assertEqual(mail.outbox[0].cc, ["hosting@example.com"])
+
     def test_list(self):
         """Filter form smoke test"""
         factories.RecurringInvoiceFactory.create()

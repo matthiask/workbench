@@ -89,4 +89,5 @@ Leistungsrechnung zugeordnet ist, und das Total verrechnet.
 **Budgetwarnung** auf dem Projekt schickt der verantwortlichen Person
 einmal eine Mail, wenn die erfassten Leistungen den eingestellten Betrag
 erreichen (den Personen mit Buchhaltung, wenn die verantwortliche Person
-nicht mehr da ist); ändert sich der Betrag, gilt sie erneut.
+nicht mehr da ist, den Admins, solange niemand Buchhaltung hat); ändert
+sich der Betrag, gilt sie erneut.

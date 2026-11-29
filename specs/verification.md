@@ -608,7 +608,6 @@ decisions below have been implemented too.
   start's time; the timer's time input reads "1.5" as one second.
 - Backlog invoices of recurring invoices which are mailed automatically
   are overdue at once (due 15 days after their period's start).
-- Without people with bookkeeping, mails of owners who left go nowhere.
 - The notes digest only covers yesterday, a skipped run loses notes; the
   Brevo upload window is UTC and overlapping.
 - `pdf_response()` activates the PDF language for the rest of the request.

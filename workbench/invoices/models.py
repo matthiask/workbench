@@ -12,7 +12,6 @@ from django.utils.html import format_html
 from django.utils.timesince import timesince
 from django.utils.translation import gettext, gettext_lazy as _
 
-from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.contacts.models import Organization, Person
@@ -89,7 +88,8 @@ class InvoiceQuerySet(SearchQuerySet):
                     project__closed_on__isnull=True,
                 )
                 # Without open project, overdue invoices go to the active
-                # owner of the closed project, else to bookkeeping
+                # owner of the closed project, else to bookkeeping (or the
+                # admins if nobody has bookkeeping)
                 | Q(
                     overdue_q(),
                     owned_by__is_active=False,
@@ -106,7 +106,7 @@ class InvoiceQuerySet(SearchQuerySet):
                         overdue_q(),
                         owned_by__is_active=False,
                     )
-                    if user.is_active and user.features[FEATURES.BOOKKEEPING]
+                    if user.is_active and user in User.objects.bookkeeping_or_admins()
                     else Q(pk__in=[])
                 ),
             )
