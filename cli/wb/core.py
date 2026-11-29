@@ -556,11 +556,21 @@ def request(method, path, *, optional=False, raw=False, **kwargs):
 
 def _error_message(response):
     """Errors are lists of locations and messages; older servers sent some as
-    plain messages"""
+    plain messages, and pages of the web interface as HTML (e.g. a 404 for
+    endpoints they don't have yet)"""
     try:
         detail = response.json()["detail"]
     except ValueError, KeyError, TypeError:
-        return response.text
+        text = response.text.strip()
+        content_type = response.headers.get("content-type", "")
+        if "html" in content_type or text.startswith("<"):
+            return (
+                f"{response.reason or 'Unexpected response'}\n"
+                "Not an answer of the API: the server may run an older"
+                " Workbench which doesn't know this command yet, or the URL"
+                " isn't the one of a Workbench."
+            )
+        return text
     if isinstance(detail, str):
         return detail
     return "\n".join(format_error(error) for error in detail)

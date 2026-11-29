@@ -15,7 +15,7 @@ import wb
 from click.shell_completion import get_completion_class
 from click.testing import CliRunner
 from django.core import mail
-from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponseNotFound, HttpResponsePermanentRedirect
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -52,13 +52,14 @@ class Response:
     def __init__(self, response):
         self.status_code = response.status_code
         self.ok = response.status_code < 400
+        self.reason = getattr(response, "reason_phrase", "")
         self.headers = response.headers
         self.content = response.content
         self.text = response.content.decode(errors="replace")
         self._response = response
 
     def json(self):
-        return self._response.json()
+        return json.loads(self.content)
 
 
 class CLITest(TestCase):
@@ -120,6 +121,22 @@ class CLITest(TestCase):
         if result.exception and not isinstance(result.exception, SystemExit):
             raise result.exception
         return result
+
+    def test_html_error(self):
+        """Pages which aren't API responses (e.g. a 404 of an older server)
+        print their status and a hint, not their HTML"""
+
+        def request(method, url, **kwargs):
+            return Response(
+                HttpResponseNotFound("<!doctype html><html><h1>Not Found</h1>")
+            )
+
+        with patch.object(wb.core.requests, "request", request):
+            result = self.wb("me")
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("404: Not Found", result.output)
+        self.assertIn("older Workbench", result.output)
+        self.assertNotIn("<html>", result.output)
 
     def test_moved_installation(self):
         """Installations redirecting permanently to another host over HTTPS
