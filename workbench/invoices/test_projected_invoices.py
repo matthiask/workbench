@@ -73,6 +73,26 @@ class ProjectedInvoicesTest(TestCase):
         send_unsent_projected_invoices_reminders()
         self.assertEqual([m.to for m in mail.outbox], [[controlling.email]])
 
+    @travel("2021-11-28")
+    def test_unsent_projected_invoices_up_to_the_month_end(self):
+        """Invoices dated up to the month end the reminder is about fulfil
+        its projections, also when they're dated after today"""
+        project = factories.ProjectFactory.create()
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2021, 11, 15), gross_margin=1000
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            invoiced_on=dt.date(2021, 11, 30),
+            due_on=dt.date(2021, 12, 30),
+            status=Invoice.SENT,
+            subtotal=1000,
+        )
+        send_unsent_projected_invoices_reminders()
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_projected_invoices_form(self):
         """Projected invoices aren't added to closed projects nor dated on or
         before the freeze date; existing ones can still be changed"""

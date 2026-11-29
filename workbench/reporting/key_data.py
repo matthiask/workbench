@@ -221,11 +221,15 @@ def projected_gross_margin(projects=None, *, invoiced_until=None):
     }
 
 
-def unsent_projected_invoices(cutoff_date):
+def unsent_projected_invoices(cutoff_date, *, invoiced_until=None):
+    """Projections of months before the cutoff date which haven't been
+    invoiced (up to ``invoiced_until``, today by default)"""
     this = (cutoff_date.year, cutoff_date.month)
 
     def _filter():
-        for project in projected_gross_margin()["projects"]:
+        for project in projected_gross_margin(invoiced_until=invoiced_until)[
+            "projects"
+        ]:
             project["unsent"] = sum(
                 (total for month, total in project["monthly"].items() if month < this),
                 Z2,

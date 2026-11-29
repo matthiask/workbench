@@ -87,13 +87,21 @@ def send_unsent_projected_invoices_reminders():
     if (next_month - today).days != 3:  # third-last day of month
         return
 
-    upi = list(unsent_projected_invoices(next_month))
+    # Invoices dated up to the month end fulfil the month's projections,
+    # the figures of the mail use the same cutoff
+    end_of_month = next_month - dt.timedelta(days=1)
+    upi = list(unsent_projected_invoices(next_month, invoiced_until=end_of_month))
     project_ids = [project["project"].id for project in upi]
     invoiced = sum_by(
-        Invoice.objects.invoiced().filter(project__in=project_ids), key="project"
+        Invoice.objects.invoiced().filter(
+            project__in=project_ids, invoiced_on__lte=end_of_month
+        ),
+        key="project",
     )
-    invoiced_costs, logged_costs = third_party_costs_components(project_ids)
-    eom = local_date_format(next_month - dt.timedelta(days=1))
+    invoiced_costs, logged_costs = third_party_costs_components(
+        project_ids, until=end_of_month
+    )
+    eom = local_date_format(end_of_month)
     by_user = defaultdict(list)
 
     for project in upi:
