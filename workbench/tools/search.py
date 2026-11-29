@@ -47,19 +47,50 @@ CREATE INDEX {table}_fts_index ON {table} USING gin(fts_document);
 """
 
 
-def fts(table, fields):
-    return """\
-CREATE OR REPLACE FUNCTION {table}_fts() RETURNS trigger AS $$
-begin
-  new.fts_document:=to_tsvector(
+# The search document of a text, used by the triggers of all searchable
+# tables: unaccented (ü becomes u, ß ss), and words with umlauts are added
+# transliterated (Müller also as Mueller), so that both spellings find them.
+# Changing it needs a migration which runs this again and updates the rows
+# of all searchable tables (``UPDATE ... SET id=id``).
+FUNCTIONS = r"""
+CREATE OR REPLACE FUNCTION workbench_search_text(value text) RETURNS text AS $$
+  SELECT concat_ws(
+    ' ',
+    normalize(value, NFC),
+    (
+      SELECT string_agg(
+        replace(replace(replace(replace(replace(replace(
+          word[1], 'ä', 'ae'), 'ö', 'oe'), 'ü', 'ue'),
+          'Ä', 'Ae'), 'Ö', 'Oe'), 'Ü', 'Ue'),
+        ' '
+      )
+      FROM regexp_matches(normalize(value, NFC), '(\S*[äöüÄÖÜ]\S*)', 'g') word
+    )
+  )
+$$ LANGUAGE sql STABLE;
+
+CREATE OR REPLACE FUNCTION workbench_search_document(value text)
+RETURNS tsvector AS $$
+  SELECT to_tsvector(
     'pg_catalog.german',
     regexp_replace(
-      unaccent(concat_ws(' ', {fields})),
+      unaccent(workbench_search_text(value)),
       '[^0-9A-Za-z]+',
       ' ',
       'g'
     )
-  );
+  )
+$$ LANGUAGE sql STABLE;
+"""
+
+
+def fts(table, fields):
+    return (
+        FUNCTIONS
+        + """
+CREATE OR REPLACE FUNCTION {table}_fts() RETURNS trigger AS $$
+begin
+  new.fts_document:=workbench_search_document(concat_ws(' ', {fields}));
   return new;
 end
 $$ LANGUAGE plpgsql;
@@ -68,6 +99,7 @@ DROP TRIGGER IF EXISTS {table}_fts_trigger ON {table};
 CREATE TRIGGER {table}_fts_trigger BEFORE INSERT OR UPDATE
   ON {table} FOR EACH ROW EXECUTE PROCEDURE {table}_fts();
 """.format(table=table, fields=", ".join(f"new.{field}" for field in fields))
+    )
 
 
 # Phone numbers as people type them: +41 79 555 12 34, 079/555 12 34

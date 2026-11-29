@@ -5,6 +5,7 @@ from django.test.utils import override_settings
 
 from workbench import factories
 from workbench.accounts.features import F
+from workbench.contacts.models import Organization, Person
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -225,6 +226,33 @@ class SearchTest(TestCase):
                 list_response = self.client.get(url)
                 self.assertContains(list_response, first.get_absolute_url())
                 self.assertContains(list_response, second.get_absolute_url())
+
+    def test_umlauts(self):
+        """Umlauts are also found transliterated (ue for ü), ß as ss"""
+        mueller = factories.PersonFactory.create(
+            given_name="Anna", family_name="Müller"
+        )
+        spelled = factories.PersonFactory.create(
+            given_name="Beat", family_name="Mueller"
+        )
+        organization = factories.OrganizationFactory.create(
+            name="Bäckerei Schön, Seestraße"
+        )
+
+        for term, people in [
+            ("Müller", [mueller]),
+            ("Muller", [mueller]),
+            ("Mueller", [mueller, spelled]),
+            ("muell", [mueller, spelled]),
+            ("Anna Mueller", [mueller]),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(set(Person.objects.search(term)), set(people))
+        for term in ["Baeckerei", "Backerei Schoen", "Seestrasse", "Bäckerei"]:
+            with self.subTest(term=term):
+                self.assertEqual(
+                    list(Organization.objects.search(term)), [organization]
+                )
 
     def test_process_query(self):
         """Specific testing of query->tsquery conversion"""

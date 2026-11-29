@@ -18,7 +18,8 @@ organizations; for a private person create an organization and tick
   only once.
 - The search finds people by their organization, job title and details
   too. Phone numbers are found however they're written (+41 79 555 12 34,
-  079 555 12 34) and by their first digits.
+  079 555 12 34) and by their first digits. Umlauts can also be typed
+  as ae, oe and ue (Mueller finds Müller), ß as ss.
 - The **job title** (e.g. Head of Communications) belongs to the person,
   not into the address: addresses print without it.
 - Addresses print in the order of Swiss Post: the **address suffix**

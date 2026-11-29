@@ -19,7 +19,8 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
 - Die Suche findet Personen auch über ihre Organisation, ihre Funktion
   und ihre Angaben. Telefonnummern werden gefunden, wie auch immer sie
   geschrieben sind (+41 79 555 12 34, 079 555 12 34), und über ihre
-  ersten Ziffern.
+  ersten Ziffern. Umlaute lassen sich auch als ae, oe und ue eingeben
+  (Mueller findet Müller), ß als ss.
 - Die **Funktion** (z.B. Leiterin Kommunikation) gehört zur Person, nicht
   in die Adresse: Adressen werden ohne sie gedruckt.
 - Adressen werden in der Reihenfolge der Post gedruckt: der
