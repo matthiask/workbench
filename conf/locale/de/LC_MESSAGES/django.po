@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 05:06+0100\n"
+"POT-Creation-Date: 2026-11-29 05:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4025,6 +4025,11 @@ msgstr "Die Geschäfte dieser Offerte wurden abgelehnt: %(deals)s. Öffne und ak
 #, python-format
 msgid "The work of this offer has been completed, services added to it can't be logged on anymore: %(services)s."
 msgstr "Die Arbeit an dieser Offerte ist abgeschlossen, auf hinzugefügten Leistungen kann nicht mehr erfasst werden: %(services)s."
+
+#: workbench/offers/forms.py
+#, python-format
+msgid "This offer has been closed on %(date)s (%(iso)s) before. Enter that date as closed on to keep it in its period, or ignore this warning to close it today."
+msgstr "Diese Offerte wurde schon am %(date)s (%(iso)s) geschlossen. Gib dieses Datum als «Geschlossen am» ein, damit sie in ihrer Periode bleibt, oder ignoriere diese Warnung, um sie heute zu schliessen."
 
 #: workbench/offers/forms.py
 #, python-format

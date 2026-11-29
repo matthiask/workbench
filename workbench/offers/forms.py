@@ -308,6 +308,25 @@ class OfferForm(PostalAddressSelectionForm):
                     code="work-completed",
                 )
 
+        # The web form shows the date as a hint, the API needs the warning
+        if (
+            self.instance.pk
+            and "status" in self.changed_data
+            and data.get("status") in {Offer.ACCEPTED, Offer.DECLINED}
+            and not data.get("closed_on")
+            and (last := self.instance.last_closed())
+            and last[0] == data["status"]
+        ):
+            self.add_warning(
+                _(
+                    "This offer has been closed on %(date)s (%(iso)s) before."
+                    " Enter that date as closed on to keep it in its period,"
+                    " or ignore this warning to close it today."
+                )
+                % {"date": local_date_format(last[1]), "iso": last[1].isoformat()},
+                code="last-closed",
+            )
+
         if (
             (closed_on := data.get("closed_on"))
             and (offered_on := data.get("offered_on"))

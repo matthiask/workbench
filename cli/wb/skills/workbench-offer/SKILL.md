@@ -228,7 +228,9 @@ again in Workbench:
     wb offers update <offer_id> --status in_preparation --ignore-warning status-change-but-already-closed
 
 The warning comes for every offer which has a closing date (accepted,
-declined or discarded): it loses it.
+declined or discarded): it loses it. Accepting it again later warns
+(`last-closed`) with the date it was accepted on before: ask the user
+whether to pass that date (`--closed-on`) or to accept it today.
 
 To start from an existing offer (e.g. the next phase, or the same offer for
 another project), copy it and revise the copy, which is in preparation:

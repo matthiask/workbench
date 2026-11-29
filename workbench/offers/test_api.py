@@ -800,6 +800,31 @@ class OfferServicesAPITest(TestCase):
         response = self.patch({"status": "accepted"}, ignore_warnings=["declined-deal"])
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_accept_revised_offer_again(self):
+        """Accepting an offer again without a closing date warns with the date
+        it was last accepted on, the web form shows it as a hint"""
+        accepted_on = dt.date.today() - dt.timedelta(days=30)
+        self.offer.status = Offer.ACCEPTED
+        self.offer.offered_on = self.offer.valid_until = accepted_on
+        self.offer.closed_on = accepted_on
+        self.offer.save()
+        self.offer.status = Offer.IN_PREPARATION
+        self.offer.closed_on = None
+        self.offer.save()
+
+        response = self.patch({"status": "accepted"})
+        self.assertEqual(response.status_code, 422, response.content)
+        detail = response.json()["detail"]
+        self.assertEqual([e["code"] for e in detail], ["last-closed"])
+        self.assertIn(accepted_on.isoformat(), detail[0]["msg"])
+
+        response = self.patch({
+            "status": "accepted",
+            "closed_on": accepted_on.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["closed_on"], accepted_on.isoformat())
+
     def test_sent_offer(self):
         """Sent offers change their owner and status, not their services"""
         today = dt.date.today()
