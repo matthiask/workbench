@@ -78,7 +78,8 @@ class NoteFilter(DateRangeFilter):
 @paginate
 def note_list(request, filters: Query[NoteFilter]):
     """Notes on deals, invoices and projects, newest first; the period filters the
-    creation date
+    creation date. A note is on one object, several object filters list the
+    notes on any of them.
 
     Notes on objects which require features the user hasn't got and notes of
     deleted objects are left out."""

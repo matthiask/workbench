@@ -73,7 +73,10 @@ def search_notes(
     as_csv,
     as_json,
 ):
-    """Search notes, all of them or those of some objects, newest first"""
+    """Search notes, all of them or those of some objects, newest first
+
+    A note is on one object, several object options list the notes on any of
+    them."""
     params = {"q": " ".join(query)}
     for key, value in [
         ("deal", deal),
