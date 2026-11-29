@@ -1233,7 +1233,13 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
 
     capacity = None
     if users is not None and weeks:
-        active = sorted(users.filter(is_active=True))
+        # People who left while they have planned work in the period, like
+        # the team planning
+        active = sorted(
+            users.filter(
+                Q(is_active=True) | Q(planned_work__weeks__overlap=weeks)
+            ).distinct()
+        )
         if active:
             rows = Planning(weeks=weeks, users=active).capacity()["by_user"]
             capacity = [

@@ -569,6 +569,21 @@ class PlanningAPITest(TestCase):
         self.assertEqual(data["since"], None)
         self.assertEqual(data["planned_work"], [])
 
+        # Members who left get capacity while they have planned work in the
+        # period, like in the team planning
+        team = factories.TeamFactory.create()
+        left = factories.UserFactory.create(_short_name="zz", is_active=False)
+        gone = factories.UserFactory.create(_short_name="yy", is_active=False)
+        team.members.set([user, left, gone])
+        factories.PlannedWorkFactory.create(project=project, user=left, weeks=[week])
+        data = self.client.get(
+            "/api/planning/export/",
+            {"team": team.name, "since": week.isoformat(), "until": week.isoformat()},
+        ).json()
+        self.assertEqual(
+            sorted(capacity["user"] for capacity in data["capacity"]), ["ab", "zz"]
+        )
+
     def test_update_and_delete_by_import(self):
         """Entries with an ID update existing ones, deletions are explicit"""
         project = factories.ProjectFactory.create()
