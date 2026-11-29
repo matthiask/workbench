@@ -1343,6 +1343,31 @@ class AWTTest(TestCase):
                 self.assertFalse(visible(colleague, url, text))
 
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+    def test_changed_into_correction_history(self):
+        """Absences which became working time corrections are hidden in the
+        history of others completely, also their versions before, also once
+        deleted"""
+        user = factories.UserFactory.create()
+        absence = Absence.objects.create(
+            user=user,
+            starts_on=dt.date(2026, 3, 2),
+            days=7,
+            description="Skiferien",
+            reason=Absence.VACATION,
+        )
+        absence.reason = Absence.CORRECTION
+        absence.save()
+        colleague = factories.UserFactory.create()
+        self.client.force_login(colleague)
+
+        response = self.client.get(f"/history/awt_absence/user_id/{user.pk}/")
+        self.assertNotContains(response, f"awt_absence {absence.pk}")
+        pk = absence.pk
+        absence.delete()
+        response = self.client.get(f"/history/awt_absence/id/{pk}/")
+        self.assertNotContains(response, f"awt_absence {pk}", status_code=200)
+
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
     def test_everyone_sees_the_summary(self):
         """Everyone sees balances, vacations and planned absences of everyone,
         but neither sickness days nor the details of others"""

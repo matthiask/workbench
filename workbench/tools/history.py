@@ -321,13 +321,17 @@ def _awt_absence_cfg(user):
     # versions before or after changing the reason
     # (``Absence.objects.visible_to()``)
     def actions(actions):
-        return actions.exclude(
-            (
+        corrections = (
+            actions.model.objects
+            .for_model(Absence)
+            .filter(
                 Q(row_data__reason=Absence.CORRECTION)
                 | Q(changed_fields__reason=Absence.CORRECTION)
             )
-            & ~Q(row_data__user_id=str(user.pk))
+            .exclude(row_data__user_id=str(user.pk))
+            .values("row_data__id")
         )
+        return actions.exclude(row_data__id__in=corrections)
 
     return {
         "allow": lambda absence: (
