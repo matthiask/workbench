@@ -1,5 +1,7 @@
+import logging
+
 from django.conf import settings
-from django.core.management import BaseCommand
+from django.core.management import BaseCommand, CommandError
 from django.utils.translation import activate
 
 from workbench.accounts.middleware import set_user_name
@@ -26,24 +28,44 @@ from workbench.projects.tasks import send_budget_alerts
 from workbench.reporting.tasks import create_accruals_for_last_month
 
 
+logger = logging.getLogger(__name__)
+
+TASKS = [
+    create_accruals_for_last_month,
+    create_recurring_invoices_and_notify,
+    coffee_invites,
+    changes_mails,
+    annual_working_time_warnings_mails,
+    send_unsent_projected_invoices_reminders,
+    send_budget_alerts,
+    tuesday_autodunning,
+    prune_audit,
+    prune_api_tokens,
+    clear_sickness_descriptions,
+    archive_unused_contacts,
+    work_anniversaries_notice,
+    send_notes_digest,
+    changes_by_others_mails,
+]
+
+
 class Command(BaseCommand):
     help = "Fairy tasks"
 
     def handle(self, **options):
         activate(settings.WORKBENCH.PDF_LANGUAGE)
         set_user_name("Fairy tasks")
-        create_accruals_for_last_month()
-        create_recurring_invoices_and_notify()
-        coffee_invites()
-        changes_mails()
-        annual_working_time_warnings_mails()
-        send_unsent_projected_invoices_reminders()
-        send_budget_alerts()
-        tuesday_autodunning()
-        prune_audit()
-        prune_api_tokens()
-        clear_sickness_descriptions()
-        archive_unused_contacts()
-        work_anniversaries_notice()
-        send_notes_digest()
-        changes_by_others_mails()
+        # Most tasks don't catch up on days they missed: a failing task (e.g.
+        # a mail server error) doesn't keep the others from running
+        failed = []
+        for task in TASKS:
+            # No transaction around tasks: what they did is kept (e.g.
+            # invoices which have been mailed already), autocommit leaves no
+            # broken transaction behind
+            try:
+                task()
+            except Exception:
+                logger.exception("Fairy task %s failed", task.__name__)
+                failed.append(task.__name__)
+        if failed:
+            raise CommandError(f"Failed fairy tasks: {', '.join(failed)}")
