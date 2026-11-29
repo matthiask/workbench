@@ -20,7 +20,13 @@ from workbench.tools.formats import (
 )
 from workbench.tools.models import HoursField, Model, MoneyField, SearchQuerySet
 from workbench.tools.urls import model_urls
-from workbench.tools.validation import logbook_lock, raise_if_errors
+from workbench.tools.validation import logbook_lock, monday, raise_if_errors
+
+
+def breaks_lock():
+    """Breaks are logged, changed and deleted in the current and the previous
+    week, also across the year end (which only locks hours)"""
+    return monday() - dt.timedelta(days=7)
 
 
 # The hours logged work is valued and invoiced with, the time spent itself is
@@ -271,7 +277,7 @@ class Break(Model):
             return False
         # The same lock as for logging and changing them (BreakForm.clean())
         day = timezone.localtime(instance.starts_at).date()
-        if day < logbook_lock() - dt.timedelta(days=7):
+        if day < breaks_lock():
             messages.error(request, _("Cannot delete old breaks."))
             return False
         return True

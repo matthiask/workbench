@@ -287,6 +287,48 @@ class BreaksTest(TestCase):
         )
         self.assertContains(response, "Cannot modify breaks of other users.")
 
+    def test_old_break_not_moved_to_today(self):
+        """Old breaks can't be changed by moving them to a recent day"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        day = logbook_lock() - dt.timedelta(days=21)
+        brk = Break.objects.create(
+            user=user,
+            starts_at=c(day, dt.time(12, 0)),
+            ends_at=c(day, dt.time(13, 0)),
+        )
+        response = self.client.post(
+            brk.urls["update"],
+            {
+                "modal-day": dt.date.today().isoformat(),
+                "modal-starts_at": "00:10",
+                "modal-ends_at": "00:20",
+                "modal-description": "",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "Cannot change old breaks.")
+        brk.refresh_from_db()
+        self.assertEqual(timezone.localtime(brk.starts_at).date(), day)
+
+    @travel("2025-01-02 12:00")
+    def test_previous_week_across_the_year_end(self):
+        """Breaks of the previous week may be logged in early January too,
+        the year end only locks hours"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        response = self.client.post(
+            Break.urls["create"],
+            {
+                "modal-day": "2024-12-23",
+                "modal-starts_at": "12:00",
+                "modal-ends_at": "12:45",
+                "modal-description": "",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+
     def test_delete_old_break(self):
         """Old breaks can't be deleted, like they can't be logged or changed"""
         user = factories.UserFactory.create()

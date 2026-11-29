@@ -28,6 +28,7 @@ from workbench.logbook.models import (
     Break,
     LoggedCost,
     LoggedHours,
+    breaks_lock,
 )
 from workbench.offers.models import Offer
 from workbench.projects.models import Campaign, InternalType, Project, Service
@@ -964,8 +965,13 @@ class BreakForm(ModelForm):
     def clean(self):
         data = super().clean()
         errors = {}
-        if data.get("day"):
-            if data["day"] < logbook_lock() - dt.timedelta(days=7):
+        if self.instance.pk and (
+            timezone.localtime(self.instance.starts_at).date() < breaks_lock()
+        ):
+            # Also not by moving them to a recent day
+            errors["day"] = _("Cannot change old breaks.")
+        elif data.get("day"):
+            if data["day"] < breaks_lock():
                 errors["day"] = _("Breaks have to be logged promptly.")
             elif data["day"] > in_days(7):
                 errors["day"] = _("That's too far in the future.")
