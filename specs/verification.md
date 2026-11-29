@@ -565,3 +565,50 @@ when posted (only simultaneous requests can collide, the one-to-one
 constraint catches them); the API routes without `ignore_warnings` use
 forms without warnings (replacing an offer creates its services anew,
 `work-completed` is about attaching existing ones).
+
+## Round 12 (2026-11-29)
+
+Four agents on what earlier rounds covered least: the nightly tasks and
+mails, PDFs and exports, history and the migrations not deployed yet
+(tested on a copy of the database), views/permissions/JavaScript (a
+spider over all URLs with malformed parameters). Fixed so far: planning
+changes without a user crashed the Monday mail and all tasks after it
+(tasks are isolated now), changes on Mondays were mailed twice, dunning
+letters and the individual AWT warning in the wrong language, the
+unsent projections reminder's cutoffs, the offers PDF's total label, the
+Gantt chart without planned work, the cost XLSX's invoiced amounts,
+absences changed into corrections in histories, the planning histories
+and the project statistics without their features, needs action of
+everyone, assigning service types around the service form, malformed
+IDs, the migrations' speed (0039), language (contacts 0031) and offer
+history noise. CI also runs nightly just after midnight in Zurich.
+
+### Decided
+
+- QR bills use structured debtor addresses (SIX, since November 2025).
+- PDFs of cancelled invoices show their down payment deduction as sent.
+- The debtors export keeps listing all cancelled invoices.
+- The expense report PDF stays as it is (per currency).
+- Dunning letters stay without a total row.
+- The work anniversaries mail goes to personnel administration.
+- Mails to colleagues are in their language (budget alert, unsent
+  projections reminder, planning changes mail get translated bodies);
+  mails and documents to customers in the PDF language.
+- The notes digest leaves out notes on objects of owners who left (needs
+  action covers those).
+- A deferred unique constraint can make two offers created at the same
+  time on one project fail at commit (500) instead of sharing a code.
+
+### Risks, not tested (for a later round)
+
+- The timer sends breaks across midnight with the end's day and the
+  start's time; the timer's time input reads "1.5" as one second.
+- Backlog invoices of recurring invoices which are mailed automatically
+  are overdue at once (due 15 days after their period's start).
+- Without people with controlling, mails of owners who left go nowhere.
+- The notes digest only covers yesterday, a skipped run loses notes; the
+  Brevo upload window is UTC and overlapping.
+- `pdf_response()` activates the PDF language for the rest of the request.
+- The people vCard export is cut at `BATCH_MAX_ITEMS`; the debtors ZIP may
+  contain an invoice twice; the logged hours XLSX has two "total" columns.
+- `Deal.last_closed()` loses its hint after deals' audit pruning (3 years).
