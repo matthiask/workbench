@@ -376,7 +376,9 @@ def merge_service(service_id, into, dry_run, ignore_warnings, as_json):
     and pins move. Services of offers which have been sent can't be merged
     (service groups can). Different effort types or rates are a warning
     (different-rate), the logged hours are valued with the rate of the
-    service kept."""
+    service kept. Merging an invoiced service into a service of a sent or
+    accepted offer which hasn't been invoiced warns
+    (merge-invoiced-into-offer): the offer would count as invoiced."""
     data = request(
         "POST",
         f"services/{service_id}/merge/",

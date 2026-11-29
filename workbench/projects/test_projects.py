@@ -288,6 +288,35 @@ class ProjectsTest(TestCase):
         self.assertEqual(response.status_code, 202)
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
 
+    def test_merge_invoiced_service_into_offered_service(self):
+        """Merging invoice lines into a service of an offer which has been sent
+        and not invoiced yet warns: the offer would count as invoiced"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
+        keep = factories.ServiceFactory.create(project=project, offer=offer)
+        service = factories.ServiceFactory.create(project=project)
+        factories.LoggedHoursFactory.create(service=service, hours=3)
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.SERVICES,
+        )
+        invoice.create_services_from_logbook([service])
+        self.client.force_login(project.owned_by)
+        url = service.urls["merge"]
+        ajax = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
+        self.assertContains(response, "merge-invoiced-into-offer")
+
+        # Cancelled invoices don't count
+        invoice.status = Invoice.CANCELED
+        invoice.payment_notice = "Wrong"
+        invoice.save()
+        response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
+        self.assertEqual(response.status_code, 202)
+
     def test_service_with_rate_zero(self):
         """Services with 0/h rate are allowed (since effort_rate is Falsy)"""
         Service(

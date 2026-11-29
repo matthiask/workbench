@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 21:53+0100\n"
+"POT-Creation-Date: 2026-11-29 01:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4663,6 +4663,11 @@ msgstr "Leistungen von bereits verschickten Offerten können nicht zusammengefü
 #, python-format
 msgid "The services have different effort types or rates, the logged hours will be valued with the rate of %(service)s."
 msgstr "Die Leistungen haben unterschiedliche Aufwandarten oder Ansätze, die erfassten Stunden werden mit dem Ansatz von %(service)s bewertet."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "This service has been invoiced, %(service)s of %(offer)s hasn't. After merging, its offer counts as invoiced and the next invoice defaults to the logbook."
+msgstr "Diese Leistung wurde verrechnet, %(service)s von %(offer)s nicht. Nach dem Zusammenführen gilt ihre Offerte als verrechnet und die nächste Rechnung verwendet standardmässig das Logbuch."
 
 #: workbench/projects/forms.py
 msgid "Cannot move a service which is already bound to an offer."

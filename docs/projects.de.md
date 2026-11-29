@@ -35,6 +35,9 @@ und nicht verrechnet; auf geschlossenen Projekten nur Leistungen ohne
 erfasste Stunden oder Kosten). Zuweisen und Zusammenführen warnen bei
 Projekten, die zu lange geschlossen sind, um ihr Logbuch noch zu ändern,
 und wenn verrechnete Stunden zu einem anderen Ansatz bewertet würden.
+Wird eine verrechnete Leistung mit einer noch nicht verrechneten Leistung
+einer verschickten oder angenommenen Offerte zusammengeführt, warnt
+Workbench ebenfalls: Die Offerte würde als verrechnet gelten.
 Verrechnete Leistungen lassen sich nicht löschen.
 
 ## Ein Projekt schliessen

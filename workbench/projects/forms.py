@@ -864,6 +864,29 @@ class ServiceMergeForm(Form):
                 % {"service": keep},
                 code="different-rate",
             )
+
+        # Invoice lines make services count as invoiced, the offer as well
+        def invoiced(service):
+            return service.invoice_services.exclude(
+                invoice__status=Invoice.CANCELED
+            ).exists()
+
+        if (
+            keep
+            and keep.offer
+            and keep.offer.status in {keep.offer.OFFERED, keep.offer.ACCEPTED}
+            and invoiced(self.instance)
+            and not invoiced(keep)
+        ):
+            self.add_warning(
+                _(
+                    "This service has been invoiced, %(service)s of %(offer)s"
+                    " hasn't. After merging, its offer counts as invoiced and"
+                    " the next invoice defaults to the logbook."
+                )
+                % {"service": keep, "offer": keep.offer},
+                code="merge-invoiced-into-offer",
+            )
         return data
 
     def save(self):
