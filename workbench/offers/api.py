@@ -5,7 +5,7 @@ from typing import Literal
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _, override
@@ -673,14 +673,15 @@ def offer_replace(request, offer_id: int, data: OfferIn, *, dry_run: DryRun = Fa
 
     errors = []
     existing = list(offer.services.all())
+    logbook_error = {
+        "loc": ["path", "offer_id"],
+        "msg": _(
+            "Services of this offer already have logged hours or costs,"
+            " they cannot be replaced."
+        ),
+    }
     if any(_has_logbook(service) for service in existing):
-        errors.append({
-            "loc": ["path", "offer_id"],
-            "msg": _(
-                "Services of this offer already have logged hours or costs,"
-                " they cannot be replaced."
-            ),
-        })
+        errors.append(logbook_error)
     if any(service.is_invoiced for service in existing):
         errors.append({
             "loc": ["path", "offer_id"],
@@ -702,15 +703,19 @@ def offer_replace(request, offer_id: int, data: OfferIn, *, dry_run: DryRun = Fa
     if errors:
         raise ValidationError(errors)
 
-    return _save(
-        offer,
-        services,
-        request,
-        dry_run=dry_run,
-        delete=existing,
-        headings=headings,
-        warnings=warnings,
-    )
+    try:
+        return _save(
+            offer,
+            services,
+            request,
+            dry_run=dry_run,
+            delete=existing,
+            headings=headings,
+            warnings=warnings,
+        )
+    except ProtectedError as exc:
+        # Logged after the check above (rolled back by _save())
+        raise ValidationError([logbook_error]) from exc
 
 
 class OfferPatch(InputSchema):

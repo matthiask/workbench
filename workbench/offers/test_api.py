@@ -1,6 +1,6 @@
 import datetime as dt
 from decimal import Decimal
-from unittest.mock import ANY
+from unittest.mock import ANY, patch
 
 from django.test import TestCase
 from django.utils.translation import deactivate_all
@@ -444,6 +444,34 @@ class OffersAPITest(TestCase):
         offer.save()
         response = self.client.put(url, replacement, content_type="application/json")
         self.assertEqual(response.status_code, 409)
+
+    def test_replace_hours_logged_meanwhile(self):
+        """Hours logged after the check but before the services are deleted
+        are refused like those logged before"""
+        factories.service_types()
+        offer = factories.OfferFactory.create()
+        service = factories.ServiceFactory.create(project=offer.project, offer=offer)
+        factories.LoggedHoursFactory.create(service=service)
+        self.client.force_login(offer.owned_by)
+
+        with patch("workbench.offers.api._has_logbook", return_value=False):
+            response = self.client.put(
+                f"/api/offers/{offer.pk}/",
+                self.offer(postal_address="A\nB\nC"),
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"],
+            [
+                {
+                    "loc": ["path", "offer_id"],
+                    "msg": "Services of this offer already have logged hours"
+                    " or costs, they cannot be replaced.",
+                }
+            ],
+        )
+        self.assertEqual(list(offer.services.all()), [service])
 
     def test_search(self):
         """Offers can be searched and filtered"""
