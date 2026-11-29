@@ -4,7 +4,7 @@ import re
 from django import forms
 from django.contrib import messages
 from django.utils.html import format_html, mark_safe
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _, ngettext
 
 from workbench.credit_control.models import CreditEntry, Ledger
 from workbench.invoices.models import Invoice
@@ -177,6 +177,32 @@ class AccountStatementUploadForm(Form):
             reference_numbers = [
                 entry["reference_number"] for entry in self.statement_list
             ]
+
+            # Reference numbers are unique across ledgers
+            elsewhere = (
+                CreditEntry.objects
+                .filter(reference_number__in=reference_numbers)
+                .exclude(ledger=data["ledger"])
+                .select_related("ledger")
+            )
+            if elsewhere:
+                raise forms.ValidationError(
+                    ngettext(
+                        "%(count)s credit entry of this statement already"
+                        " exists in %(ledgers)s. Delete it there first if it"
+                        " was uploaded to the wrong ledger.",
+                        "%(count)s credit entries of this statement already"
+                        " exist in %(ledgers)s. Delete them there first if they"
+                        " were uploaded to the wrong ledger.",
+                        len(elsewhere),
+                    )
+                    % {
+                        "count": len(elsewhere),
+                        "ledgers": ", ".join(
+                            sorted({str(entry.ledger) for entry in elsewhere})
+                        ),
+                    }
+                )
 
             if (
                 reference_numbers

@@ -144,6 +144,38 @@ class CreditEntriesTest(TestCase):
         self.assertEqual(invoice.status, invoice.PAID)
         self.assertEqual(invoice.closed_on, entry.value_date)
 
+    def test_upload_to_another_ledger(self):
+        """Statements whose entries exist in another ledger are rejected
+        instead of crashing (reference numbers are unique across ledgers)"""
+        self.client.force_login(factories.UserFactory.create())
+        first = factories.LedgerFactory.create()
+        second = factories.LedgerFactory.create()
+
+        def send(ledger):
+            with open(
+                os.path.join(
+                    settings.BASE_DIR, "workbench", "test", "account-statement.csv"
+                ),
+                encoding="utf-8",
+            ) as f:
+                return self.client.post(
+                    "/credit-control/upload/",
+                    {
+                        "statement": f,
+                        "ledger": ledger.pk,
+                        WarningsForm.ignore_warnings_id: "no-known-payments",
+                    },
+                )
+
+        send(first)
+        response = send(second)
+        self.assertContains(
+            response,
+            f"2 credit entries of this statement already exist in {first}."
+            " Delete them there first if they were uploaded to the wrong ledger.",
+        )
+        self.assertFalse(second.transactions.exists())
+
     def test_list(self):
         """Filter form validation"""
         self.client.force_login(factories.UserFactory.create())

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 08:47+0100\n"
+"POT-Creation-Date: 2026-11-29 08:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1670,6 +1670,13 @@ msgstr "{count} Zahlungseingänge gefunden."
 #, python-format
 msgid "Error while parsing the statement. Did you upload a valid CSV file? (Technical error: %s)"
 msgstr "Fehler beim Einlesen des Auszugs. Hast Du eine gültige CSV-Datei hochgeladen? (Technischer Fehler: %s)"
+
+#: workbench/credit_control/forms.py
+#, python-format
+msgid "%(count)s credit entry of this statement already exists in %(ledgers)s. Delete it there first if it was uploaded to the wrong ledger."
+msgid_plural "%(count)s credit entries of this statement already exist in %(ledgers)s. Delete them there first if they were uploaded to the wrong ledger."
+msgstr[0] "%(count)s Zahlungseingang dieses Auszugs existiert bereits in %(ledgers)s. Lösche ihn zuerst dort, wenn er auf das falsche Konto hochgeladen wurde."
+msgstr[1] "%(count)s Zahlungseingänge dieses Auszugs existieren bereits in %(ledgers)s. Lösche sie zuerst dort, wenn sie auf das falsche Konto hochgeladen wurden."
 
 #: workbench/credit_control/forms.py
 msgid "The uploaded list only contains new payments. This is somewhat surprising if you exported the list from the correct bank account."
