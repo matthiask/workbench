@@ -996,6 +996,40 @@ class LogbookTest(TestCase):
         )
         self.assertTrue(LoggedCost.objects.filter(pk=costs.pk).exists())
 
+    @override_settings(
+        FEATURES={
+            FEATURES.CONTROLLING: F.ALWAYS,
+            FEATURES.EXPENSES: F.ALWAYS,
+            FEATURES.FOREIGN_CURRENCIES: F.ALWAYS,
+        }
+    )
+    def test_logged_cost_expense_currency(self):
+        """The original currency stays like the original amount once the
+        expenses are part of an expense report; currencies which aren't in
+        the newest exchange rates anymore can still be kept"""
+        costs = factories.LoggedCostFactory.create(
+            are_expenses=True,
+            third_party_costs=10,
+            expense_currency="XXX",
+            expense_cost=12,
+        )
+        self.client.force_login(costs.created_by)
+        form = self.client.get(
+            costs.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
+        ).context["form"]
+        self.assertFalse(form.fields["expense_currency"].disabled)
+        self.assertIn(("XXX", "XXX"), form.fields["expense_currency"].choices)
+
+        costs.expense_report = ExpenseReport.objects.create(
+            created_by=costs.rendered_by, owned_by=costs.rendered_by
+        )
+        costs.save()
+        form = self.client.get(
+            costs.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
+        ).context["form"]
+        self.assertTrue(form.fields["expense_currency"].disabled)
+        self.assertTrue(form.fields["expense_cost"].disabled)
+
     def test_logged_hours_list_totals(self):
         """The logbook list shows the totals of all matching entries, also
         the hours of an invoice"""

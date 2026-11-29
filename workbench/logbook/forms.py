@@ -841,13 +841,20 @@ class LoggedCostForm(ModelForm):
 
         if self.request.user.features[FEATURES.FOREIGN_CURRENCIES]:
             rates = ExchangeRates.objects.newest()
+            # The entry's currency stays available, also when the newest
+            # exchange rates don't have it anymore
+            currencies = sorted(
+                {*rates.rates["rates"], self.instance.expense_currency} - {"", None}
+            )
             self.fields["expense_currency"] = forms.ChoiceField(
                 choices=[("", "----------")]
-                + [(currency, currency) for currency in rates.rates["rates"]],
+                + [(currency, currency) for currency in currencies],
                 widget=forms.Select(attrs={"class": "form-select"}),
                 required=False,
                 initial=self.instance.expense_currency,
                 label=self.instance._meta.get_field("expense_currency").verbose_name,
+                # Like the original amount, see above
+                disabled=bool(self.instance.expense_report),
             )
         else:
             self.fields.pop("expense_currency")
