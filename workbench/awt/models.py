@@ -200,7 +200,7 @@ class Absence(Model):
     )
     starts_on = models.DateField(_("starts on"))
     ends_on = models.DateField(_("ends on"), blank=True, null=True)
-    days = models.DecimalField(_("days"), max_digits=4, decimal_places=2)
+    days = models.DecimalField(_("days"), max_digits=5, decimal_places=2)
     description = models.TextField(_("description"), blank=True)
     reason = models.CharField(_("reason"), max_length=10, choices=REASON_CHOICES)
     is_vacation = models.BooleanField(_("is vacation"), default=True)

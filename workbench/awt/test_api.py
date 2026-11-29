@@ -311,6 +311,24 @@ class AbsenceCreateAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertTrue(Absence.objects.filter(pk=old.pk).exists())
 
+    def test_long_absences(self):
+        """Absences may have more than 99.99 days, e.g. a long sickness (they
+        don't span calendar years)"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        response = self.client.post(
+            "/api/absences/?ignore_warnings=more-days-than-weekdays",
+            {
+                "starts_on": "2026-01-05",
+                "ends_on": "2026-07-03",
+                "days": "130.00",
+                "reason": "sickness",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(Absence.objects.get().days, 130)
+
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
     def test_create_negative_days(self):
         """Like in the web form, only corrections by personnel
