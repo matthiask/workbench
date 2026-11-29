@@ -315,7 +315,11 @@
                 </div>
               {% elif projected_warning == "exceeds_service_cost" %}
                 <div class="alert alert-danger py-1 mb-0" role="alert">
-                  {% translate "Projected invoices exceed the budgeted work and costs — please review" %}
+                  {% if projection_basis_is_sold %}
+                    {% translate "Projected invoices exceed what has been sold — please review" %}
+                  {% else %}
+                    {% translate "Projected invoices exceed the budgeted work and costs — please review" %}
+                  {% endif %}
                   <br>
                   <small>
                     {% include "projects/projection_basis.html" %}

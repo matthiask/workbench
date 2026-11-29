@@ -410,7 +410,7 @@ Chart (CONTROLLING, `workbench/projects/charts.py:budget_chart`): cumulative per
 
 Projected invoices warnings (open projects, at most one, the first which applies). With budgeted services, Σ `ProjectedInvoice.gross_margin` is compared to the services' gross margin = `gs.total_service_cost` − `gs.total_discount` (Σ discount of the offers not declined and not budget retainers, i.e. of the offers whose services `total_service_cost` counts) − `gs.total_service_third_party_costs` and to the invoiced gross margin of `project_gross_margin()`:
 
-Projects with an accepted budget retainer compare the projections to what has been sold instead (`project_gross_margin(project)["offered"]`, the accepted offers including the retainer minus their third party costs) when that's larger than the services' gross margin, also before anything has been released: releasing the retainer is internal, the projections are about money. The warnings below then show the accepted offers' gross margin.
+Projects with an accepted budget retainer compare the projections to what has been sold instead (`project_gross_margin(project)["offered"]`, the accepted offers including the retainer minus their third party costs) when that's larger than the services' gross margin, also before anything has been released: releasing the retainer is internal, the projections are about money. The warnings below then show the accepted offers' gross margin, "exceed" reads "Projected invoices exceed what has been sold".
 
 - "No projected invoices have been entered": no projections and nothing invoiced.
 - "Projected invoices exceed the budgeted work and costs": larger than the larger of the services' and the invoiced gross margin (what has been invoiced beyond the budget may have been projected).

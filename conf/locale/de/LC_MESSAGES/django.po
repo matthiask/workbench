@@ -7995,3 +7995,6 @@ msgstr ""
 
 msgid "This filter is for today's projects, not for other cutoff dates."
 msgstr "Dieser Filter ist für die heutigen Projekte, nicht für andere Stichtage."
+
+msgid "Projected invoices exceed what has been sold — please review"
+msgstr "Geplante Rechnungen übersteigen das Verkaufte — bitte überprüfen"

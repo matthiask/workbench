@@ -292,6 +292,8 @@ class ProjectedInvoicesTest(TestCase):
         pi.gross_margin = Decimal(25000)
         pi.save()
         self.assertEqual(projected_warning(), "exceeds_service_cost")
+        response = self.client.get(project.get_absolute_url())
+        self.assertContains(response, "Projected invoices exceed what has been sold")
 
     def test_projected_warning_invoiced_surplus(self):
         """Projected invoices may exceed the budgeted work by what has been
