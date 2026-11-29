@@ -7783,6 +7783,28 @@ msgid "idempotency keys"
 msgstr "Idempotenz-Schlüssel"
 
 #~ msgid "Unknown or declined offer %r."
+
+#: workbench/templates/needs_action.html
+msgid "Shared"
+msgstr "Gemeinsam"
+
+#: workbench/views.py
+msgid "Deals of people who left"
+msgstr "Geschäfte von Mitarbeiter:innen, die gegangen sind"
+
+#: workbench/views.py
+msgid "Offers of people who left"
+msgstr "Offerten von Mitarbeiter:innen, die gegangen sind"
+
+#: workbench/views.py
+msgid "Overdue invoices of people who left"
+msgstr "Überfällige Rechnungen von Mitarbeiter:innen, die gegangen sind"
+
+#: workbench/views.py
+msgid "Old projects of people who left"
+msgstr "Alte Projekte von Mitarbeiter:innen, die gegangen sind"
+
+#~msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 
 #~ msgid "without third party costs"

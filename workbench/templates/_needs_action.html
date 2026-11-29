@@ -1,8 +1,8 @@
 {% load i18n workbench %}
 <section class="card mb-3 wb-needs-action">
   <div class="card-header d-flex justify-content-between align-items-center">
-    {% if needs_action_list %}
-      <span>{{ user }}</span>
+    {% if heading %}
+      <span>{{ heading }}</span>
     {% else %}
       <span>{% translate 'Possibly requiring action' %}</span>
       <a href="{% url 'needs_action' %}" class="fw-normal small">{% translate 'Everyone' %}</a>

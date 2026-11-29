@@ -11,8 +11,12 @@
     <div class="wb-page-header">
       <h1 class="mb-0 min-w-0">{% translate 'Possibly requiring action' %}</h1>
     </div>
+    {% if shared_needs_action %}
+      {% translate 'Shared' as heading %}
+      {% include '_needs_action.html' with needs_action=shared_needs_action heading=heading %}
+    {% endif %}
     {% for row in needs_action_list %}
-      {% if row.needs_action %}{% include '_needs_action.html' with needs_action=row.needs_action user=row.user %}{% endif %}
+      {% if row.needs_action %}{% include '_needs_action.html' with needs_action=row.needs_action heading=row.user %}{% endif %}
     {% endfor %}
   </div>
 {% endblock content %}

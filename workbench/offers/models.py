@@ -83,16 +83,22 @@ class OfferQuerySet(SearchQuerySet):
             + ([(_("Declined"), offers[True])] if offers[True] else [])
         )
 
-    def maybe_actionable(self, *, user):
+    def maybe_actionable(self, *, user=None, shared=True, deals=None):
         """Offers sent first, those which aren't valid anymore first, then
         those in preparation, oldest first. Offers on closed projects can't
-        lead anywhere anymore, offers of deals listed already needn't be
-        listed again."""
+        lead anywhere anymore, offers of deals listed already (``deals``,
+        defaults to the user's feature) needn't be listed again.
+
+        The user's offers and those of people who left on their projects;
+        if ``shared`` also those of people who left on projects of people
+        who left (``user=None``: only those)."""
         from workbench.deals.models import Deal
 
         queryset = self
-        if user.features[FEATURES.DEALS]:
+        if user.features[FEATURES.DEALS] if deals is None else deals:
             queryset = queryset.exclude(
+                # Deals of people who left are listed too, also with shared=False
+                # (where they're listed once for everyone)
                 deals__in=Deal.objects.maybe_actionable(user=user).values("pk")
             )
         return (
@@ -100,9 +106,17 @@ class OfferQuerySet(SearchQuerySet):
             .filter(
                 Q(status__in=[Offer.IN_PREPARATION, Offer.OFFERED]),
                 Q(project__closed_on__isnull=True),
-                Q(owned_by=user)
-                | Q(owned_by__is_active=False, project__owned_by__is_active=False)
-                | Q(owned_by__is_active=False, project__owned_by=user),
+                (
+                    Q(owned_by=user)
+                    | Q(owned_by__is_active=False, project__owned_by=user)
+                    if user
+                    else Q(pk__in=[])
+                )
+                | (
+                    Q(owned_by__is_active=False, project__owned_by__is_active=False)
+                    if shared
+                    else Q(pk__in=[])
+                ),
                 Q(work_completed_on__isnull=True)
                 | Q(work_completed_on__gt=dt.date.today()),
             )

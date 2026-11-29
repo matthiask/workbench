@@ -1,10 +1,12 @@
 import datetime as dt
 
+from django.db import connection
 from django.test import TestCase
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.awt.models import Absence
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -238,3 +240,36 @@ class NeedsActionTest(TestCase):
         self.client.force_login(boss)
         response = self.client.get("/needs-action/")
         self.assertContains(response, "Secret offer title")
+
+    @override_settings(
+        FEATURES={
+            FEATURES.CONTROLLING: F.ALWAYS,
+            FEATURES.DEALS: F.ALWAYS,
+            FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS,
+            FEATURES.PLANNING: F.ALWAYS,
+        }
+    )
+    def test_everyone_lists_shared_items_once(self):
+        """What everyone with a feature sees is listed and computed once, not
+        for every user"""
+        inactive = factories.UserFactory.create(is_active=False)
+        deal = factories.DealFactory.create(owned_by=inactive)
+        recurring = factories.RecurringInvoiceFactory.create(owned_by=inactive)
+        absence = factories.AbsenceFactory.create(reason=Absence.PAID)
+        factories.UserFactory.create_batch(2)
+        self.client.force_login(absence.user)
+
+        response = self.client.get("/needs-action/")
+        self.assertContains(response, "Deals of people who left", count=1)
+        for obj in [deal, recurring, absence]:
+            self.assertContains(response, obj.get_absolute_url(), count=1)
+
+        def queries():
+            with CaptureQueriesContext(connection) as context:
+                self.client.get("/needs-action/")
+            return len(context)
+
+        before = queries()
+        factories.UserFactory.create_batch(4)
+        # Planned work, deals, offers, invoices and old projects per user
+        self.assertEqual(queries() - before, 4 * 5)

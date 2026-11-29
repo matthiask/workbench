@@ -69,32 +69,40 @@ class InvoiceQuerySet(SearchQuerySet):
             Q(last_reminded_on__isnull=True) | Q(last_reminded_on__lte=in_days(-30))
         )
 
-    def maybe_actionable(self, *, user):
+    def maybe_actionable(self, *, user=None, shared=True):
+        """Invoices in preparation and overdue invoices of the user and of
+        people who left on their projects; if ``shared`` also the overdue
+        invoices of people who left nobody else takes care of, for
+        bookkeeping (``user=None``: only those)"""
         return (
             self
             .filter(
                 Q(status=Invoice.IN_PREPARATION) | overdue_q(),
-                # Invoices of people who left go to the owner of the open
-                # project and to those who worked on it recently
-                Q(owned_by=user)
-                | Q(
-                    Q(project__owned_by=user)
+                (
+                    # Invoices of people who left go to the owner of the open
+                    # project and to those who worked on it recently
+                    Q(owned_by=user)
                     | Q(
-                        project__in=LoggedHours.objects.filter(
-                            rendered_by=user, rendered_on__gte=in_days(-30)
-                        ).values("service__project")
-                    ),
-                    owned_by__is_active=False,
-                    project__closed_on__isnull=True,
-                )
-                # Without open project, overdue invoices go to the active
-                # owner of the closed project, else to bookkeeping (or the
-                # admins if nobody has bookkeeping)
-                | Q(
-                    overdue_q(),
-                    owned_by__is_active=False,
-                    project__closed_on__isnull=False,
-                    project__owned_by=user,
+                        Q(project__owned_by=user)
+                        | Q(
+                            project__in=LoggedHours.objects.filter(
+                                rendered_by=user, rendered_on__gte=in_days(-30)
+                            ).values("service__project")
+                        ),
+                        owned_by__is_active=False,
+                        project__closed_on__isnull=True,
+                    )
+                    # Without open project, overdue invoices go to the active
+                    # owner of the closed project, else to bookkeeping (or the
+                    # admins if nobody has bookkeeping)
+                    | Q(
+                        overdue_q(),
+                        owned_by__is_active=False,
+                        project__closed_on__isnull=False,
+                        project__owned_by=user,
+                    )
+                    if user
+                    else Q(pk__in=[])
                 )
                 | (
                     Q(
@@ -106,7 +114,14 @@ class InvoiceQuerySet(SearchQuerySet):
                         overdue_q(),
                         owned_by__is_active=False,
                     )
-                    if user.is_active and user in User.objects.bookkeeping_or_admins()
+                    if shared
+                    and (
+                        user is None
+                        or (
+                            user.is_active
+                            and user in User.objects.bookkeeping_or_admins()
+                        )
+                    )
                     else Q(pk__in=[])
                 ),
             )

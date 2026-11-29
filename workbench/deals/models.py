@@ -73,14 +73,23 @@ class ClosingType(models.Model):
 
 
 class DealQuerySet(SearchQuerySet):
-    def maybe_actionable(self, *, user):
+    def maybe_actionable(self, *, user=None, shared=True):
+        """Open deals of the user (or those they contribute to) and, if
+        ``shared``, those of people who left (``user=None``: only those)"""
         return (
             self
             .filter(
                 Q(status=Deal.OPEN),
-                Q(owned_by=user)
-                | Q(owned_by__is_active=False)
-                | Q(id__in=user.contribution_set.values("deal")),
+                (
+                    Q(owned_by=user, owned_by__is_active=True)
+                    | Q(
+                        id__in=user.contribution_set.values("deal"),
+                        owned_by__is_active=True,
+                    )
+                    if user
+                    else Q(pk__in=[])
+                )
+                | (Q(owned_by__is_active=False) if shared else Q(pk__in=[])),
                 Q(probability__gte=Deal.HIGH)
                 | (
                     Q(probability__lt=Deal.HIGH)
