@@ -236,14 +236,11 @@ class RecurringTest(TestCase):
         self.assertContains(response, 'name="postal_address"')
         self.assertContains(response, 'data-field-value="')
 
-        response = self.client.get(ri.urls["detail"])
-        self.assertContains(response, "?create_invoices=1")
-
-        response = self.client.get(ri.urls["detail"] + "?create_invoices=1")
+        response = self.client.post(ri.urls["create_invoices"])
         self.assertRedirects(response, Invoice.urls["list"])
         self.assertEqual(messages(response), ["Created 1 invoice."])
 
-        response = self.client.get(ri.urls["detail"] + "?create_invoices=1")
+        response = self.client.post(ri.urls["create_invoices"])
         self.assertRedirects(response, ri.urls["detail"])
         self.assertEqual(messages(response), ["Created 0 invoices."])
 
@@ -995,7 +992,7 @@ class RecurringTest(TestCase):
         )
         r.contact.emailaddresses.create(email="contact@example.com")
         self.client.force_login(r.owned_by)
-        response = self.client.get(r.get_absolute_url() + "?create_invoices=1")
+        response = self.client.post(r.urls["create_invoices"])
         invoice = Invoice.objects.get()
         self.assertEqual(
             messages(response),
@@ -1034,3 +1031,65 @@ class RecurringTest(TestCase):
         (invoice,) = ri.create_invoices()
         self.assertEqual(invoice.invoiced_on, dt.date(2024, 1, 1))
         self.assertEqual(invoice.tax_rate, Decimal("8.10"))
+
+    def test_concurrent_runs_create_each_period_once(self):
+        """A second run which loaded the recurring invoice before the first
+        one finished (the button clicked twice, the button and the fairy
+        task) creates nothing again"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2018, 1, 1), periodicity="monthly"
+        )
+        stale = RecurringInvoice.objects.get()
+        with travel("2018-03-15 12:00"):
+            self.assertEqual(len(ri.create_invoices()), 4)
+            self.assertEqual(stale.create_invoices(), [])
+        self.assertEqual(Invoice.objects.count(), 4)
+
+    def test_failure_keeps_the_periods_done(self):
+        """A failure midway doesn't create the periods done again"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2018, 1, 1), periodicity="monthly"
+        )
+        create = RecurringInvoice.create_single_invoice
+        calls = []
+
+        def failing(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 2:
+                raise RuntimeError("Boom")
+            return create(self, **kwargs)
+
+        with (
+            travel("2018-03-15 12:00"),
+            mock.patch.object(RecurringInvoice, "create_single_invoice", failing),
+            self.assertRaises(RuntimeError),
+        ):
+            ri.create_invoices()
+
+        ri = RecurringInvoice.objects.get()
+        self.assertEqual(ri.next_period_starts_on, dt.date(2018, 2, 1))
+        with travel("2018-03-15 12:00"):
+            self.assertEqual(len(ri.create_invoices()), 3)
+        self.assertEqual(
+            sorted(Invoice.objects.values_list("service_period_from", flat=True)),
+            [dt.date(2018, month, 1) for month in range(1, 5)],
+        )
+
+    def test_create_invoices_needs_post(self):
+        """Creating invoices is a POST, a GET (e.g. the old link, a crawler,
+        the browser's history) creates nothing"""
+        ri = factories.RecurringInvoiceFactory.create()
+        self.client.force_login(ri.owned_by)
+        url = ri.urls["create_invoices"]
+
+        response = self.client.get(ri.urls["detail"])
+        self.assertContains(response, f'action="{url}"')
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.get(ri.urls["detail"] + "?create_invoices=1")
+        self.assertEqual(Invoice.objects.count(), 0)
+
+        response = self.client.post(url)
+        self.assertRedirects(response, Invoice.urls["list"])
+        self.assertEqual(messages(response), ["Created 1 invoice."])
+        self.assertEqual(Invoice.objects.count(), 1)

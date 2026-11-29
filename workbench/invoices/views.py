@@ -2,17 +2,19 @@ import datetime as dt
 from collections import defaultdict
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import F
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
+from django.views.decorators.http import require_POST
 
 from workbench import generic
 from workbench.contacts.models import Organization, Person
 from workbench.invoices import sending
 from workbench.invoices.forms import SendReminderForm
-from workbench.invoices.models import Invoice
+from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.tools.pdf import invoice_filename, pdf_response
 from workbench.tools.xlsx import WorkbenchXLSXDocument
@@ -119,20 +121,27 @@ class InvoiceXLSXView(generic.DetailView):
         return xlsx.to_response("%s.xlsx" % self.object.code)
 
 
+# Each period is committed on its own before its invoice is mailed, see
+# RecurringInvoice.create_invoices()
+@transaction.non_atomic_requests
+@require_POST
+def create_recurring_invoices(request, pk):
+    recurring_invoice = get_object_or_404(RecurringInvoice, pk=pk)
+    invoices = recurring_invoice.create_invoices()
+    messages.info(
+        request,
+        ngettext("Created %s invoice.", "Created %s invoices.", len(invoices))
+        % len(invoices),
+    )
+    for invoice in invoices:
+        if outcome := getattr(invoice, "sending", None):
+            messages.info(request, f"{invoice}: {outcome}")
+    return redirect("invoices_invoice_list" if len(invoices) else recurring_invoice)
+
+
 class RecurringInvoiceDetailView(generic.DetailView):
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        if request.GET.get("create_invoices"):
-            invoices = self.object.create_invoices()
-            messages.info(
-                request,
-                ngettext("Created %s invoice.", "Created %s invoices.", len(invoices))
-                % len(invoices),
-            )
-            for invoice in invoices:
-                if outcome := getattr(invoice, "sending", None):
-                    messages.info(request, f"{invoice}: {outcome}")
-            return redirect("invoices_invoice_list" if len(invoices) else self.object)
         context = self.get_context_data()
         if self.object.new_invoices == self.object.SEND:
             context["automatic_mail"] = sending.automatic_mail(self.object)

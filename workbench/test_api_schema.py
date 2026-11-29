@@ -30,6 +30,7 @@ WRITING_FUNCTION_VIEWS = {
     "deals_deal_remove_offer",
     "deals_deal_remove_project",
     "delete_timestamp",
+    "invoices_recurringinvoice_create_invoices",
     "invoices_reminders",
     "invoices_send_reminder",
     "logbook_loggedcost_create",
@@ -211,6 +212,9 @@ NOT_IN_API = {
     "expenses_expensereport_delete": "out of scope: bookkeeping",
     "expenses_expensereport_update": "out of scope: bookkeeping",
     "invoices_invoice_send": "out of scope: sending mail",
+    "invoices_recurringinvoice_create_invoices": (
+        "out of scope: sending mail (the fairy tasks create them daily)"
+    ),
     "invoices_reminders": "out of scope: sending mail",
     "invoices_send_reminder": "out of scope: sending mail",
     "projects_project_pin": "out of scope: own profile (pinned projects)",

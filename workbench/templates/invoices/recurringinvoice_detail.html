@@ -22,7 +22,10 @@
       </div>
     </div>
     <div class="wb-page-actions">
-      <a href="?create_invoices=1" class="btn btn-primary">{% translate 'Create invoices' %}</a>
+      <form method="post" action="{{ object.urls.create_invoices }}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">{% translate 'Create invoices' %}</button>
+      </form>
       <a href="{{ object.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
       <span class="dropdown">
         <button

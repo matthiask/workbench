@@ -4,7 +4,10 @@ from workbench import generic
 from workbench.accounts.features import controlling_only
 from workbench.invoices.forms import RecurringInvoiceForm, RecurringInvoiceSearchForm
 from workbench.invoices.models import RecurringInvoice
-from workbench.invoices.views import RecurringInvoiceDetailView
+from workbench.invoices.views import (
+    RecurringInvoiceDetailView,
+    create_recurring_invoices,
+)
 
 
 urlpatterns = [
@@ -21,6 +24,11 @@ urlpatterns = [
         "<int:pk>/",
         controlling_only(RecurringInvoiceDetailView.as_view(model=RecurringInvoice)),
         name="invoices_recurringinvoice_detail",
+    ),
+    path(
+        "<int:pk>/create-invoices/",
+        controlling_only(create_recurring_invoices),
+        name="invoices_recurringinvoice_create_invoices",
     ),
     path(
         "create/",

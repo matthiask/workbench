@@ -130,7 +130,10 @@ recurring invoices starting with a period which is over already. New invoices ar
 preparation, marked as sent, or mailed automatically (the list filters by it); the
 owner gets a mail (the people with bookkeeping if the owner has left, the
 admins while nobody has bookkeeping; their mail tells them to give it to
-someone).
+someone). "Create invoices" creates them right away; it and the daily run
+create each period once, also when they run at the same time. An invoice
+whose mail can't be sent stays in preparation, the owner's mail and the
+message after "Create invoices" say why; send it from the invoice.
 Invoices are dated on the day their period starts and due 15 days later:
 marking them as sent or mailing them on day 15 of the period or later
 warns, they'd be overdue at once.

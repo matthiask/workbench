@@ -3,7 +3,7 @@ import datetime as dt
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import connections, models
+from django.db import connections, models, transaction
 from django.db.models import Case, F, Q, Sum, When
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import Coalesce
@@ -1130,18 +1130,32 @@ class RecurringInvoice(ModelWithTotal):
         return periods
 
     def create_invoices(self):
+        """Creates the invoices of the pending periods, one period at a time:
+        each period's invoice and the advanced ``next_period_starts_on`` are
+        saved together while the recurring invoice is locked, so concurrent
+        runs (the button clicked twice, the button and the fairy task) don't
+        create a period twice, and a failure midway doesn't create the periods
+        done again. Invoices are mailed after their period has been saved
+        (committed outside a transaction); if the mail fails, the invoice
+        stays in preparation (``invoice.sending`` says why)."""
         from workbench.invoices.sending import send_automatically
 
         invoices = []
-        for starts_on, ends_on in self.pending_periods():
-            invoice = self.create_single_invoice(
-                period_starts_on=starts_on, period_ends_on=ends_on
-            )
-            if self.new_invoices == self.SEND:
-                send_automatically(invoice, self)
+        while True:
+            with transaction.atomic():
+                locked = RecurringInvoice.objects.select_for_update().get(pk=self.pk)
+                if not (periods := locked.pending_periods()):
+                    break
+                starts_on, ends_on = periods[0]
+                invoice = locked.create_single_invoice(
+                    period_starts_on=starts_on, period_ends_on=ends_on
+                )
+                locked.next_period_starts_on = ends_on + dt.timedelta(days=1)
+                locked.save(update_fields=["next_period_starts_on"])
+            if locked.new_invoices == locked.SEND:
+                send_automatically(invoice, locked)
             invoices.append(invoice)
-            self.next_period_starts_on = ends_on + dt.timedelta(days=1)
-        self.save()
+        self.next_period_starts_on = locked.next_period_starts_on
         return invoices
 
 
