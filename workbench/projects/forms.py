@@ -993,7 +993,8 @@ class ServiceMoveForm(ModelForm):
     def save(self):
         instance = super().save(commit=False)
         if instance.project.flat_rate is not None:
-            instance.effort_type = gettext("flat rate")
+            with override(settings.WORKBENCH.PDF_LANGUAGE):
+                instance.effort_type = gettext("flat rate")
             instance.effort_rate = instance.project.flat_rate
         instance.save()
         return instance

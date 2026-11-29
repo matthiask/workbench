@@ -711,6 +711,9 @@ class ProjectsTest(TestCase):
             headers={"x-requested-with": "XMLHttpRequest"},
         )
         self.assertEqual(response.status_code, 202)
+        # In the language of offers and invoices, not of who moved it
+        service.refresh_from_db()
+        self.assertEqual(service.effort_type, "Pauschalsatz")
 
     def test_move_service_bound_to_offer(self):
         """Moving a service bound to an offer should fail"""
