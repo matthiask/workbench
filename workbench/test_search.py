@@ -3,6 +3,9 @@ from django.test.utils import override_settings
 
 from workbench import factories
 from workbench.accounts.features import F
+from workbench.invoices.models import Invoice
+from workbench.offers.models import Offer
+from workbench.projects.models import Project
 from workbench.tools.search import process_query
 from workbench.views import SEARCH_SHOWN
 
@@ -106,12 +109,61 @@ class SearchTest(TestCase):
         response = self.client.get("/search/?q=Nothing")
         self.assertContains(response, "No results found.", count=1)
 
+    def test_codes(self):
+        """Codes match as codes, not as words of other codes"""
+        first, second, suffix = factories.ProjectFactory.create_batch(3)
+        # 2026-0001a, the project 2026-0001 has been split
+        suffix._code, suffix._code_suffix = first._code, "a"
+        suffix.save()
+        first_invoice = factories.InvoiceFactory.create(project=first)
+        # 2026-0002-0001
+        second_invoice = factories.InvoiceFactory.create(project=second)
+        first_offer = factories.OfferFactory.create(project=first)
+        suffix_offer = factories.OfferFactory.create(project=suffix)
+        self.client.force_login(first.owned_by)
+
+        for term, projects, invoices, offers in [
+            (first.code, [first], [first_invoice], [first_offer]),
+            (second_invoice.code, [], [second_invoice], []),
+            (suffix.code, [suffix], [], [suffix_offer]),
+            (suffix_offer.code, [], [], [suffix_offer]),
+            # Typing a code
+            (first_offer.code[:-1], [], [], [first_offer]),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(set(Project.objects.search(term)), set(projects))
+                self.assertEqual(set(Invoice.objects.search(term)), set(invoices))
+                self.assertEqual(set(Offer.objects.search(term)), set(offers))
+
+        response = self.client.get(f"/api/search/?q={first.code}")
+        self.assertEqual(
+            {
+                group["type"]: [item["id"] for item in group["items"]]
+                for group in response.json()
+                if group["items"]
+            },
+            {
+                "projects": [first.pk],
+                "invoices": [first_invoice.pk],
+                "offers": [first_offer.pk],
+            },
+        )
+        response = self.client.get(f"/invoices/?q={first.code}")
+        self.assertContains(response, first_invoice.get_absolute_url())
+        self.assertNotContains(response, second_invoice.get_absolute_url())
+
     def test_process_query(self):
         """Specific testing of query->tsquery conversion"""
         self.assertEqual(process_query(""), "")
         self.assertEqual(process_query("org"), "org:*")
         self.assertEqual(process_query("a b"), "a & b:*")
         self.assertEqual(process_query("(foo bar)"), "foo & bar:*")
+        # The parts of codes follow each other, complete codes aren't
+        # prefixes of codes with a suffix
+        self.assertEqual(process_query("2026-0001"), "2026 <-> 0001")
+        self.assertEqual(process_query("Code 2026-0001a,"), "Code & 2026 <-> 0001a")
+        self.assertEqual(process_query("2026-0001-o0 x"), "2026 <-> 0001 <-> o0 & x:*")
+        self.assertEqual(process_query("2026-0001-o0"), "2026 <-> 0001 <-> o0:*")
         # Phone numbers also search their digits
         self.assertEqual(process_query("+41 79 555"), "(+41 & 79 & 555:*) | 4179555:*")
         self.assertEqual(

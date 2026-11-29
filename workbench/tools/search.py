@@ -25,6 +25,7 @@ look like this::
 """
 
 import re
+import string
 
 
 def drop_old_fts(table):
@@ -71,6 +72,12 @@ CREATE TRIGGER {table}_fts_trigger BEFORE INSERT OR UPDATE
 
 # Phone numbers as people type them: +41 79 555 12 34, 079/555 12 34
 PHONE_NUMBER = re.compile(r"^\s*(?:\+|00)?[\d\s()/.-]+$")
+# Codes of projects (2026-0001, 2026-0001a), invoices (2026-0001-0001) and
+# offers (2026-0001-o01, 2026-0001a-o01b), complete or partly typed
+CODE = re.compile(r"\d{4}(?:-[0-9a-z]+)+", re.IGNORECASE)
+COMPLETE_CODE = re.compile(
+    r"\d{4}-\d{4,}[a-z]*(?:-\d{4,}|-o\d{2,}[a-z]*)?", re.IGNORECASE
+)
 
 
 def process_query(s):
@@ -79,14 +86,32 @@ def process_query(s):
     to_tsquery.
     """
     # Thanks https://www.fusionbox.com/blog/detail/partial-word-search-with-postgres-full-text-search-in-django/632/
-    query = re.sub(r"[^+@\w]+", " ", s).strip()
-    if query:
-        query = re.sub(r"\s+", " & ", query)
+    terms = []  # (term, may be a prefix)
+    for word in s.split():
+        if CODE.fullmatch(code := word.strip(string.punctuation)):
+            # The parts of a code follow each other: 2026-0001 doesn't match
+            # 2026-0002-0001. Complete codes aren't prefixes of codes with a
+            # suffix (2026-0001 of 2026-0001a); the codes of their invoices
+            # and offers (2026-0001-0001) contain them anyway.
+            terms.append((
+                " <-> ".join(code.split("-")),
+                not COMPLETE_CODE.fullmatch(code),
+            ))
+        else:
+            terms.extend(
+                (term, True) for term in re.sub(r"[^+@\w]+", " ", word).split()
+            )
+    query = " & ".join(term for term, _prefix in terms)
+    if terms and terms[-1][1]:
         # Support prefix search on the last word. A tsquery of 'toda:*' will
         # match against any words that start with 'toda', which is good for
         # search-as-you-type.
         query += ":*"
-    if PHONE_NUMBER.match(s) and len(digits := re.sub(r"\D", "", s)) >= 6:
+    if (
+        PHONE_NUMBER.match(s)
+        and not CODE.fullmatch(s.strip())
+        and len(digits := re.sub(r"\D", "", s)) >= 6
+    ):
         # Phone numbers are indexed as digits, internationally (without +
         # or 00) and nationally (with and without trunk prefix), see
         # ``phone_number_search_text()``. Also searches the words, the
