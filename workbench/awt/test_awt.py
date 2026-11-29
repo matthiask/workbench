@@ -21,6 +21,7 @@ from workbench.awt.reporting import (
     annual_working_time,
     annual_working_time_warnings,
     balance_cutoff,
+    two_consecutive_weeks,
 )
 from workbench.awt.tasks import (
     annual_working_time_warnings_mails,
@@ -801,6 +802,43 @@ class AWTTest(TestCase):
         with self.assertRaises(ValidationError) as cm:
             later.full_clean()
         self.assertIn("date_until", dict(cm.exception))
+
+    def test_two_consecutive_weeks(self):
+        """Two weeks of vacation in one piece, also entered as adjacent
+        absences (weekends in between and around count)"""
+
+        def absence(starts_on, ends_on):
+            return Absence(starts_on=starts_on, ends_on=ends_on)
+
+        # Saturday to Friday
+        self.assertTrue(
+            two_consecutive_weeks([absence(dt.date(2026, 7, 4), dt.date(2026, 7, 17))])
+        )
+        # Monday to Friday of the next week, the weekends around count
+        self.assertTrue(
+            two_consecutive_weeks([absence(dt.date(2026, 7, 6), dt.date(2026, 7, 17))])
+        )
+        # Two absences of a week each, the weekend in between counts too
+        self.assertTrue(
+            two_consecutive_weeks([
+                absence(dt.date(2026, 7, 13), dt.date(2026, 7, 17)),
+                absence(dt.date(2026, 7, 6), dt.date(2026, 7, 10)),
+            ])
+        )
+        # A working day in between
+        self.assertFalse(
+            two_consecutive_weeks([
+                absence(dt.date(2026, 7, 6), dt.date(2026, 7, 10)),
+                absence(dt.date(2026, 7, 14), dt.date(2026, 7, 17)),
+            ])
+        )
+        # One week, single days without end
+        self.assertFalse(
+            two_consecutive_weeks([
+                absence(dt.date(2026, 7, 6), dt.date(2026, 7, 10)),
+                absence(dt.date(2026, 7, 13), None),
+            ])
+        )
 
     def test_employment_validation(self):
         """Test model validation of employments"""

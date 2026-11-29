@@ -55,7 +55,8 @@ a year, filtered by team. Clicking an absence opens it.
 - **Vacation days**: your entitlement, the days taken and planned and
   those left. Vacation beyond the entitlement doesn't count as working
   time. Workbench reminds you to plan your vacation when less than half
-  of it is planned.
+  of it is planned or no two weeks in one piece (adjacent absences and
+  the weekends in between count).
 
 The **balance** tile shows the running balance at the end of the last
 completed month. The weekly chart counts up to today, the year-end

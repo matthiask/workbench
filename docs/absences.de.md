@@ -58,7 +58,9 @@ die nächsten zwölf Monate oder ein Jahr, gefiltert nach Team. Ein Klick
 - **Ferientage**: dein Guthaben, die bezogenen, geplanten und
   verbleibenden Tage. Ferien über das Guthaben hinaus zählen nicht als
   Arbeitszeit. Workbench erinnert dich an die Ferienplanung, wenn
-  weniger als die Hälfte geplant ist.
+  weniger als die Hälfte geplant ist oder keine zwei Wochen am Stück
+  (aneinandergrenzende Abwesenheiten und die Wochenenden dazwischen
+  zählen).
 
 Die Kachel **Stundensaldo** zeigt den fortlaufenden Saldo Ende des letzten
 abgeschlossenen Monats. Das Wochendiagramm zählt bis heute, die Bilanz

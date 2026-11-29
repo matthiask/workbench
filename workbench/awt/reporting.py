@@ -663,6 +663,31 @@ def annual_working_time_warnings():
     return {"month": month, "warnings": warnings}
 
 
+def two_consecutive_weeks(absences):
+    """Whether the absences contain two weeks in one piece (OR 329c), also
+    entered as adjacent absences; weekends in between and around count.
+    Absences don't span the year end, neither do the two weeks."""
+    one_day = dt.timedelta(days=1)
+    spans = []
+    for absence in sorted(absences, key=lambda absence: absence.starts_on):
+        starts_on, ends_on = absence.starts_on, absence.ends_on or absence.starts_on
+        while (starts_on - one_day).weekday() >= 5 and (
+            starts_on.month,
+            starts_on.day,
+        ) != (1, 1):
+            starts_on -= one_day
+        while (ends_on + one_day).weekday() >= 5 and (ends_on.month, ends_on.day) != (
+            12,
+            31,
+        ):
+            ends_on += one_day
+        if spans and starts_on <= spans[-1][1] + one_day:
+            spans[-1][1] = max(spans[-1][1], ends_on)
+        else:
+            spans.append([starts_on, ends_on])
+    return any((ends_on - starts_on).days >= 13 for starts_on, ends_on in spans)
+
+
 def vacation_planning_warnings(row):
     if not row["user"].is_active:
         return row | {"vacation_planning": {"fine": True}}
@@ -675,10 +700,7 @@ def vacation_planning_warnings(row):
         "ratio": planned / available if available else 1,
         # Only warn about two weeks if there's a vacation entitlement in at
         # least 7 months in the given year.
-        "two_weeks": any(
-            absence.ends_on and (absence.ends_on - absence.starts_on).days >= 13
-            for absence in vacation_absences
-        )
+        "two_weeks": two_consecutive_weeks(vacation_absences)
         if sum(1 for days in row["months"]["available_vacation_days"] if days > 0) > 6
         else True,
     }
