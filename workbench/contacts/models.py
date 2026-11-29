@@ -143,7 +143,7 @@ class Organization(Model):
     objects = OrganizationQuerySet.as_manager()
 
     class Meta:
-        ordering = ("name",)
+        ordering = ("name", "pk")
         verbose_name = _("organization")
         verbose_name_plural = _("organizations")
 
@@ -449,7 +449,7 @@ class Person(Model):
     objects = PersonQuerySet.as_manager()
 
     class Meta:
-        ordering = ["given_name", "family_name"]
+        ordering = ["given_name", "family_name", "pk"]
         verbose_name = _("person")
         verbose_name_plural = _("people")
 

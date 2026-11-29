@@ -25,6 +25,14 @@ class RecurringTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_list_ordering(self):
+        """The list is ordered unambiguously, pages don't skip or repeat
+        recurring invoices with the same customer and title"""
+        self.client.force_login(factories.UserFactory.create())
+        queryset = self.client.get("/recurring-invoices/").context["object_list"]
+        ordering = queryset.query.order_by or queryset.model._meta.ordering
+        self.assertEqual(ordering[-1], "pk")
+
     def test_link_to_recurring_invoice(self):
         """Invoices link to their recurring invoice, which lists them"""
         ri = factories.RecurringInvoiceFactory.create(

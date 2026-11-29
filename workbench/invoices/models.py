@@ -1023,7 +1023,7 @@ class RecurringInvoice(ModelWithTotal):
     objects = RecurringInvoiceQuerySet.as_manager()
 
     class Meta:
-        ordering = ["customer__name", "title"]
+        ordering = ["customer__name", "title", "pk"]
         verbose_name = _("recurring invoice")
         verbose_name_plural = _("recurring invoices")
 

@@ -876,6 +876,16 @@ class ContactsTest(TestCase):
         pn.phone_number = "abcd"  # Completely bogus
         self.assertEqual(pn.pretty_number, "abcd")
 
+    def test_list_ordering(self):
+        """Lists are ordered unambiguously, pages don't skip or repeat
+        contacts with the same name"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in ["/contacts/people/", "/contacts/organizations/"]:
+            with self.subTest(url=url):
+                queryset = self.client.get(url).context["object_list"]
+                ordering = queryset.query.order_by or queryset.model._meta.ordering
+                self.assertEqual(ordering[-1], "pk")
+
     def test_missing_salutation_listed_once(self):
         """People with several email addresses are listed once"""
         person = factories.PersonFactory.create(salutation="")
