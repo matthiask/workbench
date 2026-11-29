@@ -24,7 +24,7 @@ from workbench.reporting.squeeze import project_gross_margin
 from workbench.timer.models import Timestamp
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import check_code, loaded_form_data, messages
 from workbench.tools.validation import in_days, monday
 
 
@@ -586,6 +586,53 @@ class ProjectsTest(TestCase):
                 ]
             },
         )
+
+    def test_changed_since_loaded(self):
+        """Saving a form which has been opened before the project has been
+        closed (e.g. by a final invoice) warns instead of reopening it"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(project.urls["update"])
+        data = loaded_form_data(response)
+        Project.objects.filter(pk=project.pk).update(closed_on=dt.date.today())
+
+        response = self.client.post(project.urls["update"], data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["form"].warnings), ["changed-since-loaded"]
+        )
+        self.assertContains(response, "closed on")
+        project.refresh_from_db()
+        self.assertEqual(project.closed_on, dt.date.today())
+
+        # The form shows the current state now, saving after having seen the
+        # warning works
+        data["loaded_state"] = response.context["form"]["loaded_state"].value()
+        response = self.client.post(project.urls["update"], data)
+        self.assertRedirects(response, project.urls["detail"])
+        project.refresh_from_db()
+        self.assertIsNone(project.closed_on)
+
+        # Unchanged since loading
+        response = self.client.get(project.urls["update"])
+        response = self.client.post(
+            project.urls["update"], loaded_form_data(response, title="Changed")
+        )
+        self.assertRedirects(response, project.urls["detail"])
+
+        # The API changes only the fields it's given
+        project.closed_on = dt.date.today()
+        project.save()
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"title": "From the API"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        project.refresh_from_db()
+        self.assertEqual(project.title, "From the API")
+        self.assertEqual(project.closed_on, dt.date.today())
 
     def test_customer_update(self):
         """Updating customers of projects reassigns invoices (after asking)"""

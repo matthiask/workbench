@@ -39,6 +39,12 @@ Changes are checked like in the web interface. Where the web interface
 shows a warning, `wb` stops and prints the warning's code;
 `--ignore-warning CODE` accepts it after you've checked.
 
+`update` changes only the fields you give it. The web forms of projects,
+offers (with their services), invoices and deals save all of their fields
+though: when one of them has been changed since the form has been opened,
+e.g. with `wb` or a project closed by its final invoice, saving the form
+warns first, so it doesn't silently put back the old values.
+
 `wb hours create SERVICE HOURS DESCRIPTION` and `wb costs create`
 [log hours and costs](hours.md) with the checks and warnings of the
 logbook form, `update` and `delete` change and remove them like in the

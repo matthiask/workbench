@@ -104,6 +104,7 @@ def warn_if_not_in_preparation(form):
 
 class OfferForm(PostalAddressSelectionForm):
     user_fields = default_to_current_user = ("owned_by",)
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Offer
@@ -386,6 +387,17 @@ class OfferForm(PostalAddressSelectionForm):
         )
 
         return data
+
+    def stored_state(self):
+        """The services and headings count too (also the project's services
+        without offer, the form shows them)"""
+        return super().stored_state() | {
+            name: (
+                formset.model._meta.verbose_name_plural,
+                list(formset.get_queryset().order_by("pk").values()),
+            )
+            for name, formset in self.formsets.items()
+        }
 
     def total_titles(self):
         """Titles of the totals with and without tax, the form switches

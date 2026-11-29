@@ -1,3 +1,4 @@
+import hashlib
 import json
 import time
 from decimal import Decimal
@@ -263,9 +264,36 @@ class Form(WarningsForm, forms.Form):
         return queryset
 
 
+class LoadedStateField(forms.CharField):
+    """The stored state of the instance when the form has been loaded, see
+    ``ModelForm.warn_if_changed_since_loaded``; never counts as changed"""
+
+    widget = forms.HiddenInput
+
+    def __init__(self, **kwargs):
+        super().__init__(required=False, **kwargs)
+
+    def has_changed(self, initial, data):
+        return False
+
+
+def _digest(value):
+    return hashlib.sha256(repr(value).encode()).hexdigest()[:12]
+
+
 class ModelForm(WarningsForm, forms.ModelForm):
     user_fields = ()
     default_to_current_user = ()
+    # Opt-in: the form posts the stored state of the instance it has been
+    # loaded with (``stored_state()``) and warns when saving if it has
+    # changed since then, e.g. a project which has been closed by a final
+    # invoice or a service changed through the API, which saving the form
+    # would put back. The API sends no loaded state and changes only the
+    # fields it has been given, it gets no warning.
+    warn_if_changed_since_loaded = False
+    # Columns which don't count as changes: the search index and totals which
+    # follow other values
+    loaded_state_exclude = frozenset({"_fts", "total_excl_tax", "total"})
     required_css_class = "required"
     error_css_class = "is-invalid"
 
@@ -291,6 +319,11 @@ class ModelForm(WarningsForm, forms.ModelForm):
                 field.queryset = User.objects.filter(Q(is_active=True) | Q(pk=include))
                 field.choices = User.objects.active_choices(include=include)
 
+        if self.warn_if_changed_since_loaded and self.instance.pk:
+            self.fields["loaded_state"] = LoadedStateField(
+                initial=lambda: self._loaded_state_value(self._loaded_state())
+            )
+
         self.customer_and_contact = all(
             f in self.fields for f in ("customer", "contact")
         )
@@ -300,8 +333,78 @@ class ModelForm(WarningsForm, forms.ModelForm):
                 "Is automatically filled using the organization's contact."
             )
 
+    def stored_state(self):
+        """The stored state of the instance, ``{key: (label, value)}``: its
+        columns; forms add related data they edit too (e.g. the services of
+        offers)"""
+        model = type(self.instance)
+        fields = [
+            field
+            for field in model._meta.concrete_fields
+            if not field.primary_key and field.attname not in self.loaded_state_exclude
+        ]
+        row = (
+            model._base_manager
+            .filter(pk=self.instance.pk)
+            .values(*(field.attname for field in fields))
+            .first()
+        ) or {}
+        return {
+            field.attname: (field.verbose_name, row.get(field.attname))
+            for field in fields
+        }
+
+    def _loaded_state(self):
+        """Digests of the keys and values of the stored state, with labels"""
+        return {
+            _digest(key)[:6]: (label, _digest(value))
+            for key, (label, value) in self.stored_state().items()
+        }
+
+    @staticmethod
+    def _loaded_state_value(state):
+        return json.dumps(
+            {key: value for key, (label, value) in state.items()},
+            separators=(",", ":"),
+        )
+
+    def changed_since_loaded(self):
+        """The labels of what has been changed since the form has been
+        loaded (parts which only exist now or then don't count); the form
+        shows the current state from now on, saving again after seeing the
+        warning works. Nothing to check without a posted loaded state (the
+        API)."""
+        name = self.add_prefix("loaded_state")
+        if "loaded_state" not in self.fields or name not in self.data:
+            return []
+        try:
+            loaded = json.loads(self.data[name])
+        except ValueError:
+            loaded = None
+        current = self._loaded_state()
+        self.data = self.data.copy()
+        self.data[name] = self._loaded_state_value(current)
+        if not isinstance(loaded, dict):
+            return []
+        return [
+            str(label)
+            for key, (label, value) in current.items()
+            if key in loaded and loaded[key] != value
+        ]
+
     def clean(self):
         data = super().clean()
+
+        if changes := self.changed_since_loaded():
+            self.add_warning(
+                _(
+                    "Changed since you opened the form, e.g. by someone else:"
+                    " %(changes)s. Saving may undo these changes. Open the form"
+                    " again to start from the current values, or save anyway."
+                )
+                % {"changes": ", ".join(changes)},
+                code="changed-since-loaded",
+            )
 
         if self.customer_and_contact:
             if data.get("contact") and not data.get("customer"):

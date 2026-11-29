@@ -29,7 +29,7 @@ from workbench.tools import pdf
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.pdf import PDFDocument
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import check_code, loaded_form_data, messages
 from workbench.tools.validation import in_days
 
 
@@ -1583,6 +1583,32 @@ class InvoicesTest(TestCase):
         )
         self.assertContains(response, 'id="id_postal_address"')
         self.assertContains(response, 'data-field-value="')
+
+    def test_changed_since_loaded(self):
+        """Saving a form which has been opened before the invoice has been
+        changed elsewhere warns instead of overwriting the changes"""
+        invoice = factories.InvoiceFactory.create(postal_address="Test\nStreet\nCity")
+        self.client.force_login(invoice.owned_by)
+
+        response = self.client.get(invoice.urls["update"])
+        data = loaded_form_data(response, description="Mine")
+        Invoice.objects.filter(pk=invoice.pk).update(title="Theirs")
+
+        response = self.client.post(invoice.urls["update"], data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["form"].warnings), ["changed-since-loaded"]
+        )
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.title, "Theirs")
+
+        response = self.client.post(
+            invoice.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "changed-since-loaded"},
+        )
+        self.assertRedirects(response, invoice.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.description, "Mine")
 
     def test_update_invoice(self):
         """Updating invoices produces a variety of errors and warnings"""

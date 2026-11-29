@@ -580,6 +580,11 @@ def discount_help(invoice):
 
 class InvoiceForm(PostalAddressSelectionForm):
     user_fields = default_to_current_user = ("owned_by",)
+    warn_if_changed_since_loaded = True
+    # Set when sending reminders
+    loaded_state_exclude = PostalAddressSelectionForm.loaded_state_exclude | {
+        "last_reminded_on"
+    }
 
     class Meta:
         model = Invoice

@@ -7733,6 +7733,11 @@ msgstr ""
 msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
 msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
 
+#: workbench/tools/forms.py
+#, python-format
+msgid "Changed since you opened the form, e.g. by someone else: %(changes)s. Saving may undo these changes. Open the form again to start from the current values, or save anyway."
+msgstr "Geändert, seit du das Formular geöffnet hast, z.B. von jemand anderem: %(changes)s. Speichern kann diese Änderungen rückgängig machen. Öffne das Formular erneut, um mit den aktuellen Werten weiterzuarbeiten, oder speichere trotzdem."
+
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 

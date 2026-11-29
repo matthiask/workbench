@@ -18,6 +18,7 @@ from pydantic import ConfigDict, Field, PlainSerializer
 from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS
+from workbench.tools.forms import LoadedStateField
 from workbench.tools.validation import monday
 
 
@@ -90,6 +91,9 @@ def form_data(form):
     the web interface, else they would always count as changed."""
     data = {}
     for name, field in form.fields.items():
+        # The API changes only the fields it has been given
+        if isinstance(field, LoadedStateField):
+            continue
         value = "" if (value := form[name].value()) is None else value
         data[name] = value
         if field.show_hidden_initial:

@@ -764,6 +764,52 @@ class OffersTest(TestCase):
         actions = LoggedAction.objects.for_model(offer).with_data(id=offer.id)
         self.assertEqual([action.action for action in actions], ["I", "U", "U"])
 
+    def test_changed_since_loaded(self):
+        """Saving the offer form after a service has been changed elsewhere
+        (e.g. through the API) warns instead of putting back the old hours"""
+        offer = factories.OfferFactory.create(postal_address="A\nStreet\nCity")
+        service = factories.ServiceFactory.create(
+            offer=offer,
+            project=offer.project,
+            effort_type="Programming",
+            effort_rate=100,
+            effort_hours=10,
+        )
+        self.client.force_login(offer.owned_by)
+
+        response = self.client.get(offer.urls["update"])
+        self.assertContains(response, 'name="loaded_state"')
+        data = offer_form_data(
+            offer,
+            service_data(service),
+            loaded_state=response.context["form"]["loaded_state"].value(),
+        )
+
+        response = self.client.patch(
+            f"/api/services/{service.pk}/",
+            {"hours": "20"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        response = self.client.post(offer.urls["update"], data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["form"].warnings), ["changed-since-loaded"]
+        )
+        self.assertContains(response, "services")
+        service.refresh_from_db()
+        self.assertEqual(service.effort_hours, 20)
+
+        # Ignoring the warning saves the form's values
+        response = self.client.post(
+            offer.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "changed-since-loaded"},
+        )
+        self.assertRedirects(response, offer.get_absolute_url())
+        service.refresh_from_db()
+        self.assertEqual(service.effort_hours, 10)
+
     def test_offer_form_orders_services(self):
         """Services are saved in the order they are shown, also when nothing
         else has changed; optional services don't count"""

@@ -244,6 +244,9 @@ class ProjectSearchForm(Form):
 
 class ProjectForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
+    warn_if_changed_since_loaded = True
+    # Set when the budget alert has been sent
+    loaded_state_exclude = ModelForm.loaded_state_exclude | {"budget_alert_sent_at"}
 
     class Meta:
         model = Project

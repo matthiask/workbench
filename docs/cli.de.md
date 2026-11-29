@@ -40,6 +40,13 @@ Befehle folgen `wb <Nomen> <Verb>`, z.B. `wb projects search`,
 eine Warnung zeigt, hält `wb` an und gibt den Code der Warnung aus;
 `--ignore-warning CODE` akzeptiert sie, nachdem du sie geprüft hast.
 
+`update` ändert nur die Felder, die du angibst. Die Formulare der
+Weboberfläche für Projekte, Offerten (mit ihren Leistungen), Rechnungen
+und Geschäfte speichern hingegen alle ihre Felder: Wurde etwas davon
+geändert, seit das Formular geöffnet wurde, z.B. mit `wb` oder ein durch
+die Schlussrechnung geschlossenes Projekt, warnt das Speichern zuerst,
+damit es nicht stillschweigend die alten Werte zurückschreibt.
+
 `wb hours create SERVICE STUNDEN BESCHREIBUNG` und `wb costs create`
 [erfassen Stunden und Kosten](hours.de.md) mit den Prüfungen und
 Warnungen des Logbuch-Formulars, `update` und `delete` ändern und

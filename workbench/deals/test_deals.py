@@ -19,6 +19,7 @@ from workbench.projects.models import Project
 from workbench.templatetags.workbench import deal_group
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import loaded_form_data
 from workbench.tools.validation import in_days, monday
 
 
@@ -676,6 +677,29 @@ class DealsTest(TestCase):
         # Deal has been saved _one_ additional time
         actions = LoggedAction.objects.for_model(deal).with_data(id=deal.id)
         self.assertEqual([action.action for action in actions], ["I", "U", "U"])
+
+    def test_changed_since_loaded(self):
+        """Saving a form which has been opened before the deal's values have
+        been changed elsewhere warns instead of putting back the old values"""
+        deal = factories.DealFactory.create()
+        vt = factories.ValueTypeFactory.create()
+        deal.values.create(type=vt, value=200)
+        deal.save()
+        deal.contributions.create(user=deal.owned_by, weight=100)
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.get(deal.urls["update"])
+        data = loaded_form_data(response)
+        deal.values.update(value=300)
+        deal.save()
+
+        response = self.client.post(deal.urls["update"], data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["form"].warnings), ["changed-since-loaded"]
+        )
+        deal.refresh_from_db()
+        self.assertEqual(deal.value, 300)
 
     def test_update_with_archived_attribute(self):
         """Creating deals does not show archived attributes, but updating does"""

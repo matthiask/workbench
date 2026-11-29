@@ -20,3 +20,16 @@ def weekday(day=None):
     absences with more days than weekdays warn"""
     day = day or dt.date.today()
     return day + dt.timedelta(days=7 - day.weekday() if day.weekday() >= 5 else 0)
+
+
+def loaded_form_data(response, **kwargs):
+    """The data of the form in the response like the browser posts it, with
+    the state the form has been loaded with (``LoadedStateField``)"""
+    from workbench.tools.api import form_data
+
+    form = response.context["form"]
+    data = form_data(form)
+    if "loaded_state" in form.fields:
+        assert 'name="loaded_state"' in response.content.decode(), "Not rendered"
+        data["loaded_state"] = form["loaded_state"].value()
+    return data | kwargs

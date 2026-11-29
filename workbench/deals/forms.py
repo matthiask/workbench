@@ -153,6 +153,7 @@ def warn_if_not_in_preparation(form):
 
 class DealForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Deal
@@ -294,6 +295,23 @@ class DealForm(ModelForm):
             for choice in self.fields["probability"].choices
             if choice[0] != Deal.UNKNOWN
         ]
+
+    def stored_state(self):
+        """The values, attributes and contributions are edited here too"""
+        return super().stored_state() | {
+            "values": (
+                Value._meta.verbose_name_plural,
+                sorted(self.instance.values.values_list("type", "value")),
+            ),
+            "attributes": (
+                Attribute._meta.verbose_name_plural,
+                sorted(self.instance.attributes.values_list("pk", flat=True)),
+            ),
+            "contributions": (
+                Contribution._meta.verbose_name_plural,
+                sorted(self.instance.contributions.values_list("user", "weight")),
+            ),
+        }
 
     def clean(self):
         data = super().clean()
