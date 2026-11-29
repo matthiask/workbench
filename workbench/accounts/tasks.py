@@ -6,12 +6,9 @@ from itertools import chain
 from authlib.email import render_to_mail
 from django.conf import settings
 from django.utils import timezone
-from django.utils.translation import override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import API_TOKEN_LIFETIME, APIToken, CoffeePairings, User
-from workbench.invoices.models import Invoice, RecurringInvoice
-from workbench.projects.models import Project
 
 
 CANDIDATES = 20
@@ -184,28 +181,3 @@ def work_anniversaries_notice():
                 for user in User.objects.with_feature(FEATURES.PERSONNEL_ADMINISTRATION)
             ],
         ).send()
-
-
-def nobody_with_bookkeeping_notice():
-    """Mails about the projects and invoices of people who left go to the
-    admins while nobody has bookkeeping (``bookkeeping_or_admins()``). Remind
-    the admins on Mondays to give it to someone, but only while people who
-    left still own something those mails are about"""
-    if dt.date.today().weekday() != 0:
-        return
-    if User.objects.with_feature(FEATURES.BOOKKEEPING):
-        return
-    if not (
-        Project.objects.open().filter(owned_by__is_active=False).exists()
-        or Invoice.objects.open().filter(owned_by__is_active=False).exists()
-        or RecurringInvoice.objects.open().filter(owned_by__is_active=False).exists()
-    ):
-        return
-    for user in User.objects.active().filter(is_admin=True):
-        # In the recipient's language
-        with override(user.language):
-            render_to_mail(
-                "accounts/nobody_with_bookkeeping_mail",
-                {"user": user, "WORKBENCH": settings.WORKBENCH},
-                to=[user.email],
-            ).send()

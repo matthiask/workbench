@@ -616,7 +616,8 @@ class RecurringTest(TestCase):
     )
     def test_create_and_notify_owner_who_left_without_bookkeeping(self):
         """Without people with bookkeeping, invoices of owners who left are
-        announced to the admins"""
+        announced to the admins, who are told why; admins receiving only
+        their own invoices aren't"""
         factories.RecurringInvoiceFactory.create(
             owned_by=factories.UserFactory.create(is_active=False)
         )
@@ -626,6 +627,12 @@ class RecurringTest(TestCase):
         create_recurring_invoices_and_notify()
         self.assertEqual([m.to for m in mail.outbox], [[admin.email]])
         self.assertEqual(mail.outbox[0].cc, ["hosting@example.com"])
+        self.assertIn("nobody has the feature bookkeeping", mail.outbox[0].body)
+
+        factories.RecurringInvoiceFactory.create(owned_by=admin)
+        create_recurring_invoices_and_notify()
+        self.assertEqual([m.to for m in mail.outbox[1:]], [[admin.email]])
+        self.assertNotIn("bookkeeping", mail.outbox[1].body)
 
     def test_list(self):
         """Filter form smoke test"""

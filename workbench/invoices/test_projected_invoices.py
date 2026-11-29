@@ -78,6 +78,33 @@ class ProjectedInvoicesTest(TestCase):
         self.assertEqual([m.to for m in mail.outbox], [[bookkeeping.email]])
 
     @travel("2021-11-28")
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_unsent_projected_invoices_of_owners_who_left_without_bookkeeping(self):
+        """Without people with bookkeeping, reminders of owners who left go
+        to the admins, who are told why in their language; admins receiving
+        only their own projects aren't"""
+        admin = factories.UserFactory.create(is_admin=True, language="de")
+        own = factories.ProjectedInvoiceFactory.create(
+            project=factories.ProjectFactory.create(owned_by=admin),
+            invoiced_on=dt.date(2021, 11, 15),
+            gross_margin=1000,
+        )
+        send_unsent_projected_invoices_reminders()
+        self.assertEqual([m.to for m in mail.outbox], [[admin.email]])
+        self.assertNotIn("Buchhaltung", mail.outbox[0].body)
+
+        own.delete()
+        project = factories.ProjectFactory.create(
+            owned_by=factories.UserFactory.create(is_active=False)
+        )
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2021, 11, 15), gross_margin=1000
+        )
+        send_unsent_projected_invoices_reminders()
+        self.assertEqual([m.to for m in mail.outbox[1:]], [[admin.email]])
+        self.assertIn("niemand das Feature Buchhaltung", mail.outbox[1].body)
+
+    @travel("2021-11-28")
     def test_unsent_projected_invoices_up_to_the_month_end(self):
         """Invoices dated up to the month end the reminder is about fulfil
         its projections, also when they're dated after today"""

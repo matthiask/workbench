@@ -57,6 +57,15 @@ class UserFeatures:
     __getitem__ = __getattr__
 
 
+# Added to the mails which reach admins in place of bookkeeping
+# (``bookkeeping_or_admins()``)
+ADMIN_FALLBACK_NOTE = _(
+    "You receive this mail as an admin because nobody has the feature"
+    " bookkeeping. Give it to someone or reassign the projects and invoices of"
+    " the people who left."
+)
+
+
 class UserManager(BaseUserManager):
     def create_user(self, email, password):
         """
@@ -119,8 +128,8 @@ class UserManager(BaseUserManager):
 
     def bookkeeping_or_admins(self):
         """The people with bookkeeping, or the admins if nobody has
-        bookkeeping (they're told to give it to someone,
-        ``nobody_with_bookkeeping_notice()``)"""
+        bookkeeping (mails reaching them this way say so,
+        ``ADMIN_FALLBACK_NOTE``)"""
         return self.with_feature(FEATURES.BOOKKEEPING) or list(
             self.active().filter(is_admin=True)
         )
@@ -132,6 +141,11 @@ class UserManager(BaseUserManager):
         if user.is_active:
             return [user]
         return self.bookkeeping_or_admins()
+
+    def via_admins(self, user):
+        """Whether mails about the user's projects and invoices go to the
+        admins: the user has left and nobody has bookkeeping"""
+        return not user.is_active and not self.with_feature(FEATURES.BOOKKEEPING)
 
     def by_short_name(self, short_name):
         """Users with this short name (case-insensitive, unique); a blank

@@ -7,7 +7,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
-from workbench.accounts.models import User
+from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.credit_control.models import CreditEntry
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.utils import next_valid_day
@@ -30,11 +30,14 @@ TEMPLATE = """\
 
 def create_recurring_invoices_and_notify():
     by_owner = defaultdict(list)
+    via_admins = set()
     for ri in RecurringInvoice.objects.renewal_candidates():
         for invoice in ri.create_invoices():
             # Invoices of owners who left go to the people with bookkeeping
             for user in User.objects.responsible(invoice.owned_by):
                 by_owner[user].append((ri, invoice))
+                if User.objects.via_admins(invoice.owned_by):
+                    via_admins.add(user)
 
     for owner, invoices in by_owner.items():
         body = "\n".join(
@@ -53,6 +56,8 @@ def create_recurring_invoices_and_notify():
             )
             for (ri, invoice) in invoices
         )
+        if owner in via_admins:
+            body = f"{ADMIN_FALLBACK_NOTE}\n\n{body}"
         mail = EmailMultiAlternatives(
             _("recurring invoices"),
             body,
@@ -92,11 +97,15 @@ def send_unsent_projected_invoices_reminders():
     )
     eom = local_date_format(end_of_month)
     by_user = defaultdict(list)
+    via_admins = set()
 
     for project in upi:
         # Projects of owners who left go to the people with bookkeeping
-        for user in User.objects.responsible(project["project"].owned_by):
+        owner = project["project"].owned_by
+        for user in User.objects.responsible(owner):
             by_user[user].append(project)
+            if User.objects.via_admins(owner):
+                via_admins.add(user)
 
     # Replies go to the people responsible for productivity
     managers = [
@@ -137,6 +146,9 @@ def send_unsent_projected_invoices_reminders():
                     "user": user,
                     "rows": rows,
                     "eom": eom,
+                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                    if user in via_admins
+                    else "",
                     "WORKBENCH": settings.WORKBENCH,
                 },
                 to=[user.email],

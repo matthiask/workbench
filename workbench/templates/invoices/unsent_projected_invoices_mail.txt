@@ -1,7 +1,9 @@
 {% load i18n workbench %}{% autoescape off %}{% translate "Unsent projected invoices" %} ({{ eom }})
 
 {% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
-
+{% if admin_fallback_note %}
+{{ admin_fallback_note }}
+{% endif %}
 {% blocktranslate %}The projected gross margin up to {{ eom }} hasn't been reached on the following projects:{% endblocktranslate %}
 {% for row in rows %}
 {{ row.project }}

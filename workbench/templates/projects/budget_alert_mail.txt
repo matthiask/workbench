@@ -1,7 +1,9 @@
 {% load i18n workbench %}{% autoescape off %}{% translate "Budget alert" %}
 
 {% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
-
+{% if admin_fallback_note %}
+{{ admin_fallback_note }}
+{% endif %}
 {% translate "The amount set on the following projects has been reached:" %}
 {% for stat in stats %}
 {{ stat.project }}

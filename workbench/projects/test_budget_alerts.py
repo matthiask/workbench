@@ -105,6 +105,30 @@ class BudgetAlertsTest(TestCase):
         self.assertEqual([m.to for m in mail.outbox], [[bookkeeping.email]])
         self.assertIn(project.get_absolute_url(), mail.outbox[0].body)
 
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_owner_who_left_without_bookkeeping(self):
+        """Without people with bookkeeping, alerts of owners who left go to
+        the admins, who are told why; admins receiving only their own alerts
+        aren't"""
+        admin = factories.UserFactory.create(is_admin=True)
+        own = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500), owned_by=admin
+        )
+        self.log_cost(own, Decimal(600))
+        send_budget_alerts()
+        self.assertEqual([m.to for m in mail.outbox], [[admin.email]])
+        self.assertNotIn("bookkeeping", mail.outbox[0].body)
+
+        project = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500),
+            owned_by=factories.UserFactory.create(is_active=False),
+        )
+        self.log_cost(project, Decimal(600))
+        send_budget_alerts()
+        self.assertEqual([m.to for m in mail.outbox[1:]], [[admin.email]])
+        self.assertIn("nobody has the feature bookkeeping", mail.outbox[1].body)
+        self.assertIn(project.get_absolute_url(), mail.outbox[1].body)
+
     def test_alert_language(self):
         """Alerts are in the language of their recipient"""
         project = factories.ProjectFactory.create(
