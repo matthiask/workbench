@@ -36,6 +36,7 @@ from workbench.invoices.forms import (
     CreateProjectInvoiceForm,
     InvoiceDeleteForm,
     InvoiceForm,
+    PostponeRemindersForm,
     RecurringInvoiceForm,
     ServiceForm,
 )
@@ -70,9 +71,8 @@ from workbench.tools.api import (
     validate_form,
     without_query,
 )
-from workbench.tools.formats import Z2, local_date_format
+from workbench.tools.formats import Z2
 from workbench.tools.pdf import invoice_filename, pdf_response
-from workbench.tools.validation import in_days
 
 
 # Same as in the web interface
@@ -321,15 +321,23 @@ class PostponeReminders(InputSchema):
     )
     confirm: bool = Field(
         default=False,
-        description="Confirms postponing by more than 30 days, which the web"
-        " interface asks about too.",
+        description="Deprecated, ignore the warning postpone-reminders-far-out"
+        " instead.",
     )
 
 
 @router.post("/invoices/{invoice_id}/postpone-reminders/", response=InvoiceOut)
-def postpone_reminders(request, invoice_id: int, data: PostponeReminders):
+def postpone_reminders(
+    request,
+    invoice_id: int,
+    data: PostponeReminders,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
+):
     """Leave a sent invoice out of the reminders until a date, e.g. while a
-    question of the customer is being clarified"""
+    question of the customer is being clarified; more than 30 days warn
+    (``postpone-reminders-far-out``), like in the web interface"""
     invoice = get_object_or_404(
         Invoice.objects.select_related(
             "project", "recurring_invoice", "customer", "owned_by"
@@ -338,44 +346,27 @@ def postpone_reminders(request, invoice_id: int, data: PostponeReminders):
     )
     if invoice.status != Invoice.SENT:
         raise HttpError(409, _("Reminders can only be postponed for sent invoices."))
-    loc = ["body", "data", "until"]
-    if data.until and data.until > in_days(Invoice.MAX_POSTPONE_REMINDERS_DAYS):
-        raise ValidationError([
-            {
-                "loc": loc,
-                "msg": _(
-                    "Reminders cannot be postponed by more than %(days)s days"
-                    " (that would be later than %(date)s)."
-                )
-                % {
-                    "days": Invoice.MAX_POSTPONE_REMINDERS_DAYS,
-                    "date": local_date_format(
-                        in_days(Invoice.MAX_POSTPONE_REMINDERS_DAYS)
-                    ),
-                },
-            }
-        ])
-    if (
-        data.until
-        and data.until > in_days(Invoice.UNEXPECTED_POSTPONE_REMINDERS_DAYS)
-        and not data.confirm
-    ):
-        raise ValidationError([
-            {
-                "loc": loc,
-                "msg": _(
-                    "You are postponing reminders until %(date)s, which is more"
-                    " than %(days)s days from now. Are you sure?"
-                )
-                % {
-                    "date": local_date_format(data.until),
-                    "days": Invoice.UNEXPECTED_POSTPONE_REMINDERS_DAYS,
-                },
-            }
-        ])
-    invoice.postpone_reminders_until = data.until
-    invoice.save(update_fields=["postpone_reminders_until"])
-    return invoice_out(invoice, request)
+    form = PostponeRemindersForm(
+        {"postpone_reminders_until": data.until or ""},
+        instance=invoice,
+        request=without_query(request),
+        prefix=None,
+    )
+    validate_form(
+        form,
+        fields={"postpone_reminders_until": ["until"]},
+        # confirm is what older CLIs send
+        ignore_warnings=[
+            *ignore_warnings,
+            *(["postpone-reminders-far-out"] if data.confirm else []),
+        ],
+    )
+    with transaction.atomic():
+        invoice = form.save()
+        result = invoice_out(invoice, request)
+        if dry_run:
+            transaction.set_rollback(True)
+    return result
 
 
 TYPES = {

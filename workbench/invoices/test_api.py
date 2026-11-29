@@ -573,6 +573,19 @@ class InvoicesAPITest(TestCase):
         response = post({"until": in_days(40).isoformat()})
         self.assertEqual(response.status_code, 422)
         self.assertIn("Are you sure?", response.content.decode())
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["postpone-reminders-far-out"],
+        )
+        response = self.client.post(
+            f"{url}?ignore_warnings=postpone-reminders-far-out&dry_run=1",
+            {"until": in_days(40).isoformat()},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.postpone_reminders_until, in_days(10))
+        # Older CLIs confirm instead
         response = post({"until": in_days(40).isoformat(), "confirm": True})
         self.assertEqual(response.status_code, 200, response.content)
         response = post({"until": in_days(70).isoformat(), "confirm": True})

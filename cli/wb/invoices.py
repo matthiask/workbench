@@ -727,22 +727,31 @@ def _echo_reminders(data):
 @click.argument("until", type=click.DateTime(formats=["%Y-%m-%d"]), required=False)
 @click.option("--clear", is_flag=True, help="Don't postpone reminders anymore.")
 @click.option(
-    "--confirm", is_flag=True, help="Postpone by more than 30 days (at most 60)."
+    "--confirm",
+    is_flag=True,
+    hidden=True,
+    help="Same as --ignore-warning postpone-reminders-far-out.",
 )
-@click.option("--json", "as_json", is_flag=True)
-def postpone_reminders(invoice_id, until, clear, confirm, as_json):
+@change_options()
+def postpone_reminders(
+    invoice_id, until, clear, confirm, ignore_warnings, dry_run, as_json
+):
     """Leave a sent invoice out of the reminders until a date, e.g. while a
-    question of the customer is being clarified"""
+    question of the customer is being clarified
+
+    At most 60 days, more than 30 warn (postpone-reminders-far-out)."""
     if bool(until) == clear:
         terminate("Pass either a date or --clear.")
+    if confirm:
+        ignore_warnings = (*ignore_warnings, "postpone-reminders-far-out")
     data = request(
         "POST",
         f"invoices/{invoice_id}/postpone-reminders/",
-        json={
-            "until": until.date().isoformat() if until else None,
-            "confirm": confirm,
-        },
+        params=change_params(dry_run, ignore_warnings),
+        json={"until": until.date().isoformat() if until else None},
     )
+    if dry_run and not as_json:
+        console.print("Dry run, nothing has been changed.")
     if as_json:
         echo_json(data)
     elif data["postpone_reminders_until"]:

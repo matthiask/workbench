@@ -2643,6 +2643,24 @@ planned_work:
         result = self.wb("invoices", "postpone-reminders", overdue.pk, in_days(40))
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Are you sure?", result.output)
+        self.assertIn("--ignore-warning postpone-reminders-far-out", result.output)
+        far_out = ["--ignore-warning", "postpone-reminders-far-out"]
+        result = self.wb(
+            "invoices",
+            "postpone-reminders",
+            overdue.pk,
+            in_days(40),
+            *far_out,
+            "--dry-run",
+        )
+        self.assertIn("Dry run", result.output)
+        overdue.refresh_from_db()
+        self.assertIsNone(overdue.postpone_reminders_until)
+        result = self.wb(
+            "invoices", "postpone-reminders", overdue.pk, in_days(40), *far_out
+        )
+        self.assertIn("postponed until", result.output)
+        # The former option still works
         result = self.wb(
             "invoices", "postpone-reminders", overdue.pk, in_days(40), "--confirm"
         )
