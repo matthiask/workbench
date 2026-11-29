@@ -663,7 +663,8 @@ import deleting milestones it updates, a stale line in `docs/metrics.md`.
   the work was profitable; to be thought through.
 - Copied offers don't take over the deal links: with the original declined
   and the copy accepted, the copy counts as "offer without deal" next to
-  the deal (counted twice) until someone links it.
+  the deal (counted twice) until someone links it. Revisited in isolation:
+  https://github.com/matthiask/workbench/issues/152
 
 ### Risks, not tested
 
