@@ -2,6 +2,7 @@ import logging
 
 from django.conf import settings
 from django.core.management import BaseCommand, CommandError
+from django.db import connection
 from django.utils.translation import activate
 
 from workbench.accounts.middleware import set_user_name
@@ -31,6 +32,9 @@ from workbench.reporting.tasks import create_accruals_for_last_month
 
 logger = logging.getLogger(__name__)
 
+# Key of the PostgreSQL advisory lock held while the fairy tasks run
+FAIRY_TASKS_LOCK = 0xFA1A5C5
+
 TASKS = [
     create_accruals_for_last_month,
     create_recurring_invoices_and_notify,
@@ -55,6 +59,23 @@ class Command(BaseCommand):
     help = "Fairy tasks"
 
     def handle(self, **options):
+        # Runs mustn't overlap (e.g. started twice by cron, or by hand while
+        # cron runs them), else mails are sent twice. The lock belongs to the
+        # database session and is released when the process ends, also if it
+        # crashes. A second run isn't a failure: nothing has been missed,
+        # the running one does the work.
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [FAIRY_TASKS_LOCK])
+            if not cursor.fetchone()[0]:
+                self.stderr.write("Fairy tasks are already running, nothing to do.")
+                return
+        try:
+            self.run_tasks()
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock(%s)", [FAIRY_TASKS_LOCK])
+
+    def run_tasks(self):
         activate(settings.WORKBENCH.PDF_LANGUAGE)
         set_user_name("Fairy tasks")
         # Most tasks don't catch up on days they missed: a failing task (e.g.
