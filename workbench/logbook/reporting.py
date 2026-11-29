@@ -1,5 +1,6 @@
 import datetime as dt
 
+from django.conf import settings
 from django.db import connections
 from django.utils.translation import gettext_lazy as _
 
@@ -26,7 +27,8 @@ def mean_logging_delay(date_range):
 WITH sq as (
     SELECT
         rendered_by_id AS user_id,
-        AVG(created_at - (rendered_on + interval '12 hours')) AS delay
+        -- Noon in local time, the connection uses UTC
+        AVG(created_at - ((rendered_on + time '12:00') AT TIME ZONE %s)) AS delay
     FROM logbook_loggedhours
     WHERE rendered_on BETWEEN %s AND %s
     GROUP BY user_id
@@ -34,7 +36,7 @@ WITH sq as (
 SELECT user_id, cast(extract(epoch from delay) as numeric) / 3600
 FROM sq
             """,
-            date_range,
+            [settings.TIME_ZONE, *date_range],
         )
 
         return {
@@ -67,10 +69,11 @@ def insufficient_breaks(date_range):
 with breaks as (
     select
         user_id,
-        date_trunc('day', starts_at) as day,
+        -- Local days, the connection uses UTC
+        (starts_at at time zone %s)::date as day,
         sum(extract(epoch from (ends_at - starts_at))) as break_seconds
     from logbook_break
-    where date_trunc('day', starts_at) between %s and %s
+    where (starts_at at time zone %s)::date between %s and %s
     group by user_id, day
 ),
 logged_hours as (
@@ -120,7 +123,7 @@ select
 from logged_hours
 group by user_id
         """,
-        [*date_range, *date_range],
+        [settings.TIME_ZONE, settings.TIME_ZONE, *date_range, *date_range],
         as_dict=True,
     )
 
