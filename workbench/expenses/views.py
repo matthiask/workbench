@@ -140,7 +140,16 @@ def convert(request):
             ),
         })
 
-    cost = form.cleaned_data["cost"] / Decimal(
-        str(rates.rates["rates"][form.cleaned_data["currency"]])
-    )
+    code = form.cleaned_data["currency"]
+    # E.g. a currency of an older entry which the rates don't have anymore
+    if code not in rates.rates.get("rates", {}):
+        return JsonResponse({
+            "cost": "",
+            "error": _("No exchange rate for %(currency)s on %(day)s.")
+            % {
+                "currency": code,
+                "day": local_date_format(form.cleaned_data["day"]),
+            },
+        })
+    cost = form.cleaned_data["cost"] / Decimal(str(rates.rates["rates"][code]))
     return JsonResponse({"cost": cost.quantize(Z2)})

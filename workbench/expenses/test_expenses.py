@@ -228,6 +228,14 @@ class ExpensesTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"cost": "109.16"})
 
+        # Currencies the day's rates don't have are an error, not a crash
+        response = self.client.get(
+            "/expenses/convert/?day=2019-12-11&currency=XXX&cost=100"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["cost"], "")
+        self.assertIn("XXX", response.json()["error"])
+
     def test_one_or_other(self):
         """Foreign expenses require both the expense amount and the currency"""
         service = factories.ServiceFactory.create()

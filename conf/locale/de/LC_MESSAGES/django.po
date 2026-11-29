@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 03:46+0100\n"
+"POT-Creation-Date: 2026-11-29 03:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2393,6 +2393,11 @@ msgstr "Tut mir leid, die Kristallkugel ist verschwunden."
 #: workbench/expenses/views.py
 msgid "Failure while determining the exchange rate."
 msgstr "Fehler beim Bestimmen des Wechselkurses."
+
+#: workbench/expenses/views.py
+#, python-format
+msgid "No exchange rate for %(currency)s on %(day)s."
+msgstr "Kein Wechselkurs für %(currency)s am %(day)s."
 
 #: workbench/generic.py
 msgid "Search form was invalid."
