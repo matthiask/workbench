@@ -6,12 +6,13 @@ from unittest import mock
 
 import requests
 from django.apps import apps
+from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import deactivate_all
 from openpyxl import load_workbook
 
@@ -691,8 +692,11 @@ class ContactsTest(TestCase):
         override = factories.PersonFactory.create()
         override.postaladdresses.create(postal_address_override="Postfach 1\nZug")
         people = [person, override]
-        for instance in people:
-            instance.save()
+        # The migration writes country names in the installation's language
+        with translation.override(settings.LANGUAGE_CODE):
+            for instance in people:
+                instance.save()
+        self.assertIn("Deutschland", Person.objects.get(pk=person.pk)._fts)
         expected = {
             instance.pk: Person.objects.get(pk=instance.pk)._fts for instance in people
         }

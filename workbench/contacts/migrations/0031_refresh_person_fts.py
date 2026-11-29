@@ -1,7 +1,9 @@
 import itertools
 import re
 
+from django.conf import settings
 from django.db import migrations
+from django.utils.translation import override
 
 
 # Like workbench.contacts.models.HOME_TYPE
@@ -42,22 +44,24 @@ def forwards(apps, schema_editor):
         .order_by("pk")
     )
     changed = []
-    for person in people.iterator(chunk_size=500):
-        fts = " ".join(
-            itertools.chain(
-                [person.organization.name if person.organization else ""],
-                [person.job_title],
-                (detail.phone_number for detail in person.phonenumbers.all()),
-                (detail.email for detail in person.emailaddresses.all()),
-                (
-                    _postal_address(detail, person)
-                    for detail in person.postaladdresses.all()
-                ),
+    # migrate runs without translations, country names would be English
+    with override(settings.LANGUAGE_CODE):
+        for person in people.iterator(chunk_size=500):
+            fts = " ".join(
+                itertools.chain(
+                    [person.organization.name if person.organization else ""],
+                    [person.job_title],
+                    (detail.phone_number for detail in person.phonenumbers.all()),
+                    (detail.email for detail in person.emailaddresses.all()),
+                    (
+                        _postal_address(detail, person)
+                        for detail in person.postaladdresses.all()
+                    ),
+                )
             )
-        )
-        if fts != person._fts:
-            person._fts = fts
-            changed.append(person)
+            if fts != person._fts:
+                person._fts = fts
+                changed.append(person)
     Person.objects.bulk_update(changed, ["_fts"], batch_size=500)
 
 

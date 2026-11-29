@@ -60,12 +60,20 @@ WHERE groups.id = p.id AND groups.duplicates > 1;
             + replace_code("projects_project", "x", "x.id = c.id")
             + replace_code("offers_offer", "x", "x.project_id = c.id")
             + replace_code("invoices_invoice", "x", "x.project_id = c.id")
-            + replace_code(
-                "credit_control_creditentry",
-                "x",
-                "x.invoice_id IN"
-                " (SELECT id FROM invoices_invoice WHERE project_id = c.id)",
-            ),
+            + r"""
+UPDATE credit_control_creditentry x
+SET _fts = regexp_replace(
+    x._fts, '\m' || c.old || '(?![0-9a-z])', c.old || c.suffix, 'g'
+)
+FROM invoices_invoice i, (
+    SELECT p.id, """
+            + PROJECT_CODE
+            + r""" AS old, p._code_suffix AS suffix
+    FROM projects_project p
+    WHERE p._code_suffix <> ''
+) c
+WHERE x.invoice_id = i.id AND i.project_id = c.id;
+""",
             reverse_sql=migrations.RunSQL.noop,
         ),
     ]
