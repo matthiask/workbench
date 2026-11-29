@@ -239,6 +239,25 @@ class Deal(Model):
 
     save.alters_data = True
 
+    def last_closed(self):
+        """The status and the date the deal was last accepted or declined on,
+        from the audit log; e.g. for deals reopened to change their offers"""
+        from workbench.audit.models import LoggedAction
+
+        action = (
+            LoggedAction.objects
+            .for_model(Deal)
+            .filter(row_data__id=str(self.pk), row_data__closed_on__isnull=False)
+            .order_by("-event_id")
+            .first()
+        )
+        if action is None or not action.row_data.get("closed_on"):
+            return None
+        return (
+            int(action.row_data["status"]),
+            dt.date.fromisoformat(action.row_data["closed_on"]),
+        )
+
     @property
     def pretty_status(self):
         d = {

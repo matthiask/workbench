@@ -282,6 +282,39 @@ class DealsTest(TestCase):
             html=True,
         )
 
+    def test_reopened_deal_last_closing(self):
+        """Accepting a reopened deal again shows when it was accepted last,
+        offers put back into preparation for editing are preselected with a
+        note"""
+        deal = factories.DealFactory.create()
+        offer = factories.OfferFactory.create(status=Offer.IN_PREPARATION)
+        deal.related_offers.add(offer)
+        accepted_on = dt.date.today() - dt.timedelta(days=30)
+        deal.status = Deal.ACCEPTED
+        deal.closed_on = accepted_on
+        deal.closing_type = factories.ClosingTypeFactory.create(represents_a_win=True)
+        deal.save()
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = accepted_on
+        offer.save()
+        # Reopened for changing the offer, which is revised
+        deal.status = Deal.OPEN
+        deal.closed_on = None
+        deal.save()
+        offer.status = Offer.IN_PREPARATION
+        offer.closed_on = None
+        offer.save()
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.get(deal.urls["set_status"] + f"?status={Deal.ACCEPTED}")
+        self.assertContains(
+            response, f"Last accepted on {local_date_format(accepted_on)}."
+        )
+        self.assertContains(response, f'data-field-value="{accepted_on.isoformat()}"')
+        self.assertContains(response, "accepted before and put back into preparation")
+        form = response.context["form"]
+        self.assertEqual(form["related_offers"].value(), [offer.pk])
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()

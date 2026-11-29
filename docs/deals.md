@@ -60,4 +60,5 @@ Workbench asks whether to delete the planned work of the offers after
 the current week.
 
 Reopening a deal clears its closing date, type and notice, but leaves the
-offers as they are. Offers can only be unlinked from open deals.
+offers as they are; closing it again offers its last closing date. Offers
+can only be unlinked from open deals.

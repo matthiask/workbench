@@ -69,5 +69,6 @@ geplante Arbeit der Offerten nach der laufenden Woche gelöscht werden
 soll.
 
 Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
-die Offerten bleiben aber, wie sie sind. Offerten lassen sich nur von
-offenen Geschäften lösen.
+die Offerten bleiben aber, wie sie sind; beim erneuten Abschliessen
+schlägt Workbench das letzte Abschlussdatum vor. Offerten lassen sich nur
+von offenen Geschäften lösen.

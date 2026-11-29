@@ -21,7 +21,7 @@ from workbench.deals.models import (
 )
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
-from workbench.tools.formats import Z2
+from workbench.tools.formats import Z2, local_date_format
 from workbench.tools.forms import (
     Autocomplete,
     Form,
@@ -400,6 +400,7 @@ class SetStatusForm(ModelForm):
                 status = int(kwargs["request"].GET.get("status", instance.status))
             except (TypeError, ValueError) as exc:
                 raise BadRequest from exc
+        was_open = instance.closed_on is None
         instance.status = status
         if instance.status in {Deal.ACCEPTED, Deal.DECLINED}:
             # Closed deals keep their date when changing the closing
@@ -438,6 +439,26 @@ class SetStatusForm(ModelForm):
         else:
             raise BadRequest
 
+        # Reopened deals (e.g. to change their offers) are dated today again
+        if (
+            instance.status != Deal.OPEN
+            and was_open
+            and instance.pk
+            and (last := instance.last_closed())
+        ):
+            last_status, last_closed_on = last
+            self.fields["closed_on"].help_text = format_html(
+                '{} <a href="#" data-field-value="{}">{}</a>',
+                (
+                    _("Last accepted on %s.")
+                    if last_status == Deal.ACCEPTED
+                    else _("Last closed on %s.")
+                )
+                % local_date_format(last_closed_on),
+                last_closed_on.isoformat(),
+                _("Use this date"),
+            )
+
         if instance.status != Deal.OPEN:
             related_offers = instance.related_offers.select_related(
                 "owned_by", "project"
@@ -467,6 +488,18 @@ class SetStatusForm(ModelForm):
                     )
                     for offer in related_offers
                 ]
+                if instance.status == Deal.ACCEPTED and any(
+                    offer.status == offer.IN_PREPARATION
+                    and (last := offer.last_closed())
+                    and last[0] == offer.ACCEPTED
+                    for offer in related_offers
+                ):
+                    self.fields["related_offers"].help_text = _(
+                        "Offers in preparation are selected, also those which"
+                        " have been accepted before and put back into"
+                        " preparation for editing: they are accepted again"
+                        " with this date."
+                    )
 
                 if instance.status == Deal.DECLINED and any(
                     offer.planned_work.all().after_this_week()
