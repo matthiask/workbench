@@ -752,7 +752,9 @@ class Invoice(ModelWithTotal):
                 request, _("Invoices in preparation may be deleted, others not.")
             )
             return False
-        # Also invoices put back into preparation, the payment happened
+        # Also invoices put back into preparation, the payment happened.
+        # CreditEntry.invoice is one-to-one: without a credit entry the
+        # reverse accessor raises RelatedObjectDoesNotExist, an AttributeError
         if hasattr(instance, "creditentry"):
             messages.error(
                 request,

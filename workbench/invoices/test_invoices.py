@@ -2794,6 +2794,29 @@ class InvoicesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
 
+    def test_delete_invoice_with_credit_entry(self):
+        """Invoices in preparation with a payment aren't deleted, those
+        without are"""
+        invoice = factories.InvoiceFactory.create()
+        factories.CreditEntryFactory.create(invoice=invoice)
+        without = factories.InvoiceFactory.create()
+        self.client.force_login(invoice.owned_by)
+
+        response = self.client.get(invoice.urls["delete"])
+        self.assertRedirects(response, invoice.urls["detail"])
+        self.assertEqual(
+            messages(response),
+            [
+                (
+                    "A payment has been assigned to this invoice, it cannot be"
+                    " deleted. Cancel it or unassign the payment first."
+                )
+            ],
+        )
+
+        response = self.client.get(without.urls["delete"])
+        self.assertEqual(response.status_code, 200)
+
     def test_cancellation_with_payment_notice(self):
         """Canceling invoices requires entering a payment notice"""
         invoice = factories.InvoiceFactory.create(
