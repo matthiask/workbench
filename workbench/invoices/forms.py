@@ -2196,6 +2196,13 @@ class SendReminderForm(Form):
 
         self.fields["email"] = forms.EmailField(label=_("email"))
 
+    def clean(self):
+        data = super().clean()
+        # E.g. paid or postponed since the form has been loaded
+        if not self.invoices.exists():
+            raise forms.ValidationError(_("No overdue invoices for this contact."))
+        return data
+
     def recipients(self, to):
         """The recipient, the owners of the invoices and the sender in copy,
         replies go to the sender and the owners"""

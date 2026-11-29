@@ -2772,6 +2772,48 @@ class InvoicesTest(TestCase):
         not_due.refresh_from_db()
         self.assertIsNone(not_due.last_reminded_on)
 
+    def test_send_reminder_without_overdue_invoices(self):
+        """Sending a reminder for invoices paid since the form was loaded is
+        an error, not a crash"""
+        invoice = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-60), due_on=in_days(-45), status=Invoice.SENT
+        )
+        self.client.force_login(factories.UserFactory.create())
+        url = f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/send/"
+        invoice.status = Invoice.PAID
+        invoice.closed_on = in_days(0)
+        invoice.save()
+
+        response = self.client.post(
+            url,
+            {"email": "a@example.com"},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "No overdue invoices for this contact.")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_dunning_letter_address(self):
+        """Dunning letters use the address of the newest overdue invoice"""
+        old = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-90),
+            due_on=in_days(-60),
+            status=Invoice.SENT,
+            postal_address="Old\nStreet\nCity",
+        )
+        factories.InvoiceFactory.create(
+            customer=old.customer,
+            contact=old.contact,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-45),
+            status=Invoice.SENT,
+            postal_address="New\nStreet\nCity",
+        )
+        with mock.patch.object(PDFDocument, "p", autospec=True) as p:
+            PDFDocument(io.BytesIO()).dunning_letter(
+                invoices=Invoice.objects.overdue().filter(customer=old.customer)
+            )
+        self.assertEqual(p.call_args_list[0].args[1], "New\nStreet\nCity")
+
     def test_reminders_of_a_contact_who_moved(self):
         """Reminders are per customer and contact, a contact who moved gets
         separate reminders for the invoices of each organization"""
