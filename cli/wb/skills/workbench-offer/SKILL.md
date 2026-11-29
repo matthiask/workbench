@@ -174,8 +174,8 @@ After the user confirmed the deal:
     wb deals offers add <deal_id> <offer_code> --dry-run
     wb deals offers add <deal_id> <offer_code>
 
-Only open deals accept offers in preparation (an accepted deal only takes
-accepted offers). Link the offer now: once it's accepted without deal, the
+Only open deals accept offers in preparation (an accepted deal takes every
+offer which hasn't been declined or discarded, and keeps its status). Link the offer now: once it's accepted without deal, the
 accepted deals report counts it on its own, next to its deal. An offer of
 another customer's project (e.g. the deal is with an agency, the project
 with its client) is rejected; only add `--ignore-warning other-customer` if the user confirms the link is right.
@@ -227,7 +227,8 @@ again in Workbench:
     wb offers update <offer_id> --status in_preparation --dry-run
     wb offers update <offer_id> --status in_preparation --ignore-warning status-change-but-already-closed
 
-The warning only comes for accepted offers (they lose their closing date).
+The warning comes for every offer which has a closing date (accepted,
+declined or discarded): it loses it.
 
 To start from an existing offer (e.g. the next phase, or the same offer for
 another project), copy it and revise the copy, which is in preparation:

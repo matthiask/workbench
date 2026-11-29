@@ -69,7 +69,8 @@ Keeps the sales pipeline up to date. Requires the deals feature. It lists
 the open deals with their notes, points out stale ones (decisions expected in
 the past, missing dates or values, no notes for a long time) and asks the
 user what they know. It then updates probabilities, decision dates and
-values, adds notes (which notify the deal's owner) and closes deals as won
+values, adds notes (which reach the deal's owner in the daily notes
+digest) and closes deals as won
 or lost, which also accepts or declines their offers like in Workbench. It
 links offers to open deals and unlinks them. On request it creates the
 missing deals for accepted and offered offers and for maintenance without

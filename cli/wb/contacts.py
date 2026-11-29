@@ -1225,8 +1225,9 @@ def merge_person(person_id, into, dry_run, ignore_warnings, as_json):
 
     Projects, deals, invoices, the linked user, contact details (except
     those the person to keep has already) and groups move, notes are
-    appended. Name, organization and primary contact stay those of the
-    person to keep."""
+    appended. Name and organization stay those of the person to keep, the
+    primary contact too unless it's someone who left and the duplicate's
+    isn't."""
     data = request(
         "POST",
         f"contacts/people/{person_id}/merge/",

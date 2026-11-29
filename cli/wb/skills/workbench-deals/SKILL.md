@@ -50,7 +50,8 @@ Change only what the user told you, one command per deal, first with
   command. Ask the user who contributed when a deal is won or changes hands.
 - Add what you learned as a note so others see it:
   `wb notes create --deal <deal_id> --title "<title>" --description "<text>"`.
-  The deal's owner is notified by email, mention that to the user.
+  The deal's owner finds it in the daily notes digest mail (no mail of its
+  own), mention that to the user.
 
 ## 3. Link offers
 
@@ -87,8 +88,10 @@ their `closed_on`):
     wb deals search --status accepted --period last-quarter --json
 
 Compare by customer (the offer's project's customer), closing date, title
-and amount: offers count `total_excl_tax`, deals their `value`. Several
-offers of a project closed on the same day often add up to one deal.
+and amount: the report counts an offer's gross margin (`total_excl_tax`
+less the third party costs of its non-optional services), deals their
+`value`. Several offers of a project closed on the same day often add up
+to one deal.
 
 - A deal whose linked offers (`wb offers show` has their totals) already
   reach its value is full: further offers of the project are follow-up

@@ -143,7 +143,7 @@ it definitive or to delete it.
 
 When work is rescheduled or added because something changed (the customer
 asked for more, a decision came late), offer to record the reason as a note
-on the project, so the deviation from the offer stays traceable; it notifies
-the project's owner:
+on the project, so the deviation from the offer stays traceable; the
+project's owner finds it in the daily notes digest mail:
 
     wb notes create --project <project_id> --title "<title>" --description "<text>"
