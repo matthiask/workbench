@@ -4142,10 +4142,8 @@ msgid "The offer only retains budget, it releases none for work. Services withou
 msgstr "Die Offerte behält nur Budget zurück, für Arbeit gibt sie keines frei. Leistungen ohne Offerte geben es mit ihren budgetierten Stunden oder Kosten frei."
 
 #: workbench/offers/models.py workbench/projects/models.py
-#, fuzzy
-#| msgid "address suffix"
 msgid "code suffix"
-msgstr "Adresszusatz"
+msgstr "Codezusatz"
 
 #: workbench/offers/models.py
 msgid "Offered on date missing for selected state."
