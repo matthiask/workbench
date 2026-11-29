@@ -82,7 +82,9 @@ state.
   details have no reference); bookkeeping marks the invoices paid by hand.
 - The reminders overview stays available without `CONTROLLING` (only
   overdue invoices are marked as reminded); credit entries and the invoice
-  autocomplete require it.
+  autocomplete require it. The offer autocomplete stays open without
+  `CONTROLLING`: linking offers to deals needs it (the project page shows
+  offer codes and titles to everyone anyway).
 
 ### Offers, deals, projects and services
 
