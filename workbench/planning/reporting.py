@@ -746,7 +746,12 @@ def user_planning(user, date_range):
 def team_planning(team, date_range):
     start, end = date_range
     weeks = list(takewhile(lambda x: x <= end, recurring(monday(start), "weekly")))
-    planning = Planning(weeks=weeks, users=list(team.members.active()))
+    # Members who left stay while they have planned work in the range: it
+    # shows as overbooked and has to be handed over
+    users = team.members.filter(
+        Q(is_active=True) | Q(planned_work__weeks__overlap=weeks)
+    ).distinct()
+    planning = Planning(weeks=weeks, users=list(users))
     planning.add_planned_work_and_milestones(
         PlannedWork.objects.filter(user__teams=team).select_related("service_type"),
         Milestone.objects.filter(

@@ -56,7 +56,9 @@ The remaining capacity per week is your working days times your
 holidays, absences and **all** your planned work, provisional work
 included. Negative capacity is shown in orange: someone is overbooked.
 Weeks outside someone's employment (e.g. after they left) have no
-capacity; planning work in them warns.
+capacity; planning work in them warns. The team planning also lists
+members who left while they have planned work in the shown weeks, so
+that it gets handed over.
 The start page lists provisional work of the next weeks so that it gets
 decided.
 

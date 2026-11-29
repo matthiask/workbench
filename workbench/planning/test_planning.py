@@ -1035,6 +1035,36 @@ class CapacityTest(TestCase):
         )
         self.assertEqual(planning.capacity()["total"], [30, -10])
 
+    def test_team_planning_members_who_left(self):
+        """The team planning shows the capacity of members who left while
+        they have planned work in the range, overbooked after they left"""
+        team = factories.TeamFactory.create()
+        left = factories.UserFactory.create(is_active=False, planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=left, date_from=dt.date(2020, 1, 1), date_until=in_days(-30)
+        )
+        gone = factories.UserFactory.create(is_active=False)
+        active = factories.UserFactory.create(_full_name="Active")
+        team.members.add(left, gone, active)
+        factories.PlannedWorkFactory.create(
+            user=left, planned_hours=20, weeks=[monday() + dt.timedelta(days=7)]
+        )
+        factories.PlannedWorkFactory.create(
+            user=gone, weeks=[monday() - dt.timedelta(days=21)]
+        )
+
+        report = reporting.team_planning(team, date_range)
+        self.assertEqual(
+            sorted(row["user"]["name"] for row in report["capacity"]["by_user"]),
+            sorted(["Active", left.get_full_name()]),
+        )
+        (row,) = [
+            row
+            for row in report["capacity"]["by_user"]
+            if row["user"]["name"] == left.get_full_name()
+        ]
+        self.assertEqual(min(row["capacity"]), -20)
+
     def test_weeks_outside_employment(self):
         """Weeks without any employment of people who have employments"""
         from workbench.planning.models import weeks_outside_employment

@@ -875,7 +875,7 @@ Code: `workbench/planning/reporting.py:planning_vs_logbook`, `_add_allocation`, 
 
 ### Planning capacity (Remaining capacity per week)
 
-- Where: the user planning (`/users/<pk>/planning/`, `accounts_user_planning`) and the team planning (`/teams/<pk>/planning/`, active members) use the range today − 14 days … + 400 days, and the retrospective uses −180 … +14 days. API: `capacity` in `GET /api/planning/export/` when users or a team are given (active users only). XLSX export sheet "Capacity Analysis" ("Total Capacity"). Label from `djangojs.po`. No feature.
+- Where: the user planning (`/users/<pk>/planning/`, `accounts_user_planning`) and the team planning (`/teams/<pk>/planning/`, active members, plus those who left with planned work in the shown weeks, overbooked after their employment ended) use the range today − 14 days … + 400 days, and the retrospective uses −180 … +14 days. API: `capacity` in `GET /api/planning/export/` when users or a team are given (active users only). XLSX export sheet "Capacity Analysis" ("Total Capacity"). Label from `djangojs.po`. No feature.
 - Answers: how many hours per week each person still has free after planned work, absences and holidays (negative means overbooked).
 
 Per user and week (Monday to Friday), over all employments touching the week (`date_until` inclusive):
