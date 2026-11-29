@@ -17,9 +17,10 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   andere Person oder eine Organisation (als zentrale Adresse) verwendet,
   gibt eine Warnung; eine Person hat jede Adresse nur einmal.
 - Die Suche findet Personen auch über ihre Organisation, ihre Funktion
-  und ihre Angaben. Telefonnummern werden gefunden, wie auch immer sie
-  geschrieben sind (+41 79 555 12 34, 079 555 12 34), und über ihre
-  ersten Ziffern. Umlaute lassen sich auch als ae, oe und ue eingeben
+  und ihre Angaben, Organisationen über ihre zentrale Telefonnummer und
+  ihre Emailadressen (auch die «Emailadresse Kreditoren»).
+  Telefonnummern werden gefunden, wie auch immer sie geschrieben sind
+  (+41 79 555 12 34, 079 555 12 34), und über ihre ersten Ziffern. Umlaute lassen sich auch als ae, oe und ue eingeben
   (Mueller findet Müller), ß als ss. Auch kurze Wörter wie «Die» oder
   «An» (von Andreas) und Namen in anderen Schriften (z.B. Kyrillisch)
   werden gefunden.

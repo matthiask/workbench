@@ -140,6 +140,8 @@ class Organization(Model):
     )
     groups = models.ManyToManyField(Group, verbose_name=_("groups"), blank=True)
 
+    _fts = models.TextField(editable=False, blank=True)
+
     objects = OrganizationQuerySet.as_manager()
 
     class Meta:
@@ -166,11 +168,29 @@ class Organization(Model):
     def pretty_phone_number(self):
         return pretty_phone_number(self.phone_number)
 
+    def fts_text(self):
+        """The central phone number and email addresses are searchable"""
+        return " ".join(
+            filter(
+                None,
+                [
+                    phone_number_search_text(self.phone_number)
+                    if self.phone_number
+                    else "",
+                    self.email,
+                    self.accounts_payable_email,
+                ],
+            )
+        )
+
     def save(self, *args, **kwargs):
         renamed = (
             self.pk
             and Organization.objects.filter(pk=self.pk).exclude(name=self.name).exists()
         )
+        self._fts = self.fts_text()
+        if (update_fields := kwargs.get("update_fields")) is not None:
+            kwargs["update_fields"] = {*update_fields, "_fts"}
         super().save(*args, **kwargs)
         if renamed:
             self.refresh_related_fts()

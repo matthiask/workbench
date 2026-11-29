@@ -115,6 +115,38 @@ class ContactsTest(TestCase):
             with self.subTest(term=term):
                 self.assertEqual(list(Person.objects.search(term)), [person])
 
+    def test_search_organization_details(self):
+        """Organizations are found by their central phone number and email
+        addresses, also after changing them"""
+        organization = factories.OrganizationFactory.create(
+            name="Beispiel AG",
+            phone_number="+41445551234",
+            email="zentrale@beispiel.ch",
+            accounts_payable_email="kreditoren@beispiel.ch",
+        )
+        factories.OrganizationFactory.create(phone_number="+41795551234")
+
+        for term in [
+            "+41445551234",
+            "+41 44 555 12 34",
+            "044 555 12 34",
+            "0445551234",
+            "4455",
+            "zentrale@beispiel.ch",
+            "kreditoren",
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(
+                    list(Organization.objects.search(term)), [organization]
+                )
+
+        organization.email = "info@beispiel.ch"
+        organization.save()
+        self.assertEqual(
+            list(Organization.objects.search("info@beispiel")), [organization]
+        )
+        self.assertEqual(list(Organization.objects.search("zentrale")), [])
+
     def test_search_details_saved_in_form(self):
         """People created and updated in the web form are found by their
         organization, job title and details"""
