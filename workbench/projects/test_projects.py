@@ -1,6 +1,8 @@
 import datetime as dt
+import importlib
 from decimal import Decimal
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.test.utils import override_settings
@@ -627,6 +629,72 @@ class ProjectsTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(project.customer, new_org)
         self.assertEqual(invoice.customer, new_org)
+
+    def test_customer_and_title_update_search(self):
+        """Invoices and offers are found by the new customer and title of
+        their project"""
+        project = factories.ProjectFactory.create(
+            customer=factories.OrganizationFactory.create(name="Alphaorg"),
+            title="Altprojekt",
+        )
+        self.client.force_login(project.owned_by)
+        invoice = factories.InvoiceFactory.create(
+            project=project, customer=project.customer, contact=project.contact
+        )
+        offer = factories.OfferFactory.create(project=project)
+        new_org = factories.OrganizationFactory.create(name="Betaorg")
+
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": new_org.id,
+                "contact": factories.PersonFactory.create(organization=new_org).pk,
+                "title": "Neuprojekt",
+                "owned_by": project.owned_by_id,
+                "type": project.type,
+                WarningsForm.ignore_warnings_id: "customer-update-but-already-invoices",
+            },
+        )
+        self.assertRedirects(response, project.urls["detail"])
+
+        for term, invoices, offers in [
+            ("Betaorg", [invoice], [offer]),
+            ("Alphaorg", [], []),
+            ("Neuprojekt", [invoice], []),
+            ("Altprojekt", [], []),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(list(Invoice.objects.search(term)), invoices)
+                self.assertEqual(list(Offer.objects.search(term)), offers)
+
+    def test_refresh_fts_migrations(self):
+        """The search texts of invoices and offers are recomputed like
+        ``fts_text()``"""
+        project = factories.ProjectFactory.create()
+        project._code_suffix = "a"
+        project.save()
+        invoices = [
+            factories.InvoiceFactory.create(project=project),
+            factories.InvoiceFactory.create(contact=None),
+        ]
+        offer = factories.OfferFactory.create(project=project, _code_suffix="b")
+        expected = {
+            Invoice: {
+                invoice.pk: Invoice.objects.get(pk=invoice.pk)._fts
+                for invoice in invoices
+            },
+            Offer: {offer.pk: Offer.objects.get(pk=offer.pk)._fts},
+        }
+        for model, migration in [
+            (Invoice, "workbench.invoices.migrations.0044_refresh_fts"),
+            (Offer, "workbench.offers.migrations.0024_refresh_fts"),
+        ]:
+            with self.subTest(model=model):
+                model.objects.update(_fts="stale")
+                importlib.import_module(migration).forwards(apps, None)
+                self.assertEqual(
+                    dict(model.objects.values_list("pk", "_fts")), expected[model]
+                )
 
     def test_copy(self):
         """Copying projects works"""

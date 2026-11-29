@@ -21,6 +21,7 @@ from workbench.contacts.models import Organization, Person
 from workbench.services.models import ServiceBase
 from workbench.tools.formats import Z1, Z2, currency, local_date_format
 from workbench.tools.models import Model, MoneyField, SearchQuerySet
+from workbench.tools.search import refresh_fts
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import in_days, raise_if_errors
 
@@ -468,6 +469,17 @@ class Project(Model):
             super().save(*args, **kwargs)
             self.refresh_from_db()
 
+        search_text_changed = (
+            not new
+            and Project.objects
+            .filter(pk=self.pk)
+            .exclude(
+                customer=self.customer_id,
+                contact=self.contact_id,
+                title=self.title,
+            )
+            .exists()
+        )
         self._fts = self.fts_text()
         if self.budget_alert_at != self._orig_budget_alert_at:
             # A new threshold deserves a new alert.
@@ -479,8 +491,24 @@ class Project(Model):
             super().save(*args, **kwargs)
 
         self._orig_budget_alert_at = self.budget_alert_at
+        if search_text_changed:
+            self.refresh_related_fts()
 
     save.alters_data = True
+
+    def refresh_related_fts(self):
+        """The search texts of invoices contain the customer (whose
+        invoices follow the project's, see ``ProjectForm``) and the title,
+        offers copy the project's search text"""
+        from workbench.invoices.models import Invoice
+        from workbench.offers.models import Offer
+
+        refresh_fts(
+            Invoice.objects.filter(project=self).select_related(
+                "customer", "contact", "project"
+            )
+        )
+        refresh_fts(Offer.objects.filter(project=self).select_related("project"))
 
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)

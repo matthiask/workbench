@@ -558,9 +558,10 @@ class ProjectForm(ModelForm):
                 # Their totals follow
                 for offer in offers:
                     offer.save()
-        instance.save()
-        if "customer" in self.changed_data:
+        if "customer" in self.changed_data and instance.pk:
+            # Before saving the project, which refreshes their search text
             instance.invoices.update(customer=instance.customer)
+        instance.save()
         if closing:
             discard_offers_in_preparation(
                 instance,
