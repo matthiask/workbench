@@ -859,7 +859,7 @@ def offer_copy(
         ]) from None
     form = OfferCopyForm(
         {"project": project},
-        project=offer.project,
+        offer=offer,
         request=request,
         prefix=None,  # The web interface's is "modal"
     )

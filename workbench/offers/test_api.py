@@ -1047,6 +1047,30 @@ class OfferCopyDeleteRenumberAPITest(TestCase):
             [("Concept", "10.0")],
         )
 
+    def test_copy_budget_retainer(self):
+        """Copies warn about budget retainers like the offer form: a copy is
+        added to the target's retainer, a copied retainer takes the target's
+        other offers"""
+        with_retainer = factories.ProjectFactory.create()
+        factories.OfferFactory.create(project=with_retainer, is_budget_retainer=True)
+        response = self.copy({"project": with_retainer.pk})
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["budget-retainer"],
+        )
+
+        self.offer.is_budget_retainer = True
+        self.offer.save()
+        with_offers = factories.ProjectFactory.create()
+        factories.OfferFactory.create(project=with_offers)
+        response = self.copy({"project": with_offers.pk})
+        self.assertEqual(response.status_code, 422, response.content)
+        response = self.copy(
+            {"project": with_offers.pk}, query="ignore_warnings=budget-retainer"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_copy_errors(self):
         """Copying to the same project warns, closed projects are refused"""
         response = self.copy({"project": self.project.pk})

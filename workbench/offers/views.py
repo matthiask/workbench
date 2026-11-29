@@ -133,7 +133,7 @@ def copy_offer(request, pk):
     offer = get_object_or_404(Offer, pk=pk)
     form = OfferCopyForm(
         request.POST if request.method == "POST" else None,
-        project=offer.project,
+        offer=offer,
         request=request,
     )
     if form.is_valid():

@@ -308,40 +308,14 @@ class OfferForm(PostalAddressSelectionForm):
                     code="work-completed",
                 )
 
-        # Retainers are released with services without offer: other offers
-        # are added to them
-        others = (
-            self.project.offers
-            .exclude(pk=self.instance.pk)
-            .exclude(status__in=Offer.NOT_PURSUED)
-            .values_list("is_budget_retainer", flat=True)
+        budget_retainer_warning(
+            self,
+            self.project,
+            is_budget_retainer=data.get("is_budget_retainer"),
+            was_budget_retainer=self.instance.is_budget_retainer,
+            is_new=not self.instance.pk,
+            exclude=self.instance.pk,
         )
-        if (
-            data.get("is_budget_retainer")
-            and not self.instance.is_budget_retainer
-            and False in others
-        ):
-            self.add_warning(
-                _(
-                    "This project has other offers. They are added to the"
-                    " budget retainer, release the retained budget with"
-                    " services without offer."
-                ),
-                code="budget-retainer",
-            )
-        elif (
-            not self.instance.pk
-            and not data.get("is_budget_retainer")
-            and True in others
-        ):
-            self.add_warning(
-                _(
-                    "This project has a budget retainer. This offer is added"
-                    " to it, release the retained budget with services without"
-                    " offer instead."
-                ),
-                code="budget-retainer",
-            )
 
         return data
 
@@ -564,6 +538,37 @@ ServiceFormset = inlineformset_factory(
 )
 
 
+def budget_retainer_warning(
+    form, project, *, is_budget_retainer, was_budget_retainer, is_new, exclude=None
+):
+    """Retainers are released with services without offer: other offers of
+    the project are added to them (offer form, copies)"""
+    others = (
+        project.offers
+        .exclude(pk=exclude)
+        .exclude(status__in=Offer.NOT_PURSUED)
+        .values_list("is_budget_retainer", flat=True)
+    )
+    if is_budget_retainer and not was_budget_retainer and False in others:
+        form.add_warning(
+            _(
+                "This project has other offers. They are added to the"
+                " budget retainer, release the retained budget with"
+                " services without offer."
+            ),
+            code="budget-retainer",
+        )
+    elif is_new and not is_budget_retainer and True in others:
+        form.add_warning(
+            _(
+                "This project has a budget retainer. This offer is added"
+                " to it, release the retained budget with services without"
+                " offer instead."
+            ),
+            code="budget-retainer",
+        )
+
+
 @add_prefix("modal")
 class OfferCopyForm(Form):
     project = forms.ModelChoiceField(
@@ -573,7 +578,8 @@ class OfferCopyForm(Form):
     )
 
     def __init__(self, *args, **kwargs):
-        self.project = kwargs.pop("project")
+        self.offer = kwargs.pop("offer")
+        self.project = self.offer.project
         super().__init__(*args, **kwargs)
 
     def clean_project(self):
@@ -582,6 +588,15 @@ class OfferCopyForm(Form):
             self.add_warning(
                 _("Same project selected as offer already belongs to."),
                 code="same-project",
+            )
+        if project:
+            # The copy is a new offer of that project, like in the offer form
+            budget_retainer_warning(
+                self,
+                project,
+                is_budget_retainer=self.offer.is_budget_retainer,
+                was_budget_retainer=False,
+                is_new=True,
             )
         return project
 
