@@ -1198,7 +1198,12 @@ class LogbookTest(TestCase):
         workbook = load_workbook(io.BytesIO(response.content))
         for sheet in ["by-service-and-user", "by-service-and-month"]:
             rows = list(workbook[sheet].values)
-            # Project, service, hourly rate, hours, value
+            self.assertEqual(
+                rows[0][:5],
+                ("Project", "Service", "Hourly rate", "Total hours", "Value"),
+                sheet,
+            )
+            self.assertEqual(rows[1][3:5], (1, 300), sheet)
             self.assertEqual(rows[2][2:5], (100, 1, 300), sheet)
 
     def test_logged_cost_list(self):

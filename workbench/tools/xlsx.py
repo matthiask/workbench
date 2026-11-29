@@ -13,7 +13,7 @@ from workbench.contacts.models import (
 )
 from workbench.logbook.models import HOURS_FOR_INVOICING
 from workbench.templatetags.workbench import label
-from workbench.tools.formats import Z1
+from workbench.tools.formats import Z1, Z2
 
 
 class WorkbenchXLSXDocument(XLSXDocument):
@@ -58,6 +58,17 @@ class WorkbenchXLSXDocument(XLSXDocument):
             by_user_and_month[h.rendered_by][month] += h.hours
             by_month[month] += h.hours
 
+        def value(service):
+            return (
+                None
+                if service.effort_rate is None
+                else hours_for_invoicing_by_service[service] * service.effort_rate
+            )
+
+        total_value = sum(
+            (value(service) or Z2 for service in hours_for_invoicing_by_service), Z2
+        )
+
         self.add_sheet(slugify(_("By service and user")))
         users = sorted(
             set(
@@ -74,13 +85,13 @@ class WorkbenchXLSXDocument(XLSXDocument):
                     _("project"),
                     _("service"),
                     _("hourly rate"),
-                    _("total"),
-                    _("total"),
+                    _("total hours"),
+                    _("value"),
                 ]
             ]
             + [user.get_short_name() for user in users],
             [
-                [capfirst(_("total")), "", "", sum(by_user.values(), Z1), ""]
+                [capfirst(_("total")), "", "", sum(by_user.values(), Z1), total_value]
                 + [by_user.get(user) for user in users]
             ]
             + [
@@ -89,9 +100,7 @@ class WorkbenchXLSXDocument(XLSXDocument):
                     service,
                     service.effort_rate,
                     sum(by_users.values(), Z1),
-                    None
-                    if service.effort_rate is None
-                    else hours_for_invoicing_by_service[service] * service.effort_rate,
+                    value(service),
                 ]
                 + [by_users.get(user) for user in users]
                 for service, by_users in sorted(
@@ -116,13 +125,13 @@ class WorkbenchXLSXDocument(XLSXDocument):
                     _("project"),
                     _("service"),
                     _("hourly rate"),
-                    _("total"),
-                    _("total"),
+                    _("total hours"),
+                    _("value"),
                 ]
             ]
             + months,
             [
-                [capfirst(_("total")), "", "", sum(by_month.values(), Z1), ""]
+                [capfirst(_("total")), "", "", sum(by_month.values(), Z1), total_value]
                 + [by_month.get(month) for month in months]
             ]
             + [
@@ -131,9 +140,7 @@ class WorkbenchXLSXDocument(XLSXDocument):
                     service,
                     service.effort_rate,
                     sum(by_months.values(), Z1),
-                    None
-                    if service.effort_rate is None
-                    else hours_for_invoicing_by_service[service] * service.effort_rate,
+                    value(service),
                 ]
                 + [by_months.get(month) for month in months]
                 for service, by_months in sorted(
