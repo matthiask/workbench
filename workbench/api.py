@@ -1,4 +1,8 @@
+from itertools import islice
+
 from django.contrib.auth.decorators import login_required
+from django.db import connection, transaction
+from django.db.models import ProtectedError
 from django.http import Http404
 from django.utils.translation import gettext
 from ninja import NinjaAPI
@@ -123,6 +127,21 @@ def http_error(request, exc):
 @api.exception_handler(Http404)
 def not_found(request, exc):
     return _error(request, gettext("Not found."), 404)
+
+
+@api.exception_handler(ProtectedError)
+def protected(request, exc):
+    """Related objects added after the checks (e.g. hours logged on a
+    service while it's being deleted) refuse like the checks, not with a
+    server error; routes which expect it raise a more specific error"""
+    if connection.in_atomic_block:
+        transaction.set_rollback(True)
+    return _error(
+        request,
+        gettext("Cannot delete because of related objects (%s).")
+        % ", ".join(str(o) for o in islice(exc.protected_objects, 10)),
+        422,
+    )
 
 
 api.add_router("/", accounts_router)

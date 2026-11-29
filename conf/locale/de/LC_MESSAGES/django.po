@@ -7802,6 +7802,11 @@ msgstr "Überfällige Rechnungen von Mitarbeiter:innen, die gegangen sind"
 msgid "Old projects of people who left"
 msgstr "Alte Projekte von Mitarbeiter:innen, die gegangen sind"
 
+#: workbench/api.py
+#, python-format
+msgid "Cannot delete because of related objects (%s)."
+msgstr "Kann wegen Abhängigkeiten nicht löschen (%s)."
+
 #, python-format
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."

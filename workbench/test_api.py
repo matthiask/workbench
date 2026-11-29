@@ -1,8 +1,9 @@
 import datetime as dt
 import json
-from unittest.mock import ANY
+from unittest.mock import ANY, patch
 from urllib.parse import urlencode
 
+from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 
@@ -11,6 +12,7 @@ from workbench.accounts.idempotency import request_hash
 from workbench.accounts.models import APIToken, IdempotencyKey
 from workbench.accounts.tasks import prune_idempotency_keys
 from workbench.api import api
+from workbench.logbook.models import Break
 from workbench.tools.validation import in_days
 
 
@@ -161,3 +163,30 @@ class IdempotencyTest(TestCase):
             names(paths["/api/projects/{project_id}/planning/import/"]["post"]),
         )
         self.assertNotIn("Idempotency-Key", names(paths["/api/me/"]["get"]))
+
+    def test_protected_error(self):
+        """Related objects added after the checks refuse deleting with the
+        usual errors and roll back, not with a server error"""
+        brk = factories.BreakFactory.create()
+        self.client.force_login(brk.user)
+
+        def delete(self):
+            Break.objects.filter(pk=self.pk).update(description="Changed")
+            raise ProtectedError("Protected", {self})
+
+        with patch.object(Break, "delete", delete):
+            response = self.client.delete(f"/api/logbook/breaks/{brk.pk}/")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json(),
+            {
+                "detail": [
+                    {
+                        "loc": [],
+                        "msg": f"Cannot delete because of related objects ({brk}).",
+                    }
+                ]
+            },
+        )
+        brk.refresh_from_db()
+        self.assertEqual(brk.description, "Brk")
