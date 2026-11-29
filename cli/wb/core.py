@@ -1091,10 +1091,14 @@ def without(row, key):
     return {k: v for k, v in row.items() if k != key}
 
 
-def echo_csv(rows):
+def echo_csv(rows, columns=()):
+    """Rows as CSV, ``columns`` are the header if there are no rows (the
+    rows have the same ones, and maybe more, e.g. one per month)"""
     rows = [_flatten(row) for row in rows]
     writer = csv.DictWriter(
-        sys.stdout, fieldnames=list(dict.fromkeys(key for row in rows for key in row))
+        sys.stdout,
+        fieldnames=list(dict.fromkeys(key for row in rows for key in row))
+        or list(columns),
     )
     writer.writeheader()
     writer.writerows(rows)

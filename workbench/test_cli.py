@@ -3643,7 +3643,30 @@ planned_work:
         self.assertIn(f"{monday().isoformat()},{project.pk},", result.output)
 
     def test_reports(self):
-        """Reports as tables, as JSON and as CSV"""
+        """Reports as tables, as JSON and as CSV; the CSV has its header
+        also without rows"""
+        reports = [
+            ["projected-gross-margin"],
+            ["budget", "--owned-by", "ab"],
+            ["third-party-costs"],
+            ["open-items"],
+            ["hours-per-customer", "--user", "ab"],
+            ["hours-per-type"],
+            ["green-hours", "--period", f"{dt.date.today():%Y-%m}"],
+            ["planning-vs-logbook"],
+            ["logging"],
+            ["squeeze", "--since", in_days(-7), "--until", dt.date.today()],
+        ]
+        headers = {}
+        for args in reports:
+            with self.subTest(args=args):
+                result = self.wb("reports", *args, "--csv")
+                self.assertEqual(result.exit_code, 0, result.output)
+                lines = result.output.splitlines()
+                self.assertEqual(len(lines), 1, result.output)
+                headers[args[0]] = lines[0].split(",")
+                self.assertGreater(len(headers[args[0]]), 2, result.output)
+
         project = factories.ProjectFactory.create(owned_by=self.user)
         service = factories.ServiceFactory.create(project=project, effort_rate=100)
         factories.LoggedHoursFactory.create(
@@ -3666,18 +3689,22 @@ planned_work:
             project=project, invoiced_on=in_days(30), gross_margin=1000
         )
 
-        for args, expected in [
-            (["projected-gross-margin"], "920.00"),
-            (["budget", "--owned-by", "ab"], project.code),
-            (["third-party-costs"], "120.00"),
-            (["open-items"], "Kick-off"),
-            (["hours-per-customer", "--user", "ab"], project.customer.name),
-            (["hours-per-type"], "ab"),
-            (["green-hours", "--period", f"{dt.date.today():%Y-%m}"], "3.0"),
-            (["planning-vs-logbook"], project.customer.name),
-            (["logging"], "ab"),
-            (["squeeze", "--since", in_days(-7), "--until", dt.date.today()], "ab"),
-        ]:
+        for args, expected in zip(
+            reports,
+            [
+                "920.00",
+                project.code,
+                "120.00",
+                "Kick-off",
+                project.customer.name,
+                "ab",
+                "3.0",
+                project.customer.name,
+                "ab",
+                "ab",
+            ],
+            strict=True,
+        ):
             with self.subTest(args=args):
                 result = self.wb("reports", *args)
                 self.assertEqual(result.exit_code, 0, result.output)
@@ -3687,7 +3714,12 @@ planned_work:
                 self.assertTrue(result.output.startswith("{"))
                 result = self.wb("reports", *args, "--csv")
                 self.assertEqual(result.exit_code, 0, result.output)
-                self.assertEqual(len(result.output.splitlines()), 2, result.output)
+                lines = result.output.splitlines()
+                self.assertEqual(len(lines), 2, result.output)
+                # The columns without rows are those with rows
+                self.assertLessEqual(
+                    set(headers[args[0]]), set(lines[0].split(",")), lines[0]
+                )
 
         result = self.wb("reports", "hours-per-type", "--period", "nope")
         self.assertEqual(result.exit_code, 1)

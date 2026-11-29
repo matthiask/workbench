@@ -27,6 +27,123 @@ from wb.core import (
 )
 
 
+# The CSV header without rows (nested objects flattened like echo_csv() does)
+PROJECT = [
+    "project.id",
+    "project.code",
+    "project.title",
+    "project.url",
+    "project.customer.id",
+    "project.customer.name",
+]
+CUSTOMER = ["customer.id", "customer.url", "customer.name", "customer.is_archived"]
+COLUMNS = {
+    "projected-gross-margin": [
+        *PROJECT,
+        "owned_by",
+        "projected_total",
+        "gross_margin",
+        "not_invoiced",
+    ],
+    "budget": [
+        "logbook",
+        "cost",
+        "effort_cost",
+        "effort_hours_with_rate_undefined",
+        "third_party_costs",
+        "sold",
+        "discount",
+        "invoiced",
+        "transferred",
+        "hours",
+        "service_hours",
+        "projected_gross_margin",
+        "projected_gross_margin_on_cutoff_date",
+        *PROJECT,
+        "owned_by",
+        "closed_on",
+        "delta",
+    ],
+    "third-party-costs": [
+        *PROJECT,
+        "owned_by",
+        "offered",
+        "logged.past",
+        "logged.future",
+        "invoiced",
+        "delta",
+    ],
+    "open-items": [
+        "id",
+        "code",
+        "url",
+        "title",
+        "description",
+        "type",
+        "type_label",
+        "status",
+        "status_label",
+        *PROJECT,
+        "recurring_invoice",
+        *CUSTOMER,
+        "owned_by",
+        "invoiced_on",
+        "due_on",
+        "closed_on",
+        "service_period_from",
+        "service_period_until",
+        "total_excl_tax",
+        "total",
+        "third_party_costs",
+        "postpone_reminders_until",
+    ],
+    "hours-per-customer": [*CUSTOMER, "total_hours"],
+    "hours-per-type": ["total", "external", "internal", "user"],
+    "green-hours": [
+        "profitable",
+        "overdrawn",
+        "maintenance",
+        "internal",
+        "total",
+        "percentage",
+        "external_percentage",
+        "user",
+    ],
+    "planning-vs-logbook": [*CUSTOMER, "planned", "logged", "diff", "allocation"],
+    "logging": [
+        "user",
+        "logged_hours.count",
+        "logged_hours.sum",
+        "logged_hours.avg",
+        "mean_logging_delay_hours",
+        "logging",
+        "insufficient_breaks.days",
+        "insufficient_breaks.of",
+        "insufficient_breaks.warning",
+    ],
+    "squeeze": [
+        "employment_percentage",
+        "absence_days",
+        "gross_margin",
+        "hours_in_range",
+        "rate",
+        "internal_hours",
+        "external_hours",
+        "total_hours",
+        "external_percentage",
+        "invoiced_per_external_hour",
+        "expected_gross_margin",
+        "delta",
+        "user",
+        "specialist_field",
+        "hours_for_invoicing_in_range",
+        "profitable_percentage",
+        "expected_hourly_rate",
+        "hours_rate_unknown",
+    ],
+}
+
+
 @cli.group()
 def reports():
     """Reports, most of them require the controlling feature"""
@@ -321,7 +438,11 @@ def projected_gross_margin(as_csv, as_json):
     """Planned invoicing of open projects which hasn't been invoiced yet"""
     data = request("GET", "reports/projected-gross-margin/")
     if as_csv:
-        echo_csv(data["projects"])
+        echo_csv(
+            data["projects"],
+            COLUMNS["projected-gross-margin"]
+            + [f"monthly.{month}" for month in data["monthly"]],
+        )
         return
     if as_json:
         echo_json(data)
@@ -406,7 +527,7 @@ def budget(
         params={key: value for key, value in params.items() if value},
     )
     if as_csv:
-        echo_csv(data["projects"])
+        echo_csv(data["projects"], COLUMNS["budget"])
         return
     if as_json:
         echo_json(data)
@@ -479,7 +600,7 @@ def third_party_costs(include_closed_this_year, as_csv, as_json):
         else {},
     )
     if as_csv:
-        echo_csv(data["projects"])
+        echo_csv(data["projects"], COLUMNS["third-party-costs"])
         return
     if as_json:
         echo_json(data)
@@ -535,7 +656,7 @@ def open_items(date, as_csv, as_json):
         params={"date": date.date().isoformat()} if date else {},
     )
     if as_csv:
-        echo_csv(data["invoices"])
+        echo_csv(data["invoices"], COLUMNS["open-items"])
         return
     if as_json:
         echo_json(data)
@@ -568,7 +689,10 @@ def hours_per_customer(period, since, until, users, team, as_csv, as_json):
         params=period_params(period, since, until, users=users, team=team),
     )
     if as_csv:
-        echo_csv(data["customers"])
+        echo_csv(
+            data["customers"],
+            COLUMNS["hours-per-customer"] + [f"users.{user}" for user in data["users"]],
+        )
         return
     if as_json:
         echo_json(data)
@@ -605,10 +729,13 @@ def hours_per_type(period, since, until, users, team, as_csv, as_json):
         params=period_params(period, since, until, users=users, team=team),
     )
     if as_csv:
-        echo_csv([
-            row | {"types": {type["type"]: type["hours"] for type in row["types"]}}
-            for row in data["users"]
-        ])
+        echo_csv(
+            [
+                row | {"types": {type["type"]: type["hours"] for type in row["types"]}}
+                for row in data["users"]
+            ],
+            COLUMNS["hours-per-type"],
+        )
         return
     if as_json:
         echo_json(data)
@@ -646,7 +773,7 @@ def green_hours(period, since, until, users, team, as_csv, as_json):
         params=period_params(period, since, until, users=users, team=team),
     )
     if as_csv:
-        echo_csv(data["users"])
+        echo_csv(data["users"], COLUMNS["green-hours"])
         return
     if as_json:
         echo_json(data)
@@ -698,7 +825,10 @@ def planning_vs_logbook(period, since, until, users, team, as_csv, as_json):
         params=period_params(period, since, until, users=users, team=team),
     )
     if as_csv:
-        echo_csv([without(row, "weeks") for row in data["customers"]])
+        echo_csv(
+            [without(row, "weeks") for row in data["customers"]],
+            COLUMNS["planning-vs-logbook"],
+        )
         return
     if as_json:
         echo_json(data)
@@ -733,7 +863,7 @@ def logging_report(period, since, until, as_csv, as_json):
         "GET", "reports/logging/", params=period_params(period, since, until)
     )
     if as_csv:
-        echo_csv(data["users"])
+        echo_csv(data["users"], COLUMNS["logging"])
         return
     if as_json:
         echo_json(data)
@@ -773,7 +903,9 @@ def squeeze(period, since, until, as_csv, as_json):
         "GET", "reports/squeeze/", params=period_params(period, since, until)
     )
     if as_csv:
-        echo_csv([without(row, "projects") for row in data["users"]])
+        echo_csv(
+            [without(row, "projects") for row in data["users"]], COLUMNS["squeeze"]
+        )
         return
     if as_json:
         echo_json(data)
