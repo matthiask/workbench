@@ -1079,6 +1079,8 @@ class OffersRenumberForm(Form):
     def save(self):
         for offer, code in self.codes.items():
             offer._code = code
+            # Renumbering resolves duplicates from before Workbench
+            offer._code_suffix = ""
             offer.save()
         return self.project
 

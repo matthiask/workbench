@@ -9,10 +9,10 @@ from workbench.offers.models import Offer
 from workbench.projects.models import Project
 
 
-PROJECT = r"(?P<year>\d{4})-(?P<project>\d+)"
+PROJECT = r"(?P<year>\d{4})-(?P<project>\d+)[a-z]?"
 CODES = {
     Project: re.compile(rf"^{PROJECT}$"),
-    Offer: re.compile(rf"^{PROJECT}-o(?P<code>\d+)$"),
+    Offer: re.compile(rf"^{PROJECT}-o(?P<code>\d+)[a-z]?$"),
     Invoice: re.compile(rf"^{PROJECT}-(?P<code>\d+)$"),
 }
 

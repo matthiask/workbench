@@ -2,6 +2,7 @@ import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 from functools import total_ordering
+from zoneinfo import ZoneInfo
 
 from admin_ordering.models import OrderableModel
 from django.contrib import messages
@@ -9,6 +10,7 @@ from django.core.cache import cache
 from django.db import models
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum
 from django.db.models.expressions import RawSQL
+from django.db.models.functions import ExtractYear
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.html import format_html
@@ -368,6 +370,10 @@ class Project(Model):
     closed_on = models.DateField(_("closed on"), blank=True, null=True)
 
     _code = models.IntegerField(_("code"))
+    # Duplicates from before Workbench got letters (2008-0001a, 2008-0001b)
+    _code_suffix = models.CharField(
+        _("code suffix"), max_length=1, blank=True, default="", editable=False
+    )
     _fts = models.TextField(editable=False, blank=True)
 
     cost_center = models.ForeignKey(
@@ -409,6 +415,15 @@ class Project(Model):
         ordering = ("-id",)
         verbose_name = _("project")
         verbose_name_plural = _("projects")
+        constraints = [
+            # The code's year is the year of created_at in UTC
+            models.UniqueConstraint(
+                ExtractYear("created_at", tzinfo=ZoneInfo("UTC")),
+                "_code",
+                "_code_suffix",
+                name="projects_project_unique_code",
+            )
+        ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -430,7 +445,7 @@ class Project(Model):
 
     @property
     def code(self):
-        return "%s-%04d" % (self.created_at.year, self._code)
+        return "%s-%04d%s" % (self.created_at.year, self._code, self._code_suffix)
 
     def fts_text(self):
         return " ".join(

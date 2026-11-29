@@ -535,8 +535,10 @@ Findings of the eleventh round", up to wb 0.64.0).
 Fixed: empty exchange rates aren't stored; PostFinance payments with the
 same notice on one day stay apart (the first keeps its reference, so
 re-imports stay idempotent), malformed amounts skip their row; invoice
-codes are unique (offers and projects have duplicates in the database
-copy, they stay without constraint); auto dunning counts weekdays; down
+codes are unique (invoices, projects and offers; the duplicates from
+before Workbench, 223 projects of the 2008 import and 33 offers up to
+2018, got letters in the order they were created: 2008-0001a,
+2008-0001b); auto dunning counts weekdays; down
 payment lines don't show the owner; the home currency is listed once in
 expense reports; histories are only filtered by visible relations; "Enter
 hours" uses the working time per day (not checked in a browser: the

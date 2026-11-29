@@ -204,6 +204,10 @@ class Offer(ModelWithTotal):
 
     postal_address = models.TextField(_("postal address"))
     _code = models.IntegerField(_("code"))
+    # Duplicates from before Workbench got letters (2008-0001a, 2008-0001b)
+    _code_suffix = models.CharField(
+        _("code suffix"), max_length=1, blank=True, default="", editable=False
+    )
     _fts = models.TextField(editable=False, blank=True)
 
     objects = OfferQuerySet.as_manager()
@@ -212,6 +216,14 @@ class Offer(ModelWithTotal):
         ordering = ["-pk"]
         verbose_name = _("offer")
         verbose_name_plural = _("offers")
+        constraints = [
+            # Deferred: renumbering offers may swap codes
+            models.UniqueConstraint(
+                fields=["project", "_code", "_code_suffix"],
+                name="offers_offer_unique_code",
+                deferrable=models.Deferrable.DEFERRED,
+            )
+        ]
 
     def __str__(self):
         return f"{self.code} {self.title} - {self.owned_by.get_short_name()}"
@@ -266,7 +278,7 @@ class Offer(ModelWithTotal):
 
     @property
     def code(self):
-        return "%s-o%02d" % (self.project.code, self._code)
+        return "%s-o%02d%s" % (self.project.code, self._code, self._code_suffix)
 
     def _calculate_total(self):
         self.subtotal = (
