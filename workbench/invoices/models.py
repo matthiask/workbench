@@ -738,6 +738,16 @@ class Invoice(ModelWithTotal):
                 request, _("Invoices in preparation may be deleted, others not.")
             )
             return False
+        # Also invoices put back into preparation, the payment happened
+        if hasattr(instance, "creditentry"):
+            messages.error(
+                request,
+                _(
+                    "A payment has been assigned to this invoice, it cannot be"
+                    " deleted. Cancel it or unassign the payment first."
+                ),
+            )
+            return False
         return None
 
     def service_period_from_logbook(self):

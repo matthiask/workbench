@@ -1121,6 +1121,23 @@ class InvoicesAPITest(TestCase):
         sent.refresh_from_db()
         self.assertIsNone(sent.down_payment_applied_to)
 
+    def test_delete_with_credit_entry(self):
+        """Invoices with a payment can't be deleted, also when they have been
+        put back into preparation"""
+        invoice = factories.InvoiceFactory.create()
+        factories.CreditEntryFactory.create(total=invoice.total, invoice=invoice)
+        self.client.force_login(invoice.owned_by)
+
+        response = self.client.delete(f"/api/invoices/{invoice.pk}/")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("payment", response.json()["detail"][0]["msg"])
+        self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
+
+        response = self.client.post(
+            invoice.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
+        )
+        self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
+
     def test_delete_warnings(self):
         """Deleting invoices which have been sent, were created by recurring
         invoices or whose project is closed warns"""

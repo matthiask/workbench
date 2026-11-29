@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 02:31+0100\n"
+"POT-Creation-Date: 2026-11-29 03:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3248,6 +3248,10 @@ msgstr "Archivierte Rechnungen können nicht gelöscht werden."
 #: workbench/invoices/models.py
 msgid "Invoices in preparation may be deleted, others not."
 msgstr "Rechnungen in Vorbereitung können gelöscht werden, andere nicht."
+
+#: workbench/invoices/models.py
+msgid "A payment has been assigned to this invoice, it cannot be deleted. Cancel it or unassign the payment first."
+msgstr "Dieser Rechnung wurde ein Zahlungseingang zugewiesen, sie kann nicht gelöscht werden. Storniere sie oder entferne zuerst die Zuweisung."
 
 #: workbench/invoices/models.py
 msgid "project service"
