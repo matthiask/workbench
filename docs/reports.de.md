@@ -87,4 +87,5 @@ Leistungsrechnung zugeordnet ist, und das Total verrechnet.
 «Rentabilität» schätzt den Stundensatz des Projekts. Eine
 **Budgetwarnung** auf dem Projekt schickt der verantwortlichen Person
 einmal eine Mail, wenn die erfassten Leistungen den eingestellten Betrag
-erreichen; ändert sich der Betrag, gilt sie erneut.
+erreichen (den Personen mit Controlling, wenn die verantwortliche Person
+nicht mehr da ist); ändert sich der Betrag, gilt sie erneut.

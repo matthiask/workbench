@@ -444,7 +444,7 @@ Example: Project A sold 50,000; transfer 10,000 to B → A sold 40,000, B sold +
 Logic:
 - Candidates: open projects (`closed_on IS NULL`) with `budget_alert_at` set and `budget_alert_sent_at` empty (internal projects included).
 - Trigger: `project_budget_statistics(projects)` with cutoff today; alert if `logbook >= budget_alert_at` (logbook = logged cost + effort value incl. HOURS_FOR_INVOICING; rate-less hours not counted).
-- One mail per owner listing project, URL, Logbook, Alert at, Sold (= report `sold`, incl. budget transfers). Then `budget_alert_sent_at = now`.
+- One mail per owner listing project, URL, Logbook, Alert at, Sold (= report `sold`, incl. budget transfers); projects of owners who left go to the active users with CONTROLLING. Then `budget_alert_sent_at = now`.
 - Re-armed when `budget_alert_at` changes (`Project.save` clears `budget_alert_sent_at`).
 - Form help text "Cost cap" = total of the accepted offers per project (`accepted_offers_by_project()`), with 75/80/90 % shortcuts (`workbench/projects/forms.py`); like "Sold" but without budget transfers.
 

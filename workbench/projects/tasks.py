@@ -5,6 +5,8 @@ from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from workbench.accounts.features import FEATURES
+from workbench.accounts.models import User
 from workbench.projects.models import Project
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.tools.formats import currency
@@ -22,7 +24,8 @@ BUDGET_ALERT_TEMPLATE = """\
 def send_budget_alerts():
     """
     Notify project owners when the logged cost of a project reaches the
-    threshold they configured on the project.
+    threshold they configured on the project (the people with controlling
+    if the owner has left).
 
     The mail is sent once per threshold; setting a new threshold on the project
     arms the alert again.
@@ -40,9 +43,16 @@ def send_budget_alerts():
     if not reached:
         return
 
+    # Alerts of owners who left go to the people with controlling, like
+    # their overdue invoices in "needs action"
+    controlling = [
+        user for user in User.objects.active() if user.features[FEATURES.CONTROLLING]
+    ]
     by_owner = defaultdict(list)
     for stat in reached:
-        by_owner[stat["project"].owned_by].append(stat)
+        owner = stat["project"].owned_by
+        for user in [owner] if owner.is_active else controlling:
+            by_owner[user].append(stat)
 
     for user, stats in by_owner.items():
         body = "\n\n".join(

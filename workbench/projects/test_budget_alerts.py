@@ -3,9 +3,11 @@ from decimal import Decimal
 
 from django.core import mail
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.projects.tasks import send_budget_alerts
@@ -83,6 +85,23 @@ class BudgetAlertsTest(TestCase):
 
         send_budget_alerts()
         self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.USER})
+    def test_owner_who_left(self):
+        """Alerts of owners who left go to the active users with
+        controlling"""
+        project = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500),
+            owned_by=factories.UserFactory.create(is_active=False),
+        )
+        controlling = factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
+        factories.UserFactory.create(_features=[FEATURES.CONTROLLING], is_active=False)
+        factories.UserFactory.create()
+        self.log_cost(project, Decimal(600))
+
+        send_budget_alerts()
+        self.assertEqual([m.to for m in mail.outbox], [[controlling.email]])
+        self.assertIn(project.get_absolute_url(), mail.outbox[0].body)
 
     def test_closed_projects_are_skipped(self):
         """Closed projects do not produce alerts anymore"""

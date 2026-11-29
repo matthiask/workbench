@@ -81,4 +81,5 @@ budgeted work (some of it not accepted yet), the accepted offers total,
 what isn't part of a services invoice yet and the total invoiced.
 "Profitability" estimates the project's rate per hour. A **budget
 alert** on the project mails its owner once when the logged work
-reaches the amount set; changing the amount sets it again.
+reaches the amount set (the people with controlling if the owner has
+left); changing the amount sets it again.
