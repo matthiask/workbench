@@ -1231,19 +1231,23 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 and (service.effort_hours or service.cost)
             )
 
+        # Services without offer release accepted budget retainers, the
+        # retainer's services invoice that budget as offered
+        releases_retainer = self.project.offers.filter(
+            is_budget_retainer=True, status=Offer.ACCEPTED
+        ).exists()
+
         def default_source(service):
             """Services which have been invoiced are invoiced as logged (after
             invoicing the offer everything logged afterwards is the surplus),
             others as offered if something has been offered (and not
-            declined)"""
+            declined), except for services releasing a budget retainer"""
             if (
                 service.id not in invoiced
                 and not service.is_declined
                 and (service.effort_hours or service.cost)
+                and not (releases_retainer and not service.offer_id)
             ):
-                return Invoice.OFFER
-            return Invoice.LOGBOOK
-            if service.effort_hours or service.cost:
                 return Invoice.OFFER
             return Invoice.LOGBOOK
 

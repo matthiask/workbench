@@ -386,6 +386,26 @@ class InvoicesTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Invoice.objects.latest("pk").subtotal, 100)
 
+    def test_services_invoice_released_retainer(self):
+        """Services releasing an accepted budget retainer default to the
+        logbook, the retainer's services have been invoiced as offered"""
+        project = factories.ProjectFactory.create()
+        retainer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, is_budget_retainer=True
+        )
+        retained = factories.ServiceFactory.create(
+            project=project, offer=retainer, effort_rate=100, effort_hours=20
+        )
+        released = factories.ServiceFactory.create(
+            project=project, effort_rate=100, effort_hours=5
+        )
+        self.client.force_login(project.owned_by)
+        form = self.client.get(
+            project.urls["createinvoice"] + "?type=services"
+        ).context["form"]
+        self.assertEqual(form[f"source_{retained.pk}"].value(), "offer")
+        self.assertEqual(form[f"source_{released.pk}"].value(), "logbook")
+
     def test_services_invoice_mixing_sources(self):
         """One invoice may contain services as offered and as logged, and
         disable logging only on some of them. After invoicing the offer,

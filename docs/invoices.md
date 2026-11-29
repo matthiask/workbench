@@ -36,7 +36,9 @@ Invoices without offer start without discount. Per service,
 
 - **as offered**: the offered hours and costs. The default when something
   has been offered, the offer hasn't been declined and the service hasn't
-  been invoiced yet. It also links the entries logged so far.
+  been invoiced yet (services without offer releasing an accepted budget
+  retainer default to the logbook, the retainer has been invoiced). It
+  also links the entries logged so far.
 - **as logged**: the hours and costs logged and not invoiced yet. After
   the offer has been invoiced, that's the **surplus**: work logged
   afterwards.

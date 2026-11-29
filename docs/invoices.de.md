@@ -40,8 +40,10 @@ wählt **Verrechnung** die Quelle:
 
 - **gemäss Offerte**: die offerierten Stunden und Kosten. Vorgabe, wenn
   etwas offeriert wurde, die Offerte nicht abgelehnt ist und die Leistung
-  noch nicht verrechnet wurde. Verknüpft auch die bisher erfassten
-  Einträge.
+  noch nicht verrechnet wurde (Leistungen ohne Offerte, die Budget einer
+  akzeptierten Offerte freigeben, die Budget zurückbehält, verwenden
+  standardmässig das Logbuch: Jene Offerte wurde verrechnet). Verknüpft
+  auch die bisher erfassten Einträge.
 - **gemäss Logbuch**: die erfassten und noch nicht verrechneten Stunden
   und Kosten. Nachdem die Offerte verrechnet wurde, ist das der
   **Mehraufwand**: die danach erfasste Arbeit.
