@@ -286,6 +286,23 @@ class BudgetTransferTest(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    def test_warns_when_changing_to_more_than_the_project_has(self):
+        """Changing a transfer which already empties the budget past zero
+        compares with the budget without the transfer, not with zero"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        transfer = BudgetTransfer.objects.create(
+            from_project=source, title="Too much", amount=1500, created_by=user
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            transfer.urls["update"],
+            {"modal-title": "Too much", "modal-amount": "1200", "modal-notes": ""},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "budget-transfer-too-large")
+
     def test_warns_when_moving_more_than_was_sold(self):
         """Moving more than the accepted offers (after other transfers) makes
         the sold amount negative, the budget statistics would count all work

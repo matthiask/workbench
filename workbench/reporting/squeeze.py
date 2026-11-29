@@ -198,9 +198,10 @@ def hours_components(projects):
     )
 
 
-def project_gross_margin(project):
+def project_gross_margin(project, *, without_transfer=None):
     """Compute the gross margin estimate and rate for a single project,
-    using the same logic as the squeeze report."""
+    using the same logic as the squeeze report. ``without_transfer`` leaves
+    out a budget transfer (e.g. the one being changed)."""
     # offered and hours_offered are needed for offered_rate even on closed
     # projects, projections are only available for open projects.
     gross_margins = gross_margin_components([project.id])[project.id]
@@ -248,9 +249,10 @@ def project_gross_margin(project):
 
     # Budget which was invoiced here but is worked off elsewhere (or reserved
     # for that) has to follow the hours it paid for.
-    budget_adjustment = BudgetTransfer.objects.adjustments(projects=[project])[
-        project.id
-    ]
+    transfers = BudgetTransfer.objects.all()
+    if without_transfer is not None:
+        transfers = transfers.exclude(pk=without_transfer.pk)
+    budget_adjustment = transfers.adjustments(projects=[project])[project.id]
     gross_margin = max(gross_margin + budget_adjustment, Z2)
 
     return {

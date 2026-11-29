@@ -1103,11 +1103,12 @@ class BudgetTransferForm(ModelForm):
         )
 
     def available_amount(self):
-        """What is left of this project's budget for this transfer."""
-        # project_gross_margin() already accounts for every transfer on this
-        # project, this one included, so add back what it currently takes away.
-        margin = project_gross_margin(self.project)["gross_margin"]
-        return margin + (self.instance.amount if self.instance.pk else Z2)
+        """What is left of this project's budget for this transfer: the gross
+        margin with all other transfers (it is floored at 0, adding this
+        transfer back wouldn't do)."""
+        return project_gross_margin(
+            self.project, without_transfer=self.instance if self.instance.pk else None
+        )["gross_margin"]
 
     def clean(self):
         data = super().clean()
