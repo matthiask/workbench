@@ -287,8 +287,16 @@ def suggested_days(request):
     if not form.is_valid():
         return JsonResponse({"days": None})
     data = form.cleaned_data
+    year = Year.objects.filter(
+        working_time_model=data["user"].working_time_model_id,
+        year=data["starts_on"].year,
+    ).first()
     return JsonResponse({
-        "days": suggested_absence_days(data["user"], data["starts_on"], data["ends_on"])
+        "days": suggested_absence_days(
+            data["user"], data["starts_on"], data["ends_on"]
+        ),
+        # For "Enter hours", the days of the annual working time
+        "hours_per_day": year.working_time_per_day if year else None,
     })
 
 

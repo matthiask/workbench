@@ -547,7 +547,11 @@ class AWTTest(TestCase):
         self.client.force_login(user)
 
         def suggest(**params):
-            return self.client.get("/absences/suggested-days/", params).json()
+            return {
+                "days": self.client.get("/absences/suggested-days/", params).json()[
+                    "days"
+                ]
+            }
 
         # 5 days at 100%, 4 days at 80% (the holiday counts once)
         self.assertEqual(
@@ -581,6 +585,17 @@ class AWTTest(TestCase):
             "/absences/create/", headers={"x-requested-with": "XMLHttpRequest"}
         )
         self.assertContains(response, 'data-suggested-days="/absences/suggested-days/"')
+
+        # "Enter hours" converts with the working time per day of the year
+        factories.YearFactory.create(
+            year=2026,
+            working_time_model=user.working_time_model,
+            working_time_per_day=Decimal("8.4"),
+        )
+        response = self.client.get(
+            "/absences/suggested-days/", {"user": user.pk, "starts_on": "2026-03-10"}
+        )
+        self.assertEqual(response.json()["hours_per_day"], "8.4")
 
     def test_absence_days(self):
         """Absences have days, only corrections may be negative"""

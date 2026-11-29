@@ -484,7 +484,13 @@ on("click", "[data-hours-button]", (_e, el) => {
   const value = prompt(el.dataset.hoursButton)
   if (Number.parseFloat(value)) {
     const days = _sel("#id_modal-days")
-    setValue(days, (Number.parseFloat(value) / 8).toFixed(2))
+    // The working time per day of the user's year, see initSuggestedDays()
+    const hoursPerDay =
+      Number.parseFloat(
+        el.closest("form")?.querySelector("[data-suggested-days]")?.dataset
+          .hoursPerDay,
+      ) || 8
+    setValue(days, (Number.parseFloat(value) / hoursPerDay).toFixed(2))
     days?.focus()
   }
 })
@@ -503,17 +509,21 @@ function initSuggestedDays(el) {
       ends_on: field("ends_on")?.value || "",
     })
     let days = null
-    if (field("reason")?.value !== "correction" && params.get("starts_on")) {
+    let hoursPerDay = null
+    if (params.get("starts_on")) {
       try {
-        days = (
-          await (await fetch(`${el.dataset.suggestedDays}?${params}`)).json()
-        ).days
+        const data = await (
+          await fetch(`${el.dataset.suggestedDays}?${params}`)
+        ).json()
+        hoursPerDay = data.hours_per_day
+        if (field("reason")?.value !== "correction") days = data.days
       } catch {
         days = null
       }
     }
     // Only the latest request wins
     if (current !== request) return
+    el.dataset.hoursPerDay = hoursPerDay ?? ""
     el.hidden = days === null
     el.dataset.days = days ?? ""
     el.textContent = el.dataset.label.replace("%s", days ?? "")
