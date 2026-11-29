@@ -305,6 +305,38 @@ class CashDataAPITest(TestCase):
         )
         self.assertEqual(data["planned_invoicing_overdue_excl_tax"], 500.0)
 
+    @travel("2026-11-27 12:00")
+    def test_future_dated_invoice(self):
+        """Invoices dated after the cutoff date aren't open invoices yet, their
+        projections stay in planned invoicing"""
+        project = factories.ProjectFactory.create()
+        offer(project, 1000, Offer.ACCEPTED)
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2026, 12, 15), gross_margin=1000
+        )
+
+        def figures():
+            data = self.client.get(
+                "/api/reports/cash-data/?date=2026-11-27", headers=AUTH
+            ).json()
+            return (
+                data["open_invoices"]["total_excl_tax"],
+                sum(
+                    month["amount_excl_tax"]
+                    for month in data["planned_invoicing_by_month"]
+                ),
+                data["accepted_offers_not_invoiced"]["total_excl_tax"],
+            )
+
+        self.assertEqual(figures(), (0, 1000, 1000))
+        invoice(
+            project=project,
+            invoiced_on=dt.date(2026, 12, 1),
+            due_on=dt.date(2026, 12, 31),
+            subtotal=1000,
+        )
+        self.assertEqual(figures(), (0, 1000, 1000))
+
     @travel("2026-12-02 08:00")
     def test_date_in_the_current_week_but_previous_month(self):
         """Planned invoicing starts with the month of the request, like the

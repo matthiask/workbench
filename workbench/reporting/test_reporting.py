@@ -179,6 +179,33 @@ class ReportingTest(TestCase):
         projection = response.context["gross_margin_projection"]
         self.assertEqual(projection["gross_margin_incl_projected"], 3000)
 
+    @travel("2026-11-27 12:00")
+    def test_key_data_projection_future_dated_invoice(self):
+        """Invoices dated in the future aren't invoiced yet: their projections
+        stay planned"""
+        self.client.force_login(factories.UserFactory.create())
+        project = factories.ProjectFactory.create()
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2026, 12, 15), gross_margin=1000
+        )
+
+        def planned():
+            response = self.client.get("/report/key-data/")
+            projection = response.context["gross_margin_projection"]
+            return projection["gross_margin_incl_projected"]
+
+        self.assertEqual(planned(), 1000)
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            invoiced_on=dt.date(2026, 12, 1),
+            due_on=dt.date(2026, 12, 31),
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        self.assertEqual(planned(), 1000)
+
     def test_labor_costs(self):
         """The labor costs report does a few things"""
         user1 = factories.EmploymentFactory.create().user

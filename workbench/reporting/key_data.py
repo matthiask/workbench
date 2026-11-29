@@ -157,7 +157,9 @@ def service_hours_in_open_orders():
     )
 
 
-def projected_gross_margin(projects=None):
+def projected_gross_margin(projects=None, *, invoiced_until=None):
+    """Projections which haven't been invoiced yet. Invoices dated after
+    ``invoiced_until`` (today by default) don't count as invoiced yet."""
     if projects is None:
         projects = Project.objects.open()
     open_projects = projects.select_related("owned_by", "customer")
@@ -170,7 +172,10 @@ def projected_gross_margin(projects=None):
     for pi in projected:
         projects[pi.project]["projected"].append(pi)
 
-    gross_margins = gross_margin_components([project.id for project in projects])
+    gross_margins = gross_margin_components(
+        [project.id for project in projects],
+        invoiced_until=invoiced_until or dt.date.today(),
+    )
     for project, data in projects.items():
         data["projected_total"] = gross_margins[project.id]["projected"]
         data["gross_margin"] = gross_margins[project.id]["invoiced"]

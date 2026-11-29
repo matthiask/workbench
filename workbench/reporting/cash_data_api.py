@@ -75,7 +75,7 @@ def planned_invoicing_overdue(cutoff_date, pgm):
     )
 
 
-def accepted_offers_not_invoiced(pgm):
+def accepted_offers_not_invoiced(pgm, *, invoiced_until):
     """
     Accepted offers of open projects minus everything invoiced on those
     projects already. The part not in planned invoicing is gross margin like
@@ -88,9 +88,14 @@ def accepted_offers_not_invoiced(pgm):
         for project, row in accepted_offers_by_project(projects).items()
     }
     invoiced = sum_by(
-        Invoice.objects.invoiced().filter(project__in=offered.keys()), key="project"
+        Invoice.objects.invoiced().filter(
+            project__in=offered.keys(), invoiced_on__lte=invoiced_until
+        ),
+        key="project",
     )
-    gross_margins = gross_margin_components(list(offered))
+    gross_margins = gross_margin_components(
+        list(offered), invoiced_until=invoiced_until
+    )
     planned = {row["project"].id: row["delta"] for row in pgm["projects"]}
 
     totals = {"total_excl_tax": Z2, "not_in_planned_invoicing_excl_tax": Z2}
@@ -134,14 +139,20 @@ def cash_data(date):
         "work_not_invoiced": None,
     }
     if is_current:
-        pgm = projected_gross_margin(Project.objects.open().external())
+        # Invoices dated after the cutoff date aren't open invoices yet, they
+        # stay in planned invoicing and the offers not invoiced
+        pgm = projected_gross_margin(
+            Project.objects.open().external(), invoiced_until=cutoff_date
+        )
         # Months relative to the time of the request like the open invoices,
         # also when the date is in the current week's previous month
         data["planned_invoicing_by_month"] = planned_invoicing(cutoff_date, pgm)
         data["planned_invoicing_overdue_excl_tax"] = planned_invoicing_overdue(
             cutoff_date, pgm
         )
-        data["accepted_offers_not_invoiced"] = accepted_offers_not_invoiced(pgm)
+        data["accepted_offers_not_invoiced"] = accepted_offers_not_invoiced(
+            pgm, invoiced_until=cutoff_date
+        )
         # Logged work valued at the effort rates which hasn't been invoiced
         # yet. The split into planned invoicing is an approximation (rates vs.
         # gross margin) and like the offers only available for the current week.

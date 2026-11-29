@@ -122,7 +122,9 @@ freeze date.
 **Projected invoices** (`ProjectedInvoice.gross_margin`) are gross margin:
 invoice total excl. tax minus third party costs. The projected gross margin
 not yet invoiced of a project (`workbench/reporting/key_data.py:projected_gross_margin`)
-is Σ projections − invoiced gross margin, if positive. It is put on the
+is Σ projections − invoiced gross margin, if positive. Invoices dated in the
+future (after today, in the cash data after the cutoff date) aren't invoiced
+yet: their projections stay planned. It is put on the
 projections newest first, each at most its own amount, i.e. invoiced gross
 margin uses up the oldest projections first. Projections not invoiced in
 time stay in their original month. Projections of zero or less (e.g. credits)
@@ -242,7 +244,7 @@ Answers: what money is owed to the agency and what is expected to be invoiced, a
 | `accruals` | `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()` at cutoff (negative; internal projects excluded, always computed live). |
 | `planned_invoicing_by_month[]` | `monthly_overall` of projected gross margin not yet invoiced of open **external** projects, from the month of the cutoff (today's month also for a `date` in the current week's previous month, like the open invoices), at least 7 months, extended to the last month with projections. `amount_excl_tax` is gross margin (third party costs not included). |
 | `planned_invoicing_overdue_excl_tax` | Σ `monthly_overall` of months before the month of the cutoff. |
-| `accepted_offers_not_invoiced.total_excl_tax` | Revenue: Σ over open external projects of max(accepted offers total − Σ invoiced Invoice.total_excl_tax, 0). Accepted offers per project as defined above (budget retainers included). |
+| `accepted_offers_not_invoiced.total_excl_tax` | Revenue: Σ over open external projects of max(accepted offers total − Σ invoiced Invoice.total_excl_tax up to the cutoff date, 0). Accepted offers per project as defined above (budget retainers included). |
 | `accepted_offers_not_invoiced.not_in_planned_invoicing_excl_tax` | Gross margin: Σ over the same projects of max(max(offered GM − invoiced GM, 0) − projected-not-invoiced delta of the project, 0). |
 | `work_not_invoiced.total_excl_tax` | `delta_positive` (logged costs + effort cost − invoiced, positive projects only) of open external projects at cutoff. |
 | `work_not_invoiced.in_planned_invoicing_excl_tax` | "thereof planned" of the [project budget statistics](#project-budget-statistics). |
