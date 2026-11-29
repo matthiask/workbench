@@ -1266,7 +1266,13 @@ def person_create(
                 "job_title": data.job_title,
                 "notes": data.notes,
                 "organization": organization or "",
-                "primary_contact": request.user.pk,
+                # The form only accepts active users, it lets them take
+                # over the organization's inactive primary contact
+                "primary_contact": (
+                    primary_contact
+                    if primary_contact and primary_contact.is_active
+                    else request.user
+                ).pk,
             },
             request=request,
         )
@@ -1279,8 +1285,8 @@ def person_create(
             raise ValidationError(errors)
 
         person = form.save()
-        if primary_contact != request.user:
-            # The form only offers active users
+        if not primary_contact.is_active:
+            # People may be assigned to someone who left
             person.primary_contact = primary_contact
             person.save(update_fields=["primary_contact"])
             take_over_organization(person)

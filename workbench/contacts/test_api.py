@@ -826,6 +826,30 @@ class ContactsAPITest(TestCase):
         organization.refresh_from_db()
         self.assertEqual(organization.primary_contact, user)
 
+    def test_create_person_primary_contact_takes_over_organization(self):
+        """The primary contact of a new person replaces the inactive one of
+        their organization, not the user creating the person"""
+        former = factories.UserFactory.create(is_active=False)
+        organization = factories.OrganizationFactory.create(primary_contact=former)
+        other = factories.UserFactory.create(_short_name="other")
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.post(
+            "/api/contacts/people/",
+            {
+                "given_name": "Hans",
+                "family_name": "Muster",
+                "address": "Herr",
+                "salutation": "Lieber Hans",
+                "organization": organization.pk,
+                "primary_contact": "other",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        organization.refresh_from_db()
+        self.assertEqual(organization.primary_contact, other)
+
     def test_reassign_newer_deal(self):
         """The newer of the person's own project and deal wins"""
         former = factories.UserFactory.create(_short_name="old", is_active=False)
