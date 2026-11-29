@@ -2,6 +2,7 @@ import datetime as dt
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import connections, models
 from django.db.models import Case, F, Q, Sum, When
 from django.db.models.expressions import RawSQL
@@ -752,19 +753,19 @@ class Invoice(ModelWithTotal):
                 request, _("Invoices in preparation may be deleted, others not.")
             )
             return False
-        # Also invoices put back into preparation, the payment happened.
-        # CreditEntry.invoice is one-to-one: without a credit entry the
-        # reverse accessor raises RelatedObjectDoesNotExist, an AttributeError
-        if hasattr(instance, "creditentry"):
-            messages.error(
-                request,
-                _(
-                    "A payment has been assigned to this invoice, it cannot be"
-                    " deleted. Cancel it or unassign the payment first."
-                ),
-            )
-            return False
-        return None
+        # Also invoices put back into preparation, the payment happened
+        try:
+            instance.creditentry  # noqa: B018
+        except ObjectDoesNotExist:
+            return None
+        messages.error(
+            request,
+            _(
+                "A payment has been assigned to this invoice, it cannot be"
+                " deleted. Cancel it or unassign the payment first."
+            ),
+        )
+        return False
 
     def service_period_from_logbook(self):
         with connections["default"].cursor() as cursor:
