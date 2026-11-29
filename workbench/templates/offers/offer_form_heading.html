@@ -2,13 +2,15 @@
 <tr id="{{ form_id }}" data-heading class="wb-offer-heading" {% if form.DELETE.value %}hidden{% endif %}>
   <td class="text-nowrap">
     {% if editable %}
-      <span
+      <button
+        type="button"
         class="btn btn-quiet btn-sm btn-icon wb-grabber"
-        title="{% translate 'Sort' %}"
+        title="{% translate 'Drag or use the arrow keys to sort' %}"
+        aria-label="{% translate 'Sort' %}"
         data-sortable-grabber
       >
         {% include 'svg/grabber.svg' %}
-      </span>
+      </button>
     {% endif %}
     {% if form.DELETE %}<input
         type="checkbox"

@@ -7,13 +7,15 @@
 >
   <td class="text-nowrap">
     {% if editable %}
-      <span
+      <button
+        type="button"
         class="btn btn-quiet btn-sm btn-icon wb-grabber"
-        title="{% translate 'Sort' %}"
+        title="{% translate 'Drag or use the arrow keys to sort' %}"
+        aria-label="{% translate 'Sort' %}"
         data-sortable-grabber
       >
         {% include 'svg/grabber.svg' %}
-      </span>
+      </button>
     {% endif %}
     {{ form.in_offer }}
     {% ff_errors form %}
