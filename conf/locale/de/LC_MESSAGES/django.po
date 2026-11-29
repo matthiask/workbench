@@ -2575,6 +2575,10 @@ msgid "No contact for outages"
 msgstr "Kein Kontakt für Störungen"
 
 #: workbench/hosting/models.py
+msgid "Owner has left"
+msgstr "Verantwortliche Person ist gegangen"
+
+#: workbench/hosting/models.py
 msgid "outages and maintenance"
 msgstr "Störungen und Wartungen"
 

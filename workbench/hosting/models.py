@@ -1,7 +1,7 @@
 import datetime as dt
 
 from django.db import models
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 
 from workbench.accounts.models import User
@@ -99,6 +99,7 @@ class SiteQuerySet(SearchQuerySet):
                     person__is_archived=False,
                 )
             ),
+            owner_is_active=F("owned_by__is_active"),
         )
 
     def with_problems(self):
@@ -109,6 +110,7 @@ class SiteQuerySet(SearchQuerySet):
             .filter(
                 Q(has_running_invoice=False, no_invoice_reason="")
                 | Q(has_outage_contact=False)
+                | Q(owner_is_active=False)
             )
         )
 
@@ -184,10 +186,11 @@ class Site(Model):
     PROBLEMS = {
         "no_recurring_invoice": _("No recurring invoice"),
         "no_outage_contact": _("No contact for outages"),
+        "owner_left": _("Owner has left"),
     }
 
     def problem_keys(self):
-        """What's missing on an active site; uses the flags of
+        """What's missing or outdated on an active site; uses the flags of
         ``with_problem_flags()`` when annotated"""
         if self.is_archived:
             return []
@@ -199,11 +202,16 @@ class Site(Model):
             has_contact = self.contacts.filter(
                 role=SiteContact.OUTAGE, person__is_archived=False
             ).exists()
+        owner_is_active = getattr(self, "owner_is_active", None)
+        if owner_is_active is None:
+            owner_is_active = self.owned_by.is_active
         keys = []
         if not has_invoice and not self.no_invoice_reason:
             keys.append("no_recurring_invoice")
         if not has_contact:
             keys.append("no_outage_contact")
+        if not owner_is_active:
+            keys.append("owner_left")
         return keys
 
     def problems(self):

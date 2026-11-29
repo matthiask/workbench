@@ -85,8 +85,8 @@ credentials themselves).
   another periodicity). "Recurring invoice" on the site creates one for
   it.
 - Active sites without a running recurring invoice (and without a reason
-  why there's none, e.g. a maintenance contract) or without a contact for
-  outages are listed under "With problems".
+  why there's none, e.g. a maintenance contract), without a contact for
+  outages or whose owner has left are listed under "With problems".
 - A **server** lists the outage contacts of all its active sites with
   their email addresses, to copy them for a mail about a maintenance
   window. Moving a site to another server only changes its server. Its

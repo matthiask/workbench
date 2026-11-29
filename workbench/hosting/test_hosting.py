@@ -54,6 +54,23 @@ class SiteTest(TestCase):
         self.assertEqual(site.problems(), [])
         self.assertEqual(list(Site.objects.with_problems()), [])
 
+    def test_owner_left(self):
+        """Active sites whose owner has left have a problem"""
+        site = factories.SiteFactory.create(no_invoice_reason="Maintenance contract")
+        SiteContact.objects.create(
+            site=site, person=factories.PersonFactory.create(), role=SiteContact.OUTAGE
+        )
+        self.assertEqual(list(Site.objects.with_problems()), [])
+
+        site.owned_by.is_active = False
+        site.owned_by.save()
+        site.refresh_from_db()
+        self.assertEqual(site.problems(), ["Owner has left"])
+        self.assertEqual(
+            Site.objects.with_problem_flags().get().problem_keys(), ["owner_left"]
+        )
+        self.assertEqual(list(Site.objects.with_problems()), [site])
+
     def test_no_invoice_reason(self):
         site = factories.SiteFactory.create(no_invoice_reason="Maintenance contract")
         self.assertEqual(site.problems(), ["No contact for outages"])
