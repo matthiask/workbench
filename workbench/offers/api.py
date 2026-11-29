@@ -18,6 +18,7 @@ from workbench.accounts.features import FEATURES
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS, OfferStatus, key
 from workbench.contacts.models import postal_address_choices
+from workbench.deals.models import Deal
 from workbench.offers.forms import OfferCopyForm, OfferDeleteForm, OfferForm
 from workbench.offers.models import (
     Offer,
@@ -314,8 +315,8 @@ class OfferFilter(DateRangeFilter):
     )
     without_deal: bool = Field(
         default=False,
-        description="Only offers which aren't linked to a deal; accepted ones"
-        " count on their own in the accepted deals report.",
+        description="Only offers which aren't linked to an open or accepted"
+        " deal; accepted ones count on their own in the accepted deals report.",
     )
 
 
@@ -347,7 +348,8 @@ def offer_list_search(request, filters: Query[OfferFilter]):
             | Q(external_reference__contains=f"\n{url}\n")
         )
     if filters.without_deal:
-        offers = offers.filter(deals__isnull=True)
+        # Declined deals don't count, like in the accepted deals report
+        offers = offers.exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
     if filters.q:
         offers = offers.search(filters.q)
     offers = filter_date_range(offers, filters, "offered_on")
