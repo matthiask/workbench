@@ -141,7 +141,7 @@ reaktivieren oder Rechnungen mehr Tage vor ihrer Periode zu erstellen
 warnt, wenn dadurch die Rechnungen mehrerer Perioden auf einmal
 entstehen, ebenso Stapelrechnungen, deren erste Periode schon vorbei ist. Neue Rechnungen werden in
 Vorbereitung erstellt, als versendet markiert oder automatisch
-verschickt (die Liste filtert danach); die verantwortliche Person erhält eine Mail (die Personen mit Buchhaltung, wenn sie nicht mehr da ist, die Admins, solange niemand Buchhaltung hat; sie werden montags daran erinnert, jemandem Buchhaltung zu geben). Rechnungen sind auf den Beginn ihrer Periode datiert und 15 Tage später fällig: Sie am 15. Tag der Periode oder später als versendet zu markieren oder zu verschicken warnt, sie wären sofort überfällig. Rechnungen erhalten den MwSt-Satz ihres Rechnungsdatums, auch wenn sie vor einer Änderung des Satzes erstellt werden. Die Stapelrechnung zeigt die
+verschickt (die Liste filtert danach); Owner erhält eine Mail (die Personen mit Buchhaltung, wenn Owner nicht mehr da ist, die Admins, solange niemand Buchhaltung hat; sie werden montags daran erinnert, jemandem Buchhaltung zu geben). Rechnungen sind auf den Beginn ihrer Periode datiert und 15 Tage später fällig: Sie am 15. Tag der Periode oder später als versendet zu markieren oder zu verschicken warnt, sie wären sofort überfällig. Rechnungen erhalten den MwSt-Satz ihres Rechnungsdatums, auch wenn sie vor einer Änderung des Satzes erstellt werden. Die Stapelrechnung zeigt die
 Mail, die sie verschickt, mit Platzhaltern für die Werte jeder Rechnung. Mit «Projekt
 erstellen?» erhält jede Rechnung ihr eigenes Wartungsprojekt und ist eine
 Anzahlung darauf, die beim Verrechnen der dort erfassten Arbeit

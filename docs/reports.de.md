@@ -86,8 +86,7 @@ Leistungen und Kosten, die budgetierten Leistungen (teils noch nicht
 akzeptiert), das akzeptierte Offertentotal, was noch keiner
 Leistungsrechnung zugeordnet ist, und das Total verrechnet.
 «Rentabilität» schätzt den Stundensatz des Projekts. Eine
-**Budgetwarnung** auf dem Projekt schickt der verantwortlichen Person
-einmal eine Mail, wenn die erfassten Leistungen den eingestellten Betrag
-erreichen (den Personen mit Buchhaltung, wenn die verantwortliche Person
-nicht mehr da ist, den Admins, solange niemand Buchhaltung hat); ändert
+**Budgetwarnung** auf dem Projekt schickt Owner einmal eine Mail, wenn
+die erfassten Leistungen den eingestellten Betrag erreichen (den
+Personen mit Buchhaltung, wenn Owner nicht mehr da ist, den Admins, solange niemand Buchhaltung hat); ändert
 sich der Betrag, gilt sie erneut.
