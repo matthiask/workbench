@@ -358,7 +358,7 @@ class ExternalWorkSearchForm(Form):
     provided_by = forms.ModelChoiceField(
         queryset=Organization.objects.all(),
         required=False,
-        widget=Autocomplete(model=Organization),
+        widget=Autocomplete(model=Organization, include_archived=True),
         label="",
     )
 

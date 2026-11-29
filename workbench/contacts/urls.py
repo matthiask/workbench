@@ -26,7 +26,17 @@ from workbench.contacts.views import (
 )
 
 
+def active_unless_looking_up(*, request, queryset):
+    """Looking things up (list filters, ``include_archived``) also finds
+    archived contacts, after the active ones; forms assigning contacts only
+    propose active ones"""
+    if request.GET.get("include_archived"):
+        return queryset.order_by("is_archived", *queryset.model._meta.ordering)
+    return queryset.active()
+
+
 def autocomplete_filter(*, request, queryset):
+    queryset = active_unless_looking_up(request=request, queryset=queryset)
     return (
         queryset.filter(organization__isnull=False)
         if request.GET.get("only_employees")
@@ -45,7 +55,8 @@ urlpatterns = [
         "organizations/autocomplete/",
         generic.AutocompleteView.as_view(
             model=Organization,
-            queryset=Organization.objects.active(),
+            queryset=Organization.objects.all(),
+            filter=active_unless_looking_up,
         ),
         name="contacts_organization_autocomplete",
     ),
@@ -100,7 +111,7 @@ urlpatterns = [
         "people/autocomplete/",
         generic.AutocompleteView.as_view(
             model=Person,
-            queryset=Person.objects.active().select_related("organization"),
+            queryset=Person.objects.select_related("organization"),
             filter=autocomplete_filter,
             label_from_instance=lambda person: person.name_with_organization,
         ),

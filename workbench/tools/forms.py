@@ -63,9 +63,18 @@ class SuggestionsInput(forms.TextInput):
 
 
 class Autocomplete(forms.TextInput):
-    def __init__(self, model, attrs=None, *, params=None, plus=False):
+    def __init__(
+        self, model, attrs=None, *, params=None, plus=False, include_archived=False
+    ):
+        """``include_archived`` for looking things up (list filters): the
+        autocomplete then also proposes archived objects, after the active
+        ones. Forms assigning objects only propose active ones."""
         super().__init__(attrs)
         self.model = model
+        params = {
+            **(params or {}),
+            **({"include_archived": "on"} if include_archived else {}),
+        }
         self.params = ("?" + urlencode(params)) if params else ""
         self.plus = plus
 

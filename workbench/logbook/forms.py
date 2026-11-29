@@ -109,7 +109,7 @@ class LoggedHoursSearchForm(Form):
     organization = forms.ModelChoiceField(
         queryset=Organization.objects.all(),
         required=False,
-        widget=Autocomplete(model=Organization),
+        widget=Autocomplete(model=Organization, include_archived=True),
         label="",
     )
     date_from = forms.DateField(widget=DateInput, required=False, label="")
@@ -274,7 +274,7 @@ class LoggedCostSearchForm(Form):
     organization = forms.ModelChoiceField(
         queryset=Organization.objects.all(),
         required=False,
-        widget=Autocomplete(model=Organization),
+        widget=Autocomplete(model=Organization, include_archived=True),
         label="",
     )
     expenses = forms.BooleanField(required=False, label=_("expenses"))

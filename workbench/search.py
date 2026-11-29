@@ -34,7 +34,8 @@ NOUNS = {
 
 
 def open_first(queryset, open_q):
-    """Lists open objects before closed ones, otherwise keeps the order"""
+    """Lists open (or active) objects before closed (or archived) ones,
+    otherwise keeps the order"""
     ordering = queryset.query.order_by or queryset.model._meta.ordering
     return queryset.alias(
         _closed_last=Case(When(open_q, then=Value(0)), default=Value(1))
@@ -51,9 +52,10 @@ def search_sources(user):
     ]
     if user.features[FEATURES.CAMPAIGNS]:
         sources.append(Campaign.objects.select_related("owned_by"))
+    # Archived contacts are marked as such (``__str__``), after active ones
     sources.extend([
-        Organization.objects.active(),
-        Person.objects.active().select_related("organization"),
+        open_first(Organization.objects.all(), Q(is_archived=False)),
+        open_first(Person.objects.select_related("organization"), Q(is_archived=False)),
     ])
     if user.features[FEATURES.CONTROLLING]:
         sources.extend([
@@ -87,7 +89,7 @@ def search_sources(user):
 
 
 # Lists which only show open objects by default
-LIST_ALL = {Project, Campaign, RecurringInvoice, Offer, Deal}
+LIST_ALL = {Project, Campaign, Organization, Person, RecurringInvoice, Offer, Deal}
 
 
 def list_url(model, q):

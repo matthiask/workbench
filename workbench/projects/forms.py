@@ -51,7 +51,7 @@ class CampaignSearchForm(Form):
     org = forms.ModelChoiceField(
         queryset=Organization.objects.all(),
         required=False,
-        widget=Autocomplete(model=Organization),
+        widget=Autocomplete(model=Organization, include_archived=True),
         label="",
     )
     owned_by = forms.TypedChoiceField(
@@ -191,7 +191,7 @@ class ProjectSearchForm(Form):
     org = forms.ModelChoiceField(
         queryset=Organization.objects.all(),
         required=False,
-        widget=Autocomplete(model=Organization),
+        widget=Autocomplete(model=Organization, include_archived=True),
         label="",
     )
     type = forms.ChoiceField(

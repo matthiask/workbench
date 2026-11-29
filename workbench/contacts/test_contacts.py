@@ -2110,6 +2110,70 @@ Other street 42
             list(autocomplete_filter(request=req, queryset=Person.objects.all())), []
         )
 
+    def test_autocomplete_archived(self):
+        """Filters find archived contacts too, after the active ones; forms
+        assigning contacts only propose active ones"""
+        active = factories.OrganizationFactory.create(name="Beispiel AG")
+        archived = factories.OrganizationFactory.create(
+            name="Beispiel GmbH", is_archived=True
+        )
+        person = factories.PersonFactory.create(
+            given_name="Hans", family_name="Muster", organization=active
+        )
+        archived_person = factories.PersonFactory.create(
+            given_name="Hans", family_name="Muster", is_archived=True
+        )
+        self.client.force_login(person.primary_contact)
+
+        def autocomplete(url):
+            return [
+                result["value"] for result in self.client.get(url).json()["results"]
+            ]
+
+        url = "/contacts/organizations/autocomplete/?q=Beispiel"
+        self.assertEqual(autocomplete(url), [active.pk])
+        self.assertEqual(
+            autocomplete(url + "&include_archived=on"), [active.pk, archived.pk]
+        )
+        url = "/contacts/people/autocomplete/?q=Muster"
+        self.assertEqual(autocomplete(url), [person.pk])
+        self.assertEqual(
+            autocomplete(url + "&include_archived=on"),
+            [person.pk, archived_person.pk],
+        )
+
+        # The filter of the projects list, but not the project form
+        autocomplete_url = "/contacts/organizations/autocomplete/"
+        self.assertContains(
+            self.client.get("/projects/"),
+            f'data-autocomplete-url="{autocomplete_url}?include_archived=on"',
+        )
+        self.assertContains(
+            self.client.get("/projects/create/"),
+            f'data-autocomplete-url="{autocomplete_url}"',
+        )
+
+        # The search marks archived contacts and lists them last
+        content = self.client.get("/search/?q=Beispiel").content.decode()
+        self.assertIn("Beispiel GmbH (archived)", content)
+        self.assertLess(
+            content.index(active.get_absolute_url() + '"'),
+            content.index(archived.get_absolute_url() + '"'),
+        )
+        groups = {
+            group["type"]: group
+            for group in self.client.get("/api/search/?q=Muster").json()
+        }
+        self.assertEqual(
+            [item["id"] for item in groups["people"]["items"]],
+            [person.pk, archived_person.pk],
+        )
+        # The list shows what the search counts
+        self.assertContains(
+            self.client.get(groups["people"]["url"]),
+            archived_person.get_absolute_url(),
+        )
+
     def test_archived_str(self):
         """__str__ of archived persons and organizations mentions the archival"""
         person = factories.PersonFactory.build(

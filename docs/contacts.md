@@ -54,7 +54,9 @@ fields follow for sorting and filtering.
   details and groups to the contact kept. "Possible duplicates" on the
   lists and on people finds candidates.
 - **Archive** contacts which aren't needed anymore: they stay with their
-  history but aren't offered for new projects, deals and invoices. Using
+  history but aren't offered for new projects, deals and invoices. The
+  search (marked as archived, after the active ones) and the filters of
+  lists (e.g. the customer of projects) still find them. Using
   them again as customer or contact, site contact or provider of external
   work (also through the API) unarchives them. Reopening a project or
   deal, unarchiving a site or letting a recurring invoice run again

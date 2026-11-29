@@ -58,7 +58,9 @@ Adressfelder folgen zum Sortieren und Filtern.
   Kandidaten.
 - **Archiviere** Kontakte, die nicht mehr gebraucht werden: Sie bleiben
   mit ihrer Geschichte erhalten, werden aber für neue Projekte, Geschäfte
-  und Rechnungen nicht mehr angeboten. Werden sie wieder als Kunde oder
+  und Rechnungen nicht mehr angeboten. Die Suche (als archiviert
+  markiert, nach den aktiven) und die Filter der Listen (z.B. der Kunde
+  bei Projekten) finden sie weiterhin. Werden sie wieder als Kunde oder
   Kontakt, Kontakt einer Site oder für Kundenarbeit («Erbracht von») verwendet (auch
   über die API), sind sie nicht mehr archiviert, ebenso Kunde und Kontakt
   eines wieder geöffneten Projekts oder Geschäfts, einer nicht mehr
