@@ -11,6 +11,7 @@ from time_machine import travel
 from workbench import factories
 from workbench.accounts.models import User
 from workbench.logbook.forms import DetectedTimestampForm
+from workbench.logbook.models import Break
 from workbench.timer.models import Timestamp
 from workbench.tools.formats import local_date_format
 
@@ -131,6 +132,78 @@ class TimestampsTest(TestCase):
         response = self.client.post("/create-timestamp/", {"type": "stop"})
         self.assertEqual(response.status_code, 201)
         self.assertEqual({t.user for t in Timestamp.objects.all()}, {user})
+
+    @travel("2026-11-27 12:00")
+    def test_linked_timestamps_stay_linked(self):
+        """Logging a timestamp's slice again (e.g. a stale page) doesn't take
+        it away from the entry logged first"""
+        user = factories.UserFactory.create()
+        service = factories.ServiceFactory.create()
+        self.client.force_login(user)
+        t = user.timestamp_set.create(
+            created_at=timezone.now() - dt.timedelta(minutes=30), type=Timestamp.STOP
+        )
+        for description in ["First", "Second"]:
+            response = self.client.post(
+                service.project.urls["createhours"] + f"?timestamp={t.pk}",
+                {
+                    "modal-rendered_by": user.pk,
+                    "modal-rendered_on": dt.date.today().isoformat(),
+                    "modal-service": service.id,
+                    "modal-hours": "0.5",
+                    "modal-description": description,
+                    "modal-ignore_warnings": "on",
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+            self.assertEqual(response.status_code, 201)
+        t.refresh_from_db()
+        self.assertEqual(t.logged_hours.description, "First")
+
+        # Neither as a break
+        response = self.client.post(
+            Break.urls["create"] + f"?timestamp={t.pk}",
+            {
+                "modal-day": dt.date.today().isoformat(),
+                "modal-starts_at": "11:00",
+                "modal-ends_at": "11:30",
+                "modal-description": "",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+        t.refresh_from_db()
+        self.assertIsNone(t.logged_break)
+
+    @travel("2026-11-27 12:00")
+    def test_deleting_break_keeps_timestamp(self):
+        """Deleting a break keeps its timestamp (and its notes), like deleting
+        hours"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        t = user.timestamp_set.create(
+            created_at=timezone.now() - dt.timedelta(minutes=30),
+            type=Timestamp.STOP,
+            notes="Meeting",
+        )
+        response = self.client.post(
+            Break.urls["create"] + f"?timestamp={t.pk}",
+            {
+                "modal-day": dt.date.today().isoformat(),
+                "modal-starts_at": "11:00",
+                "modal-ends_at": "11:30",
+                "modal-description": "",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+        brk = Break.objects.get()
+        response = self.client.post(
+            brk.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
+        )
+        self.assertEqual(response.status_code, 204)
+        t.refresh_from_db()
+        self.assertEqual((t.notes, t.logged_break), ("Meeting", None))
 
     def test_timestamp_with_time(self):
         """Specifying a time makes the endpoint use it instead of the current time"""

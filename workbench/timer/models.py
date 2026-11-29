@@ -152,6 +152,10 @@ class Slice(UserDict):
 
 
 class TimestampQuerySet(models.QuerySet):
+    def unlinked(self):
+        """Timestamps which haven't been logged as hours or as a break yet"""
+        return self.filter(logged_hours__isnull=True, logged_break__isnull=True)
+
     def slices(self, user, *, day=None):
         """
         Create a list of slices from timestamps, logged hours and breaks
@@ -418,7 +422,8 @@ class Timestamp(models.Model):
     )
     logged_break = models.OneToOneField(
         Break,
-        on_delete=models.CASCADE,
+        # Like logged hours, the timestamp and its notes stay
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
         verbose_name=_("break"),

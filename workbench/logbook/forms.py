@@ -716,9 +716,13 @@ class LoggedHoursForm(ModelForm):
         if is_new:
             instance.created_by = self.request.user
             if pk := self.request.GET.get("timestamp"):
-                timestamp = Timestamp.objects.filter(
-                    user=self.request.user, id=pk
-                ).first()
+                # Not taken away from an entry logged earlier (stale page)
+                timestamp = (
+                    Timestamp.objects
+                    .unlinked()
+                    .filter(user=self.request.user, id=pk)
+                    .first()
+                )
             else:
                 timestamp = DetectedTimestampForm(self.request.GET).build_if_valid(
                     user=self.request.user, logged_hours=instance
@@ -1014,7 +1018,8 @@ class BreakForm(ModelForm):
 
         timestamp = None
         if pk := self.request.GET.get("timestamp"):
-            Timestamp.objects.filter(user=self.request.user, id=pk).update(
+            # Not taken away from an entry logged earlier (stale page)
+            Timestamp.objects.unlinked().filter(user=self.request.user, id=pk).update(
                 logged_break=instance
             )
         else:
