@@ -320,8 +320,10 @@ class PersonSearchForm(Form):
         elif data.get("s") == "any-projects-deals":
             queryset = queryset.filter(recent_projects_or_deals("contact")).active()
         elif data.get("s") == "missing-salutation":
+            # Exists() lists people with several email addresses once
             queryset = queryset.active().filter(
-                salutation="", emailaddresses__isnull=False
+                Exists(EmailAddress.objects.filter(person=OuterRef("pk"))),
+                salutation="",
             )
         elif data.get("s") == "missing-email":
             queryset = queryset.active().filter(emailaddresses__isnull=True)

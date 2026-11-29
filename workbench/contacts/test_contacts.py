@@ -876,6 +876,16 @@ class ContactsTest(TestCase):
         pn.phone_number = "abcd"  # Completely bogus
         self.assertEqual(pn.pretty_number, "abcd")
 
+    def test_missing_salutation_listed_once(self):
+        """People with several email addresses are listed once"""
+        person = factories.PersonFactory.create(salutation="")
+        person.emailaddresses.create(email="hans@example.com")
+        person.emailaddresses.create(email="hans.muster@example.com")
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.get("/contacts/people/?s=missing-salutation")
+        self.assertEqual(list(response.context["object_list"]), [person])
+
     def test_person_create_redirect(self):
         """Creating persons redirects to their update page (for adding details)"""
         user = factories.UserFactory.create()
