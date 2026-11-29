@@ -16,7 +16,9 @@ def send_notes_digest(*, day=None):
     Send owners of deals, invoices and projects one mail with the notes
     others added or edited on that day (default: yesterday), found in the
     audit log. The mail contains titles, the beginning of the descriptions
-    and links to Workbench, only of objects the owners may see.
+    and links to Workbench, only of objects the owners may see. Notes on
+    objects of owners who left aren't sent (needs action lists those
+    objects).
     """
     day = day or dt.date.today() - dt.timedelta(days=1)
     start = timezone.make_aware(dt.datetime.combine(day, dt.time.min))
