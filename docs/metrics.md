@@ -266,7 +266,7 @@ Projects: all open projects (internal not excluded) with at least one ProjectedI
 | Column | Computation |
 |---|---|
 | Projected | Σ ProjectedInvoice.gross_margin of the project (all dates). |
-| Gross margin | Invoiced gross margin (all invoiced invoices, all dates, minus max(invoice TPC, logged TPC)). |
+| Gross margin | Invoiced gross margin (invoices dated up to today, minus max(invoice TPC, logged TPC)). |
 | Delta | Projected − gross margin (API: `not_invoiced`). |
 | Month columns | Delta allocated to the projections newest-first (see definitions), summed per month of `ProjectedInvoice.invoiced_on`. Only months with any allocation are shown. |
 | Total row | `monthly_overall` per month. |
