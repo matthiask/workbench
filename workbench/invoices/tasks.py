@@ -178,7 +178,13 @@ def autodunning():
     except CreditEntry.DoesNotExist:
         latest = dt.date.min
 
-    if (dt.date.today() - latest).days > 3:
+    # Payments of the last three weekdays, weekends have none
+    today = dt.date.today()
+    weekdays_since = sum(
+        (latest + dt.timedelta(days=i)).weekday() < 5
+        for i in range(1, min((today - latest).days, 30) + 1)
+    )
+    if weekdays_since > 3:
         EmailMultiAlternatives(
             _("Auto dunning"),
             _(

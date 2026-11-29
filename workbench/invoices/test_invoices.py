@@ -18,6 +18,7 @@ from time_machine import travel
 from workbench import factories
 from workbench.accounts.features import F
 from workbench.contacts.models import Person
+from workbench.credit_control.models import CreditEntry
 from workbench.invoices.models import Invoice
 from workbench.invoices.tasks import autodunning
 from workbench.logbook.models import LoggedHours
@@ -2878,6 +2879,21 @@ class InvoicesTest(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertNotEqual(response.status_code, 200)
+
+    @travel("2026-11-24 08:00")  # A Tuesday
+    def test_autodunning_payments_of_friday(self):
+        """Payments of the last three weekdays are recent enough, weekends
+        don't count"""
+        factories.UserFactory.create()
+        factories.CreditEntryFactory.create(value_date=dt.date(2026, 11, 20))
+        autodunning()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("Please update the list", mail.outbox[0].body)
+
+        mail.outbox.clear()
+        CreditEntry.objects.update(value_date=dt.date(2026, 11, 18))
+        autodunning()
+        self.assertIn("Please update the list", mail.outbox[0].body)
 
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after
