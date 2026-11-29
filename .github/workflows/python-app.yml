@@ -8,6 +8,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Just after midnight in Zurich (00:05 in winter, 01:05 in summer), when
+  # the local date differs from the UTC date: finds code and tests mixing
+  # them
+  schedule:
+    - cron: "5 23 * * *"
 
 env:
   UV_LOCKED: 1
