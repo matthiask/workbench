@@ -673,6 +673,62 @@ class StatisticsTest(TestCase):
         self.assertTrue(any("Delivered anyway" in cell for cell in cells))
         self.assertFalse(any("Unwanted" in cell for cell in cells))
 
+    def test_cost_by_month_invoiced(self):
+        """Invoiced counts sent and paid invoices, all lines of a service and
+        services without offer"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
+        offered = factories.ServiceFactory.create(
+            project=project,
+            offer=offer,
+            title="Concept",
+            effort_rate=100,
+            effort_type="Consulting",
+            effort_hours=10,
+        )
+        extra = factories.ServiceFactory.create(
+            project=project, title="Extra", effort_rate=100, effort_type="Consulting"
+        )
+        for service, hours, status in [
+            (offered, 5, Invoice.CANCELED),
+            (offered, 2, Invoice.SENT),
+            (offered, 3, Invoice.SENT),
+            (extra, 1, Invoice.SENT),
+        ]:
+            invoice = factories.InvoiceFactory.create(
+                project=project,
+                customer=project.customer,
+                contact=project.contact,
+                type=Invoice.SERVICES,
+                status=status,
+                invoiced_on=in_days(-1),
+                due_on=in_days(15),
+                payment_notice="Wrong" if status == Invoice.CANCELED else "",
+            )
+            invoice.services.create(
+                project_service=service,
+                title=service.title,
+                effort_type="Consulting",
+                effort_rate=100,
+                effort_hours=hours,
+            )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
+        rows = list(
+            load_workbook(io.BytesIO(response.content)).active.iter_rows(
+                values_only=True
+            )
+        )
+        project_row = next(row for row in rows if row[0] == str(project))
+        offer_row = next(row for row in rows if row[0] == str(offer))
+        offered_row = next(row for row in rows if row[2] == str(offered))
+        extra_row = next(row for row in rows if row[2] == str(extra))
+        self.assertEqual(project_row[-1], 600)
+        self.assertEqual(offer_row[-1], 500)
+        self.assertEqual(offered_row[-1], 500)
+        self.assertEqual(extra_row[-1], 100)
+
     def test_third_party_costs_at_a_past_cutoff_date(self):
         """Third party costs which have been invoiced after the cutoff date
         weren't invoiced yet at the cutoff date, nor are those on invoices in

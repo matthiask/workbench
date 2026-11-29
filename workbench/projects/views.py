@@ -11,7 +11,7 @@ from xlsxdocument import XLSXDocument
 
 from workbench import generic
 from workbench.accounts.features import FEATURES
-from workbench.invoices.models import Service as InvoiceService
+from workbench.invoices.models import Invoice, Service as InvoiceService
 from workbench.logbook.forms import LogbookBatchForm
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.projects.charts import budget_chart, projected_vs_invoiced_chart
@@ -336,13 +336,17 @@ def cost_by_month_and_service_xlsx(request, pk):
             offers[service.offer].add(service)
             offer_budget[service.offer] = service.offer.total_excl_tax
 
+    # Sent and paid invoices, all their lines (also of services without offer)
     for service in InvoiceService.objects.filter(
-        invoice__project=project, project_service__isnull=False
+        invoice__project=project,
+        invoice__status__in=Invoice.INVOICED_STATUSES,
+        project_service__isnull=False,
     ).select_related("project_service__offer"):
-        service_invoiced[service.project_service] = service.service_cost
-        if offer := service.project_service.offer:
+        service_invoiced[service.project_service] += service.service_cost
+        offer = service.project_service.offer
+        offers[offer].add(service.project_service)
+        if offer:
             offer_invoiced[offer] += service.service_cost
-            offers[offer].add(service.project_service)
 
     for hours in (
         LoggedHours.objects
@@ -381,7 +385,18 @@ def cost_by_month_and_service_xlsx(request, pk):
         [_("project")],
         [project, sum(project_costs.values()), "", ""]
         + [project_costs.get(month) for month in months]
-        + [sum(offer_budget.values()), sum(offer_invoiced.values())],
+        + [
+            sum(offer_budget.values())
+            + sum(
+                (
+                    budget
+                    for service, budget in service_budget.items()
+                    if not service.offer
+                ),
+                Z2,
+            ),
+            sum(service_invoiced.values()),
+        ],
         [],
         [_("offer or service group"), "", _("service"), ""],
     ))
