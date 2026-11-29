@@ -73,17 +73,36 @@ def _clear(data, field, flag):
         data[field] = None
 
 
-_rendered_on_option = click.option(
-    "--rendered-on",
-    type=click.DateTime(["%Y-%m-%d"]),
-    help="Date the work was done (YYYY-MM-DD), defaults to today.",
-)
-_rendered_by_option = click.option(
-    "--rendered-by",
-    help="Short name, defaults to you. Hours of others are reported to"
-    " personnel administration.",
-    shell_complete=complete_short_names,
-)
+def _rendered_on_option(help):
+    return click.option("--rendered-on", type=click.DateTime(["%Y-%m-%d"]), help=help)
+
+
+def _rendered_by_option(help):
+    return click.option(
+        "--rendered-by",
+        help=help + " Hours of others are reported to personnel administration.",
+        shell_complete=complete_short_names,
+    )
+
+
+# Updates leave out what isn't given, nothing is defaulted
+_rendered_options = [
+    _rendered_on_option("Date the work was done (YYYY-MM-DD), defaults to today."),
+    _rendered_by_option("Short name, defaults to you."),
+]
+_rendered_update_options = [
+    _rendered_on_option("Date the work was done (YYYY-MM-DD)."),
+    _rendered_by_option("Short name."),
+]
+
+
+def _with_options(options):
+    def decorator(fn):
+        for option in reversed(options):
+            fn = option(fn)
+        return fn
+
+    return decorator
 
 
 def _date(value):
@@ -196,8 +215,7 @@ def search_hours(
 @click.argument("service_id", type=int)
 @click.argument("hours", type=float)
 @click.argument("description")
-@_rendered_on_option
-@_rendered_by_option
+@_with_options(_rendered_options)
 @click.option(
     "--hours-for-invoicing",
     type=float,
@@ -248,8 +266,7 @@ def create_hours(
 )
 @click.option("--hours", type=float)
 @click.option("--description", help="`-` reads it from stdin.")
-@_rendered_on_option
-@_rendered_by_option
+@_with_options(_rendered_update_options)
 @click.option("--hours-for-invoicing", type=float)
 @click.option(
     "--clear-hours-for-invoicing",
@@ -455,22 +472,14 @@ _cost_options = [
     click.option(
         "--expense-cost", type=float, help="Expenses in the foreign currency."
     ),
-    _rendered_on_option,
-    _rendered_by_option,
 ]
-
-
-def _with_cost_options(fn):
-    for option in reversed(_cost_options):
-        fn = option(fn)
-    return fn
 
 
 @costs.command("create")
 @click.argument("service_id", type=int)
 @click.argument("cost", type=float)
 @click.argument("description")
-@_with_cost_options
+@_with_options([*_cost_options, *_rendered_options])
 @click.option(
     "--expenses",
     is_flag=True,
@@ -512,7 +521,7 @@ def create_cost(
 )
 @click.option("--cost", type=float, help="Excl. tax.")
 @click.option("--description", help="`-` reads it from stdin.")
-@_with_cost_options
+@_with_options([*_cost_options, *_rendered_update_options])
 @click.option(
     "--clear-third-party-costs", is_flag=True, help="Remove the third party costs."
 )
@@ -593,6 +602,9 @@ def _echo_break(data, *, dry_run=False, prefix=""):
 _times = click.DateTime(["%H:%M", "%H:%M:%S"])
 _day_option = click.option(
     "--day", type=click.DateTime(["%Y-%m-%d"]), help="YYYY-MM-DD, defaults to today."
+)
+_day_update_option = click.option(
+    "--day", type=click.DateTime(["%Y-%m-%d"]), help="YYYY-MM-DD."
 )
 
 
@@ -687,7 +699,7 @@ def create_break(
 
 @breaks.command("update")
 @click.argument("break_id", type=int)
-@_day_option
+@_day_update_option
 @click.option("--starts-at", type=_times, help="HH:MM.")
 @click.option("--ends-at", type=_times, help="HH:MM.")
 @click.option("--description", help="`-` reads it from stdin.")

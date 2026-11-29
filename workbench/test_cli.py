@@ -3976,6 +3976,15 @@ planned_work:
         cost.refresh_from_db()
         self.assertEqual(cost.service, target)
 
+    def test_logbook_update_help(self):
+        """Only creating defaults the day and the person, updates don't"""
+        for noun in ["hours", "costs", "breaks"]:
+            with self.subTest(noun=noun):
+                result = self.wb(noun, "create", "--help")
+                self.assertIn("defaults to", result.output)
+                result = self.wb(noun, "update", "--help")
+                self.assertNotIn("defaults to", result.output)
+
     def test_breaks(self):
         """Log, list, change and delete breaks; only your own"""
         result = self.wb("breaks", "create", "12:00", "12:30", "Lunch", "--dry-run")
