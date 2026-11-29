@@ -209,7 +209,7 @@ def search(request):
             results.append({
                 "id": queryset.model._meta.model_name,
                 "verbose_name_plural": queryset.model._meta.verbose_name_plural,
-                "url": list_url(queryset.model),
+                "url": list_url(queryset.model, q),
                 "count": len(objects[:SEARCH_LIMIT]),
                 "objects": shown,
                 "more": more,

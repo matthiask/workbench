@@ -32,7 +32,7 @@
         <section class="card wb-search-results" id="search-{{ result.id }}">
           <div class="card-header">
             <a
-              href="{{ result.url }}?q={{ query|urlencode }}"
+              href="{{ result.url }}"
               class="text-reset"
             >{{ result.verbose_name_plural|capfirst }}</a>
           </div>
@@ -46,7 +46,7 @@
             {% endfor %}
             {% if result.truncated %}
               <a
-                href="{{ result.url }}?q={{ query|urlencode }}"
+                href="{{ result.url }}"
                 class="list-group-item list-group-item-action text-secondary wb-more"
                 {% if result.more %}hidden{% endif %}
               >{% translate 'Only showing 100 items. Additional results have been omitted.' %}</a>

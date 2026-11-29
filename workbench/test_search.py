@@ -1,11 +1,15 @@
+import datetime as dt
+
 from django.test import TestCase
 from django.test.utils import override_settings
 
 from workbench import factories
 from workbench.accounts.features import F
+from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
+from workbench.search import NOUNS
 from workbench.tools.search import process_query
 from workbench.views import SEARCH_SHOWN
 
@@ -151,6 +155,76 @@ class SearchTest(TestCase):
         response = self.client.get(f"/invoices/?q={first.code}")
         self.assertContains(response, first_invoice.get_absolute_url())
         self.assertNotContains(response, second_invoice.get_absolute_url())
+
+    def test_open_before_closed(self):
+        """Open projects, offers, deals and invoices come first, also when
+        closed ones are newer; the links to the lists include closed ones"""
+        open_project = factories.ProjectFactory.create(title="Relaunch")
+        closed_project = factories.ProjectFactory.create(
+            title="Relaunch", closed_on=dt.date.today()
+        )
+        open_offer = factories.OfferFactory.create(
+            project=open_project,
+            title="Relaunch",
+            status=Offer.OFFERED,
+            offered_on=dt.date.today(),
+            valid_until=dt.date.today(),
+        )
+        # Offers of closed projects are settled too
+        settled_offer = factories.OfferFactory.create(
+            project=closed_project,
+            title="Relaunch",
+            status=Offer.OFFERED,
+            offered_on=dt.date.today(),
+            valid_until=dt.date.today(),
+        )
+        open_deal = factories.DealFactory.create(title="Relaunch")
+        closed_deal = factories.DealFactory.create(title="Relaunch")
+        Deal.objects.filter(pk=closed_deal.pk).update(
+            status=Deal.DECLINED, closed_on=dt.date.today()
+        )
+        open_invoice = factories.InvoiceFactory.create(
+            title="Relaunch", status=Invoice.SENT
+        )
+        paid_invoice = factories.InvoiceFactory.create(
+            title="Relaunch", status=Invoice.PAID, closed_on=dt.date.today()
+        )
+        pairs = [
+            (open_project, closed_project),
+            (open_offer, settled_offer),
+            (open_deal, closed_deal),
+            (open_invoice, paid_invoice),
+        ]
+        self.client.force_login(open_project.owned_by)
+
+        with override_settings(FEATURES={"CONTROLLING": F.ALWAYS, "DEALS": F.ALWAYS}):
+            content = self.client.get("/search/?q=Relaunch").content.decode()
+            for first, second in pairs:
+                self.assertLess(
+                    content.index(first.get_absolute_url() + '"'),
+                    content.index(second.get_absolute_url() + '"'),
+                )
+
+            groups = {
+                group["type"]: group
+                for group in self.client.get("/api/search/?q=Relaunch").json()
+            }
+            for first, second in pairs:
+                noun = NOUNS[type(first)]
+                self.assertEqual(
+                    [item["id"] for item in groups[noun]["items"]],
+                    [first.pk, second.pk],
+                )
+
+            # The lists show what the search counts
+            response = self.client.get("/search/?q=Relaunch")
+            for first, second in pairs:
+                url = groups[NOUNS[type(first)]]["url"]
+                path = url.removeprefix("http://testserver")
+                self.assertContains(response, f'href="{path.replace("&", "&amp;")}"')
+                list_response = self.client.get(url)
+                self.assertContains(list_response, first.get_absolute_url())
+                self.assertContains(list_response, second.get_absolute_url())
 
     def test_process_query(self):
         """Specific testing of query->tsquery conversion"""

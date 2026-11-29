@@ -4,6 +4,7 @@ hosting"""
 from typing import Literal
 from urllib.parse import urlencode
 
+from django.db.models import Case, Q, Value, When
 from django.urls import reverse
 from django.utils.text import capfirst
 from ninja import Field, Query, Router, Schema
@@ -32,9 +33,22 @@ NOUNS = {
 }
 
 
+def open_first(queryset, open_q):
+    """Lists open objects before closed ones, otherwise keeps the order"""
+    ordering = queryset.query.order_by or queryset.model._meta.ordering
+    return queryset.alias(
+        _closed_last=Case(When(open_q, then=Value(0)), default=Value(1))
+    ).order_by("_closed_last", *ordering)
+
+
 def search_sources(user):
-    """The querysets the user may search"""
-    sources = [Project.objects.select_related("owned_by")]
+    """The querysets the user may search; open projects, offers, deals and
+    invoices first"""
+    sources = [
+        open_first(
+            Project.objects.select_related("owned_by"), Q(closed_on__isnull=True)
+        )
+    ]
     if user.features[FEATURES.CAMPAIGNS]:
         sources.append(Campaign.objects.select_related("owned_by"))
     sources.extend([
@@ -43,12 +57,27 @@ def search_sources(user):
     ])
     if user.features[FEATURES.CONTROLLING]:
         sources.extend([
-            Invoice.objects.select_related("project", "owned_by"),
+            open_first(
+                Invoice.objects.select_related("project", "owned_by"),
+                Q(status__in=(Invoice.IN_PREPARATION, Invoice.SENT)),
+            ),
             RecurringInvoice.objects.select_related("owned_by"),
-            Offer.objects.select_related("project", "owned_by").order_by("-pk"),
+            # Like the default of the offers list
+            open_first(
+                Offer.objects.select_related("project", "owned_by").order_by("-pk"),
+                Q(
+                    project__closed_on__isnull=True,
+                    status__in=(Offer.IN_PREPARATION, Offer.OFFERED),
+                ),
+            ),
         ])
     if user.features[FEATURES.DEALS]:
-        sources.append(Deal.objects.select_related("owned_by").order_by("-pk"))
+        sources.append(
+            open_first(
+                Deal.objects.select_related("owned_by").order_by("-pk"),
+                Q(status=Deal.OPEN),
+            )
+        )
     if user.features[FEATURES.HOSTING]:
         sources.extend([
             Site.objects.active().select_related("customer"),
@@ -57,8 +86,18 @@ def search_sources(user):
     return sources
 
 
-def list_url(model):
-    return reverse(f"{model._meta.app_label}_{model._meta.model_name}_list")
+# Lists which only show open objects by default
+LIST_ALL = {Project, Campaign, RecurringInvoice, Offer, Deal}
+
+
+def list_url(model, q):
+    """The list of all objects matching the search terms, closed ones
+    included like in the search, so that the count is the same"""
+    params = {"q": q} | ({"s": "all"} if model in LIST_ALL else {})
+    return "{}?{}".format(
+        reverse(f"{model._meta.app_label}_{model._meta.model_name}_list"),
+        urlencode(params),
+    )
 
 
 router = Router(tags=["search"])
@@ -88,7 +127,9 @@ class SearchGroup(Schema):
 @router.get("/search/", response=list[SearchGroup])
 def search(request, filters: Query[SearchFilter]):
     """Search everything like the search field of the web interface, at most
-    ``limit`` results per type; ``type`` is the noun of the CLI"""
+    ``limit`` results per type, open projects, offers, deals and invoices
+    first; ``type`` is the noun of the CLI, ``url`` the list of all matches
+    including closed ones"""
     groups = []
     for queryset in search_sources(request.user):
         results = queryset.search(filters.q)
@@ -96,9 +137,7 @@ def search(request, filters: Query[SearchFilter]):
         groups.append({
             "type": NOUNS[model],
             "label": str(capfirst(model._meta.verbose_name_plural)),
-            "url": request.build_absolute_uri(
-                f"{list_url(model)}?{urlencode({'q': filters.q})}"
-            ),
+            "url": request.build_absolute_uri(list_url(model, filters.q)),
             "count": results.count(),
             "items": [
                 {
