@@ -101,8 +101,7 @@ zuerst jene Rechnung.
 | Storniert | Braucht eine Zahlungsnotiz mit dem Grund. |
 
 - **Freigeben und versenden** schickt das PDF an die Empfänger:in,
-  markiert die Rechnung als versendet und schickt der verantwortlichen
-  Person eine Kopie.
+  markiert die Rechnung als versendet und schickt Owner eine Kopie.
 - **Als bezahlt markieren** im Menü der Rechnung oder durch Zuweisen
   einer Zahlung (siehe unten).
 - Rechnungen **in Vorbereitung** werden gelöscht, versandte

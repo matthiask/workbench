@@ -616,8 +616,7 @@ class DealIn(InputSchema):
     )
     owned_by: str | None = Field(
         default=None,
-        description="Short name of the person responsible, defaults to the"
-        " authenticated user.",
+        description="Short name of the owner, defaults to the authenticated user.",
     )
     probability: Literal["low", "normal", "high"]
     decision_expected_on: dt.date | None = None

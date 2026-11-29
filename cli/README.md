@@ -544,7 +544,7 @@ text are proposed unless given):
     wb recurring-invoices update 123 --site 42    # the hosted site
 
 `create` takes the same options as `update`; the postal address defaults
-to the billing address, the responsible person to you, the start to today.
+to the billing address, the owner to you, the start to today.
 `--third-party-costs` is required like in the web interface (0 if there are
 none). `--contact` or `--site` determine the customer if `--customer` is
 missing:

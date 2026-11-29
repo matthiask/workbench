@@ -139,8 +139,8 @@ Kosten gehören auf ein internes Projekt.
   Originalwährung und ihren Originalbetrag.
 - «Zahlungen» → «Spesenabrechnungen» fasst deine noch nicht
   zurückerstatteten Spesen zu einer Abrechnung zusammen. Eine
-  abgeschlossene Abrechnung bleibt abgeschlossen. Nur die verantwortliche
-  Person und die Buchhaltung ändern oder schliessen eine Abrechnung. Die
+  abgeschlossene Abrechnung bleibt abgeschlossen. Nur Owner und die
+  Buchhaltung ändern oder schliessen eine Abrechnung. Die
   Buchhaltung erstellt Abrechnungen auch für andere, z.B. für
   Mitarbeiter:innen, die gegangen sind und noch nicht zurückerstattete
   Spesen haben.

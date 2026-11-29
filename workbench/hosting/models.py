@@ -140,7 +140,7 @@ class Site(Model):
     owned_by = models.ForeignKey(
         User,
         on_delete=models.PROTECT,
-        verbose_name=_("responsible"),
+        verbose_name=_("owner"),
         related_name="+",
     )
     password_manager_url = models.URLField(

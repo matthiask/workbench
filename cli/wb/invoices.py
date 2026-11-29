@@ -927,7 +927,7 @@ def _recurring_invoice_options(fn):
         ),
         click.option(
             "--owned-by",
-            help="Short name, also responsible for the invoices created.",
+            help="Short name, also the owner of the invoices created.",
             shell_complete=complete_short_names,
         ),
         click.option("--postal-address", help="The text, or - to read it from stdin."),
@@ -1017,8 +1017,8 @@ def create_recurring_invoice(ignore_warnings, dry_run, as_json, **fields):
     --contact, or the customer of --site)
 
     Like in the web interface, the postal address defaults to the billing
-    address of the contact or the customer, the responsible person to you
-    and the start to today; --third-party-costs is required (0 if there are
+    address of the contact or the customer, the owner to you and the start
+    to today; --third-party-costs is required (0 if there are
     none), a missing contact warns (no-contact). Workbench
     creates (and if wanted sends) the invoices itself, nothing is sent now."""
     data = request(

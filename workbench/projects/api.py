@@ -944,8 +944,7 @@ class ProjectIn(InputSchema):
     )
     owned_by: str | None = Field(
         default=None,
-        description="Short name of the person responsible, defaults to the"
-        " authenticated user.",
+        description="Short name of the owner, defaults to the authenticated user.",
     )
 
 

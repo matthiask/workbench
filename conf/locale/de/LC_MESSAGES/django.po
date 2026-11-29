@@ -1824,7 +1824,8 @@ msgid "freezed"
 msgstr "eingefroren"
 
 #: workbench/credit_control/reporting.py workbench/deals/models.py
-#: workbench/expenses/models.py workbench/invoices/forms.py
+#: workbench/expenses/models.py workbench/hosting/models.py
+#: workbench/invoices/forms.py
 #: workbench/invoices/models.py workbench/offers/models.py
 #: workbench/projects/models.py workbench/templates/deals/deal_detail.html
 #: workbench/templates/invoices/invoice_detail.html
@@ -2535,10 +2536,6 @@ msgid "One host name per line."
 msgstr "Ein Hostname pro Zeile."
 
 #: workbench/hosting/models.py
-msgid "responsible"
-msgstr "verantwortlich"
-
-#: workbench/hosting/models.py
 msgid "password manager"
 msgstr "Passwortmanager"
 
@@ -3091,7 +3088,7 @@ msgstr "Rechnungen sind 15 Tage nach Beginn ihrer Periode fällig. Versandte Rec
 
 #: workbench/invoices/forms.py workbench/invoices/views.py
 msgid "No overdue invoices for this contact."
-msgstr "Keine überfälligen Rechnungen für diese Kontaktperson."
+msgstr "Keine überfälligen Rechnungen für diesen Kontakt."
 
 #: workbench/invoices/migrations/0034_backfill_payment_notice.py
 #: workbench/invoices/models.py

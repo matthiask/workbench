@@ -1130,7 +1130,7 @@ class RecurringInvoicePatch(InputSchema):
     )
     owned_by: str | None = Field(
         default=None,
-        description="Short name, also responsible for the invoices created.",
+        description="Short name, also the owner of the invoices created.",
     )
     postal_address: str | None = None
     starts_on: dt.date | None = Field(
@@ -1222,7 +1222,7 @@ def recurring_invoice_create(
     """Create a recurring invoice, validated like in the web interface
 
     The postal address defaults to the billing address of the contact or
-    the customer, the responsible person to you and the start to today;
+    the customer, the owner to you and the start to today;
     third party costs are required like in the web interface (0 if there
     are none).
     Workbench creates (and sends, if wanted) the invoices itself. Warnings of
