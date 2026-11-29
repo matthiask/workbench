@@ -1,7 +1,9 @@
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -49,6 +51,34 @@ class BudgetAlertsTest(TestCase):
         # No second mail for the same threshold.
         send_budget_alerts()
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_failing_mail(self):
+        """Alerts which have been mailed are marked as sent even if a later
+        mail fails, so that the next run doesn't mail them again"""
+        failed = factories.ProjectFactory.create(budget_alert_at=Decimal(500))
+        sent = factories.ProjectFactory.create(budget_alert_at=Decimal(500))
+        self.log_cost(sent, Decimal(600))
+        self.log_cost(failed, Decimal(600))
+
+        send = EmailMessage.send
+
+        def fail_for_failed(message, *args, **kwargs):
+            if message.to == [failed.owned_by.email]:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            send_budget_alerts()
+        self.assertEqual([m.to for m in mail.outbox], [[sent.owned_by.email]])
+
+        send_budget_alerts()
+        self.assertEqual(
+            [m.to for m in mail.outbox],
+            [[sent.owned_by.email], [failed.owned_by.email]],
+        )
 
     def test_new_threshold_arms_the_alert_again(self):
         """Saving a new threshold clears the sent marker"""

@@ -43,24 +43,41 @@ def send_budget_alerts():
             if User.objects.via_admins(owner):
                 via_admins.add(user)
 
+    # Projects are marked as soon as all their recipients have been mailed:
+    # a failing mail doesn't make the next run mail the others again
+    recipients = defaultdict(set)
     for user, stats in by_owner.items():
-        # In the recipient's language
-        with override(user.language):
-            render_to_mail(
-                "projects/budget_alert_mail",
-                {
-                    "user": user,
-                    "stats": stats,
-                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
-                    if user in via_admins
-                    else "",
-                    "WORKBENCH": settings.WORKBENCH,
-                },
-                to=[user.email],
-                reply_to=[user.email],
-            ).send()
+        for stat in stats:
+            recipients[stat["project"].id].add(user)
 
-    now = timezone.now()
-    Project.objects.filter(id__in=[stat["project"].id for stat in reached]).update(
-        budget_alert_sent_at=now
-    )
+    error = None
+    for user, stats in by_owner.items():
+        try:
+            # In the recipient's language
+            with override(user.language):
+                render_to_mail(
+                    "projects/budget_alert_mail",
+                    {
+                        "user": user,
+                        "stats": stats,
+                        "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                        if user in via_admins
+                        else "",
+                        "WORKBENCH": settings.WORKBENCH,
+                    },
+                    to=[user.email],
+                    reply_to=[user.email],
+                ).send()
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards
+            error = error or exc
+            continue
+        for stat in stats:
+            project_id = stat["project"].id
+            recipients[project_id].discard(user)
+            if not recipients[project_id]:
+                Project.objects.filter(id=project_id).update(
+                    budget_alert_sent_at=timezone.now()
+                )
+    if error:
+        raise error
