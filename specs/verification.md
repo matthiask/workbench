@@ -365,7 +365,13 @@ without deal as `gross_margin`).
 - The budget statistics XLSX's "contact person" is `Project.owned_by`'s
   label, not a bug.
 
-### Risks, not tested (for a later round)
+### Risks, settled in round 9
+
+Fixed or decided in round 9 (employments, contacts with open invoices,
+budget transfers, the merge warning, the timer token); dismissed there:
+moving single entries, the absence changes mail of both users; left
+alone: the cancelled offer invoice, key data vs. cash data at month
+ends.
 
 - Moving single logbook entries (`LoggedMoveForm`) doesn't check the week
   lock and has no `different-rate` warning, unlike the bulk moves.
@@ -396,10 +402,11 @@ below have been implemented (the commits after "Verification: Findings of
 the ninth round", up to wb 0.62.0). The local database copy has no
 overlapping employments.
 
-Left alone: cancelling the invoice of an offer whose service also has a
-later invoice from the logbook makes the next invoice default to the
-logbook. Telling lines invoiced from the offer apart needs the `from_offer`
-flag removed in b214f9b6; the source can still be chosen.
+Left alone (decided): cancelling the invoice of an offer whose service
+also has a later invoice from the logbook makes the next invoice default
+to the logbook. Unlikely, the discrepancy is obvious and a correct invoice
+is easy to create; telling lines invoiced from the offer apart would need
+the `from_offer` flag removed in b214f9b6.
 
 ### Decided
 
@@ -427,7 +434,11 @@ flag removed in b214f9b6; the source can still be chosen.
   during the first days of the next month; green hours of projects with
   only declined offers vs. 0h budgets.
 
-### Risks, not tested (for a later round)
+### Risks, settled in rounds 10 and 11
+
+Checked by the agents of round 10 and fixed or decided there and in
+round 11 (users who left in forms, budget transfers to closed projects,
+retainers, timestamps in the future, the absence changes mail).
 
 - `LoggedCostForm` leaves `are_expenses` and the expense currency editable
   on archived costs.
@@ -484,7 +495,9 @@ after "Verification: Findings of the tenth round", up to wb 0.63.0).
 - Left alone: invoices dated later in the month in progress count in its
   gross margin (documented).
 
-### Risks, not tested (for a later round)
+### Risks, settled in round 11
+
+Checked by the agents of round 11 and fixed or decided there.
 
 - Recurring invoices don't copy a tax rate, every invoice gets today's
   default rate (matters when the rate changes, also for backlogs).
