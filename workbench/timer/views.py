@@ -35,15 +35,16 @@ def timer(request):
 class TokenUserMixin:
     def clean(self):
         data = super().clean()
+        token = self.request.POST.get("token") or self.request.GET.get("token")
         if self.request.user.is_authenticated:
+            # Timestamps aren't created for others
+            if token and token != self.request.user.token:
+                raise forms.ValidationError("Invalid user")
             data["user"] = self.request.user
         else:
             try:
                 # Tokens of users who left don't work anymore
-                data["user"] = User.objects.active().get(
-                    token=self.request.POST.get("token")
-                    or self.request.GET.get("token")
-                )
+                data["user"] = User.objects.active().get(token=token)
             except Exception as exc:
                 raise forms.ValidationError("Invalid user") from exc
         return data

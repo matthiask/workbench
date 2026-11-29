@@ -107,6 +107,31 @@ class TimestampsTest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(Timestamp.objects.exists())
 
+    def test_timestamp_token_of_another_user(self):
+        """Timestamps aren't created for others: a token of someone else than
+        the logged in user is rejected"""
+        user = factories.UserFactory.create()
+        other = factories.UserFactory.create()
+        self.client.force_login(user)
+        response = self.client.post(
+            "/create-timestamp/", {"type": "start", "token": other.token}
+        )
+        self.assertEqual(response.status_code, 400)
+        response = self.client.post(
+            "/create-timestamp/", {"type": "start", "token": "invalid"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Timestamp.objects.exists())
+
+        # The own token and none at all work
+        response = self.client.post(
+            "/create-timestamp/", {"type": "start", "token": user.token}
+        )
+        self.assertEqual(response.status_code, 201)
+        response = self.client.post("/create-timestamp/", {"type": "stop"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual({t.user for t in Timestamp.objects.all()}, {user})
+
     def test_timestamp_with_time(self):
         """Specifying a time makes the endpoint use it instead of the current time"""
         user = factories.UserFactory.create()
