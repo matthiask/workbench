@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:53+0100\n"
+"POT-Creation-Date: 2026-11-29 07:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1689,6 +1689,7 @@ msgstr "NOCH KEIN DATUM"
 #: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #: workbench/templates/logbook/loggedcost_detail.html
 #: workbench/templates/logbook/loggedcost_list.html
 #: workbench/templates/projects/project_detail.html
@@ -3423,10 +3424,6 @@ msgid "Sent to %s"
 msgstr "Versendet an %s"
 
 #: workbench/invoices/tasks.py
-msgid "Unsent projected invoices"
-msgstr "Nicht verschickte geplante Rechnungen"
-
-#: workbench/invoices/tasks.py
 msgid "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information."
 msgstr "Bitte aktualisiere die Liste der Zahlungseingänge. Zahlungserinnerungen generieren macht keinen Sinn, wenn die Liste der Zahlungseingänge nicht aktuell ist."
 
@@ -5151,6 +5148,7 @@ msgid "Target value: gross margin"
 msgstr "Erwartung Umsatz"
 
 #: workbench/reporting/squeeze.py
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #: workbench/templates/reporting/projected_gross_margin.html
 #: workbench/templates/reporting/squeeze.html workbench/tools/xlsx.py
 msgid "Delta"
@@ -5570,6 +5568,7 @@ msgstr "Erfasste Stunden"
 #: workbench/templates/awt/changes_by_others_mail.txt
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/invoice_form.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "logged"
 msgstr "erfasst"
 
@@ -6314,6 +6313,51 @@ msgstr "Ansprechperson fehlt"
 msgid "effort"
 msgstr "Aufwand"
 
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Unsent projected invoices"
+msgstr "Nicht verschickte geplante Rechnungen"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+#: workbench/templates/planning/changes_mail.txt
+#: workbench/templates/projects/budget_alert_mail.txt
+#, python-format
+msgid "Hello %(user)s"
+msgstr "Hallo %(user)s"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+#, python-format
+msgid "The projected gross margin up to %(eom)s hasn't been reached on the following projects:"
+msgstr "Der geplante bereinigte Umsatz per %(eom)s wurde bei folgenden Projekten noch nicht erreicht:"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Projected gross margin in total"
+msgstr "Geplanter bereinigter Umsatz gesamt"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+#, python-format
+msgid "Projected gross margin up to %(eom)s"
+msgstr "Geplanter bereinigter Umsatz bis %(eom)s"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Invoiced excl. tax"
+msgstr "Verrechnet exkl. MwSt."
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "on invoices"
+msgstr "auf Rechnungen"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Invoiced gross margin"
+msgstr "Verrechneter bereinigter Umsatz"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged. Logged third party costs which haven't been invoiced yet therefore lower the invoiced gross margin."
+msgstr "Der bereinigte Umsatz ist das Rechnungstotal exkl. MwSt. abzüglich der Fremdkosten. Als Fremdkosten zählt der grössere Betrag: die Fremdkosten auf den Rechnungen oder die erfassten Fremdkosten. Erfasste Fremdkosten, welche noch nicht weiterverrechnet wurden, verringern deshalb den verrechneten bereinigten Umsatz."
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "If you can't send the invoices, please update the projected invoices or close the project."
+msgstr "Wenn Du die Rechnungen nicht stellen kannst, aktualisiere bitte die geplanten Rechnungen oder schliesse das Projekt."
+
 #: workbench/templates/logbook/_loggedhours_row.html workbench/timer/models.py
 msgid "timestamp"
 msgstr "Zeitmarke"
@@ -6420,12 +6464,6 @@ msgstr "Zurück zur Kampagnenplanung"
 #, python-format
 msgid "Planning updates of %(today)s"
 msgstr "Planungsupdates vom %(today)s"
-
-#: workbench/templates/planning/changes_mail.txt
-#: workbench/templates/projects/budget_alert_mail.txt
-#, python-format
-msgid "Hello %(user)s"
-msgstr "Hallo %(user)s"
 
 #: workbench/templates/planning/changes_mail.txt
 msgid "This mail sums up the planning updates since last Monday."
@@ -7650,9 +7688,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 #, python-format
 #~ msgid "You are attempting to set status to '%(to)s', but the offer has already been closed on %(closed)s. Are you sure?"
 #~ msgstr "Du versuchst, den Status auf '%(to)s' zu setzen, aber die Offerte wurde schon am %(closed)s geschlossen. Bist Du sicher?"
-
-#~ msgid "services gross margin"
-#~ msgstr "Umsatz bereinigt der Leistungen"
 
 #~ msgid "Keyboard shortcuts"
 #~ msgstr "Tastaturkürzel"

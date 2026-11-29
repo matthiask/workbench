@@ -9,6 +9,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.accounts.models import User
 from workbench.invoices.models import Invoice
 from workbench.invoices.tasks import send_unsent_projected_invoices_reminders
 from workbench.offers.models import Offer
@@ -183,6 +184,8 @@ class ProjectedInvoicesTest(TestCase):
             service=service, cost=300, third_party_costs=300
         )
 
+        # German like the texts below, the mail is in its recipient's language
+        User.objects.filter(pk=project.owned_by_id).update(language="de")
         send_unsent_projected_invoices_reminders()
         [message] = mail.outbox
         self.assertIn("Geplanter bereinigter Umsatz gesamt: 1’500.00", message.body)

@@ -1,0 +1,19 @@
+{% load i18n workbench %}{% autoescape off %}{% translate "Unsent projected invoices" %} ({{ eom }})
+
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+
+{% blocktranslate %}The projected gross margin up to {{ eom }} hasn't been reached on the following projects:{% endblocktranslate %}
+{% for row in rows %}
+{{ row.project }}
+{{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
+{% translate "Projected gross margin in total" %}: {{ row.projected_total|currency }}
+{% blocktranslate %}Projected gross margin up to {{ eom }}{% endblocktranslate %}: {{ row.projected|currency }}
+{% translate "Invoiced excl. tax" %}: {{ row.invoiced|currency }}
+{% translate "third party costs"|capfirst %}: {{ row.costs|currency }} ({% translate "on invoices" %}: {{ row.invoiced_costs|currency }}, {% translate "logged" %}: {{ row.logged_costs|currency }})
+{% translate "Invoiced gross margin" %}: {{ row.gross_margin|currency }}
+{% translate "Delta" %}: {{ row.unsent|currency }}
+{% endfor %}
+{% translate "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged. Logged third party costs which haven't been invoiced yet therefore lower the invoiced gross margin." %}
+
+{% translate "If you can't send the invoices, please update the projected invoices or close the project." %}
+{% endautoescape %}

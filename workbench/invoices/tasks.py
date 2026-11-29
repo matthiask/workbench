@@ -1,9 +1,10 @@
 import datetime as dt
 from collections import defaultdict
 
+from authlib.email import render_to_mail
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
@@ -69,18 +70,6 @@ def create_recurring_invoices_and_notify():
         mail.send()
 
 
-PROJECTED_GROSS_MARGIN_TEMPLATE = """\
-{project}
-{base_url}{project_url}
-Geplanter bereinigter Umsatz gesamt: {projected_total}
-Geplanter bereinigter Umsatz bis {eom}: {projected}
-Verrechnet exkl. MwSt.: {invoiced}
-Fremdkosten: {costs} (auf Rechnungen: {invoiced_costs}, erfasst: {logged_costs})
-Verrechneter bereinigter Umsatz: {gross_margin}
-Delta: {unsent}
-"""
-
-
 def send_unsent_projected_invoices_reminders():
     today = dt.date.today()
     next_month = next_valid_day(today.year, today.month, 99)
@@ -115,61 +104,45 @@ def send_unsent_projected_invoices_reminders():
     ]
 
     for user, projects in by_user.items():
-        body = "\n\n".join(
-            PROJECTED_GROSS_MARGIN_TEMPLATE.format(
-                project=project["project"],
-                base_url=settings.WORKBENCH.URL,
-                project_url=project["project"].get_absolute_url(),
-                eom=eom,
-                projected_total=currency(project["projected_total"]),
-                projected=currency(
-                    sum(
-                        (
-                            pi.gross_margin
-                            for pi in project["projected"]
-                            if pi.invoiced_on < next_month
-                        ),
-                        Z2,
-                    )
+        rows = [
+            {
+                "project": project["project"],
+                "projected_total": project["projected_total"],
+                "projected": sum(
+                    (
+                        pi.gross_margin
+                        for pi in project["projected"]
+                        if pi.invoiced_on < next_month
+                    ),
+                    Z2,
                 ),
-                invoiced=currency(invoiced[project["project"].id]),
+                "invoiced": invoiced[project["project"].id],
                 # The larger of both, like the gross margin
-                costs=currency(
-                    max(
-                        invoiced_costs[project["project"].id],
-                        logged_costs[project["project"].id],
-                    )
+                "costs": max(
+                    invoiced_costs[project["project"].id],
+                    logged_costs[project["project"].id],
                 ),
-                invoiced_costs=currency(invoiced_costs[project["project"].id]),
-                logged_costs=currency(logged_costs[project["project"].id]),
-                gross_margin=currency(project["gross_margin"]),
-                unsent=currency(project["unsent"]),
-            )
+                "invoiced_costs": invoiced_costs[project["project"].id],
+                "logged_costs": logged_costs[project["project"].id],
+                "gross_margin": project["gross_margin"],
+                "unsent": project["unsent"],
+            }
             for project in projects
-        )
-        EmailMultiAlternatives(
-            "{} ({})".format(_("Unsent projected invoices"), eom),
-            f"""\
-Hallo {user}
-
-Der geplante bereinigte Umsatz per {eom} wurde bei
-folgenden Projekten noch nicht erreicht:
-
-{body}
-
-Der bereinigte Umsatz ist das Rechnungstotal exkl. MwSt. abzüglich der
-Fremdkosten. Als Fremdkosten zählt der grössere Betrag: die Fremdkosten
-auf den Rechnungen oder die erfassten Fremdkosten. Erfasste Fremdkosten,
-welche noch nicht weiterverrechnet wurden, verringern deshalb den
-verrechneten bereinigten Umsatz.
-
-Wenn Du die Rechnungen nicht stellen kannst, aktualisiere bitte
-die geplanten Rechnungen oder schliesse das Projekt.
-""",
-            to=[user.email],
-            reply_to=[manager.email for manager in managers if manager != user]
-            or [user.email],
-        ).send()
+        ]
+        # In the recipient's language
+        with override(user.language):
+            render_to_mail(
+                "invoices/unsent_projected_invoices_mail",
+                {
+                    "user": user,
+                    "rows": rows,
+                    "eom": eom,
+                    "WORKBENCH": settings.WORKBENCH,
+                },
+                to=[user.email],
+                reply_to=[manager.email for manager in managers if manager != user]
+                or [user.email],
+            ).send()
 
 
 def autodunning():
