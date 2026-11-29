@@ -1912,6 +1912,53 @@ class InvoicesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.closed_on, in_days(-1))
 
+    def test_reopen_invoice_with_payment(self):
+        """Paid invoices with an assigned payment warn when leaving PAID,
+        they'd be overdue and dunned although they've been paid"""
+        invoice = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-1),
+            due_on=in_days(14),
+            closed_on=in_days(-1),
+            status=Invoice.PAID,
+            postal_address="Test\nStreet\nCity",
+        )
+        self.client.force_login(invoice.owned_by)
+        ignore = "status-unexpected status-change-but-already-closed"
+
+        def post():
+            return self.client.post(
+                invoice.urls["update"],
+                invoice_to_dict(
+                    invoice,
+                    status=Invoice.SENT,
+                    **{WarningsForm.ignore_warnings_id: ignore},
+                ),
+            )
+
+        factories.CreditEntryFactory.create(invoice=invoice)
+        response = post()
+        self.assertContains(response, "A payment has been assigned to this invoice.")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.PAID)
+
+        # The API too
+        response = self.client.patch(
+            f"/api/invoices/{invoice.pk}/?ignore_warnings=status-unexpected"
+            "&ignore_warnings=status-change-but-already-closed",
+            {"status": "sent"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["has-payment"],
+        )
+
+        ignore += " has-payment"
+        self.assertRedirects(post(), invoice.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+
     def test_hand_over_sent_invoice(self):
         """Changing the owner of a sent invoice doesn't warn, other changes
         in the same submit still do"""

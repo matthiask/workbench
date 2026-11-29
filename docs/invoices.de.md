@@ -158,7 +158,9 @@ Mit Zugriff auf die Buchhaltung:
   (nicht Gutschriften, die zahlen wir). Eine Zahlung pro Rechnung: Weicht
   eine Zahlung vom Total der Rechnung ab, warnt Workbench, ebenso beim
   Entfernen der Rechnung von einer Zahlung (die Rechnung bleibt
-  bezahlt). Zahlungen, die zu keiner Rechnung gehören, erhalten eine
+  bezahlt), und beim Ändern des Status einer bezahlten Rechnung mit
+  Zahlung (sie wäre überfällig und erhielte Zahlungserinnerungen).
+  Zahlungen, die zu keiner Rechnung gehören, erhalten eine
   Notiz. Löschen lassen sich nur pendente Zahlungen (ohne Rechnung und
   Notiz), etwa irrtümlich erfasste oder auf das falsche Konto hochgeladene;
   Zahlungen eines Auszugs kommen mit dem nächsten Upload, der sie enthält,

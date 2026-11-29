@@ -20,6 +20,7 @@ from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.contacts.forms import PostalAddressSelectionForm
 from workbench.contacts.models import Organization, Person
+from workbench.credit_control.models import CreditEntry
 from workbench.hosting.models import Site
 from workbench.invoices import sending
 from workbench.invoices.models import (
@@ -918,6 +919,22 @@ class InvoiceForm(PostalAddressSelectionForm):
                     },
                     code="status-change-but-already-closed",
                 )
+
+        if (
+            has_status
+            and self.instance._orig_status == Invoice.PAID
+            and data["status"] != Invoice.PAID
+            and CreditEntry.objects.filter(invoice=self.instance).exists()
+        ):
+            self.add_warning(
+                _(
+                    "A payment has been assigned to this invoice. Unless the"
+                    " payment is removed from the invoice, it will be"
+                    " overdue and get reminders although it has been paid."
+                    " Are you sure?"
+                ),
+                code="has-payment",
+            )
 
         if (
             data.get("liable_to_vat")

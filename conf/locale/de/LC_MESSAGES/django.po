@@ -2900,6 +2900,10 @@ msgid "You are attempting to set status to '%(to)s', but the invoice has already
 msgstr "Du versuchst, den Status auf '%(to)s' zu setzen, aber die Rechnung wurde schon am %(closed)s geschlossen. Bist Du sicher?"
 
 #: workbench/invoices/forms.py
+msgid "A payment has been assigned to this invoice. Unless the payment is removed from the invoice, it will be overdue and get reminders although it has been paid. Are you sure?"
+msgstr "Dieser Rechnung wurde eine Zahlung zugewiesen. Wenn die Zahlung nicht von der Rechnung entfernt wird, ist sie überfällig und erhält Zahlungserinnerungen, obwohl sie bezahlt wurde. Bist Du sicher?"
+
+#: workbench/invoices/forms.py
 msgid "Are you sure the tax rate is correct? The service period extends into 2024 but you have selected the old tax rate."
 msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistungserbringung reicht ins 2024 aber Du hast den alten MwSt-Satz gewählt."
 

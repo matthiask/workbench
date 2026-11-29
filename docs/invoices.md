@@ -149,8 +149,9 @@ With access to bookkeeping:
   invoice with the same total, which marks it as paid (not to credits,
   they're paid by us). One payment per invoice: a payment differing from
   the invoice's total warns, removing the invoice from a payment warns
-  that the invoice stays paid. Payments which aren't for an invoice get
-  a note. Only pending payments (without invoice and notes) can be
+  that the invoice stays paid, and so does changing the status of a paid
+  invoice with a payment (it would be overdue and get reminders).
+  Payments which aren't for an invoice get a note. Only pending payments (without invoice and notes) can be
   deleted, e.g. those entered by mistake or uploaded to the wrong ledger;
   payments of a statement come back with the next upload containing them.
 - **Reminders** lists invoices overdue by 15 days or more, by customer,
