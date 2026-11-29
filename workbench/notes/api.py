@@ -2,6 +2,7 @@ import datetime as dt
 from typing import Literal
 
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
@@ -39,7 +40,7 @@ class NoteObject(Schema):
 
 
 class NoteOut(Schema):
-    id: int
+    id: int | None = Field(description="null for dry runs.")
     title: str
     description: str
     created_at: dt.datetime
@@ -118,7 +119,7 @@ class NoteIn(InputSchema):
 
 
 @router.post("/notes/", response=NoteOut)
-def note_create(request, data: NoteIn):
+def note_create(request, data: NoteIn, *, dry_run: DryRun = False):
     """Add a note to exactly one deal, invoice, recurring invoice or project
 
     The description is Markdown. Like in the web interface, the owner of the
@@ -146,7 +147,14 @@ def note_create(request, data: NoteIn):
     )
     if not form.is_valid():
         raise ValidationError(form_errors(form))
-    return note_out(form.save(), request, types=visible_content_types(request.user))
+    with transaction.atomic():
+        result = note_out(
+            form.save(), request, types=visible_content_types(request.user)
+        )
+        if dry_run:
+            transaction.set_rollback(True)
+            result |= {"id": None}
+    return result
 
 
 def _visible_note(request, note_id):

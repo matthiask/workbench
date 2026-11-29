@@ -109,8 +109,10 @@ def search_notes(
 @click.option("--project", type=int, help="Project ID.")
 @click.option("--title", required=True)
 @click.option("--description", required=True, help="- reads it from stdin.")
-@click.option("--json", "as_json", is_flag=True)
-def create_note(deal, invoice, recurring_invoice, project, title, description, as_json):
+@change_options(warnings=False)
+def create_note(
+    deal, invoice, recurring_invoice, project, title, description, dry_run, as_json
+):
     """Add a note to exactly one deal, invoice, recurring invoice or project
 
     Like in Workbench, the owner of the object finds it in the daily notes
@@ -118,6 +120,7 @@ def create_note(deal, invoice, recurring_invoice, project, title, description, a
     data = request(
         "POST",
         "notes/",
+        params=change_params(dry_run),
         json={
             "title": title,
             "description": text_or_stdin(description),
@@ -127,7 +130,12 @@ def create_note(deal, invoice, recurring_invoice, project, title, description, a
             "project": project,
         },
     )
-    echo_json(data) if as_json else _echo_notes([data])
+    if as_json:
+        echo_json(data)
+        return
+    _echo_notes([data])
+    if dry_run:
+        console.print("Dry run, nothing has been created.")
 
 
 @notes.command("show")

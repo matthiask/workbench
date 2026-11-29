@@ -218,6 +218,21 @@ class CLITest(TestCase):
             input="Prototype first\n\nThen the implementation.\n",
         )
         self.assertEqual(result.exit_code, 0, result.output)
+        notes = Note.objects.count()
+        result = self.wb(
+            "notes",
+            "create",
+            "--project",
+            project.pk,
+            "--title",
+            "Maybe",
+            "--description",
+            "x",
+            "--dry-run",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Dry run", result.output)
+        self.assertEqual(Note.objects.count(), notes)
         result = self.wb("notes", "search", "--project", project.pk)
         self.assertIn("Prototype first", result.output)
         self.assertNotIn("Budget approved", result.output)
