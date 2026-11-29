@@ -504,3 +504,53 @@ after "Verification: Findings of the tenth round", up to wb 0.63.0).
 - Open items: sent invoices without due date (old data) would crash
   `_open_items_chart`; `employment_percentages()` stops at the current
   year (squeeze periods reaching into next year).
+
+## Round 11 (2026-11-29)
+
+Four agents with new splits (sales end to end, invoices and payments, time
+and capacity, permissions/API/CLI/contacts).
+
+### To fix
+
+- Deleting an invoice with a credit entry crashes (web and API); sending a
+  reminder without overdue invoices left crashes; dunning letters use the
+  postal address of the oldest invoice; a discount larger than the
+  subtotal saves a negative total (also recurring invoices); deleting a
+  credit entry doesn't warn that the invoice stays paid; converting
+  expenses in a currency missing from the day's rates crashes.
+- The project offers PDF totals all offers with the first offer's tax rate.
+- `?timestamp=` re-links timestamps already linked; deleting a break
+  deletes its timestamp; squeeze's employment percentage counts months of
+  next year as 0%.
+- Brevo sends the least preferred email address and stops at the first
+  failed request.
+- The projected invoices form, the project's offer and invoice forms and
+  the planning views don't check their features.
+- `POST /api/projects/{id}/offers/` skips the `budget-retainer` warning;
+  postponing reminders through the API doesn't use the form (no codes, no
+  `dry_run`), neither has `POST /api/notes/`.
+- Mails about unsent projected invoices and created recurring invoices go
+  to owners who left.
+- Skills: notes don't mail the owner; accepted deals take all offers not
+  declined; `status-change-but-already-closed`; `--without-deal` misses
+  offers whose deals were all declined; accepted deals count the offers'
+  gross margin; the hosting skill's `wb recurring-invoices create --site
+  --contact`; `wb people merge` help on primary contacts.
+
+### Decided
+
+- Absences may have up to 999.99 days (they don't span calendar years).
+- Recurring invoices get the tax rate of their invoice date.
+- Payments differing from the invoice total warn; one payment per invoice
+  stays the rule.
+- Dunning letters don't net credits (rare, handled by bookkeeping).
+- Projects joining a campaign of another customer warn.
+- Only the owner and `BOOKKEEPING` change or close expense reports.
+- Brevo only receives new people and email addresses.
+- Service groups stay in the project offers PDFs.
+- Offers switched between declined and accepted keep their closing date.
+- Re-accepting a reopened deal shows its last closing date as a hint.
+- Changing an accepted deal's closing preselects offers put back into
+  preparation as before, the form notes it.
+- Archived value types with a weekly target count in the targets
+  (documented: remove the target when archiving).
