@@ -254,22 +254,74 @@ class SearchTest(TestCase):
                     list(Organization.objects.search(term)), [organization]
                 )
 
+    def test_stop_words_and_characters(self):
+        """Stop words don't empty queries, queries are normalized like the
+        stored text"""
+        organization = factories.OrganizationFactory.create(name="Die Beispiel AG")
+        partner = factories.OrganizationFactory.create(name="Muster und Partner")
+        andreas = factories.PersonFactory.create(
+            given_name="Andreas", family_name="Muster"
+        )
+        ivan = factories.PersonFactory.create(given_name="Иван", family_name="Петров")
+        project = factories.ProjectFactory.create(title="Rechnungen prüfen")
+
+        for term, organizations in [
+            ("die", [organization]),
+            ("Die Beispiel", [organization]),
+            ("und", [partner]),
+            ("Muster und", [partner]),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(
+                    set(Organization.objects.search(term)), set(organizations)
+                )
+        for term, people in [
+            # A prefix which is a stop word
+            ("An", [andreas]),
+            ("Иван", [ivan]),
+            ("петр", [ivan]),
+            ("Иван Петров", [ivan]),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(set(Person.objects.search(term)), set(people))
+        for term, projects in [
+            # Decomposed umlauts, e.g. typed on macOS
+            ("Rechnungen pru\u0308fen", [project]),
+            # Words are still stemmed
+            ("Rechnung prüfen", [project]),
+            # Characters which are removed from the stored text don't
+            # prevent matches
+            ("Rechnungen_prüfen", [project]),
+            ("die", []),
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(set(Project.objects.search(term)), set(projects))
+
     def test_process_query(self):
-        """Specific testing of query->tsquery conversion"""
-        self.assertEqual(process_query(""), "")
-        self.assertEqual(process_query("org"), "org:*")
-        self.assertEqual(process_query("a b"), "a & b:*")
-        self.assertEqual(process_query("(foo bar)"), "foo & bar:*")
+        """Search strings are split into terms, whether the last one is a
+        prefix and the digits of phone numbers"""
+        self.assertEqual(process_query(""), ([], False, None))
+        self.assertEqual(process_query("org"), (["org"], True, None))
+        self.assertEqual(process_query("a b"), (["a", "b"], True, None))
+        self.assertEqual(process_query("(foo bar)"), (["foo", "bar"], True, None))
+        # Composed like the stored text
+        self.assertEqual(process_query("prüfen"), (["prüfen"], True, None))
         # The parts of codes follow each other, complete codes aren't
         # prefixes of codes with a suffix
-        self.assertEqual(process_query("2026-0001"), "2026 <-> 0001")
-        self.assertEqual(process_query("Code 2026-0001a,"), "Code & 2026 <-> 0001a")
-        self.assertEqual(process_query("2026-0001-o0 x"), "2026 <-> 0001 <-> o0 & x:*")
-        self.assertEqual(process_query("2026-0001-o0"), "2026 <-> 0001 <-> o0:*")
-        # Phone numbers also search their digits
-        self.assertEqual(process_query("+41 79 555"), "(+41 & 79 & 555:*) | 4179555:*")
+        self.assertEqual(process_query("2026-0001"), (["2026 0001"], False, None))
         self.assertEqual(
-            process_query("0041 79 555"), "(0041 & 79 & 555:*) | 4179555:*"
+            process_query("Code 2026-0001a,"), (["Code", "2026 0001a"], False, None)
         )
-        self.assertEqual(process_query("079/555"), "(079 & 555:*) | 079555:*")
-        self.assertEqual(process_query("079 55"), "079 & 55:*")
+        self.assertEqual(
+            process_query("2026-0001-o0 x"), (["2026 0001 o0", "x"], True, None)
+        )
+        self.assertEqual(process_query("2026-0001-o0"), (["2026 0001 o0"], True, None))
+        # Phone numbers also search their digits
+        self.assertEqual(
+            process_query("+41 79 555"), (["+41", "79", "555"], True, "4179555")
+        )
+        self.assertEqual(
+            process_query("0041 79 555"), (["0041", "79", "555"], True, "4179555")
+        )
+        self.assertEqual(process_query("079/555"), (["079", "555"], True, "079555"))
+        self.assertEqual(process_query("079 55"), (["079", "55"], True, None))

@@ -26,6 +26,7 @@ look like this::
 
 import re
 import string
+import unicodedata
 
 
 def drop_old_fts(table):
@@ -47,12 +48,28 @@ CREATE INDEX {table}_fts_index ON {table} USING gin(fts_document);
 """
 
 
-# The search document of a text, used by the triggers of all searchable
-# tables: unaccented (ü becomes u, ß ss), and words with umlauts are added
-# transliterated (Müller also as Mueller), so that both spellings find them.
-# Changing it needs a migration which runs this again and updates the rows
-# of all searchable tables (``UPDATE ... SET id=id``).
+# The normalization of stored texts and of queries, used by the triggers of
+# all searchable tables and by ``search()``:
+#
+# - ``workbench_search_words()`` normalizes texts and query terms alike:
+#   composed (NFC), unaccented (ü becomes u, ß ss) and everything except
+#   letters and digits (of any script, e.g. Cyrillic) replaced by spaces.
+# - ``workbench_search_text()`` adds the words with umlauts transliterated
+#   (Müller also as Mueller), so that both spellings find them.
+# - Documents contain the words stemmed (``german``) and as they are
+#   (``simple``), queries search both: stemming finds Rechnungen by
+#   Rechnung, the words as they are find stop words (die, und) and prefixes
+#   which are stop words (an of Andreas), which stemming drops.
+#
+# Changing them needs a migration which runs ``FUNCTIONS`` again and updates
+# the rows of all searchable tables (``UPDATE ... SET id=id``).
 FUNCTIONS = r"""
+CREATE OR REPLACE FUNCTION workbench_search_words(value text) RETURNS text AS $$
+  SELECT trim(regexp_replace(
+    unaccent(normalize(value, NFC)), '[^[:alnum:]]+', ' ', 'g'
+  ))
+$$ LANGUAGE sql STABLE;
+
 CREATE OR REPLACE FUNCTION workbench_search_text(value text) RETURNS text AS $$
   SELECT concat_ws(
     ' ',
@@ -71,16 +88,44 @@ $$ LANGUAGE sql STABLE;
 
 CREATE OR REPLACE FUNCTION workbench_search_document(value text)
 RETURNS tsvector AS $$
-  SELECT to_tsvector(
-    'pg_catalog.german',
-    regexp_replace(
-      unaccent(workbench_search_text(value)),
-      '[^0-9A-Za-z]+',
-      ' ',
-      'g'
-    )
-  )
+  SELECT to_tsvector('pg_catalog.german', words)
+    || to_tsvector('pg_catalog.simple', words)
+  FROM (SELECT workbench_search_words(workbench_search_text(value)) AS words) w
 $$ LANGUAGE sql STABLE;
+
+-- The terms of process_query(): the words of a term (after normalizing)
+-- follow each other, terms which normalize to nothing are left out
+CREATE OR REPLACE FUNCTION workbench_search_query(
+  terms text[], prefix boolean, digits text
+) RETURNS tsquery AS $$
+DECLARE
+  parts text[] := ARRAY[]::text[];
+  words text;
+  query text;
+BEGIN
+  FOR i IN 1 .. coalesce(array_length(terms, 1), 0) LOOP
+    words := workbench_search_words(terms[i]);
+    IF words <> '' THEN
+      parts := parts || (
+        regexp_replace(words, ' ', ' <-> ', 'g')
+        || CASE WHEN prefix AND i = array_length(terms, 1) THEN ':*' ELSE '' END
+      );
+    END IF;
+  END LOOP;
+  query := array_to_string(parts, ' & ');
+  IF digits IS NOT NULL THEN
+    query := CASE
+      WHEN query = '' THEN digits || ':*'
+      ELSE '(' || query || ') | ' || digits || ':*'
+    END;
+  END IF;
+  IF query = '' THEN
+    RETURN NULL;
+  END IF;
+  RETURN to_tsquery('pg_catalog.german', query)
+    || to_tsquery('pg_catalog.simple', query);
+END
+$$ LANGUAGE plpgsql STABLE;
 """
 
 
@@ -114,10 +159,14 @@ COMPLETE_CODE = re.compile(
 
 def process_query(s):
     """
-    Converts the user's search string into something suitable for passing to
-    to_tsquery.
+    Splits the user's search string into terms (words, or the parts of a
+    code separated by spaces), whether the last term is a prefix and the
+    digits of phone numbers; ``workbench_search_query()`` normalizes the
+    terms like the stored text and builds the tsquery.
     """
     # Thanks https://www.fusionbox.com/blog/detail/partial-word-search-with-postgres-full-text-search-in-django/632/
+    # Composed like the stored text, e.g. umlauts typed on macOS
+    s = unicodedata.normalize("NFC", s)
     terms = []  # (term, may be a prefix)
     for word in s.split():
         if CODE.fullmatch(code := word.strip(string.punctuation)):
@@ -126,44 +175,42 @@ def process_query(s):
             # suffix (2026-0001 of 2026-0001a); the codes of their invoices
             # and offers (2026-0001-0001) contain them anyway.
             terms.append((
-                " <-> ".join(code.split("-")),
+                " ".join(code.split("-")),
                 not COMPLETE_CODE.fullmatch(code),
             ))
         else:
             terms.extend(
                 (term, True) for term in re.sub(r"[^+@\w]+", " ", word).split()
             )
-    query = " & ".join(term for term, _prefix in terms)
-    if terms and terms[-1][1]:
-        # Support prefix search on the last word. A tsquery of 'toda:*' will
-        # match against any words that start with 'toda', which is good for
-        # search-as-you-type.
-        query += ":*"
+    # Support prefix search on the last word. A tsquery of 'toda:*' will
+    # match against any words that start with 'toda', which is good for
+    # search-as-you-type.
+    prefix = bool(terms) and terms[-1][1]
+    digits = None
     if (
         PHONE_NUMBER.match(s)
         and not CODE.fullmatch(s.strip())
-        and len(digits := re.sub(r"\D", "", s)) >= 6
+        and len(number := re.sub(r"\D", "", s)) >= 6
     ):
         # Phone numbers are indexed as digits, internationally (without +
         # or 00) and nationally (with and without trunk prefix), see
         # ``phone_number_search_text()``. Also searches the words, the
         # digits may be something else.
-        if s.strip().startswith("00"):
-            digits = digits[2:]
-        query = f"({query}) | {digits}:*"
-    return query
+        digits = number[2:] if s.strip().startswith("00") else number
+    return [term for term, _prefix in terms], prefix, digits
 
 
 def search(queryset, terms):
+    # The query is a subquery, built once and not for each row
     return (
         queryset.extra(
             where=[
                 (
                     f"{queryset.model._meta.db_table}.fts_document"
-                    " @@ to_tsquery('pg_catalog.german', unaccent(%s))"
+                    " @@ (SELECT workbench_search_query(%s::text[], %s, %s))"
                 )
             ],
-            params=[process_query(terms)],
+            params=list(process_query(terms)),
         )
         if terms
         else queryset
