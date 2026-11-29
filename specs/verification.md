@@ -84,6 +84,9 @@ state.
   autocomplete require it. The offer autocomplete stays open without
   `CONTROLLING`: linking offers to deals needs it (the project page shows
   offer codes and titles to everyone anyway).
+- Web requests are atomic (`ATOMIC_REQUESTS`); mails sent before a later
+  error aren't taken back. "Create invoices" of recurring invoices runs
+  outside the request transaction, each period committed before its mail.
 
 ### Offers, deals, projects and services
 
@@ -124,6 +127,14 @@ state.
 - Service groups stay in the project offers PDFs.
 - Services can be created on closed projects, logging stays possible for 14
   days after closing (known gap, see `AGENTS.md`).
+- Web forms of projects, offers (with their services and headings),
+  invoices and deals warn once when their object changed since they were
+  opened (`changed-since-loaded`); saving again goes through. API PATCHes
+  only change the fields they're given and don't warn. Recurring invoices
+  and the invoice services form aren't covered.
+- Copies in the same project take over the original's open deal links;
+  closing a deal warns when offers with the same title in one project are
+  accepted together (`offer-and-copy`): copies aren't marked otherwise.
 
 ### Reports and key figures
 
@@ -265,6 +276,10 @@ state.
   without `ignore_warnings` use forms without warnings.
 - `wb people create` reports archived people with the same name and
   organization (or both without).
+- Retried requests with an `Idempotency-Key` (sent by `wb`, which retries
+  by itself) are done once for 24 hours; a new `wb` command gets a new key,
+  so skills check what was saved before running a failed change again.
+  Keys belong to the user, not the token.
 
 ### Nightly tasks and mails
 
@@ -279,3 +294,6 @@ state.
 - Mails to colleagues are in their language (except the recurring
   invoices mail, in the PDF language); mails and documents to customers in
   the PDF language.
+- Fairy tasks don't overlap (advisory lock); a second run exits without
+  doing anything (exit code 0). Internal mails of a task run twice on
+  different days aren't prevented (no record of runs).
