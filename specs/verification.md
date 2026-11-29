@@ -656,17 +656,17 @@ thirteenth round", up to wb 0.65.0.
   pruning (3/5 years): negligible.
 - The expense report PDF stays in the PDF language.
 
-### Open questions
+### Open questions, decided
 
-- Budget transfers are ignored by the budget statistics' delta: the source
-  keeps an accrual (invoiced more than worked) until it's closed, the target
-  shows work not invoiced (also in cash data) which will never be invoiced.
-  The statistics answer whether invoices should be sent, squeeze whether
-  the work was profitable; to be thought through.
-- Copied offers don't take over the deal links: with the original declined
-  and the copy accepted, the copy counts as "offer without deal" next to
-  the deal (counted twice) until someone links it. Revisited in isolation:
-  https://github.com/matthiask/workbench/issues/152
+- Budget transfers count in the budget statistics' delta as invoiced on
+  the target project (squeeze and "Invoiced" stay as they are): the
+  invoices are sent on the source project. Only transfers with a target,
+  from the day they were created on; "beyond offers" counts them too.
+- Copied offers (#152): copies in the same project take over the
+  original's open deal links; accepting an offer without deal next to a
+  deal of its project warns (`not-in-deal`).
+- Admins receiving mails in place of bookkeeping get a note why in those
+  mails instead of a Monday reminder.
 
 ### Risks, settled
 
