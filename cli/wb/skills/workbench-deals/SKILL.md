@@ -119,7 +119,10 @@ Copies of an offer in the same project (revisions) take over the original's
 open deals. Accepting an offer without deal while other offers of its
 project are linked to an open or accepted deal warns (`not-in-deal`): link
 it to the deal first, or pass `--ignore-warning not-in-deal` only after the
-user confirmed that it's a separate sale.
+user confirmed that it's a separate sale. Accepting an offer whose deals have
+all been declined warns too (`declined-deal`): reopen and accept the deal if
+it has been won after all; pass `--ignore-warning declined-deal` only after
+the user confirmed that the offer is a sale without deal.
 
 ### Maintenance without deal
 
@@ -189,12 +192,16 @@ which belongs to an existing deal gets linked, not a new deal. For the rest,
 one deal per offer (or per project, for offers of a project accepted the
 same day):
 
-    wb deals create --title "<offer title>" --customer <id> --owned-by <owner> \
-      --probability high --decision-expected-on <closed_on> \
+    wb deals create --title "<offer title>" --customer <id> --contact <person_id> \
+      --owned-by <owner> --probability high --decision-expected-on <closed_on> \
       --value "<type>=<amount>" ... --attribute "<group>=<attribute>" ... \
       --description "Created from offer <code>" --dry-run
     wb deals close <deal_id> accepted --closing-type "<type>" --closed-on <offer closed_on> --keep-offers --dry-run
     wb deals offers add <deal_id> <offer> --dry-run
+
+The contact is usually the project's contact. Without one, creating the deal
+warns (`no-contact`); pass `--ignore-warning no-contact` only after the user
+confirmed that the deal has no contact.
 
 Accepted deals take accepted offers, so close the deal before linking.
 The closing date is about when the work can start: usually the offer's

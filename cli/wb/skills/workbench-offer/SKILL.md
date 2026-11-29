@@ -35,9 +35,9 @@ the project, after confirming title, customer and contact with the user:
 The customer is the contact's organization; pass `--customer` only for
 people without one.
 
-If Workbench rejects the project with a message which isn't about a specific
-field, it's a warning of the web interface: ask the user to create the project
-there instead.
+If Workbench rejects the project with a warning (a message with a code, e.g.
+`no-contact`), show the warning to the user and pass `--ignore-warning <code>`
+only after the user confirmed it.
 
 ## 2. Get the context
 
