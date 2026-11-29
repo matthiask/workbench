@@ -999,18 +999,16 @@ class InvoiceForm(PostalAddressSelectionForm):
             )
 
         if down_payments := data.get("apply_down_payment"):
-            # Lines of new services invoices are only created when saving
             subtotal = (
                 data.get("subtotal")
                 if self.instance.type == Invoice.FIXED
-                else self.instance.subtotal
+                else self.services_subtotal()
             )
             down_payment_total = sum(
                 (invoice.total_excl_tax for invoice in down_payments), Z2
             )
             if (
                 subtotal is not None
-                and (self.instance.type == Invoice.FIXED or self.instance.pk)
                 and subtotal - (data.get("discount") or Z2) < down_payment_total
             ):
                 self.add_warning(
@@ -1023,6 +1021,10 @@ class InvoiceForm(PostalAddressSelectionForm):
                 )
 
         return data
+
+    def services_subtotal(self):
+        """The subtotal of the lines, unknown before they are created"""
+        return self.instance.subtotal if self.instance.pk else None
 
     def save(self):
         instance = super().save(commit=False)
@@ -1498,6 +1500,31 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 continue
             overrides[field] = value
         return overrides
+
+    def services_subtotal(self):
+        """The subtotal of the lines to be created, like the form shows it
+        (without the logbook cutoff date)"""
+        if self.request.GET.get("type") != Invoice.SERVICES:
+            return super().services_subtotal()
+        sources = self.service_sources()
+        subtotal = Z2
+        for service in self.project.services.filter(id__in=sources):
+            shown = self.shown_amounts(service, sources[service.id])
+            data = {
+                field: self.cleaned_data.get(f"{field}_{service.id}")
+                for field in ["effort_hours", "effort_rate", "cost"]
+            }
+            hours = (
+                shown["hours"] if data["effort_hours"] is None else data["effort_hours"]
+            )
+            rate = (
+                data["effort_rate"]
+                if data["effort_rate"] is not None
+                else service.effort_rate
+            )
+            cost = shown["cost"] if data["cost"] is None else data["cost"]
+            subtotal += hours * (rate or Z2) + cost
+        return subtotal
 
     def service_sources(self):
         """The source of each selected service, the default if none was

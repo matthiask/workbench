@@ -1948,6 +1948,38 @@ class InvoicesTest(TestCase):
         response = self.client.post(url, data | {"subtotal": 3000})
         self.assertEqual(response.status_code, 302)
 
+    def test_down_payments_larger_than_new_services_invoice(self):
+        """New services invoices warn about larger down payments too"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=3000,
+            invoiced_on=in_days(0),
+            status=Invoice.SENT,
+        )
+        service = factories.ServiceFactory.create(project=project, effort_rate=100)
+        factories.LoggedHoursFactory.create(service=service, hours=2)
+        self.client.force_login(project.owned_by)
+        data = {
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "tax_rate": "8.10",
+            "postal_address": "Anything\nStreet\nCity",
+            "selected_services": [service.pk],
+            "apply_down_payment": [down_payment.pk],
+        }
+        url = project.urls["createinvoice"] + "?type=services"
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="down-payments-exceed-total"')
+
+        # The hours of the line count
+        response = self.client.post(url, data | {f"effort_hours_{service.pk}": 30})
+        self.assertEqual(response.status_code, 302)
+
     def test_down_payment(self):
         """Down payment invoices can be linked to invoices"""
         project = factories.ProjectFactory.create()
