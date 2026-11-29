@@ -255,6 +255,20 @@ class Invoice(ModelWithTotal):
         ordering = ("-id",)
         verbose_name = _("invoice")
         verbose_name_plural = _("invoices")
+        # Invoice numbers are on documents, two invoices created at the same
+        # time mustn't get the same one
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "_code"],
+                condition=Q(project__isnull=False),
+                name="invoices_invoice_unique_code_per_project",
+            ),
+            models.UniqueConstraint(
+                fields=["_code"],
+                condition=Q(project__isnull=True),
+                name="invoices_invoice_unique_code_without_project",
+            ),
+        ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

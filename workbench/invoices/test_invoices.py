@@ -2000,6 +2000,22 @@ class InvoicesTest(TestCase):
         response = self.client.post(url, data | {f"effort_hours_{service.pk}": 30})
         self.assertEqual(response.status_code, 302)
 
+    def test_unique_codes(self):
+        """Invoice codes are unique per project and without project, also if
+        two invoices were created at the same time"""
+        from django.db import IntegrityError, transaction
+
+        project = factories.ProjectFactory.create()
+        first = factories.InvoiceFactory.create(project=project)
+        second = factories.InvoiceFactory.create(project=project)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Invoice.objects.filter(pk=second.pk).update(_code=first._code)
+
+        first = factories.InvoiceFactory.create(project=None)
+        second = factories.InvoiceFactory.create(project=None)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Invoice.objects.filter(pk=second.pk).update(_code=first._code)
+
     def test_down_payment(self):
         """Down payment invoices can be linked to invoices"""
         project = factories.ProjectFactory.create()
