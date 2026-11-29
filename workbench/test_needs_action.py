@@ -186,3 +186,28 @@ class NeedsActionTest(TestCase):
                 set(Invoice.objects.maybe_actionable(user=controlling)),
                 {on_project, without_project},
             )
+
+    @override_settings(
+        FEATURES={
+            FEATURES.CONTROLLING: F.USER,
+            FEATURES.PERSONNEL_ADMINISTRATION: F.USER,
+            FEATURES.DEALS: F.USER,
+        }
+    )
+    def test_everyone_respects_the_viewers_features(self):
+        """The list of everyone only shows what the viewer may see"""
+        boss = factories.UserFactory.create(
+            _features=[
+                FEATURES.CONTROLLING,
+                FEATURES.PERSONNEL_ADMINISTRATION,
+                FEATURES.DEALS,
+            ]
+        )
+        factories.OfferFactory.create(owned_by=boss, title="Secret offer title")
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/needs-action/")
+        self.assertNotContains(response, "Secret offer title")
+
+        self.client.force_login(boss)
+        response = self.client.get("/needs-action/")
+        self.assertContains(response, "Secret offer title")

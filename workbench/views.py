@@ -44,23 +44,28 @@ def split_more(objects, shown):
     return objects, []
 
 
-def _needs_action(user):
+def _needs_action(user, *, viewer=None):
+    """What the user should act on, of what the viewer may see too"""
+
+    def has(feature):
+        return user.features[feature] and (viewer is None or viewer.features[feature])
+
     rows = []
-    if user.features[FEATURES.PLANNING]:
+    if has(FEATURES.PLANNING):
         rows.append({
             "type": "provisional_planned_work",
             "verbose_name_plural": _("Provisional planned work in the near future"),
             "url": user.urls["planning"],
             "objects": PlannedWork.objects.maybe_actionable(user=user),
         })
-    if user.features[FEATURES.DEALS]:
+    if has(FEATURES.DEALS):
         rows.append({
             "type": "deals",
             "verbose_name_plural": Deal._meta.verbose_name_plural,
             "url": Deal.urls["list"],
             "objects": Deal.objects.maybe_actionable(user=user),
         })
-    if user.features[FEATURES.CONTROLLING]:
+    if has(FEATURES.CONTROLLING):
         rows.extend((
             {
                 "type": "offers",
@@ -81,7 +86,7 @@ def _needs_action(user):
                 "objects": RecurringInvoice.objects.maybe_actionable(),
             },
         ))
-    if user.features[FEATURES.PERSONNEL_ADMINISTRATION]:
+    if has(FEATURES.PERSONNEL_ADMINISTRATION):
         rows.append({
             "type": "unconfirmed_absences",
             "verbose_name_plural": _("Unconfirmed paid leave"),
@@ -186,7 +191,7 @@ def needs_action(request):
             "needs_action_list": [
                 {
                     "user": user,
-                    "needs_action": _needs_action(user),
+                    "needs_action": _needs_action(user, viewer=request.user),
                 }
                 for user in User.objects.active()
             ]
