@@ -3261,7 +3261,7 @@ class InvoicesTest(TestCase):
         self.assertEqual(response.status_code, 200)  # No crash
 
     def test_no_negative_invoices(self):
-        """Invoice subtotals should not be negative"""
+        """Invoice subtotals and totals should not be negative"""
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
 
@@ -3304,6 +3304,24 @@ class InvoicesTest(TestCase):
         self.assertContains(
             response, "A negative subtotal is almost certainly an error."
         )
+
+        # Neither through the discount
+        response = self.client.post(
+            url,
+            {
+                "contact": project.contact_id,
+                "title": project.title,
+                "description": "bla",
+                "owned_by": project.owned_by_id,
+                "discount": 500,
+                "liable_to_vat": "1",
+                "tax_rate": "7.70",
+                "postal_address": "Anything\nStreet\nCity",
+                "subtotal": 100,
+                "third_party_costs": 0,
+            },
+        )
+        self.assertContains(response, "The discount is larger than the subtotal.")
 
     def test_invoice_date_validation(self):
         """Warn when invoice date is too far in the future"""

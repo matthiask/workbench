@@ -398,6 +398,32 @@ class RecurringTest(TestCase):
             response = self.client.post(url, data | {"starts_on": "2025-07-01"})
             self.assertEqual(response.status_code, 302)
 
+    def test_discount_larger_than_subtotal(self):
+        """Recurring invoices don't create invoices with negative totals"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(person.primary_contact)
+        response = self.client.post(
+            f"/recurring-invoices/create/?contact={person.pk}",
+            {
+                "customer": person.organization_id,
+                "contact": person.id,
+                "title": "recur",
+                "owned_by": person.primary_contact_id,
+                "postal_address": "Name\nStreet\nCity",
+                "starts_on": dt.date.today().isoformat(),
+                "periodicity": "yearly",
+                "create_invoice_on_day": -20,
+                "subtotal": 100,
+                "discount": 500,
+                "liable_to_vat": "1",
+                "third_party_costs": 0,
+                "new_invoices": "prepare",
+            },
+        )
+        self.assertContains(response, "The discount is larger than the subtotal.")
+
     def test_create_invoice_on_day_backlog(self):
         """Creating invoices earlier warns about the invoices it creates at
         once"""

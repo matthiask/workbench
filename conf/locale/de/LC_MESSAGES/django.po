@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 03:40+0100\n"
+"POT-Creation-Date: 2026-11-29 03:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2822,6 +2822,10 @@ msgstr "Diese Rechnung ist eingefroren, nur wenige Felder sind bearbeitbar."
 #: workbench/invoices/forms.py
 msgid "A negative subtotal is almost certainly an error. Did you want to create a credit?"
 msgstr "Ein negatives Zwischentotal ist fast sicher ein Fehler. Wolltest Du eine Gutschrift erstellen?"
+
+#: workbench/invoices/forms.py
+msgid "The discount is larger than the subtotal."
+msgstr "Der Rabatt ist grösser als das Zwischentotal."
 
 #: workbench/invoices/forms.py
 #, python-format

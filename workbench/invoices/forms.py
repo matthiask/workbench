@@ -781,6 +781,18 @@ class InvoiceForm(PostalAddressSelectionForm):
                     "A negative subtotal is almost certainly an error. Did you want to create a credit?"
                 ),
             )
+        # Lines of services invoices are created when saving
+        subtotal = (
+            self.services_subtotal()
+            if self.instance.type == Invoice.SERVICES
+            else data.get("subtotal")
+        )
+        if (
+            subtotal is not None
+            and (discount := data.get("discount"))
+            and discount > subtotal
+        ):
+            self.add_error("discount", _("The discount is larger than the subtotal."))
 
         if (
             (
@@ -2107,6 +2119,12 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
     def clean(self):
         data = super().clean()
         self.clean_mail(data)
+        if (
+            (subtotal := data.get("subtotal")) is not None
+            and (discount := data.get("discount"))
+            and discount > subtotal
+        ):
+            self.add_error("discount", _("The discount is larger than the subtotal."))
         if (site := data.get("site")) and site.customer != data.get("customer"):
             self.add_error("site", _("The site belongs to a different organization."))
         if (
