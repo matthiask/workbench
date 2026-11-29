@@ -569,11 +569,18 @@ def _save(offer, services, request, *, dry_run, delete=(), headings=None, warnin
 
 @router.post("/projects/{project_id}/offers/", response=OfferOut)
 def offer_create(
-    request, project_id: int, data: OfferCreateIn, *, dry_run: DryRun = False
+    request,
+    project_id: int,
+    data: OfferCreateIn,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Create an offer in preparation or a service group with its services
 
-    Nothing is saved if anything is invalid or with ``dry_run``."""
+    Nothing is saved if anything is invalid or with ``dry_run``. Projects
+    with a budget retainer warn (``budget-retainer``), like the offer form:
+    new offers are added to the retainer."""
     project = get_object_or_404(
         Project.objects.select_related("customer", "contact"), pk=project_id
     )
@@ -608,6 +615,22 @@ def offer_create(
         external_reference=data.external_reference,
     )
     full_clean(offer, ["body", "data"], errors, exclude=["project", "_code"])
+    if (
+        "budget-retainer" not in ignore_warnings
+        and project.offers
+        .filter(is_budget_retainer=True)
+        .exclude(status__in=Offer.NOT_PURSUED)
+        .exists()
+    ):
+        errors.append({
+            "loc": ["body", "data"],
+            "msg": _(
+                "This project has a budget retainer. This offer is added"
+                " to it, release the retained budget with services without"
+                " offer instead."
+            ),
+            "code": "budget-retainer",
+        })
     warnings = []
     services = _build_services(project, data, errors, warnings)
     headings = _build_headings(data, errors)

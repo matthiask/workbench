@@ -150,7 +150,10 @@ on the server, which also computes the totals:
     wb offers create <project_id> <scratchpad>/offer.yaml --dry-run
 
 Fix any errors (they name the field, e.g. `services.2.hours`) and iterate
-with the user until they're happy.
+with the user until they're happy. On projects with a budget retainer the
+server warns (`budget-retainer`): a new offer is added to the retainer,
+budget is usually released with services without offer instead. Ask the
+user before passing `--ignore-warning budget-retainer`.
 
 ## 5. Create the offer
 

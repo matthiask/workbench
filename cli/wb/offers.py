@@ -23,6 +23,7 @@ from wb.core import (
     echo_offer_list,
     format_bool,
     format_error,
+    ignore_warnings_option,
     load,
     page_options,
     page_params,
@@ -205,13 +206,17 @@ def pdf(offer_id, output, signature_line):
 @click.argument("project_id", type=int)
 @click.argument("file", type=click.File("r"))
 @click.option("--dry-run", is_flag=True, help="Validate and show totals only.")
+@ignore_warnings_option
 @click.option("--json", "as_json", is_flag=True)
-def create(project_id, file, dry_run, as_json):
-    """Create an offer in preparation from a YAML or JSON file"""
+def create(project_id, file, dry_run, ignore_warnings, as_json):
+    """Create an offer in preparation from a YAML or JSON file
+
+    Projects with a budget retainer warn (budget-retainer): the new offer is
+    added to the retainer."""
     data = request(
         "POST",
         f"projects/{project_id}/offers/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json=load(file),
     )
     _echo_changed_offer(data, dry_run=dry_run, as_json=as_json)

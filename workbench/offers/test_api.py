@@ -129,6 +129,30 @@ class OffersAPITest(TestCase):
             ],
         )
 
+    def test_create_with_budget_retainer(self):
+        """New offers on projects with a budget retainer warn like the offer
+        form"""
+        factories.service_types()
+        retainer = factories.OfferFactory.create(is_budget_retainer=True)
+        project = retainer.project
+        factories.PostalAddressFactory.create(person=project.contact)
+        self.client.force_login(project.owned_by)
+        url = f"/api/projects/{project.pk}/offers/"
+
+        response = self.client.post(url, self.offer(), content_type="application/json")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["budget-retainer"],
+        )
+
+        response = self.client.post(
+            f"{url}?ignore_warnings=budget-retainer",
+            self.offer(),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_create_errors(self):
         """Nothing is saved when anything is invalid"""
         factories.service_types()
