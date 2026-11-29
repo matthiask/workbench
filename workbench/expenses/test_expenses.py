@@ -6,10 +6,12 @@ from unittest import mock
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.expenses.models import ExchangeRates, ExpenseReport
 from workbench.expenses.rates import exchange_rates
 from workbench.logbook.models import LoggedCost
@@ -181,6 +183,27 @@ class ExpensesTest(TestCase):
         # print(response, response.content.decode("utf-8"))
 
         self.assertEqual(self.client.get(report.urls["pdf"]).status_code, 200)
+
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_expense_reports_of_others(self):
+        """Only the owner and bookkeeping change, close or delete expense
+        reports, everyone may view them"""
+        owner = factories.UserFactory.create()
+        report = ExpenseReport.objects.create(created_by=owner, owned_by=owner)
+        other = factories.UserFactory.create()
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(report.urls["detail"]).status_code, 200)
+        for url in [report.urls["update"], report.urls["delete"]]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertIn(
+                    "Only its owner and bookkeeping may change this expense report.",
+                    messages(response),
+                )
+
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        self.client.force_login(bookkeeping)
+        self.assertEqual(self.client.get(report.urls["update"]).status_code, 200)
 
     def test_no_expenses(self):
         """Expense report creation without expenses fails early"""

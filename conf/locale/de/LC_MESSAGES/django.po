@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 04:12+0100\n"
+"POT-Creation-Date: 2026-11-29 04:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2352,6 +2352,10 @@ msgstr "Spesenabrechnungen"
 #: workbench/expenses/models.py
 msgid "Could not find any expenses to reimburse."
 msgstr "Konnte keine Spesen finden für die Rückerstattung."
+
+#: workbench/expenses/models.py
+msgid "Only its owner and bookkeeping may change this expense report."
+msgstr "Nur die verantwortliche Person und die Buchhaltung können diese Spesenabrechnung ändern."
 
 #: workbench/expenses/models.py
 msgid "Cannot update a closed expense report."

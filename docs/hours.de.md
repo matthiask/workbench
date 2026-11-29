@@ -138,7 +138,8 @@ Kosten gehören auf ein internes Projekt.
   Originalwährung und ihren Originalbetrag.
 - «Zahlungen» → «Spesenabrechnungen» fasst deine noch nicht
   zurückerstatteten Spesen zu einer Abrechnung zusammen. Eine
-  abgeschlossene Abrechnung bleibt abgeschlossen.
+  abgeschlossene Abrechnung bleibt abgeschlossen. Nur die verantwortliche
+  Person und die Buchhaltung ändern oder schliessen eine Abrechnung.
 
 **Warum inklusive MwSt?** Fremdkosten sind das Total auf der Quittung,
 inklusive MwSt, denn das wurde bezahlt (und wird bei Spesen

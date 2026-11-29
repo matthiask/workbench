@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.expenses.rates import exchange_rates
 from workbench.logbook.models import LoggedCost
@@ -70,13 +71,30 @@ class ExpenseReport(Model):
         return False
 
     @classmethod
+    def _allow_change(cls, instance, request):
+        if (
+            instance.owned_by == request.user
+            or request.user.features[FEATURES.BOOKKEEPING]
+        ):
+            return True
+        messages.error(
+            request,
+            _("Only its owner and bookkeeping may change this expense report."),
+        )
+        return False
+
+    @classmethod
     def allow_update(cls, instance, request):
+        if not cls._allow_change(instance, request):
+            return False
         if instance.closed_on:
             messages.error(request, _("Cannot update a closed expense report."))
         return not instance.closed_on
 
     @classmethod
     def allow_delete(cls, instance, request):
+        if not cls._allow_change(instance, request):
+            return False
         if instance.closed_on:
             messages.error(request, _("Cannot delete a closed expense report."))
         return not instance.closed_on

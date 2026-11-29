@@ -126,7 +126,8 @@ on an internal project.
   expenses to be reimbursed; they need third party costs. Expenses in
   another currency keep their original currency and amount.
 - "Payments" → "Expense reports" collects your expenses not reimbursed
-  yet into a report. A closed report stays closed.
+  yet into a report. A closed report stays closed. Only its owner and
+  bookkeeping change or close a report.
 
 **Why including tax?** Third party costs are the total on the receipt,
 including tax, because that's what was paid (and what's reimbursed for
