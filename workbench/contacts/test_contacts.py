@@ -582,30 +582,73 @@ class ContactsTest(TestCase):
             self.assertEqual(detail.get_absolute_url(), person.get_absolute_url())
             self.assertEqual(detail.urls["detail"], person.urls["detail"])
 
-    def test_weights(self):
-        """Test weighting depending on the type of person details"""
+    def test_detail_positions(self):
+        """Details are ordered by their position, the type doesn't matter: new
+        ones go at the end, moving one renumbers the person's details of the
+        same kind"""
         person = factories.PersonFactory.create()
-        email = person.emailaddresses.create(email="test@example.com")
+        other = factories.PersonFactory.create()
+        other.phonenumbers.create(type="Work", phone_number="+41445551200")
+        home = person.phonenumbers.create(type="Home", phone_number="+41445551201")
+        work = person.phonenumbers.create(type="Work", phone_number="+41445551202")
+        mobile = person.phonenumbers.create(type="Mobile", phone_number="+41445551203")
+        self.assertEqual(list(person.phonenumbers.all()), [home, work, mobile])
 
-        email.type = "mobil"
-        email.save()
-        self.assertEqual(email.weight, 30)
+        mobile.move_to(1)
+        self.assertEqual(list(person.phonenumbers.all()), [mobile, home, work])
+        self.assertEqual(
+            list(person.phonenumbers.values_list("position", flat=True)), [1, 2, 3]
+        )
+        # Positions beyond the end move it to the end
+        mobile.move_to(10)
+        self.assertEqual(list(person.phonenumbers.all()), [home, work, mobile])
+        # Changing the type doesn't move it
+        home.type = "Mobile"
+        home.save()
+        self.assertEqual(list(person.phonenumbers.all()), [home, work, mobile])
+        self.assertEqual(other.phonenumbers.get().position, 1)
 
-        email.type = "office"
-        email.save()
-        self.assertEqual(email.weight, 0)
+    def test_detail_positions_form(self):
+        """The person form saves the order of the details, new ones without
+        position (without JavaScript) go at the end; the first one is
+        marked as primary on the detail page"""
+        person = factories.PersonFactory.create(salutation="Dear John")
+        first = person.emailaddresses.create(type="Work", email="first@example.com")
+        second = person.emailaddresses.create(type="Home", email="second@example.com")
+        self.client.force_login(person.primary_contact)
 
-        email.type = "zuhause"
-        email.save()
-        self.assertEqual(email.weight, 10)
+        response = self.client.get(person.urls["update"])
+        self.assertContains(response, 'name="emailaddresses-0-position"')
+        self.assertContains(response, "The first one is the primary")
 
-        email.type = "Arbeit"
-        email.save()
-        self.assertEqual(email.weight, 20)
+        response = self.client.post(
+            person.urls["update"],
+            person_to_dict(
+                person,
+                **{
+                    "emailaddresses-TOTAL_FORMS": 3,
+                    "emailaddresses-INITIAL_FORMS": 2,
+                    "emailaddresses-0-id": first.pk,
+                    "emailaddresses-0-type": "Work",
+                    "emailaddresses-0-email": "first@example.com",
+                    "emailaddresses-0-position": 2,
+                    "emailaddresses-1-id": second.pk,
+                    "emailaddresses-1-type": "Home",
+                    "emailaddresses-1-email": "second@example.com",
+                    "emailaddresses-1-position": 1,
+                    "emailaddresses-2-type": "Work",
+                    "emailaddresses-2-email": "third@example.com",
+                },
+            ),
+        )
+        self.assertRedirects(response, person.urls["detail"])
+        self.assertEqual(
+            list(person.emailaddresses.values_list("email", flat=True)),
+            ["second@example.com", "first@example.com", "third@example.com"],
+        )
 
-        email.type = "Firmenadresse"
-        email.save()
-        self.assertEqual(email.weight, -100)
+        response = self.client.get(person.urls["detail"])
+        self.assertContains(response, "wb-primary-badge", count=1)
 
     def test_detail_types(self):
         """The suggested types are offered and keep their spelling, other
@@ -615,7 +658,7 @@ class ContactsTest(TestCase):
         self.assertEqual(phone.type, "Work")
         phone.type = " mobile "
         phone.save()
-        self.assertEqual((phone.type, phone.weight), ("Mobile", 30))
+        self.assertEqual(phone.type, "Mobile")
         address = person.postaladdresses.create(
             type="Büro Lausanne", street="Rue", postal_code="1000", city="Lausanne"
         )
@@ -818,50 +861,6 @@ class ContactsTest(TestCase):
             list(Person.objects.search("Kommunikationsleiterin")), [job_title]
         )
         self.assertEqual(list(Person.objects.search("044 123 45 67")), [person])
-
-    def test_detail_types_migration(self):
-        """Spellings and synonyms of the suggested types are cleaned up, the
-        prefix of details copied from the organization stays"""
-        migration = importlib.import_module(
-            "workbench.contacts.migrations.0026_clean_detail_types"
-        )
-        person = factories.PersonFactory.create()
-        types = {
-            "work": "Work",
-            "Arbeit": "Work",
-            "Work Phone": "Work",
-            "Privat": "Home",
-            "Handy": "Mobile",
-            "Work  Fax": "Fax",
-            "organization Work Phone": "organization Work",
-            "organization FAX": "organization Fax",
-            "Home Mobile": "Home Mobile",
-            "Rechnungen": "Rechnungen",
-        }
-        for index, value in enumerate(types):
-            # update() bypasses the normalization of save()
-            phone = person.phonenumbers.create(phone_number=f"+41 79 555 12 {index:02}")
-            PhoneNumber.objects.filter(pk=phone.pk).update(type=value, weight=0)
-        migration.forwards(apps, None)
-        self.assertEqual(
-            {
-                (phone.phone_number[-2:], phone.type, phone.weight)
-                for phone in person.phonenumbers.all()
-            },
-            # Unchanged types keep their weight
-            {
-                ("00", "Work", 20),
-                ("01", "Work", 20),
-                ("02", "Work", 20),
-                ("03", "Home", 10),
-                ("04", "Mobile", 30),
-                ("05", "Fax", 0),
-                ("06", "organization Work", -80),
-                ("07", "organization Fax", -100),
-                ("08", "Home Mobile", 0),
-                ("09", "Rechnungen", 0),
-            },
-        )
 
     def test_contacts_redirect(self):
         """Accessing /contacts/ (not linked anywhere) redirects"""
@@ -1070,6 +1069,17 @@ class ContactsTest(TestCase):
         duplicate.emailaddresses.create(email="other@example.com")
         keep.phonenumbers.create(phone_number="+41441234567")
         duplicate.phonenumbers.create(phone_number="+41441234567")
+        # The details of the person to keep come first, then the duplicate's
+        # in their order
+        keep.postaladdresses.create(
+            type="Work", street="Keepweg", postal_code="8000", city="Zürich"
+        )
+        duplicate.postaladdresses.create(
+            type="Work", street="Zweitweg", postal_code="8000", city="Zürich"
+        )
+        duplicate.postaladdresses.create(
+            type="Home", street="Erstweg", postal_code="8000", city="Zürich"
+        ).move_to(1)
 
         merge_people(duplicate=duplicate, keep=keep)
 
@@ -1085,6 +1095,10 @@ class ContactsTest(TestCase):
             ["carmen@example.com", "other@example.com"],
         )
         self.assertEqual(keep.phonenumbers.count(), 1)
+        self.assertEqual(
+            list(keep.postaladdresses.values_list("street", "position")),
+            [("Keepweg", 1), ("Erstweg", 2), ("Zweitweg", 3)],
+        )
         self.assertEqual(keep.notes, "Keep\n\nDuplicate")
         self.assertEqual(keep.date_of_birth, dt.date(1980, 1, 1))
         self.assertEqual(keep.job_title, "Head of Communications")

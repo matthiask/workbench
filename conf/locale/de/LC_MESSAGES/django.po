@@ -7807,6 +7807,21 @@ msgstr "Alte Projekte von Mitarbeiter:innen, die gegangen sind"
 msgid "Cannot delete because of related objects (%s)."
 msgstr "Kann wegen Abhängigkeiten nicht löschen (%s)."
 
+#: workbench/templates/contacts/person_form.html
+msgid ""
+"The first one is the primary one: it's used for mailings and integrations."
+msgstr ""
+"Die erste ist die primäre: Sie wird für Mailings und Integrationen verwendet."
+
+#: workbench/templates/contacts/_detail_form_handle.html
+msgid "Drag or use the arrow keys to sort"
+msgstr "Ziehen oder mit den Pfeiltasten sortieren"
+
+#: workbench/templates/contacts/_detail_form_handle.html
+#: workbench/templates/contacts/person_detail.html
+msgid "primary"
+msgstr "primär"
+
 #, python-format
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."

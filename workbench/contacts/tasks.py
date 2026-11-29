@@ -49,7 +49,7 @@ def upload_contacts_to_brevo():
     # The preferred address of each person, like the contact list
     emails = {}
     for obj in EmailAddress.objects.filter(person__in=persons_to_sync).order_by(
-        "-weight", "id"
+        "position", "id"
     ):
         emails.setdefault(obj.person_id, obj)
 

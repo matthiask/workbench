@@ -16,6 +16,7 @@ from workbench.contacts.models import (
     Person,
     archive_organization_without_people,
     organization_in_use,
+    renumber,
     unarchive_organization,
 )
 from workbench.tools.substitute_with import substitute_with
@@ -144,7 +145,8 @@ def merge_people(*, duplicate, keep):
     """Move everything of the duplicate to the person to keep and delete it
 
     Projects, deals, invoices, site contacts, the linked user and the contact details move
-    (details the person to keep has already are dropped), groups are added
+    (details the person to keep has already are dropped, the moved ones come
+    after those of the person to keep), groups are added
     like in the person form, notes are appended, the job title is taken over
     if the person to keep has none and the date of birth if the person to
     keep has none or one without the year. The person kept is archived
@@ -155,13 +157,19 @@ def merge_people(*, duplicate, keep):
         raise ValidationError(errors)
 
     with transaction.atomic():
+        # The details of the person to keep come first, then the moved ones
+        # of the duplicate in their order
+        ordered_details = []
         for related_name, fields in DETAILS:
-            existing = _detail_keys(getattr(keep, related_name).all(), fields)
+            details = list(getattr(keep, related_name).all())
+            existing = _detail_keys(details, fields)
             for detail in getattr(duplicate, related_name).all():
                 if (key := _detail_keys([detail], fields).pop()) in existing:
                     detail.delete()
                 else:
                     existing.add(key)
+                    details.append(detail)
+            ordered_details.append(details)
 
         for group in duplicate.groups.all():
             keep.add_to_group(group)
@@ -189,6 +197,8 @@ def merge_people(*, duplicate, keep):
 
         organization = duplicate.organization
         substitute_with(to_delete=duplicate, keep=keep)
+        for details in ordered_details:
+            renumber(details)
         # Updates the full text search with the moved details
         keep.save()
         keep.refresh_related_fts()

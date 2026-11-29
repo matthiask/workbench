@@ -20,17 +20,23 @@
     <section class="card mb-3">
       <div class="card-header">{% translate 'phone numbers'|capfirst %}</div>
       <div class="card-body">
-        {% formset form.formsets.phonenumbers "phonenumbers" %}
-        <div id="{{ form_id }}" class="wb-subform">
-          {{ form.id }}
-          {% ff_errors form %}
-          <div class="row">
-            <div class="col-4">{% ff_field form.type %}</div>
-            <div class="col-8">{% ff_field form.phone_number %}</div>
+        <p class="form-text mt-0 mb-3">
+          {% translate "The first one is the primary one: it's used for mailings and integrations." %}
+        </p>
+        <div data-sortable-forms=".wb-subform">
+          {% formset form.formsets.phonenumbers "phonenumbers" %}
+          <div id="{{ form_id }}" class="wb-subform wb-sortable-subform">
+            {% include "contacts/_detail_form_handle.html" %}
+            {{ form.id }}
+            {% ff_errors form %}
+            <div class="row">
+              <div class="col-4">{% ff_field form.type %}</div>
+              <div class="col-8">{% ff_field form.phone_number %}</div>
+            </div>
+            {% ff_fields form exclude='type,phone_number,position' %}
           </div>
-          {% ff_fields form exclude='type,phone_number' %}
+          {% endformset %}
         </div>
-        {% endformset %}
         <a
           href="#"
           class="btn btn-quiet btn-sm"
@@ -41,17 +47,23 @@
     <section class="card mb-3">
       <div class="card-header">{% translate 'email addresses'|capfirst %}</div>
       <div class="card-body">
-        {% formset form.formsets.emailaddresses "emailaddresses" %}
-        <div id="{{ form_id }}" class="wb-subform">
-          {{ form.id }}
-          {% ff_errors form %}
-          <div class="row">
-            <div class="col-4">{% ff_field form.type %}</div>
-            <div class="col-8">{% ff_field form.email %}</div>
+        <p class="form-text mt-0 mb-3">
+          {% translate "The first one is the primary one: it's used for mailings and integrations." %}
+        </p>
+        <div data-sortable-forms=".wb-subform">
+          {% formset form.formsets.emailaddresses "emailaddresses" %}
+          <div id="{{ form_id }}" class="wb-subform wb-sortable-subform">
+            {% include "contacts/_detail_form_handle.html" %}
+            {{ form.id }}
+            {% ff_errors form %}
+            <div class="row">
+              <div class="col-4">{% ff_field form.type %}</div>
+              <div class="col-8">{% ff_field form.email %}</div>
+            </div>
+            {% ff_fields form exclude='type,email,position' %}
           </div>
-          {% ff_fields form exclude='type,email' %}
+          {% endformset %}
         </div>
-        {% endformset %}
         <a
           href="#"
           class="btn btn-quiet btn-sm"
@@ -62,25 +74,31 @@
     <section class="card mb-3">
       <div class="card-header">{% translate 'postal addresses'|capfirst %}</div>
       <div class="card-body">
-        {% formset form.formsets.postaladdresses "postaladdresses" %}
-        <div id="{{ form_id }}" class="wb-subform">
-          {{ form.id }}
-          {% ff_errors form %}
-          {% ff_field form.type %}
-          {% ff_field form.address_suffix %}
-          <div class="row">
-            <div class="col-8">{% ff_field form.street %}</div>
-            <div class="col-4">{% ff_field form.house_number %}</div>
+        <p class="form-text mt-0 mb-3">
+          {% translate "The first one is the primary one: it's used for mailings and integrations." %}
+        </p>
+        <div data-sortable-forms=".wb-subform">
+          {% formset form.formsets.postaladdresses "postaladdresses" %}
+          <div id="{{ form_id }}" class="wb-subform wb-sortable-subform">
+            {% include "contacts/_detail_form_handle.html" %}
+            {{ form.id }}
+            {% ff_errors form %}
+            {% ff_field form.type %}
+            {% ff_field form.address_suffix %}
+            <div class="row">
+              <div class="col-8">{% ff_field form.street %}</div>
+              <div class="col-4">{% ff_field form.house_number %}</div>
+            </div>
+            {% ff_field form.post_office_box %}
+            <div class="row">
+              <div class="col-3">{% ff_field form.postal_code %}</div>
+              <div class="col-6">{% ff_field form.city %}</div>
+              <div class="col-3">{% ff_field form.country %}</div>
+            </div>
+            {% ff_fields form exclude='position,type,street,house_number,address_suffix,post_office_box,postal_code,city,country' %}
           </div>
-          {% ff_field form.post_office_box %}
-          <div class="row">
-            <div class="col-3">{% ff_field form.postal_code %}</div>
-            <div class="col-6">{% ff_field form.city %}</div>
-            <div class="col-3">{% ff_field form.country %}</div>
-          </div>
-          {% ff_fields form exclude='type,street,house_number,address_suffix,post_office_box,postal_code,city,country' %}
+          {% endformset %}
         </div>
-        {% endformset %}
         <a
           href="#"
           class="btn btn-quiet btn-sm"

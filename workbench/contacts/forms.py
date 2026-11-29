@@ -897,12 +897,26 @@ class PersonForm(ModelForm):
         instance.groups.remove(*organization_groups)
 
 
+class PersonDetailForm(forms.ModelForm):
+    """The position is set in the order of the forms when submitting (the
+    forms are sortable), new details without position go at the end"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["position"].required = False
+
+    def clean_position(self):
+        return self.cleaned_data.get("position") or 0
+
+
 PhoneNumberFormset = inlineformset_factory(
     Person,
     PhoneNumber,
-    fields=("type", "phone_number"),
+    form=PersonDetailForm,
+    fields=("type", "phone_number", "position"),
     extra=0,
     widgets={
+        "position": forms.HiddenInput,
         "type": SuggestionsInput(
             PhoneNumber.TYPES,
             attrs={"class": "form-control short", "placeholder": _("type")},
@@ -941,10 +955,12 @@ class BaseEmailAddressFormset(BaseInlineFormSet):
 EmailAddressFormset = inlineformset_factory(
     Person,
     EmailAddress,
+    form=PersonDetailForm,
     formset=BaseEmailAddressFormset,
-    fields=("type", "email"),
+    fields=("type", "email", "position"),
     extra=0,
     widgets={
+        "position": forms.HiddenInput,
         "type": SuggestionsInput(
             EmailAddress.TYPES,
             attrs={"class": "form-control short", "placeholder": _("type")},
@@ -954,10 +970,11 @@ EmailAddressFormset = inlineformset_factory(
 )
 
 
-class PostalAddressForm(forms.ModelForm):
+class PostalAddressForm(PersonDetailForm):
     class Meta:
         model = PostalAddress
         fields = (
+            "position",
             "type",
             "street",
             "house_number",
@@ -969,6 +986,7 @@ class PostalAddressForm(forms.ModelForm):
             "postal_address_override",
         )
         widgets = {
+            "position": forms.HiddenInput,
             "type": SuggestionsInput(
                 PostalAddress.TYPES,
                 attrs={"class": "form-control short", "placeholder": _("type")},

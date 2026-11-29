@@ -943,6 +943,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   initWidgets()
+  initSortableFormsets()
   initSortableLists()
   initSortableTables()
   initCelebration()
@@ -1142,17 +1143,6 @@ function initWidgets() {
     }
 
     const rows = form.querySelector("[data-services]")
-    // Services and headings are numbered in the order they're shown, the
-    // hidden services without offer keep their positions
-    const renumber = () => {
-      rows
-        .querySelectorAll(
-          ":is([data-service], [data-heading]):not([hidden]) input[name$='-position']",
-        )
-        .forEach((input, index) => {
-          input.value = 10 * (index + 1)
-        })
-    }
     const existing = form.querySelector("[data-existing-services]")
     const updateExisting = () => {
       if (existing) {
@@ -1163,11 +1153,11 @@ function initWidgets() {
     }
 
     if (rows && form.querySelector("[data-sortable-grabber]")) {
-      Sortable.create(rows, {
+      // The hidden services without offer keep their positions
+      sortableForms(rows, {
         draggable: "[data-service], [data-heading]",
-        handle: "[data-sortable-grabber]",
+        step: 10,
       })
-      form.addEventListener("submit", renumber)
     }
 
     form.addEventListener("click", (e) => {
@@ -1267,6 +1257,75 @@ function initWidgets() {
 
     update()
     select.addEventListener("change", update)
+  }
+}
+
+// The forms of a formset, sorted by dragging their grabber or with the arrow
+// keys while it's focused; their position fields are numbered in the order
+// shown (without the hidden forms) when submitting. ``onChange`` runs when
+// forms are sorted, added or removed.
+function sortableForms(container, { draggable, step = 1, onChange }) {
+  const visible = () =>
+    [...container.children].filter((el) => el.matches(draggable) && !el.hidden)
+  const changed = () => onChange?.(visible())
+
+  Sortable.create(container, {
+    draggable,
+    handle: "[data-sortable-grabber]",
+    onEnd: changed,
+  })
+  container.addEventListener("keydown", (e) => {
+    const grabber = e.target.closest("[data-sortable-grabber]")
+    if (!grabber || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return
+    e.preventDefault()
+    const items = visible()
+    const item = grabber.closest(draggable)
+    const index = items.indexOf(item)
+    if (e.key === "ArrowUp" && index > 0) {
+      items[index - 1].before(item)
+    } else if (e.key === "ArrowDown" && index < items.length - 1) {
+      items[index + 1].after(item)
+    } else {
+      return
+    }
+    grabber.focus()
+    changed()
+  })
+  container.closest("form").addEventListener("submit", () => {
+    visible().forEach((item, index) => {
+      const input = item.querySelector("input[name$='-position']")
+      if (input) input.value = step * (index + 1)
+    })
+  })
+  // Forms added with addInlineForm()
+  new MutationObserver(changed).observe(container, { childList: true })
+  container.addEventListener("change", (e) => {
+    if (e.target.matches("input[name$='-DELETE']")) changed()
+  })
+  changed()
+}
+
+// Formsets of details whose first one is the primary one, e.g. the phone
+// numbers of people; the badge is shown when there are several
+function initSortableFormsets() {
+  for (const container of document.querySelectorAll(
+    "[data-sortable-forms]:not(.initialized)",
+  )) {
+    container.classList.add("initialized")
+    sortableForms(container, {
+      draggable: container.dataset.sortableForms,
+      onChange(items) {
+        const remaining = items.filter(
+          (item) => !item.querySelector("input[name$='-DELETE']:checked"),
+        )
+        for (const item of items) {
+          const badge = item.querySelector("[data-primary-badge]")
+          if (badge) {
+            badge.hidden = remaining.length < 2 || item !== remaining[0]
+          }
+        }
+      },
+    })
   }
 }
 

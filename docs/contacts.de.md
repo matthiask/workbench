@@ -16,6 +16,10 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   «Privat» lässt die Organisation weg. Eine Emailadresse, die schon eine
   andere Person oder eine Organisation (als zentrale Adresse) verwendet,
   gibt eine Warnung; eine Person hat jede Adresse nur einmal.
+- Die **erste** Telefonnummer, Emailadresse und Postadresse ist die
+  primäre: Sie wird für Mailings und Integrationen verwendet. Ziehe die
+  Angaben in die gewünschte Reihenfolge (oder verschiebe sie mit den
+  Pfeiltasten auf dem Griff); neue kommen ans Ende.
 - Die Suche findet Personen auch über ihre Organisation, ihre Funktion
   und ihre Angaben, Organisationen über ihre zentrale Telefonnummer und
   ihre Emailadressen (auch die «Emailadresse Kreditoren»).
@@ -58,7 +62,8 @@ Adressfelder folgen zum Sortieren und Filtern.
 - **Führe** Duplikate **zusammen**, statt sie zu löschen: «Mit anderer
   Person zusammenführen» (oder Organisation) verschiebt Projekte,
   Geschäfte, Rechnungen, Kontaktangaben und Gruppen zum behaltenen
-  Kontakt. «Mögliche Duplikate» auf den Listen und bei Personen findet
+  Kontakt. Die Angaben der behaltenen Person bleiben vorne, die
+  verschobenen folgen. «Mögliche Duplikate» auf den Listen und bei Personen findet
   Kandidaten.
 - **Archiviere** Kontakte, die nicht mehr gebraucht werden: Sie bleiben
   mit ihrer Geschichte erhalten, werden aber für neue Projekte, Geschäfte

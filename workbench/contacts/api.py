@@ -110,7 +110,7 @@ class PersonListOut(PersonOut):
         " to organizations"
     )
     postal_address: PostalAddressOut | None = Field(
-        description="The address with the highest weight, like the XLSX export"
+        description="The first (primary) address, like the XLSX export"
         " of the people list"
     )
 
@@ -1731,7 +1731,6 @@ def person_update(
         for detail in [*remove_emails, *remove_phones, *remove_addresses]:
             detail.delete()
         for detail in retyped:
-            # Also updates the weight, private details come after work ones
             detail.save()
         # Also updates the full text search
         person.save()
@@ -1814,7 +1813,6 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
     if check:
         check(form)
     with transaction.atomic():
-        # Also updates the weight
         form.save()
         # Updates the full text search
         detail.person.save()

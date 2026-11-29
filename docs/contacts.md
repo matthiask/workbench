@@ -16,6 +16,10 @@ organizations; for a private person create an organization and tick
   An email address which another person or an organization (as its
   central address) uses already is a warning; a person has each address
   only once.
+- The **first** phone number, email address and postal address is the
+  primary one: it's used for mailings and integrations. Drag the details
+  into the order you want (or move them with the arrow keys on the
+  handle); new ones go at the end.
 - The search finds people by their organization, job title and details
   too, organizations by their central phone number and email addresses
   (also the "accounts payable email address"). Phone numbers are found
@@ -55,7 +59,8 @@ fields follow for sorting and filtering.
 
 - **Merge** duplicates instead of deleting them: "Merge into another
   person" (or organization) moves projects, deals, invoices, contact
-  details and groups to the contact kept. "Possible duplicates" on the
+  details and groups to the contact kept. The details of the person kept
+  stay first, the moved ones follow. "Possible duplicates" on the
   lists and on people finds candidates.
 - **Archive** contacts which aren't needed anymore: they stay with their
   history but aren't offered for new projects, deals and invoices. The

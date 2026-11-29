@@ -2141,6 +2141,38 @@ a.wb-row-title:hover {
   background: var(--wb-surface-muted);
 }
 
+// Sortable subforms (the details of people): the grabber is always visible
+// on the left, the badge of the first one sits on the top border
+.wb-sortable-subform {
+  position: relative;
+  padding-left: 2.5rem;
+
+  > .wb-grabber {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.375rem;
+    cursor: move;
+    color: var(--bs-secondary-color);
+  }
+
+  > .wb-primary-badge {
+    position: absolute;
+    top: 0;
+    right: 1rem;
+    transform: translateY(-50%);
+  }
+
+  &.sortable-chosen {
+    border-color: var(--bs-primary-border-subtle);
+  }
+}
+
+// Marks the primary detail of a person, the first one
+.badge.wb-primary-badge {
+  font-size: 0.7em;
+  font-weight: 500;
+}
+
 a.wb-stat-link {
   display: block;
   color: inherit;

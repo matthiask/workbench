@@ -1,0 +1,15 @@
+{% load i18n %}
+{# Sorting the details of a person, see sortableForms() in main.js #}
+{{ form.position }}
+<button
+  type="button"
+  class="btn btn-quiet btn-sm btn-icon wb-grabber"
+  title="{% translate 'Drag or use the arrow keys to sort' %}"
+  aria-label="{% translate 'Sort' %}"
+  data-sortable-grabber
+>
+  {% include 'svg/grabber.svg' %}
+</button>
+<span class="badge text-bg-secondary fw-normal wb-primary-badge" data-primary-badge hidden>
+  {% translate 'primary' %}
+</span>

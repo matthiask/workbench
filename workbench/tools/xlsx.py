@@ -230,7 +230,7 @@ class WorkbenchXLSXDocument(XLSXDocument):
             return "\n".join(filter(None, (line.strip() for line in text.splitlines())))
 
         def first(details):
-            # Ordered by weight, like the people list and the vCard export
+            # The first one is the primary one, like in the vCard export
             return next(iter(details.all()), None)
 
         def row(person):

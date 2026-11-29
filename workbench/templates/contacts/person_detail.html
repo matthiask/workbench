@@ -85,7 +85,10 @@
           {% with phones=person.phonenumbers.all emails=person.emailaddresses.all %}
             <dl class="wb-fields">
               {% for phone in phones %}
-                <dt>{{ phone.type|capfirst }}</dt>
+                <dt>
+                  {{ phone.type|capfirst }}{% if forloop.first and phones|length > 1 %}
+                    <span class="badge text-bg-secondary wb-primary-badge">{% translate 'primary' %}</span>{% endif %}
+                </dt>
                 <dd><a href="tel:{{ phone.phone_number }}">{{ phone.pretty_number }}</a></dd>
               {% endfor %}
               {% if person.organization.phone_number %}
@@ -95,7 +98,10 @@
                 </dd>
               {% endif %}
               {% for email in emails %}
-                <dt>{{ email.type|capfirst }}</dt>
+                <dt>
+                  {{ email.type|capfirst }}{% if forloop.first and emails|length > 1 %}
+                    <span class="badge text-bg-secondary wb-primary-badge">{% translate 'primary' %}</span>{% endif %}
+                </dt>
                 <dd><a href="mailto:{{ email.email }}">{{ email.email }}</a></dd>
               {% endfor %}
               {% if person.organization.email %}
@@ -115,20 +121,25 @@
         <div class="card-header">{% translate 'postal addresses'|capfirst %}</div>
         <div class="card-body">
           <dl class="wb-fields">
-            {% for address in person.postaladdresses.all %}
-              <dt>{{ address.type|capfirst }}</dt>
-              <dd>
-                {{ address.postal_address|linebreaksbr }}
-                {% if address.get_maps_url %}
-                  <br>
-                  <a href="{{ address.get_maps_url }}" target="_blank" rel="noopener noreferrer" class="small">
-                    {% translate 'Maps' %}
-                  </a>
-                {% endif %}
-              </dd>
-            {% empty %}
-              <span class="text-secondary">&ndash;</span>
-            {% endfor %}
+            {% with addresses=person.postaladdresses.all %}
+              {% for address in addresses %}
+                <dt>
+                  {{ address.type|capfirst }}{% if forloop.first and addresses|length > 1 %}
+                    <span class="badge text-bg-secondary wb-primary-badge">{% translate 'primary' %}</span>{% endif %}
+                </dt>
+                <dd>
+                  {{ address.postal_address|linebreaksbr }}
+                  {% if address.get_maps_url %}
+                    <br>
+                    <a href="{{ address.get_maps_url }}" target="_blank" rel="noopener noreferrer" class="small">
+                      {% translate 'Maps' %}
+                    </a>
+                  {% endif %}
+                </dd>
+              {% empty %}
+                <span class="text-secondary">&ndash;</span>
+              {% endfor %}
+            {% endwith %}
           </dl>
         </div>
       </section>

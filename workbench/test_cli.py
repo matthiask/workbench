@@ -2437,8 +2437,7 @@ planned_work:
         self.assertEqual(result.exit_code, 1)
         self.assertEqual(list(person.postaladdresses.all()), [home])
 
-        # Private addresses saved as work addresses get the right type, which
-        # also lowers their weight
+        # Private addresses saved as work addresses get the right type
         private = person.postaladdresses.create(
             type="work", street="Privatweg", postal_code="8002", city="Zürich"
         )
@@ -2447,7 +2446,7 @@ planned_work:
         )
         self.assertEqual(result.exit_code, 0, result.output)
         private.refresh_from_db()
-        self.assertEqual((private.type, private.weight), ("Home", 10))
+        self.assertEqual(private.type, "Home")
         result = self.wb(
             "people", "update", person.pk, "--postal-address-type", private.pk, " "
         )

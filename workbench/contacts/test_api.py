@@ -133,8 +133,8 @@ class ContactsAPITest(TestCase):
             self.assertEqual(response.status_code, 422, value)
 
     def test_people_postal_address(self):
-        """The list has the postal address like the XLSX export: the one with
-        the highest weight, e.g. work before home"""
+        """The list has the postal address like the XLSX export: the first
+        one, the primary one"""
         person = factories.PersonFactory.create()
         person.postaladdresses.create(
             type="home",
@@ -151,7 +151,7 @@ class ContactsAPITest(TestCase):
             city="Zürich",
             country="CH",
             postal_address_override="Override",
-        )
+        ).move_to(1)
         other = factories.PersonFactory.create()
         self.client.force_login(factories.UserFactory.create())
         items = {
@@ -441,8 +441,7 @@ class ContactsAPITest(TestCase):
         )
         address.refresh_from_db()
         self.assertEqual((address.street, address.city), ("Neuweg", "Zürich"))
-        # Private addresses come after work addresses
-        self.assertEqual((address.type, address.weight), ("Home", 10))
+        self.assertEqual(address.type, "Home")
         self.assertEqual([p.pk for p in Person.objects.search("Neuweg")], [person.pk])
 
         self.assertEqual(patch(other.pk, {"city": "Bern"}).status_code, 404)

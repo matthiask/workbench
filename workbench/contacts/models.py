@@ -649,18 +649,15 @@ HOME_TYPE = re.compile(r"(home|hause|privat)", re.IGNORECASE)
 
 
 class PersonDetail(Model):
-    WEIGHTS = (
-        (re.compile(r"mobil", re.IGNORECASE), 30),
-        (re.compile(r"(work|arbeit)", re.IGNORECASE), 20),
-        (HOME_TYPE, 10),
-        (re.compile(r"(organization|firm)", re.IGNORECASE), -100),
-    )
+    """Email addresses, phone numbers and postal addresses of people, in the
+    order of their ``position`` per person and kind: the first one is the
+    primary one, e.g. for mailings and integrations"""
 
     # Suggested in the forms, other types can still be entered
     TYPES = ("Work", "Home")
 
     type = models.CharField(_("type"), max_length=40, default="Work")
-    weight = models.SmallIntegerField(_("weight"), default=0, editable=False)
+    position = models.PositiveIntegerField(_("position"), default=0)
 
     class Meta:
         abstract = True
@@ -679,13 +676,38 @@ class PersonDetail(Model):
             (type for type in self.TYPES if type.casefold() == self.type.casefold()),
             self.type,
         )
-        self.weight = sum(
-            (weight for regex, weight in self.WEIGHTS if regex.search(str(self.type))),
-            0,
-        )
+        if not self.pk and not self.position:
+            # New details go at the end
+            self.position = (
+                self.siblings().aggregate(models.Max("position"))["position__max"] or 0
+            ) + 1
         super().save(*args, **kwargs)
 
     save.alters_data = True
+
+    def siblings(self):
+        """The person's details of the same kind, including this one"""
+        return type(self)._default_manager.filter(person=self.person_id)
+
+    def move_to(self, position):
+        """Moves the detail to the position (1 is the first, positions beyond
+        the end move it to the end) and numbers the person's details of the
+        same kind 1, 2, 3, ..."""
+        details = list(self.siblings().exclude(pk=self.pk))
+        details.insert(max(position, 1) - 1, self)
+        renumber(details)
+
+    move_to.alters_data = True
+
+
+def renumber(details):
+    """Numbers the details (of one person and kind) 1, 2, 3, ... in the order
+    given; ``update()`` leaves the person's search text alone, the order
+    doesn't change it"""
+    for index, detail in enumerate(details, 1):
+        if detail.position != index:
+            type(detail)._default_manager.filter(pk=detail.pk).update(position=index)
+            detail.position = index
 
 
 def normalize_phone_number(value, field, errors):
@@ -744,7 +766,7 @@ class PhoneNumber(PersonDetail):
     phone_number = models.CharField(_("phone number"), max_length=100)
 
     class Meta:
-        ordering = ("-weight", "id")
+        ordering = ("position", "id")
         verbose_name = _("phone number")
         verbose_name_plural = _("phone numbers")
 
@@ -774,7 +796,7 @@ class EmailAddress(PersonDetail):
     email = models.EmailField(_("email"), max_length=254)
 
     class Meta:
-        ordering = ("-weight", "id")
+        ordering = ("position", "id")
         verbose_name = _("email address")
         verbose_name_plural = _("email addresses")
 
@@ -813,7 +835,7 @@ class PostalAddress(PersonDetail):
     )
 
     class Meta:
-        ordering = ("-weight", "id")
+        ordering = ("position", "id")
         verbose_name = _("postal address")
         verbose_name_plural = _("postal addresses")
 
@@ -883,7 +905,7 @@ def organization_postal_addresses(organization, *, exclude_person=None):
         PostalAddress.objects
         .filter(person__organization=organization, person__is_archived=False)
         .select_related("person")
-        .order_by("person__given_name", "person__family_name", "-weight", "pk")
+        .order_by("person__given_name", "person__family_name", "position", "pk")
     ):
         fields = {
             field: str(getattr(address, field)).strip() for field in ADDRESS_FIELDS
