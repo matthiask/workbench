@@ -386,3 +386,78 @@ without deal as `gross_margin`).
   cash data during the first days of the next month; the project's logged
   costs include future-dated ones, the budget statistics don't.
 - `create_timestamp` is CSRF exempt and prefers the session over the token.
+
+## Round 9 (2026-11-29)
+
+Four agents (money lifecycle, reports, time, contacts/deals/API). Also
+fixed: creation dates and SQL's `current_date` were UTC dates, a day off
+after midnight (CI failed on it).
+
+### To fix
+
+- The people API moving a person without organization into one keeps
+  direct memberships of groups applying to organizations.
+- Projections count future-dated invoices as invoiced, the gross margin so
+  far and open invoices don't: "Planned" and cash data lose them.
+- Editing a budget transfer adds it back onto the floored margin
+  (`budget-transfer-too-large` missing).
+- New services invoices applying larger down payments don't warn
+  (`down-payments-exceed-total`).
+- Any invoice line makes a service "invoiced as offered": cancelling the
+  offer's invoice with a later logbook invoice, or merging an invoiced
+  service into one of an accepted offer, defaults to the logbook.
+- The absence form counts a public and a company holiday on the same day
+  twice.
+- Old breaks can be moved to the current week; breaks of the previous
+  week can't be logged in early January.
+- The planned work form accepts offers of other projects.
+
+### Decided
+
+- Merging an organization with open projects or deals, active sites or
+  running recurring invoices into an archived one unarchives it.
+- Open invoices (sent, not paid) keep their contacts from being archived.
+- New recurring invoices starting in the past warn about the backlog.
+- Closing a project restores accepted offers which were put back into
+  preparation instead of declining them.
+- Merging services moving invoice lines into a service of a sent or
+  accepted offer warns.
+- Employments reject overlaps instead of trimming them silently.
+- `create_timestamp` rejects a token of another user than the session's:
+  timestamps aren't created for others.
+- Squeeze's outreach section shows deal values without `DEALS`: documented
+  (small audience), unless requiring it is easy.
+- Credits after fully invoiced projections make the newest projection
+  overdue again: whoever credits lowers the projections.
+- `/awt/suggested-days/` shows employment percentages to everyone (needed
+  to enter absences for others).
+- The vacation warning's two consecutive weeks also count adjacent
+  absences within the year (OR 329c).
+- Left alone: key data and cash data differ for last month's open invoices
+  during the first days of the next month; green hours of projects with
+  only declined offers vs. 0h budgets.
+
+### Risks, not tested (for a later round)
+
+- `LoggedCostForm` leaves `are_expenses` and the expense currency editable
+  on archived costs.
+- `ServiceMoveForm.save()` sets "flat rate" without `override(PDF_LANGUAGE)`.
+- Deleting the invoice in preparation of a recurring invoice with
+  `create_project` leaves an empty open project.
+- `BudgetTransfer.to_project` accepts closed projects (only the
+  autocomplete limits them).
+- Services without offer releasing a budget retainer default to "as
+  offered".
+- `amount_help_text()` ignores credits for fixed amount invoices.
+- A vacation changed into a working time correction isn't announced in the
+  absence changes mail.
+- `?replaces=` of the absence form doesn't check that the replaced absence
+  is a sickness absence of the same user.
+- Timestamps accept times in the future, the API ±1440 minutes.
+- Users without employments get no `weeks-outside-employment` warning but
+  zero capacity.
+- Web forms restrict user fields' choices, not their querysets, to active
+  users; creating organizations through the API accepts inactive primary
+  contacts (undocumented).
+- Break history is visible to everyone (`tools/history.py`).
+- `Campaign.statistics` divides future-dated invoices by hours up to today.
