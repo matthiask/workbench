@@ -688,14 +688,9 @@ Decided:
 - ZKB collective credits stay one entry: none in the data so far, and the
   details have no reference; bookkeeping marks the invoices paid by hand.
 
-Open:
-
-- Budget retainers: services without offer releasing a retainer count
-  their hours as accepted, their third party costs only once logged, so
-  the offered gross margin is too high until then (retainer 20,000,
-  released service with 3,000 third party costs: 20,000 instead of
-  17,000). Options: offered third party costs = max(the retainer's, the
-  released services') plus other accepted offers', or the released ones
-  on top. Partly released retainers also make the project page warn that
-  the projections exceed the budgeted work and costs (the services' gross
-  margin leaves out the unreleased part of the retainer).
+Budget retainers (decided): what's sold counts, releasing the retainer is
+internal. Projections of projects with retainers are compared to the sold
+gross margin (fixed). The third party costs of services releasing a
+retainer stay out of the offered gross margin until they're logged: the
+sold retainer is the money, and no retainer project plans third party
+costs so far.
