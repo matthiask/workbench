@@ -94,7 +94,11 @@ def _actions(project, *, since):
         ).filter(row_data__offer_id__in=offer_ids)
     )
     return sorted(
-        (action for action in actions if not _fills_item_order(action)),
+        (
+            action
+            for action in actions
+            if not _fills_item_order(action) and not _sets_code_suffix(action)
+        ),
         key=lambda action: action.event_id,
     )
 
@@ -108,6 +112,16 @@ def _fills_item_order(action):
         and action.action == "U"
         and (action.changed_fields or {}).keys() == {"item_order"}
         and action.row_data.get("item_order") in {None, "{}"}
+    )
+
+
+def _sets_code_suffix(action):
+    """Duplicate codes from before Workbench got letters in a migration,
+    that's no work on the offer"""
+    return (
+        action.table_name == "offers_offer"
+        and action.action == "U"
+        and (action.changed_fields or {}).keys() == {"_code_suffix"}
     )
 
 

@@ -210,6 +210,17 @@ class OfferHistoryTest(TestCase):
         Offer.objects.filter(pk=offer.pk).update(item_order=["s1"])
         self.assertEqual(len(offer_states(offer.project)), 1)
 
+    def test_code_suffix(self):
+        """Letters for duplicate codes from before Workbench aren't a work
+        session"""
+        user = factories.UserFactory.create()
+        self.save_as(user)
+        offer = factories.OfferFactory.create(owned_by=user)
+
+        set_user_name("")
+        Offer.objects.filter(pk=offer.pk).update(_code_suffix="a")
+        self.assertEqual(len(offer_states(offer.project)), 1)
+
     def test_renamed_customer(self):
         """Renaming the customer updates the search index of offers, which
         isn't a work session"""
