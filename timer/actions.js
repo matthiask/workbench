@@ -2,6 +2,8 @@ import { gettext } from "./i18n.js"
 import {
   containsJSON,
   createIdentifier,
+  formatDate,
+  formatTime,
   newActivityPosition,
   timestamp,
 } from "./utils.js"
@@ -32,10 +34,6 @@ export function createBreak(dispatch) {
 }
 
 const BREAK_URL = "/logbook/breaks/create/"
-const pad = (n) => String(n).padStart(2, "0")
-const formatDate = (d) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const formatTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 // POST a form and return the response, or alert and return null if the
 // request failed or got redirected (e.g. to the login page because the
@@ -207,7 +205,8 @@ export async function sendLogbook(dispatch, { activity, current }) {
     "modal-rendered_by",
     document.getElementById("current-user").dataset.currentUser,
   )
-  body.append("modal-rendered_on", new Date().toISOString().replace(/T.*/, ""))
+  // The local day, toISOString() would be the UTC day after midnight
+  body.append("modal-rendered_on", formatDate(new Date()))
 
   const response = await postForm(url, body)
   if (!response) return

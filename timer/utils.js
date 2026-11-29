@@ -2,6 +2,17 @@ export function createIdentifier() {
   return `${Date.now()}.${Math.floor(Math.random() * 10000)}`
 }
 
+const pad = (n) => String(n).padStart(2, "0")
+
+// The local date and time for form fields
+export function formatDate(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export function formatTime(d) {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export function timestamp() {
   return Date.now() / 1000
 }

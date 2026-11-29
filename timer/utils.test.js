@@ -4,10 +4,25 @@ import { test } from "node:test"
 import {
   arrange,
   colorClass,
+  formatDate,
+  formatTime,
   freeSpot,
   position,
   prettyDuration,
 } from "./utils.js"
+
+test("dates and times are local, also after midnight", () => {
+  const tz = process.env.TZ
+  process.env.TZ = "Europe/Zurich"
+  try {
+    const d = new Date("2021-10-19T00:30:00+02:00")
+    assert.equal(formatDate(d), "2021-10-19")
+    assert.equal(formatTime(d), "00:30")
+  } finally {
+    if (tz === undefined) delete process.env.TZ
+    else process.env.TZ = tz
+  }
+})
 
 test("positions snap to the grid and aren't limited to the window", () => {
   assert.deepEqual(position({ left: 1704, top: 2399 }), { x: 1700, y: 2390 })
