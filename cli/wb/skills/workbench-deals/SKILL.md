@@ -223,7 +223,7 @@ previous period, rounded down. Don't correct
 it upwards later unless the difference is large. Split it by value type
 by who did the work: the hours logged on the projects (`wb hours search
 --project <id>`) by the `value_type` of each person's specialist field
-(`wb users --json`, `--include-inactive` for people who left); hours of
+(`wb users search --json`, `--include-inactive` for people who left); hours of
 people without one (e.g. interns) are left out of the split. Maintenance deals are
 closed on the start of their period (`--closed-on 2026-01-01` for 2026), not
 on the first invoice; mandates sold before the period starts are open deals
