@@ -9,10 +9,6 @@ state.
 
 ## Open
 
-- Ideas: contact details could be sorted explicitly (drag and drop, handles
-  always visible) instead of weights by type; merging would then put the
-  kept person's details first. Merged contact details keep the weight of
-  their type until then.
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
 - Postponed: the API and `wb invoices create` can't override the lines
