@@ -1149,6 +1149,16 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(codes(created), ["recurring-invoice-period"])
 
+        # The project created for the invoice would stay empty
+        recurring.create_project = True
+        recurring.save()
+        maintenance = factories.ProjectFactory.create(customer=project.customer)
+        created.project = maintenance
+        created.save()
+        self.assertEqual(
+            codes(created), ["recurring-invoice-period", "recurring-invoice-project"]
+        )
+
         final = factories.InvoiceFactory.create(
             project=project, customer=project.customer
         )

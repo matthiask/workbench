@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 02:09+0100\n"
+"POT-Creation-Date: 2026-11-29 02:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2973,6 +2973,11 @@ msgstr "Diese Rechnung wurde schon versandt. Lösche sie nur, wenn die Kundschaf
 #, python-format
 msgid "This invoice has been created by the recurring invoice %(recurring_invoice)s, its period won't be created again."
 msgstr "Diese Rechnung wurde von der Stapelrechnung %(recurring_invoice)s erstellt, ihre Periode wird nicht nochmals erstellt."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The project %(project)s has been created for this invoice and stays open without invoices. Close or delete it afterwards."
+msgstr "Das Projekt %(project)s wurde für diese Rechnung erstellt und bleibt ohne Rechnungen offen. Schliesse oder lösche es danach."
 
 #: workbench/invoices/forms.py
 msgid "The project has been closed, also if this invoice closed it. Deleting the invoice doesn't reopen the project nor its discarded offers."

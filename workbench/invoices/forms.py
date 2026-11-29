@@ -1773,6 +1773,22 @@ class InvoiceDeleteForm(ModelForm):
                 % {"recurring_invoice": self.instance.recurring_invoice},
                 code="recurring-invoice-period",
             )
+            project = self.instance.project
+            if (
+                self.instance.recurring_invoice.create_project
+                and project
+                and not project.closed_on
+                and not project.invoices.exclude(pk=self.instance.pk).exists()
+            ):
+                self.add_warning(
+                    _(
+                        "The project %(project)s has been created for this"
+                        " invoice and stays open without invoices. Close or"
+                        " delete it afterwards."
+                    )
+                    % {"project": project},
+                    code="recurring-invoice-project",
+                )
 
         if self.instance.project and self.instance.project.closed_on:
             self.add_warning(

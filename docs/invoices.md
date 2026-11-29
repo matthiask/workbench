@@ -102,7 +102,8 @@ can't be changed anymore; cancel that invoice first.
   payments can't be reopened: create a new invoice instead. Deleting
   warns about invoices which have been sent before (cancel them if the
   customer has received them), invoices of recurring invoices (their
-  period isn't created again) and invoices of closed projects (the project
+  period isn't created again, a project created for the invoice stays
+  open without invoices) and invoices of closed projects (the project
   stays closed, also if the invoice closed it).
 
 Workbench lets you change sent invoices, but warns. The warnings are

@@ -112,7 +112,8 @@ zuerst jene Rechnung.
   wieder öffnen: Erstelle stattdessen eine neue Rechnung. Beim Löschen
   warnt Workbench bei Rechnungen, die schon versandt waren (storniere
   sie, wenn die Kundschaft sie erhalten hat), bei Rechnungen von
-  Stapelrechnungen (ihre Periode wird nicht nochmals erstellt) und bei
+  Stapelrechnungen (ihre Periode wird nicht nochmals erstellt, ein für
+  die Rechnung erstelltes Projekt bleibt ohne Rechnungen offen) und bei
   Rechnungen geschlossener Projekte (das Projekt bleibt geschlossen, auch
   wenn die Rechnung es geschlossen hat).
 
