@@ -7,7 +7,6 @@ from itertools import accumulate, groupby
 from django import forms
 from django.contrib import messages
 from django.db.models import Q
-from django.http import Http404
 from django.shortcuts import render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
@@ -41,6 +40,7 @@ from workbench.tools.validation import (
     last_month_range,
     monday,
     month_range,
+    query_id,
 )
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -823,10 +823,8 @@ def labor_costs_view(request, form):
     date_range = [form.cleaned_data["date_from"], form.cleaned_data["date_until"]]
 
     for parameter in ["project", "cost_center"]:
-        if not (
-            (value := request.GET.get(parameter, "0")).isascii() and value.isdigit()
-        ):
-            raise Http404
+        if value := request.GET.get(parameter):
+            query_id(value)
 
     if project := request.GET.get("project"):
         return render(

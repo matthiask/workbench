@@ -22,6 +22,7 @@ from workbench.reporting.utils import accepted_offers_by_project
 from workbench.services.models import ServiceType
 from workbench.templatetags.workbench import h
 from workbench.tools.formats import Z1, Z2, local_date_format
+from workbench.tools.validation import query_id
 
 
 PROJECTED_INVOICE_LEEWAY = Decimal(1000)
@@ -476,7 +477,7 @@ def logbook_batch_update(request, pk, *, model):
     )
 
     if service := request.GET.get("service"):
-        queryset = queryset.filter(service=service)
+        queryset = queryset.filter(service=query_id(service))
 
     kw = {
         "data": request.POST if request.method == "POST" else None,

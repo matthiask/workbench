@@ -319,6 +319,12 @@ class LogbookTest(TestCase):
             response,
             f"<small>{offer.code}</small> Phase 1 - {offer.owned_by.get_short_name()}: Grundlagenarbeit",
         )
+        # Malformed service IDs are a 404
+        for value in ["abc", "99999999999999999999"]:
+            response = self.client.get(
+                project.urls["logbook_batch_update_hours"] + f"?service={value}"
+            )
+            self.assertEqual(response.status_code, 404)
 
     def test_batch_update_details(self):
         """The batch update shows the listed, logged, offered and invoiced

@@ -4,6 +4,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
@@ -16,6 +17,14 @@ def monday(day=None):
 def logbook_lock():
     day = dt.date.today()
     return max(day.replace(month=1, day=1), day - dt.timedelta(days=day.weekday()))
+
+
+def query_id(value):
+    """An ID from a query parameter, 404 unless it's one (ASCII digits within
+    the range of the database's integers)"""
+    if value.isascii() and value.isdigit() and int(value) < 2**31:
+        return int(value)
+    raise Http404
 
 
 def raise_if_errors(errors, exclude=None):

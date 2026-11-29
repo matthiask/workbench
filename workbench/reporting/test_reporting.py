@@ -222,9 +222,12 @@ class ReportingTest(TestCase):
                 self.assertEqual(response.status_code, 200)
 
         for parameter in ["project", "cost_center"]:
-            with self.subTest(parameter=parameter):
-                response = self.client.get(f"/report/labor-costs/?{parameter}=abc")
-                self.assertEqual(response.status_code, 404)
+            for value in ["abc", "99999999999999999999"]:
+                with self.subTest(parameter=parameter, value=value):
+                    response = self.client.get(
+                        f"/report/labor-costs/?{parameter}={value}"
+                    )
+                    self.assertEqual(response.status_code, 404)
 
     def test_labor_costs(self):
         """The labor costs report does a few things"""
