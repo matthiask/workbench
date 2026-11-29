@@ -640,6 +640,13 @@ def _hosting_cfg(related=()):
     return cfg
 
 
+def _planning_cfg(user):
+    # Like the planning views
+    if not user.features[FEATURES.PLANNING]:
+        raise Http404
+    return {"fields": EVERYTHING}
+
+
 def _notes_note_cfg(user):
     # Only notes of objects the user may see, also of deleted notes
     visible = visible_content_types(user)
@@ -713,10 +720,10 @@ HISTORY = {
     LoggedHours: _logbook_loggedhours_cfg,
     Offer: _offers_offer_cfg,
     OfferHeading: {"fields": EVERYTHING},
-    PlannedWork: {"fields": EVERYTHING},
-    ExternalWork: {"fields": EVERYTHING},
+    PlannedWork: _planning_cfg,
+    ExternalWork: _planning_cfg,
     Holiday: {"fields": EVERYTHING},
-    Milestone: {"fields": EVERYTHING},
+    Milestone: _planning_cfg,
     Campaign: _projects_campaign_cfg,
     Project: _projects_project_cfg,
     BudgetTransfer: _projects_budgettransfer_cfg,

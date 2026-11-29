@@ -63,3 +63,18 @@ class FeatureRequiredTest(TestCase):
         self.assertNotContains(response, "cost-by-month-and-service-xlsx")
         response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
         self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    @override_settings(FEATURES={FEATURES.PLANNING: F.NEVER})
+    def test_planning_histories(self):
+        """The histories of planning require planning"""
+        pw = factories.PlannedWorkFactory.create(
+            title="Secret planning title", weeks=[monday()]
+        )
+        self.client.force_login(pw.user)
+        for url in [
+            f"/history/planning_plannedwork/id/{pw.pk}/",
+            f"/history/planning_plannedwork/project_id/{pw.project_id}/",
+            f"/history/planning_plannedwork/user_id/{pw.user_id}/",
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.get(url).status_code, 404)
