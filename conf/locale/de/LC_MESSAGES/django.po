@@ -7724,6 +7724,20 @@ msgstr ""
 "und wiederkehrenden Rechnungen der Mitarbeiter:innen, die nicht mehr da "
 "sind, neu zu."
 
+#: workbench/templates/expenses/expensereport_form.html
+msgid ""
+"Bookkeeping also creates expense reports for others and for people who left."
+msgstr ""
+"Die Buchhaltung erstellt Spesenabrechnungen auch für andere und für "
+"Mitarbeiter:innen, die gegangen sind."
+
+#: workbench/templates/expenses/expensereport_form.html
+msgid ""
+"Changing the contact person reloads the form, changes made below are lost."
+msgstr ""
+"Ein Wechsel der Ansprechperson lädt das Formular neu, Änderungen unten gehen "
+"dabei verloren."
+
 #, python-format
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."

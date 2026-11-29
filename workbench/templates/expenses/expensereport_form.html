@@ -1,0 +1,32 @@
+{% extends "generic/object_form.html" %}
+{% load i18n %}
+
+{% block before_form %}
+  {% if form.owner_choices %}
+    <form method="get" data-autosubmit>
+      <section class="card mb-3">
+        <div class="card-body">
+          <div class="form-group">
+            <label
+              for="expensereport-owned-by"
+              class="form-label fw-semibold"
+            >{% translate 'contact person'|capfirst %}</label>
+            <small class="form-text text-muted form-help-text">
+              {% translate "Bookkeeping also creates expense reports for others and for people who left." %}
+              {% translate "Changing the contact person reloads the form, changes made below are lost." %}
+            </small>
+            <select name="owned_by" id="expensereport-owned-by" class="form-select">
+              {% for label, users in form.owner_choices %}
+                <optgroup label="{{ label }}">
+                  {% for user, selected in users %}
+                    <option value="{{ user.pk }}" {% if selected %}selected{% endif %}>{{ user.get_full_name }}</option>
+                  {% endfor %}
+                </optgroup>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </section>
+    </form>
+  {% endif %}
+{% endblock before_form %}

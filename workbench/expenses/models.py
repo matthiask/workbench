@@ -59,13 +59,26 @@ class ExpenseReport(Model):
     delete.alters_data = True
 
     @classmethod
+    def owners(cls):
+        """Possible owners of new expense reports: active users and people
+        who left with expenses which haven't been reported yet"""
+        return User.objects.filter(
+            models.Q(is_active=True)
+            | models.Q(
+                loggedcosts__are_expenses=True,
+                loggedcosts__expense_report__isnull=True,
+            )
+        ).distinct()
+
+    @classmethod
     def allow_create(cls, request):
-        if (
-            LoggedCost.objects
-            .expenses(user=request.user)
-            .filter(expense_report__isnull=True)
-            .exists()
-        ):
+        # Bookkeeping also creates expense reports for others
+        expenses = LoggedCost.objects.filter(
+            are_expenses=True, expense_report__isnull=True
+        )
+        if not request.user.features[FEATURES.BOOKKEEPING]:
+            expenses = expenses.filter(rendered_by=request.user)
+        if expenses.exists():
             return True
         messages.error(request, _("Could not find any expenses to reimburse."))
         return False

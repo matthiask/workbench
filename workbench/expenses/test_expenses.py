@@ -221,6 +221,35 @@ class ExpensesTest(TestCase):
         self.client.force_login(bookkeeping)
         self.assertEqual(self.client.get(report.urls["update"]).status_code, 200)
 
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_expense_report_for_someone_who_left(self):
+        """Bookkeeping creates expense reports for others, also for people
+        who left, the expenses follow the chosen owner"""
+        left = factories.UserFactory.create(is_active=False)
+        cost = factories.LoggedCostFactory.create(
+            rendered_by=left, are_expenses=True, third_party_costs=5
+        )
+        url = f"/expenses/create/?owned_by={left.pk}"
+
+        # Others only create their own expense reports
+        other = factories.UserFactory.create()
+        self.client.force_login(other)
+        response = self.client.get(url)
+        self.assertRedirects(response, "/expenses/")
+
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        self.client.force_login(bookkeeping)
+        response = self.client.get(url)
+        self.assertContains(response, f'value="{cost.pk}"')
+        self.assertContains(response, f'<option value="{left.pk}" selected')
+
+        response = self.client.post(url, {"expenses": [cost.pk]})
+        report = ExpenseReport.objects.get()
+        self.assertRedirects(response, report.urls["detail"])
+        self.assertEqual(report.owned_by, left)
+        self.assertEqual(report.created_by, bookkeeping)
+        self.assertEqual(report.total, 5)
+
     def test_expenses_by_currency(self):
         """The home currency is listed once in expense reports, also when it
         has been entered as the original currency"""

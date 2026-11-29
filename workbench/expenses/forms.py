@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.expenses.models import ExpenseReport
 from workbench.logbook.models import LoggedCost
@@ -50,6 +51,7 @@ class ExpenseReportSearchForm(Form):
 
 class ExpenseReportForm(ModelForm):
     user_fields = default_to_current_user = ["owned_by"]
+    owner_choices = ()
 
     class Meta:
         model = ExpenseReport
@@ -80,9 +82,9 @@ class ExpenseReportForm(ModelForm):
             )
         else:
             self.instance.created_by = self.request.user
-            self.instance.owned_by = self.request.user
+            self.instance.owned_by = self._owner()
 
-            expenses = LoggedCost.objects.expenses(user=self.request.user).filter(
+            expenses = LoggedCost.objects.expenses(user=self.instance.owned_by).filter(
                 expense_report__isnull=True
             )
             self.fields["expenses"] = forms.ModelMultipleChoiceField(
@@ -112,6 +114,26 @@ class ExpenseReportForm(ModelForm):
             .queryset.select_related("service__project__owned_by")
             .order_by("rendered_on", "pk")
         ]
+
+    def _owner(self):
+        """Bookkeeping chooses the owner (``?owned_by=``), everyone else
+        creates their own expense reports"""
+        if not self.request.user.features[FEATURES.BOOKKEEPING]:
+            return self.request.user
+        owners = ExpenseReport.owners().order_by("is_active", "_full_name")
+        try:
+            owner = owners.get(pk=self.request.GET.get("owned_by"))
+        except User.DoesNotExist, TypeError, ValueError:
+            owner = self.request.user
+        self.owner_choices = [
+            (
+                label,
+                [(user, user == owner) for user in owners if user.is_active == active],
+            )
+            for label, active in [(_("Inactive"), False), (_("Active"), True)]
+        ]
+        self.owner_choices = [group for group in self.owner_choices if group[1]]
+        return owner
 
     def save(self):
         instance = super().save()
