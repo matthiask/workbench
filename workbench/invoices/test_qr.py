@@ -82,6 +82,21 @@ DEBTOR_ADDRESSES = [
         "Amt für Beispiele\nPostfach, 3000 Bern 8",
         address("Amt für Beispiele", "Postfach", "", "3000", "Bern 8"),
     ),
+    # Country prefixes: ISO codes and the old international vehicle codes,
+    # unknown prefixes leave the debtor to the payer
+    (
+        "Beispiel GmbH\nMusterweg 1\nDE-10115 Berlin",
+        address("Beispiel GmbH", "Musterweg", "1", "10115", "Berlin", "DE"),
+    ),
+    (
+        "Beispiel SA\nRue de l'Exemple 1\nB-1000 Bruxelles",
+        address("Beispiel SA", "Rue de l'Exemple", "1", "1000", "Bruxelles", "BE"),
+    ),
+    (
+        "Beispiel AG\nMusterweg 1\nCH-8000 Zürich",
+        address("Beispiel AG", "Musterweg", "1", "8000", "Zürich"),
+    ),
+    ("Beispiel AG\nMusterweg 1\nQQ-1234 Musterstadt", None),
     # The whole address on one line
     (
         "Hans Muster, Musterweg 1, 8000 Zürich",

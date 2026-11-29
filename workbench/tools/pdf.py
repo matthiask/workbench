@@ -919,6 +919,34 @@ def _country(line):
     return None
 
 
+# Old international vehicle registration codes used as postal prefixes
+VEHICLE_CODES = {
+    "A": "AT",
+    "B": "BE",
+    "D": "DE",
+    "E": "ES",
+    "F": "FR",
+    "FL": "LI",
+    "H": "HU",
+    "I": "IT",
+    "L": "LU",
+    "N": "NO",
+    "P": "PT",
+    "S": "SE",
+}
+
+
+def _country_by_prefix(prefix, pcode):
+    """The country of a postal code prefix (``D-``, ``DE-``), Switzerland or
+    Liechtenstein without one; None for unknown prefixes"""
+    if not prefix:
+        # Liechtenstein uses Swiss postal codes, 9485 to 9498
+        return "LI" if 9485 <= int(pcode) <= 9498 else "CH"
+    if code := VEHICLE_CODES.get(prefix):
+        return code
+    return prefix if prefix in countries else None
+
+
 def get_debtor_address(postal_address):
     """The structured debtor address of a QR bill (SIX, since November 2025)
     from an invoice's postal address and the lines after it, which aren't
@@ -952,12 +980,10 @@ def get_debtor_address(postal_address):
     remarks = [*labelled, *(rest[1:] if country else rest)]
     pcode, city = match["pcode"], match["city"]
     if not country:
-        # Liechtenstein uses Swiss postal codes, 9485 to 9498
-        country = (
-            "LI"
-            if match["prefix"] == "FL" or 9485 <= int(pcode) <= 9498
-            else {"D": "DE", "A": "AT", "F": "FR", "I": "IT"}.get(match["prefix"], "CH")
-        )
+        country = _country_by_prefix(match["prefix"], pcode)
+        if not country:
+            # Unknown prefix, the payer fills in the debtor
+            return None, labelled
     street = house_num = ""
     if len(before) > 1:
         street = before.pop()
