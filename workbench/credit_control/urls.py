@@ -4,6 +4,7 @@ from workbench import generic
 from workbench.accounts.features import bookkeeping_only, controlling_only
 from workbench.credit_control.forms import (
     AccountStatementUploadForm,
+    CreditEntryDeleteForm,
     CreditEntryForm,
     CreditEntrySearchForm,
 )
@@ -61,7 +62,11 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/delete/",
-        bookkeeping_only(generic.DeleteView.as_view(model=CreditEntry)),
+        bookkeeping_only(
+            generic.DeleteView.as_view(
+                model=CreditEntry, delete_form_class=CreditEntryDeleteForm
+            )
+        ),
         name="credit_control_creditentry_delete",
     ),
     path(

@@ -332,6 +332,62 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.PAID)
 
+    def test_delete_warning(self):
+        """Deleting the credit entry of a paid invoice warns that the invoice
+        stays paid, like removing its invoice"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.PAID,
+            due_on=in_days(30),
+            closed_on=in_days(0),
+        )
+        entry = factories.CreditEntryFactory.create(total=100, invoice=invoice)
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.post(entry.urls["delete"])
+        self.assertContains(response, "invoice-stays-paid")
+        self.assertTrue(CreditEntry.objects.filter(pk=entry.pk).exists())
+
+        response = self.client.post(
+            entry.urls["delete"],
+            {WarningsForm.ignore_warnings_id: "invoice-stays-paid"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(CreditEntry.objects.filter(pk=entry.pk).exists())
+
+    def test_total_differs_warning(self):
+        """Payments which differ from the invoice's total warn, they mark the
+        invoice as paid anyway"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=1000,
+            liable_to_vat=False,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            due_on=in_days(20),
+        )
+        entry = factories.CreditEntryFactory.create(total=500)
+        self.client.force_login(factories.UserFactory.create())
+        data = {
+            "ledger": entry.ledger_id,
+            "reference_number": entry.reference_number,
+            "value_date": entry.value_date,
+            "total": entry.total,
+            "payment_notice": entry.payment_notice,
+            "invoice": invoice.pk,
+            "notes": "",
+        }
+        response = self.client.post(entry.urls["update"], data)
+        self.assertContains(response, "total-differs")
+
+        response = self.client.post(
+            entry.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "total-differs"},
+        )
+        self.assertRedirects(response, entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.PAID)
+
     def test_postfinance_utilities(self):
         """Utilities for the PostFinance CSV export"""
         self.assertEqual(

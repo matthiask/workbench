@@ -155,7 +155,10 @@ Mit Zugriff auf die Buchhaltung:
 - **Zahlungseingänge**: «Kontoauszug hochladen» liest den Auszug der Bank
   ein, «Zahlungseingänge zuweisen» weist jede Zahlung der versandten
   Rechnung mit demselben Total zu und markiert sie damit als bezahlt
-  (nicht Gutschriften, die zahlen wir).
+  (nicht Gutschriften, die zahlen wir). Eine Zahlung pro Rechnung: Weicht
+  eine Zahlung vom Total der Rechnung ab, warnt Workbench, ebenso beim
+  Löschen der Zahlung einer bezahlten Rechnung (die Rechnung bleibt
+  bezahlt).
 - **Zahlungserinnerungen** führt Rechnungen auf, die seit 15 Tagen oder
   länger fällig sind, nach Kundschaft, und erstellt oder verschickt die
   Erinnerung. «Zahlungserinnerungen aufschieben» bei einer Rechnung

@@ -51,6 +51,28 @@ class CreditEntrySearchForm(Form):
         )
 
 
+class CreditEntryDeleteForm(ModelForm):
+    class Meta:
+        model = CreditEntry
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Like removing the invoice in the form
+        if (invoice := self.instance.invoice) and invoice.status == Invoice.PAID:
+            self.add_warning(
+                _(
+                    "The invoice %(invoice)s stays paid. Change its status"
+                    " if it hasn't been paid."
+                )
+                % {"invoice": invoice},
+                code="invoice-stays-paid",
+            )
+
+    def delete(self):
+        self.instance.delete()
+
+
 def payable_invoices():
     """Sent invoices. Cancelled invoices have released their logged entries
     and down payments, invoices in preparation aren't sent yet (recurring
@@ -97,6 +119,21 @@ class CreditEntryForm(ModelForm):
             self.add_error(
                 "invoice",
                 _("Payments can only be assigned to sent invoices."),
+            )
+        # One payment per invoice, partial payments are handled by hand
+        if (
+            invoice
+            and {"invoice", "total"} & set(self.changed_data)
+            and (total := data.get("total")) is not None
+            and total != invoice.total
+        ):
+            self.add_warning(
+                _(
+                    "The payment (%(payment)s) differs from the total of the"
+                    " invoice (%(total)s), the invoice is marked as paid anyway."
+                )
+                % {"payment": currency(total), "total": currency(invoice.total)},
+                code="total-differs",
             )
         return data
 
