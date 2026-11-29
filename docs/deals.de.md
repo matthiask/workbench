@@ -40,7 +40,9 @@ mit einem offenen Geschäft; eine Offerte eines Projekts einer anderen
 Kundschaft braucht eine Bestätigung (z.B. eine Agentur und ihre
 Kundschaft), ebenso eine Offerte, die schon mit einem anderen offenen
 Geschäft verbunden ist (das Abschliessen eines davon erledigt die
-Offerte). Das Projekt zeigt die Geschäfte bei seinen Offerten.
+Offerte). Das Projekt zeigt die Geschäfte bei seinen Offerten. Kopien
+einer Offerte im selben Projekt (etwa eine Überarbeitung) werden mit den
+offenen Geschäften des Originals verbunden.
 
 Offerten lassen sich auch nachträglich mit einem akzeptierten Geschäft
 verbinden, ausser sie wurden abgelehnt, etwa die detaillierte Offerte zu

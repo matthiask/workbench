@@ -34,7 +34,8 @@ again.
 offer of another customer's project needs a confirmation (e.g. an
 agency and its client), so does an offer linked to another open deal
 already (closing one of them settles the offer). The project shows the
-deals next to its offers.
+deals next to its offers. Copies of an offer in the same project (e.g. a
+revision) are linked to the original's open deals.
 
 Offers can also be linked to an accepted deal later, unless they have
 been declined, e.g. the detailed offer of a contract the deal sums up;

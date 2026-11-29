@@ -11,6 +11,7 @@ from time_machine import travel
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.audit.models import LoggedAction
+from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, reorder_services
 from workbench.projects.models import Project, Service
@@ -1267,6 +1268,23 @@ class OffersTest(TestCase):
             [str(item) for item in copy.items()], ["Concept", str(service)]
         )
         self.assertEqual(copy.headings.get().description, "Ideas")
+
+    def test_copy_offer_takes_over_open_deals(self):
+        """Revised copies in the same project are linked to the original's
+        open deals, else the accepted copy counts next to the deal"""
+        offer = factories.OfferFactory.create()
+        open_deal = factories.DealFactory.create()
+        declined_deal = factories.DealFactory.create(status=Deal.DECLINED)
+        open_deal.related_offers.add(offer)
+        declined_deal.related_offers.add(offer)
+
+        copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
+        self.assertEqual(list(copy.deals.all()), [open_deal])
+
+        other = offer.copy_to(
+            project=factories.ProjectFactory.create(), owned_by=offer.owned_by
+        )
+        self.assertEqual(list(other.deals.all()), [])
 
     def test_pricing_redirects_to_the_offer_form(self):
         """The pricing has been merged into the offer form"""

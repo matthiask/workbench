@@ -389,7 +389,8 @@ def copy_offer(offer_id, project, ignore_warnings, dry_run, as_json):
     """Copy an offer (by ID or code) with its services to a project
 
     The copy is in preparation and belongs to you. Copying it to its own
-    project is a warning (same-project)."""
+    project is a warning (same-project); such copies (e.g. revisions) are
+    linked to the original's open deals."""
     data = request(
         "POST",
         f"offers/{offer_id}/copy/",

@@ -1478,6 +1478,22 @@ planned_work:
         self.assertEqual(copy.owned_by, self.user)
         self.assertEqual(copy.services.count(), 1)
 
+        # Revisions in the same project stay in the original's open deals
+        deal = factories.DealFactory.create()
+        deal.related_offers.add(offer)
+        result = self.wb(
+            "offers",
+            "copy",
+            offer.pk,
+            "--project",
+            offer.project.pk,
+            "--ignore-warning",
+            "same-project",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        revision = offer.project.offers.exclude(pk=offer.pk).get()
+        self.assertEqual(list(revision.deals.all()), [deal])
+
     def test_offers_renumber(self):
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project, title="Relaunch")

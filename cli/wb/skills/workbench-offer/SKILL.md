@@ -237,6 +237,10 @@ another project), copy it and revise the copy, which is in preparation:
 
     wb offers copy <offer_id> --project <project_id_or_code> --dry-run
 
+A copy in the same project (`--ignore-warning same-project`), e.g. a
+revision to send instead of the original, is linked to the original's open
+deals.
+
 Delete an offer only when the user asks for it (e.g. one created by
 mistake), first with `--dry-run`; sent offers can't be deleted, they're
 declined instead. Without `--delete-services` its services stay on the

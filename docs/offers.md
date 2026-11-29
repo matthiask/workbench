@@ -96,7 +96,9 @@ accepted again.
 - "Copy" in the offer's menu copies it with its services and headings
   into an open project, in preparation and without dates; logging is
   allowed on the copied services. Budget retainers warn like in the offer
-  form.
+  form. A copy in the same project, e.g. a revision of a sent offer, is
+  linked to the open deals of the original, so that accepting it doesn't
+  count it a second time next to the deal.
 - "PDF" shows the offer, its menu downloads it, also with a signature
   line. Offers which haven't been offered or accepted carry their status
   as a watermark. "Project offers" in the project's menu combines the

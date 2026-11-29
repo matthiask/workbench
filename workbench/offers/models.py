@@ -441,6 +441,8 @@ class Offer(ModelWithTotal):
         )
 
     def copy_to(self, *, project, owned_by):
+        """Copy the offer with its services and headings, in preparation;
+        copies in the same project are linked to the original's open deals"""
         if project.customer_id == self.project.customer_id:
             postal_address = self.postal_address
         elif choices := postal_address_choices(
@@ -489,6 +491,12 @@ class Offer(ModelWithTotal):
                 position=heading.position,
             )
         offer.save()
+        if project == self.project:
+            # Revisions stay in the original's open deals, else the accepted
+            # revision counts as accepted offer without deal next to the deal
+            from workbench.deals.models import Deal
+
+            offer.deals.set(self.deals.filter(status=Deal.OPEN))
         return offer
 
     def last_closed(self):
