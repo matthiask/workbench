@@ -391,26 +391,15 @@ without deal as `gross_margin`).
 
 Four agents (money lifecycle, reports, time, contacts/deals/API). Also
 fixed: creation dates and SQL's `current_date` were UTC dates, a day off
-after midnight (CI failed on it).
+after midnight (CI failed on it). The verified bugs and the decisions
+below have been implemented (the commits after "Verification: Findings of
+the ninth round", up to wb 0.62.0). The local database copy has no
+overlapping employments.
 
-### To fix
-
-- The people API moving a person without organization into one keeps
-  direct memberships of groups applying to organizations.
-- Projections count future-dated invoices as invoiced, the gross margin so
-  far and open invoices don't: "Planned" and cash data lose them.
-- Editing a budget transfer adds it back onto the floored margin
-  (`budget-transfer-too-large` missing).
-- New services invoices applying larger down payments don't warn
-  (`down-payments-exceed-total`).
-- Any invoice line makes a service "invoiced as offered": cancelling the
-  offer's invoice with a later logbook invoice, or merging an invoiced
-  service into one of an accepted offer, defaults to the logbook.
-- The absence form counts a public and a company holiday on the same day
-  twice.
-- Old breaks can be moved to the current week; breaks of the previous
-  week can't be logged in early January.
-- The planned work form accepts offers of other projects.
+Left alone: cancelling the invoice of an offer whose service also has a
+later invoice from the logbook makes the next invoice default to the
+logbook. Telling lines invoiced from the offer apart needs the `from_offer`
+flag removed in b214f9b6; the source can still be chosen.
 
 ### Decided
 
@@ -422,17 +411,18 @@ after midnight (CI failed on it).
   preparation instead of declining them.
 - Merging services moving invoice lines into a service of a sent or
   accepted offer warns.
-- Employments reject overlaps instead of trimming them silently.
+- Employments: saving cuts the previous one off, the edited one stays as
+  it is; overlapping a later one is a validation error.
 - `create_timestamp` rejects a token of another user than the session's:
   timestamps aren't created for others.
 - Squeeze's outreach section shows deal values without `DEALS`: documented
-  (small audience), unless requiring it is easy.
+  (small audience).
 - Credits after fully invoiced projections make the newest projection
   overdue again: whoever credits lowers the projections.
 - `/awt/suggested-days/` shows employment percentages to everyone (needed
   to enter absences for others).
 - The vacation warning's two consecutive weeks also count adjacent
-  absences within the year (OR 329c).
+  absences and weekends within the year (OR 329c).
 - Left alone: key data and cash data differ for last month's open invoices
   during the first days of the next month; green hours of projects with
   only declined offers vs. 0h budgets.
