@@ -286,6 +286,14 @@ Each installation's deployed commit is the branch `origin/latest/<installation>`
 to see what is live where, e.g. `git rev-list --count
 origin/latest/workbench-fhag..origin/main` for the commits not deployed yet.
 
+workbench-fhag is the largest installation. Data migrations updating every
+row of large audited tables (logbook, services, projects, invoices, offers,
+e.g. `UPDATE … SET id=id` to refresh search documents) take minutes there:
+every row runs the search and the audit trigger, and one transaction holds
+the row locks, so changing existing rows waits until it commits. Do one pass
+instead of several, batch by ID with `atomic = False` when it's large, and
+say how long to expect when such migrations are deployed.
+
 # Committing
 
 - Commit feature by feature: one self-contained change per commit, not a single
