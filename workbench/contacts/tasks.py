@@ -5,7 +5,7 @@ from functools import reduce
 from django.conf import settings
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
-from requests import HTTPError, api
+from requests import RequestException, api
 
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
@@ -46,12 +46,12 @@ def upload_contacts_to_brevo():
 
     persons_to_sync = Person.objects.active().filter(id__in=person_ids)
 
-    emails = {
-        obj.person_id: obj
-        for obj in EmailAddress.objects.filter(person__in=persons_to_sync).order_by(
-            "-weight", "-id"
-        )
-    }
+    # The preferred address of each person, like the contact list
+    emails = {}
+    for obj in EmailAddress.objects.filter(person__in=persons_to_sync).order_by(
+        "-weight", "id"
+    ):
+        emails.setdefault(obj.person_id, obj)
 
     # Update person by person
     for person in persons_to_sync:
@@ -80,10 +80,12 @@ def upload_contacts_to_brevo():
             "organization": person.organization.name if person.organization else "",
         }
 
-        # send to brevo
+        # A failure doesn't stop the upload of the others
         try:
-            api.post(settings.BREVO_WEBHOOK_URL, json=forward_data)
-        except HTTPError as err:
+            api.post(
+                settings.BREVO_WEBHOOK_URL, json=forward_data, timeout=30
+            ).raise_for_status()
+        except RequestException as err:
             print(err)
 
 

@@ -4,6 +4,7 @@ import io
 import re
 from unittest import mock
 
+import requests
 from django.apps import apps
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -2079,6 +2080,42 @@ class ArchiveContactsTest(TestCase):
             tasks.upload_contacts_to_brevo()
 
         self.assertEqual(post.call_args.kwargs["json"]["groups"], "Newsletter")
+
+    @override_settings(BREVO_WEBHOOK_URL="https://brevo.example.com/hook")
+    def test_brevo_preferred_email(self):
+        """Brevo gets the preferred email address, like the contact list"""
+        person = factories.PersonFactory.create()
+        person.emailaddresses.create(email="work@example.com", type="Work")
+        person.emailaddresses.create(email="home@example.com", type="Home")
+        self.assertEqual(person.emailaddresses.first().email, "work@example.com")
+
+        with mock.patch("workbench.contacts.tasks.api.post") as post:
+            tasks.upload_contacts_to_brevo()
+
+        self.assertEqual(post.call_args.kwargs["json"]["email"], "work@example.com")
+
+    @override_settings(BREVO_WEBHOOK_URL="https://brevo.example.com/hook")
+    def test_brevo_failures(self):
+        """A failed request doesn't stop the upload of the others"""
+        for email in ["a@example.com", "b@example.com"]:
+            factories.PersonFactory.create().emailaddresses.create(email=email)
+
+        with mock.patch(
+            "workbench.contacts.tasks.api.post",
+            side_effect=requests.ConnectionError("down"),
+        ) as post:
+            tasks.upload_contacts_to_brevo()
+        self.assertEqual(post.call_count, 2)
+
+        # Error responses are failures too
+        response = mock.Mock()
+        response.raise_for_status.side_effect = requests.HTTPError("500")
+        with mock.patch(
+            "workbench.contacts.tasks.api.post", return_value=response
+        ) as post:
+            tasks.upload_contacts_to_brevo()
+        self.assertEqual(post.call_count, 2)
+        response.raise_for_status.assert_called()
 
     def test_all_relations_known(self):
         """New relations to contacts keep them active until it's decided
