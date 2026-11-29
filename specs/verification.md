@@ -581,7 +581,8 @@ absences changed into corrections in histories, the planning histories
 and the project statistics without their features, needs action of
 everyone, assigning service types around the service form, malformed
 IDs, the migrations' speed (0039), language (contacts 0031) and offer
-history noise. CI also runs nightly just after midnight in Zurich.
+history noise. CI also runs nightly just after midnight in Zurich. The
+decisions below have been implemented too.
 
 ### Decided
 
