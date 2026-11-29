@@ -159,22 +159,29 @@ class PlanningAPITest(TestCase):
                 ["planned_work", 0, "service_type"],
                 ["planned_work", 0, "offer"],
                 ["planned_work", 0, "milestone"],
+                ["planned_work", 1, "weeks"],
             ],
         )
         self.assertEqual(project.planned_work.count(), 2)
         self.assertEqual(project.milestones.count(), 2)
 
-        # Work after the milestone is only a warning
+        # Work after the milestone is a warning which can be ignored
         response = self.client.post(
             url + "?dry_run=true",
             {"planned_work": [data["planned_work"][1]]},
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 422)
         self.assertEqual(
-            [warning["loc"][2:] for warning in response.json()["warnings"]],
-            [["planned_work", 0, "weeks"]],
+            [(error["loc"][2:], error["code"]) for error in response.json()["detail"]],
+            [(["planned_work", 0, "weeks"], "weeks-after-milestone")],
         )
+        response = self.client.post(
+            url + "?dry_run=true&ignore_warnings=weeks-after-milestone",
+            {"planned_work": [data["planned_work"][1]]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
 
         # The schema is enforced too
         response = self.client.post(
@@ -852,6 +859,101 @@ class PlanningAPITest(TestCase):
             "?ignore_warnings=weeks-outside-employment",
         )
         self.assertEqual(response.status_code, 200, response.content)
+
+    def test_weeks_after_milestone(self):
+        """Planning work in or after the week of its milestone is a warning
+        which can be ignored, only when its weeks or its milestone change so
+        that re-imports aren't blocked"""
+        project = factories.ProjectFactory.create()
+        milestone = factories.MilestoneFactory.create(
+            project=project, date=monday() + dt.timedelta(days=9)
+        )
+        pw = factories.PlannedWorkFactory.create(project=project, weeks=[monday()])
+        factories.service_types()
+        self.client.force_login(pw.user)
+        url = f"/api/planning/work/{pw.pk}/"
+        next_week = (monday() + dt.timedelta(days=7)).isoformat()
+
+        for before, patch in [
+            ((None, monday()), {"milestone": milestone.pk, "weeks": [next_week]}),
+            ((milestone, monday()), {"weeks": [next_week]}),
+            ((None, monday() + dt.timedelta(days=7)), {"milestone": milestone.pk}),
+        ]:
+            with self.subTest(patch=patch):
+                pw.milestone, week = before
+                pw.weeks = [week]
+                pw.save()
+                response = self.client.patch(
+                    url, patch, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                (error,) = response.json()["detail"]
+                self.assertEqual(error["code"], "weeks-after-milestone")
+                self.assertEqual(error["loc"], ["body", "data", "weeks"])
+
+        pw.milestone = None
+        pw.weeks = [monday()]
+        pw.save()
+        response = self.client.patch(
+            url + "?ignore_warnings=weeks-after-milestone",
+            {"milestone": milestone.pk, "weeks": [next_week]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["warnings"], [])
+
+        # Unchanged weeks and milestone don't warn again
+        response = self.client.patch(
+            url,
+            {"title": "Changed", "milestone": milestone.pk, "weeks": [next_week]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        context = self.client.get(
+            f"/api/projects/{project.pk}/planning/context/"
+        ).json()
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/import/",
+            {"milestones": [], "planned_work": context["planned_work"]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # Moving the milestone in the import warns about its work
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/import/",
+            {
+                "milestones": [
+                    {
+                        "id": milestone.pk,
+                        "title": milestone.title,
+                        "date": (monday() + dt.timedelta(days=8)).isoformat(),
+                    }
+                ],
+                "planned_work": context["planned_work"],
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        (error,) = response.json()["detail"]
+        self.assertEqual(error["code"], "weeks-after-milestone")
+
+        # Adding work does too
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/work/",
+            {
+                "title": "Late",
+                "user": pw.user._short_name,
+                "service_type": "consulting",
+                "milestone": milestone.pk,
+                "weeks": [next_week],
+                "planned_hours": 8,
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        (error,) = response.json()["detail"]
+        self.assertEqual(error["code"], "weeks-after-milestone")
 
     def test_batch_update_declined_offer(self):
         """Changing work of declined offers is a warning which can be ignored"""

@@ -77,7 +77,9 @@ person and week, and list your assumptions. Then validate it:
     wb planning import <project_id> <scratchpad>/plan.yaml --dry-run
 
 Fix the errors and look at the warnings, e.g. work planned in or after the
-week of its milestone. Check the capacity yourself with `wb planning export`
+week of its milestone (`weeks-after-milestone`, only when its weeks, its
+milestone or the milestone's date change): move the work or the milestone,
+or ask the user before passing `--ignore-warning`. Check the capacity yourself with `wb planning export`
 (the import doesn't). Import only after the user explicitly approves:
 
     wb planning import <project_id> <scratchpad>/plan.yaml
@@ -100,7 +102,8 @@ replaces all weeks. New work is provisional unless `--definitive` is given.
 Planned work needs a service type. Planning work for a declined offer is a
 warning (`offer-is-declined`): ask the user before passing `--ignore-warning`.
 So is planning someone in weeks outside their employment, e.g. after they
-leave (`weeks-outside-employment`): plan someone else instead.
+leave (`weeks-outside-employment`): plan someone else instead. Work in or
+after the week of its milestone warns too (`weeks-after-milestone`).
 
 Milestones and external work (done by the customer or someone else, e.g.
 content or photos) are changed the same way, validated like in the web

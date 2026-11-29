@@ -1021,6 +1021,16 @@ planned_work:
         pw.refresh_from_db()
         self.assertEqual(pw.offer, declined)
 
+        milestone = factories.MilestoneFactory.create(project=project, date=monday())
+        update = ["planning", "work", "update", pw.pk, "--milestone", milestone.pk]
+        result = self.wb(*update)
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("weeks-after-milestone", result.output)
+        result = self.wb(*update, "--ignore-warning", "weeks-after-milestone")
+        self.assertEqual(result.exit_code, 0, result.output)
+        pw.refresh_from_db()
+        self.assertEqual(pw.milestone, milestone)
+
         result = self.wb("planning", "work", "delete", pw.pk)
         self.assertIn(f"Deleted planned work: {pw.pk}", result.output)
         self.assertFalse(project.planned_work.exists())

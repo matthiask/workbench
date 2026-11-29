@@ -351,7 +351,9 @@ def _lookups(project):
         "offers": {
             offer.code: offer for offer in project.offers.select_related("project")
         },
-        "milestones": {m.pk: m for m in project.milestones.all()},
+        "milestones": (milestones := {m.pk: m for m in project.milestones.all()}),
+        # The import may move milestones, their work warns again
+        "milestone_dates": {pk: m.date for pk, m in milestones.items()},
     }
 
 
@@ -360,7 +362,7 @@ NOT_NULL = {"title", "user", "weeks", "planned_hours", "is_provisional"}
 
 
 def _apply_planned_work(  # noqa: C901
-    pw, values, lookups, *, new_milestones, loc, errors, warnings, ignore_warnings
+    pw, values, lookups, *, new_milestones, loc, errors, ignore_warnings
 ):
     """Set the given fields of planned work, shared by the import and the
     endpoints changing single planned work
@@ -368,7 +370,9 @@ def _apply_planned_work(  # noqa: C901
     Like ``PlannedWorkForm``: a service type is required (only work which
     never had one may keep none, e.g. when sending back the context), and
     declined offers are a warning which is an error unless ignored."""
-    old_user_id, old_weeks = (pw.user_id, list(pw.weeks)) if pw.pk else (None, None)
+    old_user_id, old_weeks, old_milestone_id = (
+        (pw.user_id, list(pw.weeks), pw.milestone_id) if pw.pk else (None, None, None)
+    )
     if "notes" in values and values["notes"] is None:
         values = {**values, "notes": ""}
     if (
@@ -476,19 +480,34 @@ def _apply_planned_work(  # noqa: C901
                 "msg": _("Unknown milestone %r.") % key,
             })
 
-    if pw.milestone and pw.weeks:
-        if after := [w for w in pw.weeks if w >= monday(pw.milestone.date)]:
-            warnings.append({
-                "loc": [*loc, "weeks"],
-                "msg": _(
-                    "Work is planned in or after the week of the"
-                    " milestone %(milestone)r: %(weeks)s"
-                )
-                % {
-                    "milestone": pw.milestone.title,
-                    "weeks": ", ".join(week.isoformat() for week in after),
-                },
-            })
+    # Like the form, but only when the weeks, the milestone or its date (the
+    # import may move it) change, so that sending back unchanged work isn't
+    # blocked
+    milestone = lookups["milestones"].get(pw.milestone_id) or pw.milestone
+    if (
+        milestone
+        and pw.weeks
+        and "weeks-after-milestone" not in ignore_warnings
+        and (
+            pw.weeks != old_weeks
+            or pw.milestone_id != old_milestone_id
+            or not milestone.pk
+            or milestone.date != lookups["milestone_dates"].get(milestone.pk)
+        )
+        and (after := [w for w in pw.weeks if w >= monday(milestone.date)])
+    ):
+        errors.append({
+            "loc": [*loc, "weeks"],
+            "msg": _(
+                "Work is planned in or after the week of the"
+                " milestone %(milestone)r: %(weeks)s"
+            )
+            % {
+                "milestone": milestone.title,
+                "weeks": ", ".join(week.isoformat() for week in after),
+            },
+            "code": "weeks-after-milestone",
+        })
 
     full_clean(
         pw,
@@ -581,7 +600,6 @@ def planning_import(  # noqa: C901
     lookups = _lookups(project)
     existing_work = {pw.pk: pw for pw in project.planned_work.all()}
     errors = []
-    warnings = []
     if project.closed_on and any(
         item.id is None for item in [*data.milestones, *data.planned_work]
     ):
@@ -642,7 +660,6 @@ def planning_import(  # noqa: C901
             new_milestones=new_milestones,
             loc=loc,
             errors=errors,
-            warnings=warnings,
             ignore_warnings=ignore_warnings,
         )
         planned_work.append(pw)
@@ -693,7 +710,6 @@ def planning_import(  # noqa: C901
     return _import_result(
         milestones=milestones,
         planned_work=planned_work,
-        warnings=warnings,
         deleted_milestones=data.delete_milestones,
         deleted_planned_work=data.delete_planned_work,
     )
@@ -736,11 +752,12 @@ def planned_work_update(
     dry_run: DryRun = False,
     ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
-    """Change single fields of planned work"""
+    """Change single fields of planned work; changing its weeks or milestone
+    so that it is in or after the week of the milestone warns
+    (``weeks-after-milestone``)"""
     pw = _planned_work(work_id)
     values = data.model_dump(exclude_unset=True)
     errors = []
-    warnings = []
     _apply_planned_work(
         pw,
         values,
@@ -748,14 +765,13 @@ def planned_work_update(
         new_milestones={},
         loc=["body", "data"],
         errors=errors,
-        warnings=warnings,
         ignore_warnings=ignore_warnings,
     )
     if errors:
         raise ValidationError(errors)
     if not dry_run:
         pw.save()
-    return _import_result(planned_work=[pw], warnings=warnings)
+    return _import_result(planned_work=[pw])
 
 
 @router.delete("/planning/work/{int:work_id}/", response=ImportResult)
