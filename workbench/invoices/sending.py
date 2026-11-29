@@ -75,13 +75,17 @@ def fill(text, invoice):
 def proposal(obj, email, *, code=None, total=None):
     """The proposed subject and text of the mail to ``email`` for an invoice
     or a recurring invoice (with placeholders for the values of each
-    invoice); the text contains the placeholder {due_on}"""
+    invoice); the text contains the placeholder {due_on} if something is due
+    (not for credits)"""
+    is_credit = getattr(obj, "type", None) == Invoice.CREDIT
     mail = render_to_mail(
         "invoices/invoice_mail",
         {
             "code": code or obj.code,
             "title": obj.title,
-            "total": total or currency(obj.total),
+            "total": total or currency(-obj.total if is_credit else obj.total),
+            "is_credit": is_credit,
+            "is_due": total is not None or (not is_credit and obj.total > 0),
             "owner": obj.owned_by,
             **address(obj, email),
             "WORKBENCH": settings.WORKBENCH,

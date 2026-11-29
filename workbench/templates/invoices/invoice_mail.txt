@@ -6,11 +6,11 @@
 
 {{ salutation }}
 
-{% if first_name_terms %}Im Anhang findest du unsere Rechnung {{ code }} «{{ title }}» über {{ WORKBENCH.CURRENCY }} {{ total }}, zahlbar bis {due_on}.
+{% if first_name_terms %}Im Anhang findest du unsere {% if is_credit %}Gutschrift{% else %}Rechnung{% endif %} {{ code }} «{{ title }}» über {{ WORKBENCH.CURRENCY }} {{ total }}{% if is_due %}, zahlbar bis {due_on}{% endif %}.
 
 Falls du Fragen hast, melde dich gerne.
 
-Liebe Grüsse{% else %}Im Anhang finden Sie unsere Rechnung {{ code }} «{{ title }}» über {{ WORKBENCH.CURRENCY }} {{ total }}, zahlbar bis {due_on}.
+Liebe Grüsse{% else %}Im Anhang finden Sie unsere {% if is_credit %}Gutschrift{% else %}Rechnung{% endif %} {{ code }} «{{ title }}» über {{ WORKBENCH.CURRENCY }} {{ total }}{% if is_due %}, zahlbar bis {due_on}{% endif %}.
 
 Falls Sie Fragen haben, stehen wir Ihnen gerne zur Verfügung.
 

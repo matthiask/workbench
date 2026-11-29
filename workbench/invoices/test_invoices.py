@@ -3242,6 +3242,22 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Only invoices in preparation can be sent.")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_send_proposal_without_amount_due(self):
+        """Credits and invoices without an amount due aren't payable"""
+        credit = factories.InvoiceFactory.create(type=Invoice.CREDIT, subtotal=-100)
+        self.client.force_login(credit.owned_by)
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.get(credit.urls["send"], headers=headers)
+        self.assertContains(response, f"unsere Gutschrift {credit.code}")
+        self.assertContains(response, f"über CHF {currency(-credit.total)}.")
+        self.assertNotContains(response, "zahlbar bis")
+
+        invoice = factories.InvoiceFactory.create(subtotal=0)
+        response = self.client.get(invoice.urls["send"], headers=headers)
+        self.assertContains(response, f"unsere Rechnung {invoice.code}")
+        self.assertNotContains(response, "zahlbar bis")
+
     def test_send_salutation_and_failure(self):
         """The proposal uses the contact's salutation and Du or Sie only for
         their own addresses; invoices stay in preparation when the mail
