@@ -178,8 +178,6 @@ def work_anniversaries_notice():
             },
             to=[
                 user.email
-                for user in User.objects.active().filter(
-                    _features__overlap=["BOOKKEEPING"]
-                )
+                for user in User.objects.with_feature(FEATURES.PERSONNEL_ADMINISTRATION)
             ],
         ).send()
