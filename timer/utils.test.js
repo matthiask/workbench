@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import {
   arrange,
+  breakFields,
   colorClass,
   formatDate,
   formatTime,
@@ -18,6 +19,26 @@ test("dates and times are local, also after midnight", () => {
     const d = new Date("2021-10-19T00:30:00+02:00")
     assert.equal(formatDate(d), "2021-10-19")
     assert.equal(formatTime(d), "00:30")
+  } finally {
+    if (tz === undefined) delete process.env.TZ
+    else process.env.TZ = tz
+  }
+})
+
+test("breaks are local and can't span midnight", () => {
+  const tz = process.env.TZ
+  process.env.TZ = "Europe/Zurich"
+  try {
+    const startedAt = new Date("2021-10-18T12:00:00+02:00").getTime() / 1000
+    assert.deepEqual(
+      breakFields(startedAt, new Date("2021-10-18T12:45:00+02:00")),
+      { day: "2021-10-18", starts_at: "12:00", ends_at: "12:45" },
+    )
+    // Started yesterday, saved today: not today 12:00-14:00
+    assert.equal(
+      breakFields(startedAt, new Date("2021-10-19T14:00:00+02:00")),
+      null,
+    )
   } finally {
     if (tz === undefined) delete process.env.TZ
     else process.env.TZ = tz

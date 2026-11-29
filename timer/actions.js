@@ -1,5 +1,6 @@
 import { gettext } from "./i18n.js"
 import {
+  breakFields,
   containsJSON,
   createIdentifier,
   formatDate,
@@ -83,14 +84,25 @@ async function showFormResponse(response) {
   return true
 }
 
+// Breaks can't span midnight. A break which started on another day isn't
+// sent but stays in the timer, so that it can be logged with the break form
+// (which gets its start) or reset.
+const BREAK_SPANS_DAYS = () =>
+  gettext(
+    "The break started on another day and breaks can't span midnight. Open the break form to log it with the right end, or reset it.",
+  )
+
 export async function saveBreak(dispatch, activity, { reload = true } = {}) {
-  const startedAt = new Date(activity.startedAt * 1000)
-  const endedAt = new Date()
+  const fields = breakFields(activity.startedAt, new Date())
+  if (!fields) {
+    alert(BREAK_SPANS_DAYS())
+    return
+  }
 
   const body = new FormData()
-  body.append("modal-day", formatDate(endedAt))
-  body.append("modal-starts_at", formatTime(startedAt))
-  body.append("modal-ends_at", formatTime(endedAt))
+  body.append("modal-day", fields.day)
+  body.append("modal-starts_at", fields.starts_at)
+  body.append("modal-ends_at", fields.ends_at)
   if (activity.description)
     body.append("modal-description", activity.description)
 
@@ -115,10 +127,18 @@ export function openBreakForm(dispatch, activity) {
 
   const params = new URLSearchParams()
   if (activity.startedAt) {
-    const endedAt = new Date()
-    params.append("day", formatDate(endedAt))
-    params.append("starts_at", formatTime(new Date(activity.startedAt * 1000)))
-    params.append("ends_at", formatTime(endedAt))
+    const fields = breakFields(activity.startedAt, new Date())
+    if (fields) {
+      for (const [key, value] of Object.entries(fields)) {
+        params.append(key, value)
+      }
+    } else {
+      // Started on another day: its day and start, the person corrects the
+      // end (the form proposes the current time)
+      const startedAt = new Date(activity.startedAt * 1000)
+      params.append("day", formatDate(startedAt))
+      params.append("starts_at", formatTime(startedAt))
+    }
   }
   params.append("description", activity.description)
 

@@ -170,3 +170,9 @@ eine leere Stelle oder Escape hebt die Auswahl auf.
 «Anordnen» legt die ausgewählten Aktivitäten (oder alle) in Reihen aus,
 die ins Fenster passen. «Rückgängig» stellt die vorherigen Positionen
 wieder her, bis eine der Aktivitäten verschoben wird.
+
+Eine Pause im Timer endet, wenn du sie speicherst oder eine andere
+Aktivität startest. Pausen können nicht über Mitternacht gehen: Eine
+Pause, die an einem anderen Tag begonnen hat, wird nicht gespeichert,
+sondern bleibt im Timer. Öffne ihr Formular, um sie mit dem richtigen
+Ende zu erfassen, oder setze sie zurück.

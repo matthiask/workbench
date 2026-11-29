@@ -156,3 +156,8 @@ empty spot or Escape clears the selection.
 "Arrange" lays out the selected activities (or all of them) in rows which
 fit the window. "Undo" restores the previous positions until one of the
 activities moves.
+
+A break in the timer ends when you save it or start another activity.
+Breaks can't span midnight: a break which started on another day isn't
+saved but stays in the timer, open its form to log it with the right end
+or reset it.

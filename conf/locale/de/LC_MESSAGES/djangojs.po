@@ -274,6 +274,10 @@ msgstr "Pause starten"
 msgid "Start"
 msgstr "Starten"
 
+#: conf/strings.js timer/actions.js
+msgid "The break started on another day and breaks can't span midnight. Open the break form to log it with the right end, or reset it."
+msgstr "Die Pause hat an einem anderen Tag begonnen und Pausen können nicht über Mitternacht gehen. Öffne das Pausenformular, um sie mit dem richtigen Ende zu erfassen, oder setze sie zurück."
+
 #: conf/strings.js timer/timer.js
 msgid "This week"
 msgstr "Diese Woche"

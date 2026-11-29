@@ -13,6 +13,19 @@ export function formatTime(d) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+// The fields of a break from `startedAt` (a timestamp in seconds) until
+// `endedAt` (a Date), or null if it started on another day: breaks can't
+// span midnight.
+export function breakFields(startedAt, endedAt) {
+  const started = new Date(startedAt * 1000)
+  if (formatDate(started) !== formatDate(endedAt)) return null
+  return {
+    day: formatDate(endedAt),
+    starts_at: formatTime(started),
+    ends_at: formatTime(endedAt),
+  }
+}
+
 export function timestamp() {
   return Date.now() / 1000
 }
