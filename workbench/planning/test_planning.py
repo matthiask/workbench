@@ -15,6 +15,7 @@ from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import messages
 from workbench.tools.validation import in_days, monday
 
 
@@ -560,6 +561,24 @@ class PlanningTest(TestCase):
             headers={"x-requested-with": "XMLHttpRequest"},
         )
         self.assertEqual(response.status_code, 201)
+
+    def test_gantt_chart_without_planned_work(self):
+        """Projects without planned work have no Gantt chart, titles with
+        quotes and umlauts make a usable file name"""
+        project = factories.ProjectFactory.create(title='Bau "Süd" – Phase 1')
+        self.client.force_login(project.owned_by)
+        url = reverse("projects_project_planning_gantt_xlsx", kwargs={"pk": project.pk})
+        response = self.client.get(url)
+        self.assertRedirects(response, project.urls["planning"])
+        self.assertEqual(
+            messages(response), ["This project has no planned work to export."]
+        )
+
+        factories.PlannedWorkFactory.create(project=project, weeks=[monday()])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("=?utf-8?", response["Content-Disposition"])
+        self.assertIn("filename*=utf-8''", response["Content-Disposition"])
 
     def test_no_future_weeks_on_closed_projects(self):
         """Planned work of closed projects isn't moved into future weeks"""

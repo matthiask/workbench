@@ -3,7 +3,7 @@ import json
 
 from django.contrib import messages
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -166,6 +166,8 @@ def project_planning_gantt_xlsx(request, pk):
     project = get_object_or_404(Project.objects.all(), pk=pk)
 
     doc = PlanningXLSXDocument()
-    doc.gantt_chart(project)
+    if not doc.gantt_chart(project):
+        messages.info(request, _("This project has no planned work to export."))
+        return redirect(project.urls["planning"])
 
     return doc.to_response(f"gantt-{project.title}-{project.pk}.xlsx")

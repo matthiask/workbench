@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 05:08+0100\n"
+"POT-Creation-Date: 2026-11-29 06:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1959,7 +1959,7 @@ msgstr "archivierter Werttyp"
 
 #: workbench/deals/forms.py workbench/invoices/forms.py
 #: workbench/invoices/models.py workbench/offers/forms.py
-#: workbench/offers/models.py
+#: workbench/offers/models.py workbench/tools/pdf.py
 #, python-format
 msgid "Total %(currency)s"
 msgstr "Total %(currency)s"
@@ -2974,7 +2974,7 @@ msgid "services"
 msgstr "Leistungen"
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
-#: workbench/offers/forms.py workbench/offers/models.py
+#: workbench/offers/forms.py workbench/offers/models.py workbench/tools/pdf.py
 #, python-format
 msgid "Total %(currency)s incl. tax"
 msgstr "Total %(currency)s inkl. MwSt"
@@ -4115,6 +4115,12 @@ msgstr "behält Budget zurück"
 msgid "The offer only retains budget, it releases none for work. Services without offer release it with their budgeted hours or costs."
 msgstr "Die Offerte behält nur Budget zurück, für Arbeit gibt sie keines frei. Leistungen ohne Offerte geben es mit ihren budgetierten Stunden oder Kosten frei."
 
+#: workbench/offers/models.py workbench/projects/models.py
+#, fuzzy
+#| msgid "address suffix"
+msgid "code suffix"
+msgstr "Adresszusatz"
+
 #: workbench/offers/models.py
 msgid "Offered on date missing for selected state."
 msgstr "Offertdatum fehlt für den ausgewählten Status."
@@ -4405,6 +4411,10 @@ msgstr "Bearbeitet"
 #: workbench/planning/views.py
 msgid "Please define at least one milestone."
 msgstr "Bitte definiere mindestens einen Meilenstein."
+
+#: workbench/planning/views.py
+msgid "This project has no planned work to export."
+msgstr "Dieses Projekt hat keine geplante Arbeit zum Exportieren."
 
 #: workbench/planning/xlsx.py
 msgid "Type"

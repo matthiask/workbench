@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from django.http import HttpResponse
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -27,7 +28,10 @@ class PlanningXLSXDocument:
             output.getvalue(),
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        # Titles may contain quotes and non-ASCII characters
+        response["Content-Disposition"] = content_disposition_header(
+            as_attachment=True, filename=filename
+        )
         return response
 
     def _is_dark_color(self, hex_color):
@@ -45,13 +49,14 @@ class PlanningXLSXDocument:
             return False
 
     def gantt_chart(self, project):  # noqa: C901
-        """Create a Gantt chart for a project with planned work and milestones"""
+        """Create a Gantt chart for a project with planned work and milestones,
+        returns whether there was anything to chart"""
 
         # Use the existing planning reporting infrastructure
         planning_data = project_planning(project)
 
         if not planning_data["projects_offers"]:
-            return
+            return False
 
         # Get service type colors
         service_types = {st["id"]: st for st in planning_data["service_types"]}
@@ -234,6 +239,7 @@ class PlanningXLSXDocument:
 
         # Add capacity analysis sheet
         self._add_capacity_analysis_sheet(planning_data)
+        return True
 
     def _add_summary_sheet(self, planning_data):
         """Add a summary sheet with project overview"""
