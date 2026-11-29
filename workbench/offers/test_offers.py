@@ -84,6 +84,36 @@ class OffersTest(TestCase):
         offer.refresh_from_db()
         self.assertEqual(offer.pretty_status, "In preparation since 29.11.2026")
 
+    def test_offers_total_with_different_tax_rates(self):
+        """The total of several offers adds up their totals, with the tax of
+        each rate"""
+        from workbench.tools.pdf import offers_total
+
+        project = factories.ProjectFactory.create()
+        offers = []
+        for rate in ("7.70", "8.10"):
+            offer = factories.OfferFactory.create(
+                project=project, tax_rate=Decimal(rate), liable_to_vat=True
+            )
+            factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+            offer.save()
+            offers.append(offer)
+
+        total = offers_total(offers)
+        self.assertEqual(total["subtotal"], 2000)
+        self.assertEqual(
+            total["taxes"],
+            [(Decimal("7.70"), Decimal("77.00")), (Decimal("8.10"), Decimal("81.00"))],
+        )
+        self.assertEqual(total["total"], Decimal("2158.00"))
+
+        # Offers not liable to VAT have no tax
+        offers[0].liable_to_vat = False
+        offers[0].save()
+        total = offers_total(offers)
+        self.assertEqual(total["taxes"], [(Decimal("8.10"), Decimal("81.00"))])
+        self.assertEqual(total["total"], Decimal("2081.00"))
+
     def test_create_offer(self):
         """Create an offer and generate a PDF"""
         project = factories.ProjectFactory.create()

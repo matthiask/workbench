@@ -27,7 +27,6 @@ from pdfdocument.utils import pdf_response as _pdf_response
 
 from workbench.invoices.models import Invoice
 from workbench.tools.formats import Z2, currency, hours, local_date_format
-from workbench.tools.models import CalculationModel
 
 
 register_fonts_from_paths(font_name="Rep", **settings.WORKBENCH.FONTS)
@@ -45,6 +44,20 @@ def style(base, **kwargs):
     for key, value in kwargs.items():
         setattr(style, key, value)
     return style
+
+
+def offers_total(offers):
+    """The subtotal, the tax per rate and the total of several offers, added
+    up from their own totals (they may have different tax rates)"""
+    taxes = {}
+    for offer in offers:
+        if offer.liable_to_vat:
+            taxes[offer.tax_rate] = taxes.get(offer.tax_rate, Z) + offer.tax_amount
+    return {
+        "subtotal": sum((offer.total_excl_tax for offer in offers), Z),
+        "taxes": sorted(taxes.items()),
+        "total": sum((offer.total for offer in offers), Z),
+    }
 
 
 class PDFDocument(_PDFDocument):
@@ -705,15 +718,20 @@ class PDFDocument(_PDFDocument):
             (*self.style.tableHead, ("ALIGN", (1, 0), (1, -1), "LEFT")),
         )
 
-        total = CalculationModel(
-            subtotal=sum((offer.total_excl_tax for offer in offers), Z),
-            discount=Z,
-            liable_to_vat=offers[0].liable_to_vat,
-            tax_rate=offers[0].tax_rate,
+        # The offers' own totals, they may have different tax rates
+        total = offers_total(offers)
+        rows = [(offers[0].subtotal_title, currency(total["subtotal"]))] + [
+            ("{:0.1f}% {}".format(rate, _("tax")), currency(amount))
+            for rate, amount in total["taxes"]
+        ]
+        if len(rows) > 1:
+            self.table(rows, self.style.tableColumns, self.style.tableHead)
+            self.spacer(0.3 * mm)
+        self.table(
+            [(offers[0].total_title, currency(total["total"]))],
+            self.style.tableColumns,
+            self.style.tableHeadLine,
         )
-        total._calculate_total()
-        total.total_title = offers[0].total_title
-        self.table_total(total)
 
         self.restart()
         for offer in offers:
