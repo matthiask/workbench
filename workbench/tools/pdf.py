@@ -468,7 +468,8 @@ class PDFDocument(_PDFDocument):
                     MarkupParagraph(
                         "{}: {} ({})".format(
                             _("Down payment"),
-                            Truncator(invoice).chars(60),
+                            # Without the internal owner
+                            Truncator(f"{invoice.code} {invoice.title}").chars(60),
                             invoice.invoiced_on.strftime("%d.%m.%Y")
                             if invoice.invoiced_on
                             else _("NO DATE YET"),

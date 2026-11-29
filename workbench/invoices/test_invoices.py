@@ -25,6 +25,7 @@ from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import effort_cost_by_project
+from workbench.tools import pdf
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.pdf import PDFDocument
@@ -2016,6 +2017,41 @@ class InvoicesTest(TestCase):
         second = factories.InvoiceFactory.create(project=None)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Invoice.objects.filter(pk=second.pk).update(_code=first._code)
+
+    def test_down_payment_line_on_pdf(self):
+        """Down payment lines on the customer's PDF don't show the internal
+        owner"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=100,
+            title="Anzahlung",
+            invoiced_on=in_days(0),
+            status=Invoice.SENT,
+        )
+        invoice = factories.InvoiceFactory.create(
+            project=project, subtotal=1000, title="Schlussrechnung"
+        )
+        down_payment.down_payment_applied_to = invoice
+        down_payment.save()
+        invoice.down_payment_total = down_payment.total_excl_tax
+        invoice.save()
+
+        texts = []
+        original = pdf.MarkupParagraph
+
+        def capture(text, *args, **kwargs):
+            texts.append(text)
+            return original(text, *args, **kwargs)
+
+        document = pdf.PDFDocument(io.BytesIO())
+        document.init_letter()
+        with mock.patch.object(pdf, "MarkupParagraph", capture):
+            document.table_total(invoice)
+        (line,) = [text for text in texts if "Anzahlung" in text]
+        self.assertIn(down_payment.code, line)
+        self.assertNotIn(down_payment.owned_by.get_short_name(), line)
 
     def test_down_payment(self):
         """Down payment invoices can be linked to invoices"""
