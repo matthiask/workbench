@@ -293,6 +293,24 @@ class AbsenceCreateAPITest(TestCase):
                     response.json()["detail"][0]["loc"], ["body", "data", "user"]
                 )
 
+    def test_create_ignores_web_parameters(self):
+        """The web form's ?replaces= doesn't delete absences through the API"""
+        user = factories.UserFactory.create()
+        old = factories.AbsenceFactory.create(user=user, starts_on=weekday(), days=1)
+        self.client.force_login(user)
+        response = self.client.post(
+            f"/api/absences/?replaces={old.pk}",
+            {
+                "starts_on": weekday().isoformat(),
+                "days": 1,
+                "reason": "vacation",
+                "description": "Holidays",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(Absence.objects.filter(pk=old.pk).exists())
+
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
     def test_create_negative_days(self):
         """Like in the web form, only corrections by personnel

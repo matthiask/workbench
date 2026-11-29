@@ -149,7 +149,8 @@ def absence_create(
             "reason": data.reason,
             "description": data.description,
         },
-        request=request,
+        # Not the web interface's query parameters (e.g. ?replaces=)
+        request=without_query(request),
         # The web interface shows the form in a modal
         prefix=None,
     )
