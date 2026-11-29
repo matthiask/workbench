@@ -4,6 +4,7 @@ import io
 from django.test import TestCase
 from django.utils.translation import deactivate_all
 from openpyxl import load_workbook
+from time_machine import travel
 
 from workbench import factories
 from workbench.deals.models import Deal
@@ -442,3 +443,18 @@ class SqueezeTest(TestCase):
         self.assertContains(response, f'id="outreach-user-{user.pk}"')
         self.assertContains(response, deal.get_absolute_url())
         self.assertEqual(self.client.get(f"{url}&export=xlsx").status_code, 200)
+
+    @travel("2026-12-15 12:00")
+    def test_employment_percentage_into_next_year(self):
+        """Periods reaching into next year count its months like the months
+        of this year"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 1, 1), percentage=100
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 14)
+        )
+        data = squeeze_data((dt.date(2026, 12, 1), dt.date(2027, 1, 31)))
+        (row,) = data["users"]
+        self.assertAlmostEqual(row["employment_percentage"], 100)

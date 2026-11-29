@@ -512,7 +512,8 @@ def squeeze_data(date_range):  # noqa: C901
     project_list.sort(key=lambda r: r["gross_margin_in_range"], reverse=True)
 
     all_users = sorted(users.keys())
-    ep = employment_percentages()
+    # Also months of next year if the period reaches into it
+    ep = employment_percentages(until_year=date_range[1].year)
 
     # Monthly percentages weighted with the days of the month in the period
     period_months = list(monthly_days(*date_range))

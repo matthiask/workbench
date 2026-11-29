@@ -538,7 +538,7 @@ Everyone who logged hours in the period (also only on internal projects).
 |---|---|
 | User | user |
 | Specialist field | `specialist_field.name`, else "<unknown>" |
-| Employment % | average of `employment_percentages()[user][month]` over the months of the period, weighted with the days of each month in the period; monthly values pro-rate partial-month employments by calendar days (`workbench/awt/reporting.py:employment_percentages`) |
+| Employment % | average of `employment_percentages()[user][month]` over the months of the period, weighted with the days of each month in the period; monthly values pro-rate partial-month employments by calendar days, up to the year the period ends in (`workbench/awt/reporting.py:employment_percentages`) |
 | Absence days | Σ absence days in the period (see below) |
 | Hours | `hours_in_range` = Σ all hours the person logged in the period on **all** projects (internal ones too) |
 | Rate | `gross_margin / hours_in_range`: the overall rate of the person, internal hours included on purpose (not only the rate on profitable projects) |
