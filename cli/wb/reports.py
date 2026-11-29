@@ -386,8 +386,9 @@ def budget(
 ):
     """Project budget statistics: Logged work compared to offers and invoices
 
-    Delta is the logbook minus the invoiced amount, positive for work which
-    hasn't been invoiced yet."""
+    Delta is the logbook minus the invoiced amount and the budget transferred
+    to the project (in minus out, only transfers with a target project),
+    positive for work which hasn't been invoiced yet."""
     params = {
         "owned_by": owned_by,
         "internal": format_bool(internal) if internal else None,
@@ -419,6 +420,7 @@ def budget(
         "Logbook>",
         "Sold>",
         "Invoiced>",
+        "Transferred>",
         "Delta>",
         "Projected>",
         show_footer=True,
@@ -434,6 +436,7 @@ def budget(
             format_amount(row["logbook"]),
             format_amount(row["sold"]),
             format_amount(row["invoiced"]),
+            format_amount(row["transferred"]),
             format_amount(row["delta"]),
             format_amount(row["projected_gross_margin"]),
         )
@@ -445,7 +448,8 @@ def budget(
         (5, "logbook", format_amount),
         (6, "sold", format_amount),
         (7, "invoiced", format_amount),
-        (9, "projected_gross_margin", format_amount),
+        (8, "transferred", format_amount),
+        (10, "projected_gross_margin", format_amount),
     ]:
         table.columns[index].footer = fmt(overall[key])
     console.print(table)

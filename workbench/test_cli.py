@@ -443,6 +443,12 @@ class CLITest(TestCase):
         transfer.refresh_from_db()
         self.assertEqual((transfer.to_project, transfer.notes), (target, "Later"))
 
+        # The budget statistics show what the delta counts as invoiced
+        result = self.wb("reports", "budget")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Transferred", result.output)
+        self.assertIn("-3000.00", result.output)
+
         result = self.wb("projects", "budget-transfers", "list", target.pk)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Phase 2", result.output)

@@ -53,12 +53,17 @@ disputes change how an open invoice should be described.
   Never subtract gross margin from revenue.
 - Planned invoicing, accepted offers and work which hasn't been invoiced are
   only available for the current week.
-- In the budget report, a positive `delta` is work which hasn't been invoiced
+- In the budget report, `delta` is the logbook minus the invoiced amount
+  minus `transferred`; a positive one is work which hasn't been invoiced
   yet, a negative one accruals. Offered amounts only count for open projects.
 - Budget transfers move budget invoiced on one project to the project doing
-  the work (or reserve it): "sold" and the gross margin include them, the
-  hours don't move. `wb projects show <project>` shows them and their net
-  effect (`budget_adjustment` in `--json`).
+  the work (or reserve it), the hours don't move. "Sold" and the gross margin
+  include all of them. The delta (`transferred`, in minus out) only counts
+  transfers with a target project, created on or before the cutoff date: the
+  target counts them as invoiced, the source as not invoiced; reserved budget
+  stays an accrual on the source until a target is named. "Invoiced" itself
+  stays without transfers. `wb projects show <project>` shows them and their
+  net effect (`budget_adjustment` in `--json`).
 - Profitability estimates should rather underestimate than overestimate.
 
 ## 3. Write the summary
