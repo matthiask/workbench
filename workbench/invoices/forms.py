@@ -2182,6 +2182,24 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     code="recurring-invoice-backlog",
                 )
 
+        # Invoices are dated on the day their period starts and due 15 days
+        # later, sent ones created on or after that day are overdue at once
+        if (
+            {"new_invoices", "create_invoice_on_day"} & set(self.changed_data)
+            and data.get("new_invoices")
+            in {RecurringInvoice.SEND, RecurringInvoice.MARK_AS_SENT}
+            and (day := data.get("create_invoice_on_day")) is not None
+            and day >= 15
+        ):
+            self.add_warning(
+                _(
+                    "Invoices are due 15 days after their period starts. Sent"
+                    " invoices created on day %(day)s are overdue at once."
+                )
+                % {"day": day},
+                code="recurring-invoice-overdue",
+            )
+
         return data
 
 

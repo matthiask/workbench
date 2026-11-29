@@ -15,6 +15,7 @@ from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.tasks import create_recurring_invoices_and_notify
 from workbench.reporting.models import FreezeDate
 from workbench.tools.formats import currency, local_date_format
+from workbench.tools.forms import WarningsForm
 from workbench.tools.models import default_tax_rate
 from workbench.tools.testing import check_code, messages
 from workbench.tools.validation import in_days
@@ -464,6 +465,82 @@ class RecurringTest(TestCase):
                 ri.urls["update"], data | {"create_invoice_on_day": 0}
             )
             self.assertRedirects(response, ri.urls["detail"])
+
+    def test_sent_invoices_overdue_at_once(self):
+        """Invoices are due 15 days after their period starts: sending or
+        marking them as sent on day 15 or later warns that they're overdue
+        at once"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2025, 1, 1),
+            periodicity="monthly",
+            subtotal=100,
+            postal_address="Name\nStreet\nCity",
+        )
+        self.client.force_login(ri.owned_by)
+
+        data = {
+            "customer": ri.customer_id,
+            "contact": ri.contact_id,
+            "title": ri.title,
+            "owned_by": ri.owned_by_id,
+            "postal_address": ri.postal_address,
+            "starts_on": ri.starts_on.isoformat(),
+            "ends_on": "",
+            "periodicity": "monthly",
+            "create_invoice_on_day": 15,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "mark_as_sent",
+        }
+        with travel("2024-12-01 12:00"):
+            response = self.client.post(ri.urls["update"], data)
+            self.assertContains(response, "recurring-invoice-overdue")
+
+            # Created in preparation or earlier is fine
+            response = self.client.post(
+                ri.urls["update"], data | {"new_invoices": "prepare"}
+            )
+            self.assertRedirects(response, ri.urls["detail"])
+            response = self.client.post(
+                ri.urls["update"], data | {"create_invoice_on_day": 14}
+            )
+            self.assertRedirects(response, ri.urls["detail"])
+
+            # Unchanged, saving it again doesn't warn
+            response = self.client.post(
+                ri.urls["update"],
+                data
+                | {
+                    "new_invoices": "send",
+                    "send_to": "hans@example.com",
+                    WarningsForm.ignore_warnings_id: "recurring-invoice-overdue",
+                },
+            )
+            self.assertRedirects(response, ri.urls["detail"])
+            response = self.client.post(
+                ri.urls["update"],
+                data
+                | {
+                    "new_invoices": "send",
+                    "send_to": "hans@example.com",
+                    "title": "Hosting",
+                },
+            )
+            self.assertRedirects(response, ri.urls["detail"])
+
+            # The API too
+            response = self.client.patch(
+                f"/api/recurring-invoices/{ri.pk}/",
+                {"create_invoice_on_day": 20},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(
+                [error.get("code") for error in response.json()["detail"]],
+                ["recurring-invoice-overdue"],
+            )
 
     def test_site_of_new_customer(self):
         """Sites are validated against the customer posted, not the one the

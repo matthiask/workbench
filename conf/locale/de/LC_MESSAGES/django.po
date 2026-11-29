@@ -3076,6 +3076,11 @@ msgstr "Damit werden %(count)s Rechnungen für die Perioden seit dem %(date)s er
 msgid "This creates %(count)s invoices for the periods since %(date)s at once. Are you sure?"
 msgstr "Damit werden auf einmal %(count)s Rechnungen für die Perioden seit %(date)s erstellt. Bist Du sicher?"
 
+#: workbench/invoices/forms.py
+#, python-format
+msgid "Invoices are due 15 days after their period starts. Sent invoices created on day %(day)s are overdue at once."
+msgstr "Rechnungen sind 15 Tage nach Beginn ihrer Periode fällig. Versandte Rechnungen, die am Tag %(day)s erstellt werden, sind sofort überfällig."
+
 #: workbench/invoices/forms.py workbench/invoices/views.py
 msgid "No overdue invoices for this contact."
 msgstr "Keine überfälligen Rechnungen für diese Kontaktperson."
