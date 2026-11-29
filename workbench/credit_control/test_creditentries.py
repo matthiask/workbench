@@ -519,6 +519,27 @@ class CreditEntriesTest(TestCase):
         entries = parse_zkb_csv(data)
         self.assertEqual([entry["reference_number"] for entry in entries], ["Z1"])
 
+    def test_zkb_empty_reference(self):
+        """Rows without ZKB reference get a stable reference derived from
+        the row, identical rows on the same day are kept apart"""
+        data = (
+            b"Datum;Buchungstext;Zahlungszweck;Details;ZKB-Referenz;Referenznummer;"
+            b"Belastung CHF;Gutschrift CHF;Valuta;Saldo CHF\n"
+            b"02.11.2026;Gutschrift;Rechnung 1;Beispiel AG;;;;100.00;02.11.2026;\n"
+            b"02.11.2026;Gutschrift;Rechnung 1;Beispiel AG;;;;100.00;02.11.2026;\n"
+            b"02.11.2026;Gutschrift;Rechnung 2;Muster GmbH;;;;100.00;02.11.2026;\n"
+        )
+        first, second, third = (
+            entry["reference_number"] for entry in parse_zkb_csv(data)
+        )
+        self.assertTrue(first)
+        self.assertEqual(second, f"{first}-2")
+        self.assertNotIn(third, {first, second})
+        self.assertEqual(
+            [entry["reference_number"] for entry in parse_zkb_csv(data)],
+            [first, second, third],
+        )
+
     def test_invalid_account_statement(self):
         """Completely invalid account statements do not crash the backend"""
         self.client.force_login(factories.UserFactory.create())

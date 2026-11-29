@@ -31,6 +31,7 @@ def parse_zkb_csv(data):
     ]
 
     entries = []
+    seen = Counter()
     while True:
         try:
             row = next(reader)
@@ -45,13 +46,25 @@ def parse_zkb_csv(data):
         except AttributeError, IndexError, ValueError, InvalidOperation:
             continue
         if day and amount:
+            payment_notice = "; ".join(filter(None, (row[c] for c in detail_columns)))
+            if not reference:
+                # Rows without reference would collapse into one entry, derive
+                # a stable reference from the row like for PostFinance
+                reference = "zkb-{}".format(
+                    hashlib.md5(
+                        f"{day.isoformat()};{amount};{payment_notice}".encode()
+                    ).hexdigest()
+                )
+                # Identical rows on the same day; the first keeps the
+                # reference of earlier imports of the same statement
+                seen[reference] += 1
+                if seen[reference] > 1:
+                    reference = f"{reference}-{seen[reference]}"
             entries.append({
                 "reference_number": reference,
                 "value_date": day,
                 "total": amount,
-                "payment_notice": "; ".join(
-                    filter(None, (row[c] for c in detail_columns))
-                ),
+                "payment_notice": payment_notice,
             })
     return entries
 
