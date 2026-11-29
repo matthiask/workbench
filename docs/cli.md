@@ -68,8 +68,12 @@ create a token on the "API tokens" page and use `wb login URL --token`.
   (`wb tokens` lists your tokens). `wb logout` revokes the token `wb`
   uses on this computer. Tokens of people who left stop working.
 
+`wb` sends changes again by itself after timeouts and dropped
+connections, Workbench makes sure they are done only once: if `wb` still
+fails, check what has been saved before running the command again.
+
 Programs using the API directly can send an `Idempotency-Key` header with
-requests changing data: a fresh unique value (e.g. a UUID) per request,
+requests changing data, like `wb` does: a fresh unique value (e.g. a UUID) per request,
 the same value when sending the request again, e.g. after a timeout.
 Workbench then does it only once and answers repetitions within 24 hours
 with the first response. The API's documentation (`/api/docs`) has the

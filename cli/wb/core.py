@@ -15,6 +15,7 @@ import threading
 import time
 import tomllib
 import traceback
+import uuid
 import webbrowser
 from functools import cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -441,7 +442,8 @@ def format_error(error):
     """A validation error, prefixed with the field if there is one; warnings
     of the web interface tell how to ignore them"""
     message = error["msg"]
-    if code := error.get("code"):
+    code = error.get("code")
+    if code and not code.startswith("idempotency-key-"):
         message = f"{message} (warning, ignore with --ignore-warning {code})"
     # Located in the body ("body", "data", ...), or at a query parameter
     # (also of filters: "query", "filters", ...)
@@ -453,23 +455,71 @@ def format_error(error):
     return message
 
 
-def _send_unchecked(method, url, path, token, **kwargs):
+def _send_unchecked(method, url, path, token, *, idempotency_key=None, **kwargs):
     # Following redirects to other hosts drops the token, see _moved()
+    headers = {"authorization": f"Bearer {token}", "x-workbench-cli": VERSION}
+    if idempotency_key:
+        headers["idempotency-key"] = idempotency_key
     return requests.request(
         method,
         urljoin(url, f"/api/{path}"),
-        headers={"authorization": f"Bearer {token}", "x-workbench-cli": VERSION},
+        headers=headers,
         timeout=30,
         allow_redirects=False,
         **kwargs,
     )
 
 
-def _send(method, url, path, token, **kwargs):
+# Seconds to wait before sending a request changing data again after a
+# timeout or a dropped connection (the first ones only) or while the first
+# attempt is still in progress
+RETRY_DELAYS = (1, 2, 4, 8, 15, 30)
+RETRIES_AFTER_ERRORS = 2
+
+
+def _sleep(seconds):
+    time.sleep(seconds)
+
+
+def _in_progress(response):
+    """The server is still working on the first attempt of the request"""
+    if response.status_code != 409:
+        return False
     try:
-        return _send_unchecked(method, url, path, token, **kwargs)
-    except requests.RequestException as exc:
-        terminate(str(exc))
+        detail = response.json()["detail"]
+    except ValueError, KeyError, TypeError:
+        return False
+    return any(
+        isinstance(error, dict) and error.get("code") == "idempotency-key-in-progress"
+        for error in detail
+    )
+
+
+def _send(method, url, path, token, *, idempotency_key=None, **kwargs):
+    """Send the request; requests changing data carry an idempotency key and
+    are sent again with it after timeouts and dropped connections: the server
+    does them only once and answers repetitions with the first response"""
+    errors = 0
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            response = _send_unchecked(
+                method, url, path, token, idempotency_key=idempotency_key, **kwargs
+            )
+        except requests.RequestException as exc:
+            errors += 1
+            if (
+                not idempotency_key
+                or delay is None
+                or errors > RETRIES_AFTER_ERRORS
+                or not isinstance(exc, requests.ConnectionError | requests.Timeout)
+            ):
+                terminate(str(exc))
+            click.secho(f"{exc}, trying again.", fg="yellow", err=True)
+        else:
+            if not idempotency_key or delay is None or not _in_progress(response):
+                return response
+        _sleep(delay)
+    return response
 
 
 def logout(url):
@@ -524,6 +574,9 @@ def request(method, path, *, optional=False, raw=False, **kwargs):
     its JSON. Installations which moved are updated and expired tokens
     replaced, the request is sent again."""
     url, token = _config()
+    # Sending the request again (also below) uses the same key
+    if method.upper() not in {"GET", "HEAD", "OPTIONS"}:
+        kwargs["idempotency_key"] = str(uuid.uuid4())
     response = _send(method, url, path, token, **kwargs)
     if new := _moved(url, path, response):
         url = new

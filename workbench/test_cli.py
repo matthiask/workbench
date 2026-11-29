@@ -15,7 +15,11 @@ import wb
 from click.shell_completion import get_completion_class
 from click.testing import CliRunner
 from django.core import mail
-from django.http import HttpResponseNotFound, HttpResponsePermanentRedirect
+from django.http import (
+    HttpResponseNotFound,
+    HttpResponsePermanentRedirect,
+    JsonResponse,
+)
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -137,6 +141,66 @@ class CLITest(TestCase):
         self.assertIn("404: Not Found", result.output)
         self.assertIn("older Workbench", result.output)
         self.assertNotIn("<html>", result.output)
+
+    def test_retries_are_idempotent(self):
+        """Requests changing data are sent with an Idempotency-Key and sent
+        again with the same key after timeouts and while the first attempt
+        is in progress: the note is created once"""
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        keys = []
+        in_progress = JsonResponse(
+            {
+                "detail": [
+                    {
+                        "loc": [],
+                        "msg": "In progress.",
+                        "code": "idempotency-key-in-progress",
+                    }
+                ]
+            },
+            status=409,
+        )
+        in_progress.json = lambda: json.loads(in_progress.content)
+
+        def request(method, url, **kwargs):
+            if method == "GET":
+                return self.request(method, url, **kwargs)
+            keys.append(kwargs["headers"].get("idempotency-key"))
+            if len(keys) == 2:
+                return Response(in_progress)
+            response = self.request(method, url, **kwargs)
+            if len(keys) == 1:
+                # Done, but the response is lost
+                raise wb.core.requests.ReadTimeout("Read timed out.")
+            return response
+
+        with (
+            patch.object(wb.core.requests, "request", request),
+            patch.object(wb.core, "_sleep") as sleep,
+        ):
+            result = self.wb(
+                "notes",
+                "create",
+                "--project",
+                project.pk,
+                "--title",
+                "Call",
+                "--description",
+                "Budget approved",
+            )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(Note.objects.count(), 1)
+        self.assertEqual(len(keys), 3)
+        self.assertTrue(keys[0])
+        self.assertEqual(set(keys), {keys[0]})
+        self.assertEqual(sleep.call_count, 2)
+
+        # The next command uses another key
+        keys.clear()
+        with patch.object(wb.core.requests, "request", request):
+            result = self.wb("notes", "delete", Note.objects.get().pk)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(Note.objects.count(), 0)
 
     def test_moved_installation(self):
         """Installations redirecting permanently to another host over HTTPS

@@ -74,8 +74,13 @@ erstellst du ein Token auf der Seite «API-Tokens» und verwendest
   das `wb` auf diesem Computer verwendet. Tokens von Personen, die
   gegangen sind, funktionieren nicht mehr.
 
+`wb` sendet Änderungen nach Timeouts und abgebrochenen Verbindungen
+selbst erneut, Workbench stellt sicher, dass sie nur einmal ausgeführt
+werden: Scheitert `wb` trotzdem, prüfe, was gespeichert wurde, bevor du
+den Befehl erneut ausführst.
+
 Programme, die die API direkt verwenden, können bei Anfragen, die Daten
-ändern, einen `Idempotency-Key`-Header mitsenden: einen neuen,
+ändern, wie `wb` einen `Idempotency-Key`-Header mitsenden: einen neuen,
 eindeutigen Wert (z.B. eine UUID) pro Anfrage, denselben Wert, wenn sie
 die Anfrage erneut senden, z.B. nach einem Timeout. Workbench führt sie
 dann nur einmal aus und beantwortet Wiederholungen innerhalb von 24
