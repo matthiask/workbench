@@ -48,6 +48,7 @@ from workbench.tools.forms import (
     add_prefix,
 )
 from workbench.tools.models import ProtectedError, SlowCollector
+from workbench.tools.search import refresh_fts
 from workbench.tools.vcard import person_to_vcard, render_vcard_response
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -852,6 +853,9 @@ class PersonForm(ModelForm):
             )
         for formset in self.formsets.values():
             formset.save()
+        # The search text contains the details, which are saved after the
+        # person (and new people have none at all yet)
+        refresh_fts(Person.objects.filter(pk=instance.pk))
         if "is_archived" in self.changed_data:
             organizations = [update_organization_archival(instance)]
         elif "organization" in self.changed_data:

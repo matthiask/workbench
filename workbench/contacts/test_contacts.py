@@ -93,6 +93,43 @@ class ContactsTest(TestCase):
             with self.subTest(term=term):
                 self.assertEqual(list(Person.objects.search(term)), [person])
 
+    def test_search_details_saved_in_form(self):
+        """People created and updated in the web form are found by their
+        organization, job title and details"""
+        organization = factories.OrganizationFactory.create(name="Gammaorg")
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+
+        self.client.post(
+            "/contacts/people/create/",
+            {
+                "given_name": "Hans",
+                "family_name": "Muster",
+                "salutation": "Lieber Hans",
+                "organization": organization.pk,
+                "job_title": "Kommunikationsleiterin",
+                "primary_contact": user.pk,
+            },
+        )
+        person = Person.objects.get()
+        for term in ["Gammaorg", "Kommunikationsleiterin"]:
+            with self.subTest(term=term):
+                self.assertEqual(list(Person.objects.search(term)), [person])
+
+        self.client.post(
+            person.urls["update"],
+            person_to_dict(
+                person,
+                job_title=person.job_title,
+                **{
+                    "emailaddresses-TOTAL_FORMS": 1,
+                    "emailaddresses-0-type": "Work",
+                    "emailaddresses-0-email": "zeta@example.com",
+                },
+            ),
+        )
+        self.assertEqual(list(Person.objects.search("zeta")), [person])
+
     def test_update(self):
         """A single-word salutation does not look right"""
         person = factories.PersonFactory.create()
