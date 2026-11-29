@@ -140,7 +140,8 @@ With access to bookkeeping:
 
 - **Credit entries**: "Upload account statement" imports the bank's
   statement, "Assign credit entries" assigns each payment to the sent
-  invoice with the same total, which marks it as paid.
+  invoice with the same total, which marks it as paid (not to credits,
+  they're paid by us).
 - **Reminders** lists invoices overdue by 15 days or more, by customer,
   and creates or mails the reminder. "Postpone reminders" on an invoice
   holds them off for up to 60 days; the start page doesn't list the

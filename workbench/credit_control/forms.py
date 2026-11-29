@@ -54,8 +54,8 @@ class CreditEntrySearchForm(Form):
 def payable_invoices():
     """Sent invoices. Cancelled invoices have released their logged entries
     and down payments, invoices in preparation aren't sent yet (recurring
-    invoices may create sent invoices directly)."""
-    return Invoice.objects.filter(status=Invoice.SENT)
+    invoices may create sent invoices directly), credits are paid by us."""
+    return Invoice.objects.filter(status=Invoice.SENT).exclude(type=Invoice.CREDIT)
 
 
 class CreditEntryForm(ModelForm):

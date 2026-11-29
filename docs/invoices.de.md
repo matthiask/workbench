@@ -154,7 +154,8 @@ Mit Zugriff auf die Buchhaltung:
 
 - **Zahlungseingänge**: «Kontoauszug hochladen» liest den Auszug der Bank
   ein, «Zahlungseingänge zuweisen» weist jede Zahlung der versandten
-  Rechnung mit demselben Total zu und markiert sie damit als bezahlt.
+  Rechnung mit demselben Total zu und markiert sie damit als bezahlt
+  (nicht Gutschriften, die zahlen wir).
 - **Zahlungserinnerungen** führt Rechnungen auf, die seit 15 Tagen oder
   länger fällig sind, nach Kundschaft, und erstellt oder verschickt die
   Erinnerung. «Zahlungserinnerungen aufschieben» bei einer Rechnung

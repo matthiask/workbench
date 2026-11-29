@@ -247,9 +247,9 @@ class CreditEntriesTest(TestCase):
         self.assertEqual(without_entry.payment_notice, "Bezahlt 03.11.2026")
 
     def test_payable_invoices(self):
-        """Payments are only assigned to sent invoices, not to cancelled ones
-        or to invoices in preparation (recurring invoices may create sent
-        invoices directly)"""
+        """Payments are only assigned to sent invoices, not to cancelled ones,
+        to invoices in preparation (recurring invoices may create sent
+        invoices directly) or to credits"""
         FreezeDate.objects.create(up_to=in_days(-30))
         canceled = factories.InvoiceFactory.create(
             subtotal=100, liable_to_vat=False, status=Invoice.CANCELED
@@ -263,10 +263,19 @@ class CreditEntriesTest(TestCase):
         in_preparation = factories.InvoiceFactory.create(
             subtotal=100, liable_to_vat=False
         )
+        # We pay credits, they aren't paid to us
+        credit = factories.InvoiceFactory.create(
+            subtotal=-100,
+            liable_to_vat=False,
+            type=Invoice.CREDIT,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+        )
         entry = factories.CreditEntryFactory.create(total=100)
         self.client.force_login(factories.UserFactory.create())
 
-        for invoice in [canceled, without_date, frozen, in_preparation]:
+        for invoice in [canceled, without_date, frozen, in_preparation, credit]:
             response = self.client.post(
                 "/credit-control/assign/",
                 {f"entry_{entry.pk}_invoice": invoice.pk},
