@@ -44,11 +44,11 @@ def search_sources(user):
     if user.features[FEATURES.CONTROLLING]:
         sources.extend([
             Invoice.objects.select_related("project", "owned_by"),
-            RecurringInvoice.objects.all(),
+            RecurringInvoice.objects.select_related("owned_by"),
             Offer.objects.select_related("project", "owned_by").order_by("-pk"),
         ])
     if user.features[FEATURES.DEALS]:
-        sources.append(Deal.objects.order_by("-pk"))
+        sources.append(Deal.objects.select_related("owned_by").order_by("-pk"))
     if user.features[FEATURES.HOSTING]:
         sources.extend([
             Site.objects.active().select_related("customer"),

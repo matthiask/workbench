@@ -111,6 +111,21 @@ class APIQueriesTest(TestCase):
             with self.subTest(url=url):
                 self.assert_constant(url, create)
 
+    def test_search(self):
+        """The search across types"""
+
+        def create():
+            project = factories.ProjectFactory.create(title="Suchwort")
+            factories.OfferFactory.create(project=project, title="Suchwort")
+            factories.InvoiceFactory.create(project=project, title="Suchwort")
+            factories.RecurringInvoiceFactory.create(title="Suchwort")
+            factories.DealFactory.create(title="Suchwort")
+            factories.PersonFactory.create(
+                organization=factories.OrganizationFactory.create(name="Suchwort")
+            )
+
+        self.assert_constant("/api/search/?q=Suchwort&limit=100", create)
+
     def test_reports(self):
         def logged():
             service = factories.ServiceFactory.create(
