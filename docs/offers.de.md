@@ -129,6 +129,10 @@ Offerte.
   geordnet.
 - Offerten werden auf dem Geschäft verbunden («Offerte verbinden»). Beim
   Abschliessen des Geschäfts werden seine Offerten akzeptiert oder
-  abgelehnt.
+  abgelehnt. Beim Akzeptieren einer Offerte ohne Geschäft warnt
+  Workbench, wenn andere Offerten des Projekts mit einem offenen oder
+  akzeptierten Geschäft verbunden sind: sie würde neben dem Geschäft
+  zählen. Verbinde sie mit dem Geschäft, ausser sie ist ein eigener
+  Verkauf.
 
 Wie aus Offerten Rechnungen werden: siehe [Rechnungen](invoices.de.md).

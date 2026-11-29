@@ -115,6 +115,12 @@ after the user confirmed it:
 Never link on your own: an offer for the same customer may well be a
 follow-up order which is won business of its own.
 
+Copies of an offer in the same project (revisions) take over the original's
+open deals. Accepting an offer without deal while other offers of its
+project are linked to an open or accepted deal warns (`not-in-deal`): link
+it to the deal first, or pass `--ignore-warning not-in-deal` only after the
+user confirmed that it's a separate sale.
+
 ### Maintenance without deal
 
 The report also counts what was invoiced on maintenance projects without

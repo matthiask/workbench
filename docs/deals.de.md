@@ -52,7 +52,10 @@ akzeptierte Offerten ohne Geschäft separat dazu, eine fehlende Verbindung
 zählt die Arbeit also doppelt. Akzeptierte Offerten, deren Geschäfte alle
 abgelehnt wurden, zählen wie Offerten ohne Geschäft; Workbench warnt beim
 Akzeptieren einer solchen Offerte. Wurde das Geschäft doch gewonnen,
-öffne und akzeptiere stattdessen das Geschäft.
+öffne und akzeptiere stattdessen das Geschäft. Workbench warnt auch beim
+Akzeptieren einer Offerte ohne Geschäft, wenn andere Offerten ihres
+Projekts mit einem offenen oder akzeptierten Geschäft verbunden sind:
+verbinde sie mit dem Geschäft, ausser sie ist ein eigener Verkauf.
 
 «Projekt verbinden» verbindet Projekte mit offenen oder akzeptierten
 Geschäften, für Arbeit, die ohne Offerte verkauft wird, etwa ein

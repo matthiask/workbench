@@ -11,6 +11,7 @@ from django.utils.translation import gettext, gettext_lazy as _, override
 from workbench.accounts.models import User
 from workbench.contacts.forms import PostalAddressSelectionForm
 from workbench.contacts.models import Organization
+from workbench.deals.models import Deal
 from workbench.offers.models import Offer, OfferHeading
 from workbench.projects.models import Project, Service
 from workbench.services.models import ServiceType
@@ -285,6 +286,35 @@ class OfferForm(PostalAddressSelectionForm):
                 )
                 % {"deals": ", ".join(str(deal) for deal in deals)},
                 code="declined-deal",
+            )
+
+        # E.g. a revision copied into another project and back, or created
+        # anew: it would count next to the deal of the original
+        if (
+            data["status"] == Offer.ACCEPTED
+            and "status" in self.changed_data
+            and not (self.instance.pk and self.instance.deals.exists())
+            and (
+                deals := list(
+                    Deal.objects
+                    .filter(
+                        status__in=[Deal.OPEN, Deal.ACCEPTED],
+                        related_offers__project=self.project,
+                    )
+                    .distinct()
+                    .order_by("pk")
+                )
+            )
+        ):
+            self.add_warning(
+                _(
+                    "Other offers of this project are linked to deals:"
+                    " %(deals)s. This offer isn't, it would count as accepted"
+                    " offer without deal next to the deal. Link it to the deal,"
+                    " or ignore this warning if it's a separate sale."
+                )
+                % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
+                code="not-in-deal",
             )
 
         # Services without offer which are added to an offer whose work has

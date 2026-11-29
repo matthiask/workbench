@@ -113,6 +113,9 @@ accepted again.
   from back then; services deleted since are ordered by the list of
   service types.
 - Offers are linked to deals on the deal ("Link offer"). Closing the deal
-  accepts or declines its offers.
+  accepts or declines its offers. Accepting an offer without deal warns
+  when other offers of the project are linked to an open or accepted
+  deal: it would count next to the deal. Link it to the deal, unless it's
+  a separate sale.
 
 How offers become invoices: see [Invoices](invoices.md).

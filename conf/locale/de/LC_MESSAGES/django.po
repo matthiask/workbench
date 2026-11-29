@@ -7724,6 +7724,11 @@ msgstr ""
 "Owner wechseln lädt das Formular neu, Änderungen unten gehen dabei verloren."
 
 #, python-format
+#: workbench/offers/forms.py
+#, python-format
+msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
+msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
+
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 
