@@ -451,3 +451,53 @@ flag removed in b214f9b6; the source can still be chosen.
   contacts (undocumented).
 - Break history is visible to everyone (`tools/history.py`).
 - `Campaign.statistics` divides future-dated invoices by hours up to today.
+
+## Round 10 (2026-11-29)
+
+Four agents (money lifecycle, reports, time, contacts/deals/API).
+
+### To fix
+
+- Campaign and organization statistics count future-dated invoices (gross
+  margin per hour, invoices without project); the organization's "Offered"
+  tile reads a key renamed to `sold` in 2022 (always 0.00).
+- The logging statistics truncate breaks to UTC days and measure delays
+  from noon UTC.
+- Squeeze and accepted deals crash on empty dates, labor costs on
+  non-numeric `project` / `cost_center`.
+- Moving a service to a flat rate project stores "flat rate" in the mover's
+  language; costs in expense reports can change their original currency.
+- Timer: "send to logbook" uses the UTC date; breaks crossing midnight in
+  UTC can't be changed; new planned work far ahead can't be created.
+- Planning changes mail: confirming paid leave is reported as a change, a
+  vacation changed into a working time correction isn't reported.
+- `POST /api/absences/?replaces=` deletes another absence.
+- `POST /api/contacts/people/` lets the requesting user take over the
+  organization instead of the new primary contact.
+- The audit log of offers and credit entries keeps `_fts`: renaming a
+  customer adds empty sessions to the offer history.
+- The `workbench-deals` skill uses `wb users --json` (fails).
+
+### Decided
+
+- Users who left are rejected as primary contacts of organizations and for
+  logging (API and web forms by their queryset, not only their choices);
+  people's primary contacts may still be users who left.
+- Budget transfers to closed projects are rejected.
+- Timestamps in the future are rejected (web and API). The hours prefill
+  stays as it is: working through midnight is allowed in exceptional
+  cases, the 12 hours maximum handles the standard case.
+- Breaks stay visible to everyone.
+- The fixed amount form's "invoiced so far" leaves out credits (like
+  round 5): a credit means the customer doesn't pay that amount.
+- Services releasing a budget retainer default to the logbook.
+- Closing a project whose only invoices are down payments (prepayments)
+  doesn't warn about unapplied down payments.
+- Deleting the invoice in preparation of a recurring invoice with
+  `create_project` warns about the empty project left behind.
+- Budget alerts of owners who left go to the active project owner, else to
+  `CONTROLLING`, like needs action.
+- Payments aren't assigned to credits.
+- The notes API's object filters are combined with AND.
+- Left alone: invoices dated later in the month in progress count in its
+  gross margin (documented).
