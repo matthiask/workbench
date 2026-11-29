@@ -530,26 +530,23 @@ Findings of the eleventh round", up to wb 0.64.0).
 - Archived value types with a weekly target count in the targets
   (documented: remove the target when archiving).
 
-### Risks, not tested (for a later round)
+### Risks, done
 
-- Exchange rates are stored even when the API returns an empty body, all
-  conversions of that day fail for good (`ExchangeRates.for_day()`).
-- The PostFinance import hashes notice and day without the amount: two
-  payments with the same notice on one day collapse; a malformed ZKB
-  amount (`InvalidOperation`) fails the whole upload.
-- `Invoice._code` is `MAX+1` without a unique constraint.
-- Auto dunning wants a credit entry of the last 3 days, it runs on
-  Tuesdays (a statement without Monday payments looks outdated).
-- The batch assignment of credit entries can hit the one-to-one
-  constraint when an invoice got assigned meanwhile.
-- Down payment lines on customer PDFs show the owner's short name; expense
-  report PDFs may list CHF twice (with and without currency).
-- History URLs accept any attribute lookup, also of hidden fields.
-- API routes without `ignore_warnings` whose web forms may warn (check the
-  OpenAPI schema systematically).
-- "Enter hours" in the absence form divides by 8, not by the year's
-  working time per day; late logging into past years doesn't warn like
-  absences do.
-- Copying a budget retainer doesn't warn; accepted offers may get a
-  closing date before their offered date; re-accepting through the API
-  dates offers today without hint.
+Fixed: empty exchange rates aren't stored; PostFinance payments with the
+same notice on one day stay apart (the first keeps its reference, so
+re-imports stay idempotent), malformed amounts skip their row; invoice
+codes are unique (offers and projects have duplicates in the database
+copy, they stay without constraint); auto dunning counts weekdays; down
+payment lines don't show the owner; the home currency is listed once in
+expense reports; histories are only filtered by visible relations; "Enter
+hours" uses the working time per day (not checked in a browser: the
+frontend bundle wasn't built); late logging into past years warns
+(`past-years-hours`); copies warn about budget retainers; closing dates
+before the offered date warn (`closed-before-offered`, offers and deals);
+accepting or declining again without a date warns (`last-closed`).
+
+Dismissed: the batch assignment of credit entries rebuilds its choices
+when posted (only simultaneous requests can collide, the one-to-one
+constraint catches them); the API routes without `ignore_warnings` use
+forms without warnings (replacing an offer creates its services anew,
+`work-completed` is about attaching existing ones).
