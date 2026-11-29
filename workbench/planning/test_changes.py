@@ -232,6 +232,56 @@ class ChangesTest(TestCase):
         self.assertNotIn("changes", change)
 
     @travel("2021-10-18")
+    def test_confirmed_absences(self):
+        """Confirming paid leave doesn't change the absence"""
+        self.set_current_user()
+
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(d) for d in (7, 14)])
+        absence = factories.AbsenceFactory.create(
+            user=pw.user,
+            starts_on=in_days(7),
+            ends_on=in_days(11),
+            days=5,
+            reason=factories.Absence.PAID,
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+        absence.confirmed_at = timezone.now()
+        absence.confirmed_by = self.set_current_user()
+        absence.save()
+
+        self.assertEqual(
+            updates.absence_changes(since=timezone.now() - dt.timedelta(days=1)), {}
+        )
+
+    @travel("2021-10-18")
+    def test_absence_changed_into_correction(self):
+        """Absences changed into working time corrections are gone for the
+        planning, their new values are only visible to the person and HR"""
+        self.set_current_user()
+
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(d) for d in (7, 14)])
+        absence = factories.AbsenceFactory.create(
+            user=pw.user, starts_on=in_days(7), ends_on=in_days(11), days=5
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+        absence.reason = factories.Absence.CORRECTION
+        absence.days = -3
+        absence.save()
+
+        [change] = updates.absence_changes(since=timezone.now() - dt.timedelta(days=1))[
+            pw.project.owned_by
+        ]
+        self.assertEqual(change["type"], updates.DELETE)
+        self.assertEqual(
+            change["object"],
+            f"{pw.user.get_short_name()}: vacation, 25.10.2021 - 29.10.2021 (5.00d)",
+        )
+
+    @travel("2021-10-18")
     def test_absences_are_not_reported_for_suppressed_projects(self):
         self.set_current_user()
 

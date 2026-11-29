@@ -364,8 +364,15 @@ def pretty_changes_absence(*, users):
             _row(row)
             for row in changes
             # Both fields are derived from the reason, the description may
-            # contain health data.
-            if row["field"] not in {"is_vacation", "is_working_time", "description"}
+            # contain health data, confirming paid leave doesn't change it.
+            if row["field"]
+            not in {
+                "is_vacation",
+                "is_working_time",
+                "description",
+                "confirmed_at",
+                "confirmed_by_id",
+            }
         ]
 
     return prettifier
@@ -441,6 +448,66 @@ def project_involvement(*, today):
     return projects, involved
 
 
+def _absence_change(actions, *, users, today):
+    """The change of an absence for the planning mails, or None"""
+    final = actions[-1].new_row_data
+    type = change_type(actions)
+    # Working time corrections aren't absences anyone has to plan around.
+    # Absences changed into corrections are gone, they are reported as
+    # deleted with their former values (the new ones are only visible to
+    # the person and HR)
+    deleted_as_correction = None
+    if final["reason"] == Absence.CORRECTION:
+        if type != UPDATE or actions[0].row_data["reason"] == Absence.CORRECTION:
+            return None
+        deleted_as_correction = actions[0].row_data
+    if not absence_touches_future(actions, today=today):
+        return None
+
+    # Also if the reason has been changed from sickness to another reason
+    was_sickness = any(
+        data["reason"] == Absence.SICKNESS
+        for action in actions
+        for data in (action.row_data, action.new_row_data)
+    )
+    by = sorted(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))
+    if deleted_as_correction:
+        return {
+            "type": DELETE,
+            "pretty_type": _("Deleted"),
+            "final": deleted_as_correction,
+            "object": pretty_absence(
+                deleted_as_correction, users=users, hide_description=was_sickness
+            ),
+            "by": by,
+        }
+
+    # Former working time corrections are reported as created, their old
+    # values are only visible to the person and HR
+    if type == UPDATE and any(
+        data["reason"] == Absence.CORRECTION
+        for action in actions
+        for data in (action.row_data, action.new_row_data)
+    ):
+        type = CREATE
+    obj = change_obj(
+        type,
+        actions,
+        aux={
+            "object": pretty_absence(final, users=users, hide_description=was_sickness),
+            "by": by,
+        },
+        pretty_changes=pretty_changes_absence(users=users),
+        pretty_deleted_object=partial(
+            pretty_absence, users=users, hide_description=was_sickness
+        ),
+    )
+    # E.g. only confirmed
+    if obj["type"] == UPDATE and not obj["changes"]:
+        return None
+    return obj
+
+
 def absence_changes(*, since):
     """
     Absence changes of people one shares projects with
@@ -470,46 +537,8 @@ def absence_changes(*, since):
     changes = defaultdict(list)
 
     for actions in actions_by_object.values():
-        final = actions[-1].new_row_data
-        # Working time corrections aren't absences anyone has to plan around.
-        if final["reason"] == Absence.CORRECTION:
+        if not (obj := _absence_change(actions, users=users, today=today)):
             continue
-        if not absence_touches_future(actions, today=today):
-            continue
-
-        # Also if the reason has been changed from sickness to another reason
-        was_sickness = any(
-            data["reason"] == Absence.SICKNESS
-            for action in actions
-            for data in (action.row_data, action.new_row_data)
-        )
-        type = change_type(actions)
-        # Former working time corrections are reported as created, their
-        # old values are only visible to the person and HR
-        if type == UPDATE and any(
-            data["reason"] == Absence.CORRECTION
-            for action in actions
-            for data in (action.row_data, action.new_row_data)
-        ):
-            type = CREATE
-        obj = change_obj(
-            type,
-            actions,
-            aux={
-                "object": pretty_absence(
-                    final, users=users, hide_description=was_sickness
-                ),
-                "by": sorted(
-                    filter(
-                        None, (users.get(audit_user_id(a.user_name)) for a in actions)
-                    )
-                ),
-            },
-            pretty_changes=pretty_changes_absence(users=users),
-            pretty_deleted_object=partial(
-                pretty_absence, users=users, hide_description=was_sickness
-            ),
-        )
 
         # The absence may have been moved from one user to the other.
         absent = {
