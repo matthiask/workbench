@@ -86,7 +86,8 @@ accepted again.
   only retain budget and release none for work: no hours are logged on
   their services. Services without offer release the retained budget
   with their budgeted hours or costs, the work is logged on them. The
-  project shows the budget still retained. Other
+  project shows the budget still retained; that's internal, the
+  projected invoices are compared to what has been sold. Other
   offers of the project are added to the retained budget, the offer form
   warns when a project gets both.
 

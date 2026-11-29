@@ -255,6 +255,44 @@ class ProjectedInvoicesTest(TestCase):
             response, "Projected invoices exceed the budgeted work and costs"
         )
 
+    def test_projected_warning_budget_retainer(self):
+        """Projected invoices of projects with budget retainers are compared
+        to what has been sold, how much has been released doesn't matter"""
+        retainer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED, is_budget_retainer=True
+        )
+        project = retainer.project
+        factories.ServiceFactory.create(
+            project=project, offer=retainer, cost=Decimal(20000)
+        )
+        retainer.save()
+        pi = factories.ProjectedInvoiceFactory.create(
+            project=project, gross_margin=Decimal(20000)
+        )
+        self.client.force_login(project.owned_by)
+
+        def projected_warning():
+            response = self.client.get(project.get_absolute_url())
+            return response.context["projected_warning"]
+
+        # Nothing released yet
+        self.assertIsNone(projected_warning())
+        factories.ServiceFactory.create(project=project, cost=Decimal(2000))
+        self.assertIsNone(projected_warning())
+
+        pi.gross_margin = Decimal(10000)
+        pi.save()
+        self.assertEqual(projected_warning(), "incomplete")
+        response = self.client.get(project.get_absolute_url())
+        self.assertRegex(
+            response.content.decode(),
+            r"accepted offers gross margin:\s+20’000.00",
+        )
+
+        pi.gross_margin = Decimal(25000)
+        pi.save()
+        self.assertEqual(projected_warning(), "exceeds_service_cost")
+
     def test_projected_warning_invoiced_surplus(self):
         """Projected invoices may exceed the budgeted work by what has been
         invoiced beyond it"""

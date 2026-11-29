@@ -97,7 +97,8 @@ Offerte.
   Arbeit freigeben: Auf ihren Leistungen werden keine Stunden erfasst.
   Leistungen ohne Offerte geben das zurückbehaltene Budget mit ihren
   budgetierten Stunden oder Kosten frei, auf ihnen wird die Arbeit
-  erfasst. Das Projekt zeigt das noch zurückbehaltene Budget.
+  erfasst. Das Projekt zeigt das noch zurückbehaltene Budget; das ist
+  intern, die geplanten Rechnungen werden mit dem Verkauften verglichen.
   Weitere Offerten des Projekts werden zum zurückbehaltenen Budget
   dazugezählt, das Offertenformular warnt, wenn ein Projekt beides
   erhält.

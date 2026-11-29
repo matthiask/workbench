@@ -318,16 +318,7 @@
                   {% translate "Projected invoices exceed the budgeted work and costs — please review" %}
                   <br>
                   <small>
-                    {% translate "Projected" %}: {{ projected_invoices_total|currency }},
-                    {% translate "budgeted work and costs without third party costs" %}:
-                    {{ services_gross_margin|currency }}
-                    {% if gs.total_discount or gs.total_service_third_party_costs %}
-                      ({{ gs.total_service_cost|currency }}{% if gs.total_discount %}
-                        &minus; {{ gs.total_discount|currency }}
-                        {% translate "discount" %}{% endif %}{% if gs.total_service_third_party_costs %}
-                        &minus; {{ gs.total_service_third_party_costs|currency }}
-                        {% translate "third party costs" %}{% endif %})
-                    {% endif %}
+                    {% include "projects/projection_basis.html" %}
                   </small>
                 </div>
               {% elif projected_warning == "exceeds_accepted_offer" %}
@@ -348,16 +339,7 @@
                   {% translate "Projected invoices appear to be incomplete" %}
                   <br>
                   <small>
-                    {% translate "Projected" %}: {{ projected_invoices_total|currency }},
-                    {% translate "budgeted work and costs without third party costs" %}:
-                    {{ services_gross_margin|currency }}
-                    {% if gs.total_discount or gs.total_service_third_party_costs %}
-                      ({{ gs.total_service_cost|currency }}{% if gs.total_discount %}
-                        &minus; {{ gs.total_discount|currency }}
-                        {% translate "discount" %}{% endif %}{% if gs.total_service_third_party_costs %}
-                        &minus; {{ gs.total_service_third_party_costs|currency }}
-                        {% translate "third party costs" %}{% endif %})
-                    {% endif %}
+                    {% include "projects/projection_basis.html" %}
                   </small>
                 </div>
               {% elif projected_warning == "no_projected_unbudgeted" %}

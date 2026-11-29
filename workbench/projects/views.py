@@ -93,19 +93,27 @@ class ProjectDetailView(generic.DetailView):
             - grouped_services["total_discount"]
             - grouped_services["total_service_third_party_costs"]
         )
+        # Budget retainers are sold, releasing them is internal: projections
+        # of projects with retainers are compared to what has been sold
+        has_retainer = bool(grouped_services["budget_retainer_total"])
+        projection_basis_is_sold = (
+            has_retainer and squeeze["offered"] >= services_gross_margin
+        )
+        projection_basis = (
+            squeeze["offered"] if projection_basis_is_sold else services_gross_margin
+        )
         projected_warning = None
-        if not self.object.closed_on and grouped_services["total_service_cost"]:
+        if not self.object.closed_on and (
+            grouped_services["total_service_cost"] or has_retainer
+        ):
             if not projected_invoices_total and not squeeze["invoiced"]:
                 projected_warning = "no_projected"
             # What has been invoiced beyond the budget may have been projected
-            elif projected_invoices_total > max(
-                services_gross_margin, squeeze["invoiced"]
-            ):
+            elif projected_invoices_total > max(projection_basis, squeeze["invoiced"]):
                 projected_warning = "exceeds_service_cost"
             elif (
-                services_gross_margin - projected_invoices_total
-                > PROJECTED_INVOICE_LEEWAY
-                and services_gross_margin > squeeze["invoiced"]
+                projection_basis - projected_invoices_total > PROJECTED_INVOICE_LEEWAY
+                and projection_basis > squeeze["invoiced"]
             ):
                 projected_warning = "incomplete"
             elif (
@@ -136,6 +144,7 @@ class ProjectDetailView(generic.DetailView):
             projected_invoices_total=projected_invoices_total,
             projected_warning=projected_warning,
             services_gross_margin=services_gross_margin,
+            projection_basis_is_sold=projection_basis_is_sold,
             accepted_offers_total=accepted_offers["total"],
             accepted_offers_third_party_costs=accepted_offers["total"]
             - squeeze["offered"],
