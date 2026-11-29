@@ -622,3 +622,44 @@ class APIToken(models.Model):
             key_hash=_hash_api_token(secret),
         )
         return token, secret
+
+
+# How long retries with the same Idempotency-Key get the stored response
+IDEMPOTENCY_KEY_LIFETIME = dt.timedelta(hours=24)
+
+
+class IdempotencyKey(models.Model):
+    """An API request changing data, sent with an ``Idempotency-Key``
+    header, and its response once it succeeded (``status_code`` is null
+    while it's in progress), see ``workbench.accounts.idempotency``
+
+    Not audited, pruned after ``IDEMPOTENCY_KEY_LIFETIME``."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("user"),
+    )
+    key = models.CharField(_("key"), max_length=255)
+    method = models.CharField(_("method"), max_length=10)
+    path = models.TextField(_("path"))
+    request_hash = models.CharField(_("request hash"), max_length=64)
+    created_at = models.DateTimeField(_("created at"), default=timezone.now)
+    status_code = models.PositiveSmallIntegerField(
+        _("status code"), blank=True, null=True
+    )
+    content_type = models.CharField(_("content type"), max_length=200, blank=True)
+    content = models.BinaryField(_("content"), blank=True, default=b"")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "key"], name="accounts_idempotencykey_unique"
+            )
+        ]
+        verbose_name = _("idempotency key")
+        verbose_name_plural = _("idempotency keys")
+
+    def __str__(self):
+        return self.key

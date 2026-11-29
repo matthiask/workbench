@@ -8,7 +8,14 @@ from django.conf import settings
 from django.utils import timezone
 
 from workbench.accounts.features import FEATURES
-from workbench.accounts.models import API_TOKEN_LIFETIME, APIToken, CoffeePairings, User
+from workbench.accounts.models import (
+    API_TOKEN_LIFETIME,
+    IDEMPOTENCY_KEY_LIFETIME,
+    APIToken,
+    CoffeePairings,
+    IdempotencyKey,
+    User,
+)
 
 
 CANDIDATES = 20
@@ -181,3 +188,11 @@ def work_anniversaries_notice():
                 for user in User.objects.with_feature(FEATURES.PERSONNEL_ADMINISTRATION)
             ],
         ).send()
+
+
+def prune_idempotency_keys():
+    """Retries get the stored response for a day, see
+    ``workbench.accounts.idempotency``"""
+    IdempotencyKey.objects.filter(
+        created_at__lt=timezone.now() - IDEMPOTENCY_KEY_LIFETIME
+    ).delete()

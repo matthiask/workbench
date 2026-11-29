@@ -7743,6 +7743,45 @@ msgstr "Geändert, seit du das Formular geöffnet hast, z.B. von jemand anderem:
 msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
 msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
 
+#, python-format
+msgid "This %(header)s has been used for another request already."
+msgstr "Dieser %(header)s wurde schon für eine andere Anfrage verwendet."
+
+#, python-format
+msgid "This request is still in progress, send it again with the same %(header)s later."
+msgstr "Diese Anfrage läuft noch, sende sie später mit demselben %(header)s erneut."
+
+#, python-format
+msgid "The %(header)s is too long."
+msgstr "Der %(header)s ist zu lang."
+
+msgid "key"
+msgstr "Schlüssel"
+
+msgid "method"
+msgstr "Methode"
+
+msgid "path"
+msgstr "Pfad"
+
+msgid "request hash"
+msgstr "Anfrage-Hash"
+
+msgid "status code"
+msgstr "Statuscode"
+
+msgid "content type"
+msgstr "Inhaltstyp"
+
+msgid "content"
+msgstr "Inhalt"
+
+msgid "idempotency key"
+msgstr "Idempotenz-Schlüssel"
+
+msgid "idempotency keys"
+msgstr "Idempotenz-Schlüssel"
+
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 

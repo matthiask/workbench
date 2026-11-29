@@ -40,7 +40,8 @@ ERROR_SCHEMA = {
                     "code": {
                         "type": "string",
                         "description": "The code of warnings of the web"
-                        " interface, which ignore_warnings takes.",
+                        " interface, which ignore_warnings takes; or of"
+                        " errors of the Idempotency-Key header.",
                     },
                 },
                 "required": ["loc", "msg"],
@@ -51,6 +52,29 @@ ERROR_SCHEMA = {
 }
 
 
+IDEMPOTENCY_KEY = {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "required": False,
+    "schema": {"type": "string", "maxLength": 255},
+    "description": "A fresh unique value (e.g. a UUID) per request, the same"
+    " value when sending the request again (e.g. after a timeout): the"
+    " request is done once, repetitions within 24 hours get its response"
+    " (with the header Idempotent-Replayed: true). The same value for"
+    " another request is an error (422, code idempotency-key-reused), a"
+    " repetition while the request is still in progress too (409, code"
+    " idempotency-key-in-progress, send it again later). Only successful"
+    " responses are stored, dry runs aren't.",
+}
+
+DESCRIPTION = """Workbench's API, used by the command line interface `wb`.
+
+Requests changing data accept an `Idempotency-Key` header: send a fresh
+unique value (e.g. a UUID) with each request and the same value when
+sending it again, e.g. after a timeout. The request is then done only
+once, repetitions within 24 hours get the stored response."""
+
+
 class WorkbenchAPI(NinjaAPI):
     def get_openapi_schema(self, **kwargs):
         """All errors share the shape of validation errors"""
@@ -59,10 +83,13 @@ class WorkbenchAPI(NinjaAPI):
             ERROR_SCHEMA
         )
         for operations in schema["paths"].values():
-            for operation in operations.values():
+            for method, operation in operations.items():
+                if method not in {"get", "head", "options"}:
+                    operation.setdefault("parameters", []).append(IDEMPOTENCY_KEY)
                 operation.setdefault("responses", {})["4XX"] = {
                     "description": "Not authenticated (401), not allowed (403),"
-                    " not found (404), or invalid (422, warnings carry their"
+                    " not found (404), in progress already (409, see"
+                    " Idempotency-Key), or invalid (422, warnings carry their"
                     " code)",
                     "content": {
                         "application/json": {
@@ -75,6 +102,7 @@ class WorkbenchAPI(NinjaAPI):
 
 api = WorkbenchAPI(
     title="Workbench",
+    description=DESCRIPTION,
     auth=user_auth(),
     docs_decorator=login_required,
     urls_namespace="api",

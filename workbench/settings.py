@@ -104,6 +104,7 @@ MIDDLEWARE = [
         "workbench.accounts.middleware.user_middleware",
         "workbench.middleware.history_fallback",
         "workbench.cli_version.cli_version_middleware",
+        "workbench.accounts.idempotency.idempotency_middleware",
     ]
     if m
 ]

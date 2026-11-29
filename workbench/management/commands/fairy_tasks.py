@@ -8,6 +8,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.tasks import (
     coffee_invites,
     prune_api_tokens,
+    prune_idempotency_keys,
     work_anniversaries_notice,
 )
 from workbench.audit.tasks import prune_audit
@@ -41,6 +42,7 @@ TASKS = [
     tuesday_autodunning,
     prune_audit,
     prune_api_tokens,
+    prune_idempotency_keys,
     clear_sickness_descriptions,
     archive_unused_contacts,
     work_anniversaries_notice,

@@ -73,3 +73,11 @@ erstellst du ein Token auf der Seite «API-Tokens» und verwendest
   (`wb tokens` listet deine Tokens auf). `wb logout` widerruft das Token,
   das `wb` auf diesem Computer verwendet. Tokens von Personen, die
   gegangen sind, funktionieren nicht mehr.
+
+Programme, die die API direkt verwenden, können bei Anfragen, die Daten
+ändern, einen `Idempotency-Key`-Header mitsenden: einen neuen,
+eindeutigen Wert (z.B. eine UUID) pro Anfrage, denselben Wert, wenn sie
+die Anfrage erneut senden, z.B. nach einem Timeout. Workbench führt sie
+dann nur einmal aus und beantwortet Wiederholungen innerhalb von 24
+Stunden mit der ersten Antwort. Die Dokumentation der API (`/api/docs`)
+beschreibt die Details.

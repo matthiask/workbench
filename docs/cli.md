@@ -67,3 +67,10 @@ create a token on the "API tokens" page and use `wb login URL --token`.
 - The bin icon revokes it immediately, so does `wb tokens delete ID`
   (`wb tokens` lists your tokens). `wb logout` revokes the token `wb`
   uses on this computer. Tokens of people who left stop working.
+
+Programs using the API directly can send an `Idempotency-Key` header with
+requests changing data: a fresh unique value (e.g. a UUID) per request,
+the same value when sending the request again, e.g. after a timeout.
+Workbench then does it only once and answers repetitions within 24 hours
+with the first response. The API's documentation (`/api/docs`) has the
+details.
