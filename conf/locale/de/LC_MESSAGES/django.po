@@ -7782,8 +7782,6 @@ msgstr "Idempotenz-Schlüssel"
 msgid "idempotency keys"
 msgstr "Idempotenz-Schlüssel"
 
-#~ msgid "Unknown or declined offer %r."
-
 #: workbench/templates/needs_action.html
 msgid "Shared"
 msgstr "Gemeinsam"
@@ -7804,7 +7802,8 @@ msgstr "Überfällige Rechnungen von Mitarbeiter:innen, die gegangen sind"
 msgid "Old projects of people who left"
 msgstr "Alte Projekte von Mitarbeiter:innen, die gegangen sind"
 
-#~msgid "Unknown or declined offer %r."
+#, python-format
+#~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 
 #~ msgid "without third party costs"
