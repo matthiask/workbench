@@ -2973,6 +2973,36 @@ class InvoicesTest(TestCase):
             )
         self.assertEqual(p.call_args_list[0].args[1], "New\nStreet\nCity")
 
+    def test_dunning_letter_markup(self):
+        """Titles are text, not markup, also those of down payments"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=100,
+            title="R&D <b>",
+            invoiced_on=in_days(-90),
+            status=Invoice.SENT,
+        )
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=1000,
+            title="R&D <b>",
+            invoiced_on=in_days(-60),
+            due_on=in_days(-45),
+            status=Invoice.SENT,
+        )
+        down_payment.down_payment_applied_to = invoice
+        down_payment.save()
+        invoice.down_payment_total = down_payment.total_excl_tax
+        invoice.save()
+
+        document = PDFDocument(io.BytesIO())
+        document.dunning_letter(invoices=[invoice])
+        document.generate()
+
     def test_send_reminder_language(self):
         """Dunning letters sent by mail are in the language of PDFs, not in
         the sender's"""

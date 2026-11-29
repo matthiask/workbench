@@ -376,7 +376,7 @@ class PDFDocument(_PDFDocument):
                                 None,
                                 [
                                     (
-                                        f"{hours(service.effort_hours)} {service.effort_type} à {currency(service.effort_rate)}/h"
+                                        f"{hours(service.effort_hours)} {sanitize(service.effort_type)} à {currency(service.effort_rate)}/h"
                                     )
                                     if service.effort_hours and service.effort_rate
                                     else "",
@@ -488,7 +488,9 @@ class PDFDocument(_PDFDocument):
                         "{}: {} ({})".format(
                             _("Down payment"),
                             # Without the internal owner
-                            Truncator(f"{invoice.code} {invoice.title}").chars(60),
+                            sanitize(
+                                Truncator(f"{invoice.code} {invoice.title}").chars(60)
+                            ),
                             invoice.invoiced_on.strftime("%d.%m.%Y")
                             if invoice.invoiced_on
                             else _("NO DATE YET"),
@@ -741,7 +743,7 @@ class PDFDocument(_PDFDocument):
             ]
             + [
                 (
-                    MarkupParagraph(offer.title, self.style.normal),
+                    MarkupParagraph(sanitize(offer.title), self.style.normal),
                     local_date_format(offer.offered_on)
                     if offer.offered_on
                     else MarkupParagraph(
@@ -824,7 +826,7 @@ als gegenstandslos zu betrachten.</p>
             [tuple(capfirst(title) for title in (_("invoice"), _("date"), _("total")))]
             + [
                 (
-                    MarkupParagraph(invoice.title, self.style.normal),
+                    MarkupParagraph(sanitize(invoice.title), self.style.normal),
                     local_date_format(invoice.invoiced_on),
                     currency(invoice.total),
                 )

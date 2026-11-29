@@ -199,6 +199,25 @@ class OffersTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
 
+    def test_offers_pdf_markup(self):
+        """Titles and effort types are text, not markup"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(
+            project=project, title="R&D <b>", show_service_details=True
+        )
+        factories.ServiceFactory.create(
+            project=project,
+            offer=offer,
+            title="R&D <b>",
+            effort_type="R&D <b>",
+            effort_hours=1,
+            effort_rate=100,
+        )
+        self.client.force_login(project.owned_by)
+        response = self.client.get(project.urls["offers_pdf"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["content-type"], "application/pdf")
+
     def test_offers_pdf_not_pursued(self):
         """The project's offers PDF leaves out declined and discarded offers"""
         project = factories.ProjectFactory.create()

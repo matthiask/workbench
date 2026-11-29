@@ -184,6 +184,22 @@ class ExpensesTest(TestCase):
 
         self.assertEqual(self.client.get(report.urls["pdf"]).status_code, 200)
 
+    def test_expense_report_pdf_markup(self):
+        """Descriptions are text, not markup"""
+        cost = factories.LoggedCostFactory.create(
+            are_expenses=True,
+            third_party_costs=9,
+            description="R&D <b>\nSecond line",
+        )
+        self.client.force_login(cost.rendered_by)
+        self.client.post(
+            "/expenses/create/", {"expenses": [cost.pk], "is_closed": "on"}
+        )
+        report = ExpenseReport.objects.get()
+        response = self.client.get(report.urls["pdf"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["content-type"], "application/pdf")
+
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_expense_reports_of_others(self):
         """Only the owner and bookkeeping change, close or delete expense

@@ -17,7 +17,7 @@ from django.utils.translation import gettext as _
 from workbench import generic
 from workbench.expenses.models import ExchangeRates, ExpenseReport
 from workbench.tools.formats import Z2, currency, local_date_format
-from workbench.tools.pdf import MarkupParagraph, mm, pdf_response
+from workbench.tools.pdf import MarkupParagraph, mm, pdf_response, sanitize
 
 
 def expenses_by_currency(expenses):
@@ -82,7 +82,12 @@ class ExpenseReportPDFView(generic.DetailView):
                         (
                             "%d." % (next(counter),),
                             MarkupParagraph(
-                                f"{local_date_format(cost.rendered_on)}<br />{cost.service.project}: {cost.service}<br />{cost.description}<br />&nbsp;",
+                                "<br />".join([
+                                    local_date_format(cost.rendered_on),
+                                    sanitize(f"{cost.service.project}: {cost.service}"),
+                                    sanitize(cost.description),
+                                    "&nbsp;",
+                                ]),
                                 pdf.style.normal,
                             ),
                             currency(cost.third_party_costs)
