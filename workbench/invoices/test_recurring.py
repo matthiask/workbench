@@ -10,6 +10,7 @@ from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.tasks import create_recurring_invoices_and_notify
 from workbench.reporting.models import FreezeDate
@@ -517,6 +518,17 @@ class RecurringTest(TestCase):
 
         create_recurring_invoices_and_notify()
         self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.USER})
+    def test_create_and_notify_owner_who_left(self):
+        """Invoices of owners who left are announced to the people with
+        controlling"""
+        factories.RecurringInvoiceFactory.create(
+            owned_by=factories.UserFactory.create(is_active=False)
+        )
+        controlling = factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
+        create_recurring_invoices_and_notify()
+        self.assertEqual([m.to for m in mail.outbox], [[controlling.email]])
 
     def test_list(self):
         """Filter form smoke test"""

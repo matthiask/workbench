@@ -141,7 +141,7 @@ reaktivieren oder Rechnungen mehr Tage vor ihrer Periode zu erstellen
 warnt, wenn dadurch die Rechnungen mehrerer Perioden auf einmal
 entstehen, ebenso Stapelrechnungen, deren erste Periode schon vorbei ist. Neue Rechnungen werden in
 Vorbereitung erstellt, als versendet markiert oder automatisch
-verschickt (die Liste filtert danach); die verantwortliche Person erhält eine Mail. Die Stapelrechnung zeigt die
+verschickt (die Liste filtert danach); die verantwortliche Person erhält eine Mail (die Personen mit Controlling, wenn sie nicht mehr da ist). Die Stapelrechnung zeigt die
 Mail, die sie verschickt, mit Platzhaltern für die Werte jeder Rechnung. Mit «Projekt
 erstellen?» erhält jede Rechnung ihr eigenes Wartungsprojekt und ist eine
 Anzahlung darauf, die beim Verrechnen der dort erfassten Arbeit

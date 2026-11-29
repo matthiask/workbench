@@ -113,6 +113,17 @@ class UserManager(BaseUserManager):
     def active(self):
         return self.filter(is_active=True)
 
+    def with_feature(self, feature):
+        """Active users who have the feature"""
+        return [user for user in self.active() if user.features[feature]]
+
+    def responsible(self, user):
+        """The user, or the people with controlling if the user has left
+        (mails about their projects and invoices)"""
+        if user.is_active:
+            return [user]
+        return self.with_feature(FEATURES.CONTROLLING)
+
     def by_short_name(self, short_name):
         """Users with this short name (case-insensitive, unique); a blank
         short name identifies nobody"""

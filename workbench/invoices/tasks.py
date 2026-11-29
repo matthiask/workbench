@@ -31,7 +31,9 @@ def create_recurring_invoices_and_notify():
     by_owner = defaultdict(list)
     for ri in RecurringInvoice.objects.renewal_candidates():
         for invoice in ri.create_invoices():
-            by_owner[invoice.owned_by].append((ri, invoice))
+            # Invoices of owners who left go to the people with controlling
+            for user in User.objects.responsible(invoice.owned_by):
+                by_owner[user].append((ri, invoice))
 
     for owner, invoices in by_owner.items():
         body = "\n".join(
@@ -95,7 +97,9 @@ def send_unsent_projected_invoices_reminders():
     by_user = defaultdict(list)
 
     for project in upi:
-        by_user[project["project"].owned_by].append(project)
+        # Projects of owners who left go to the people with controlling
+        for user in User.objects.responsible(project["project"].owned_by):
+            by_user[user].append(project)
 
     # Replies go to the people responsible for productivity
     managers = [

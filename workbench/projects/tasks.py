@@ -5,7 +5,6 @@ from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.projects.models import Project
 from workbench.reporting.project_budget_statistics import project_budget_statistics
@@ -45,13 +44,9 @@ def send_budget_alerts():
 
     # Alerts of owners who left go to the people with controlling, like
     # their overdue invoices in "needs action"
-    controlling = [
-        user for user in User.objects.active() if user.features[FEATURES.CONTROLLING]
-    ]
     by_owner = defaultdict(list)
     for stat in reached:
-        owner = stat["project"].owned_by
-        for user in [owner] if owner.is_active else controlling:
+        for user in User.objects.responsible(stat["project"].owned_by):
             by_owner[user].append(stat)
 
     for user, stats in by_owner.items():
