@@ -70,7 +70,7 @@ Adressfelder folgen zum Sortieren und Filtern.
   Workbench warnt, wenn die letzte Kontaktperson für
   Störungen einer aktiven Site archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
-  archiviert.
+  archiviert (offene Rechnungen behalten sie, egal wie alt sie sind).
 - Organisationen mit verknüpften Einträgen (Personen, Projekte, Rechnungen
   usw.) lassen sich nicht löschen: Führe sie zusammen oder archiviere
   sie.

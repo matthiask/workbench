@@ -2012,6 +2012,36 @@ class ArchiveContactsTest(TestCase):
         )
         self.assertIn(deal.contact, set(tasks.unused_people(cutoff)))
 
+    def test_open_invoices_keep_contacts(self):
+        """Sent invoices which haven't been paid keep their contacts, however
+        old they are"""
+        cutoff = timezone.now() - dt.timedelta(days=5 * 365)
+        long_ago = dt.date.today() - dt.timedelta(days=6 * 365)
+        project = factories.ProjectFactory.create(closed_on=long_ago)
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            status=Invoice.SENT,
+            invoiced_on=long_ago,
+            due_on=long_ago,
+        )
+        Invoice.objects.filter(pk=invoice.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 365)
+        )
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 365)
+        )
+        LoggedAction.objects.update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 365)
+        )
+        self.assertNotIn(invoice.contact, set(tasks.unused_people(cutoff)))
+
+        Invoice.objects.filter(pk=invoice.pk).update(
+            status=Invoice.PAID, closed_on=long_ago
+        )
+        self.assertIn(invoice.contact, set(tasks.unused_people(cutoff)))
+
     def test_groups_keep_people_only(self):
         """Groups don't keep organizations without active people"""
         cutoff = timezone.now() + dt.timedelta(days=1)  # Every change is older
