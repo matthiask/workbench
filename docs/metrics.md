@@ -180,7 +180,7 @@ One row per month (`key_data.py:gross_margin_by_month`); a month is **left out**
 **Projection row** (current year extrapolation), factor f = 365.24 / (1 + days since 1 Jan). It only uses what is dated up to today: invoices and logged third party costs with a future date are shown in their month but neither extrapolated nor part of "so far".
 - Gross profit: gross profit so far × f
 - Gross margin: gross margin so far × f
-- Projected column: gross margin so far (not extrapolated) + Σ projected gross margin not invoiced yet of the months up to the end of the current year, including earlier years' projections still expected (they're invoiced this year). Adding the projections to the extrapolation would count the rest of the year twice.
+- Projected column: gross margin so far (not extrapolated) + Σ projected gross margin not invoiced yet of the months up to the end of the current year, including earlier years' projections still expected (they're invoiced this year). Adding the projections to the extrapolation would count the rest of the year twice. It errs on the low side on purpose: the gross margin so far is net of today's accruals, while invoices use up projections by their gross margin. A down payment sent as projected before any work is done leaves both at 0 until the work is logged (its accrual isn't assumed to be released by the year end). It never counts twice: work not invoiced isn't an accrual.
 - Margin / FTE: projected / mean FTE of the year
 
 **Chart "Revenue minus third party costs and accruals"**: gross margin per calendar month; current year as bars plus the current year's projected gross margin as an extra bar series ("Projected gross margin"), the three earlier years as lines. `views.py:_years_chart`
