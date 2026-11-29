@@ -70,7 +70,8 @@ Daten.
 ## Geschäfte
 
 Mit Zugriff auf Geschäfte: **gewonnene Geschäfte** (gewonnener Wert pro
-Werttyp gegenüber den Zielen; akzeptierte Offerten ohne Geschäft, z.B.
+Werttyp gegenüber den Zielen, auch archivierter Werttypen: Entferne das
+Ziel beim Archivieren; akzeptierte Offerten ohne Geschäft, z.B.
 Folgeaufträge, und die verrechnete Arbeit auf Wartungsprojekten ohne
 Geschäft und ohne akzeptierte Offerte kommen mit eigenen Spalten und ohne
 Fremdkosten dazu und zählen zu den Totalen), **verlorene Geschäfte** (mit den

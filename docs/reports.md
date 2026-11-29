@@ -65,7 +65,8 @@ computed: which records count, which fields and dates.
 ## Deals
 
 With access to deals: **accepted deals** (won value per value type
-against the targets; accepted offers without deal, e.g. follow-up orders,
+against the targets, also of archived value types: remove the target when
+archiving one; accepted offers without deal, e.g. follow-up orders,
 and the invoiced work on maintenance projects without deal and without
 accepted offer are added with their own columns, without third party
 costs, and count towards the totals),
