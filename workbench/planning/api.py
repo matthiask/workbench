@@ -10,6 +10,8 @@ from django.utils.translation import gettext as _
 from ninja import Field, Query, Router, Schema
 from ninja.errors import ValidationError
 
+from workbench.accounts.api_auth import user_auth
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.api_keys import OfferStatus, key
 from workbench.awt.models import Absence
@@ -74,7 +76,7 @@ def _check_export_period(period):
         ])
 
 
-router = Router(tags=["planning"])
+router = Router(auth=user_auth(feature=FEATURES.PLANNING), tags=["planning"])
 
 
 class PlanningProjectOut(Schema):

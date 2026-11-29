@@ -1,6 +1,7 @@
 from django.urls import path
 
 from workbench import generic
+from workbench.accounts.features import FEATURES, feature_required
 from workbench.logbook.views import create
 from workbench.planning.forms import (
     ExternalWorkForm,
@@ -136,3 +137,7 @@ urlpatterns = [
         name="planning_externalwork_delete",
     ),
 ]
+
+# Planning requires its feature, like the API
+for pattern in urlpatterns:
+    pattern.callback = feature_required(FEATURES.PLANNING)(pattern.callback)

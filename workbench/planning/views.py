@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from workbench.accounts.features import FEATURES, feature_required
 from workbench.accounts.models import Team, User
 from workbench.planning import reporting
 from workbench.planning.api import project_planning_context
@@ -18,6 +19,10 @@ from workbench.projects.models import Campaign, Project
 from workbench.tools.validation import in_days
 
 
+planning_only = feature_required(FEATURES.PLANNING)
+
+
+@planning_only
 def project_planning(request, pk):
     instance = get_object_or_404(Project.objects.all(), pk=pk)
     return render(
@@ -31,6 +36,7 @@ def project_planning(request, pk):
     )
 
 
+@planning_only
 def project_planning_import(request, pk):
     instance = get_object_or_404(
         Project.objects.select_related("customer", "owned_by"), pk=pk
@@ -60,6 +66,7 @@ def project_planning_import(request, pk):
     )
 
 
+@planning_only
 def project_planning_external(request, pk):
     instance = get_object_or_404(Project.objects.all(), pk=pk)
     if not instance.milestones.exists():
@@ -75,6 +82,7 @@ def project_planning_external(request, pk):
     )
 
 
+@planning_only
 def user_planning(request, pk, *, retro=False):
     instance = get_object_or_404(User, pk=pk)
     date_range = [in_days(-180), in_days(14)] if retro else [in_days(-14), in_days(400)]
@@ -90,6 +98,7 @@ def user_planning(request, pk, *, retro=False):
     )
 
 
+@planning_only
 def team_planning(request, pk, *, retro=False):
     instance = get_object_or_404(Team.objects.all(), pk=pk)
     date_range = [in_days(-180), in_days(14)] if retro else [in_days(-14), in_days(400)]
@@ -106,6 +115,7 @@ def team_planning(request, pk, *, retro=False):
     )
 
 
+@planning_only
 def campaign_planning(request, pk):
     instance = get_object_or_404(Campaign.objects.all(), pk=pk)
     return render(
@@ -119,6 +129,7 @@ def campaign_planning(request, pk):
     )
 
 
+@planning_only
 def campaign_planning_external(request, pk):
     instance = get_object_or_404(Campaign.objects.all(), pk=pk)
     return render(
@@ -132,6 +143,7 @@ def campaign_planning_external(request, pk):
     )
 
 
+@planning_only
 def planning_batch_update(request, *, pk, kind):
     kw = {
         "data": request.POST if request.method == "POST" else None,
@@ -149,6 +161,7 @@ def planning_batch_update(request, *, pk, kind):
     return render(request, "planning/batch_update.html", {"form": form})
 
 
+@planning_only
 def project_planning_gantt_xlsx(request, pk):
     project = get_object_or_404(Project.objects.all(), pk=pk)
 

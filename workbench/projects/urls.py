@@ -275,10 +275,12 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/projected-gross-margin/",
-        generic.UpdateView.as_view(
-            form_class=ProjectedInvoicesProjectForm,
-            model=Project,
-            template_name_suffix="_projected_invoices_form",
+        feature_required(FEATURES.PROJECTED_GROSS_MARGIN)(
+            generic.UpdateView.as_view(
+                form_class=ProjectedInvoicesProjectForm,
+                model=Project,
+                template_name_suffix="_projected_invoices_form",
+            )
         ),
         name="projects_project_projected_invoices",
     ),
@@ -308,15 +310,21 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/createoffer/",
-        generic.CreateRelatedView.as_view(
-            model=Offer, form_class=OfferForm, related_model=Project
+        controlling_only(
+            generic.CreateRelatedView.as_view(
+                model=Offer, form_class=OfferForm, related_model=Project
+            )
         ),
         name="projects_project_createoffer",
     ),
     path(
         "<int:pk>/createinvoice/",
-        generic.CreateRelatedView.as_view(
-            model=Invoice, form_class=CreateProjectInvoiceForm, related_model=Project
+        controlling_only(
+            generic.CreateRelatedView.as_view(
+                model=Invoice,
+                form_class=CreateProjectInvoiceForm,
+                related_model=Project,
+            )
         ),
         name="projects_project_createinvoice",
     ),

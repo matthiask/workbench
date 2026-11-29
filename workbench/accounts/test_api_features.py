@@ -10,7 +10,9 @@ class APIFeaturesTest(TestCase):
     def tearDown(self):
         deactivate_all()
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
+    @override_settings(
+        FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.PLANNING: F.ALWAYS}
+    )
     def test_controlling(self):
         """The API requires the same features as the web interface"""
         project = factories.ProjectFactory.create()
