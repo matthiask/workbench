@@ -157,8 +157,12 @@ Mit Zugriff auf die Buchhaltung:
   Rechnung mit demselben Total zu und markiert sie damit als bezahlt
   (nicht Gutschriften, die zahlen wir). Eine Zahlung pro Rechnung: Weicht
   eine Zahlung vom Total der Rechnung ab, warnt Workbench, ebenso beim
-  Löschen der Zahlung einer bezahlten Rechnung (die Rechnung bleibt
-  bezahlt).
+  Entfernen der Rechnung von einer Zahlung (die Rechnung bleibt
+  bezahlt). Zahlungen, die zu keiner Rechnung gehören, erhalten eine
+  Notiz. Löschen lassen sich nur pendente Zahlungen (ohne Rechnung und
+  Notiz), etwa irrtümlich erfasste oder auf das falsche Konto hochgeladene;
+  Zahlungen eines Auszugs kommen mit dem nächsten Upload, der sie enthält,
+  zurück.
 - **Zahlungserinnerungen** führt Rechnungen auf, die seit 15 Tagen oder
   länger fällig sind, nach Kundschaft, und erstellt oder verschickt die
   Erinnerung. «Zahlungserinnerungen aufschieben» bei einer Rechnung

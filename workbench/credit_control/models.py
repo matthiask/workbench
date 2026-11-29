@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -78,6 +79,23 @@ class CreditEntry(Model):
 
     def __str__(self):
         return self.reference_number
+
+    @classmethod
+    def allow_delete(cls, instance, request):
+        # Deleting is for mistakes (entries created by hand, statements
+        # uploaded to the wrong ledger); assigned entries are unassigned
+        # first, which warns that the invoice stays paid
+        if instance.invoice_id or instance.notes:
+            messages.error(
+                request,
+                _(
+                    "Only pending credit entries can be deleted. Remove the"
+                    " invoice and the notes first; payments which aren't for"
+                    " an invoice get a note instead."
+                ),
+            )
+            return False
+        return super().allow_delete(instance, request)
 
     def mark_invoice_as_paid(self):
         """Marks the invoice as paid and adds the details of the payment to

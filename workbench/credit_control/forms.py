@@ -58,16 +58,14 @@ class CreditEntryDeleteForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Like removing the invoice in the form
-        if (invoice := self.instance.invoice) and invoice.status == Invoice.PAID:
-            self.add_warning(
-                _(
-                    "The invoice %(invoice)s stays paid. Change its status"
-                    " if it hasn't been paid."
-                )
-                % {"invoice": invoice},
-                code="invoice-stays-paid",
-            )
+        # Uploads create the entries they don't know yet
+        self.add_warning(
+            _(
+                "Credit entries of an account statement come back with the"
+                " next upload containing them."
+            ),
+            code="comes-back-on-upload",
+        )
 
     def delete(self):
         self.instance.delete()

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:54+0100\n"
+"POT-Creation-Date: 2026-11-29 08:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1640,6 +1640,10 @@ msgid "All ledgers"
 msgstr "Alle Konten"
 
 #: workbench/credit_control/forms.py
+msgid "Credit entries of an account statement come back with the next upload containing them."
+msgstr "Zahlungseingänge eines Kontoauszugs kommen mit dem nächsten Upload, der sie enthält, zurück."
+
+#: workbench/credit_control/forms.py
 #, python-format
 msgid "The invoice %(invoice)s stays paid. Change its status if it hasn't been paid."
 msgstr "Die Rechnung %(invoice)s bleibt bezahlt. Ändere ihren Status, falls sie nicht bezahlt wurde."
@@ -1789,6 +1793,10 @@ msgstr "Zahlungseingang"
 #: workbench/credit_control/models.py workbench/templates/base.html
 msgid "credit entries"
 msgstr "Zahlungseingänge"
+
+#: workbench/credit_control/models.py
+msgid "Only pending credit entries can be deleted. Remove the invoice and the notes first; payments which aren't for an invoice get a note instead."
+msgstr "Nur pendente Zahlungseingänge lassen sich löschen. Entferne zuerst die Rechnung und die Notizen; Zahlungen, die zu keiner Rechnung gehören, erhalten stattdessen eine Notiz."
 
 #: workbench/credit_control/reporting.py workbench/invoices/apps.py
 #: workbench/invoices/models.py workbench/templates/base.html

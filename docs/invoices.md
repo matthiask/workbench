@@ -145,8 +145,11 @@ With access to bookkeeping:
   statement, "Assign credit entries" assigns each payment to the sent
   invoice with the same total, which marks it as paid (not to credits,
   they're paid by us). One payment per invoice: a payment differing from
-  the invoice's total warns, deleting the payment of a paid invoice warns
-  that the invoice stays paid.
+  the invoice's total warns, removing the invoice from a payment warns
+  that the invoice stays paid. Payments which aren't for an invoice get
+  a note. Only pending payments (without invoice and notes) can be
+  deleted, e.g. those entered by mistake or uploaded to the wrong ledger;
+  payments of a statement come back with the next upload containing them.
 - **Reminders** lists invoices overdue by 15 days or more, by customer,
   and creates or mails the reminder. "Postpone reminders" on an invoice
   holds them off for up to 60 days; the start page doesn't list the

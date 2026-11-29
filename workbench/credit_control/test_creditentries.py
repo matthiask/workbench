@@ -108,6 +108,13 @@ class CreditEntriesTest(TestCase):
             messages(response), ["Found 2 credit entries.", "Created 0 credit entries."]
         )
 
+        # Deleted entries come back with the next upload containing them
+        CreditEntry.objects.get(reference_number="BA22061438393").delete()
+        response = send()
+        self.assertEqual(
+            messages(response), ["Found 2 credit entries.", "Created 1 credit entry."]
+        )
+
         invoice = factories.InvoiceFactory.create(
             subtotal=Decimal(4000),
             _code="00001",
@@ -333,9 +340,9 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.PAID)
 
-    def test_delete_warning(self):
-        """Deleting the credit entry of a paid invoice warns that the invoice
-        stays paid, like removing its invoice"""
+    def test_delete(self):
+        """Only pending credit entries can be deleted; they warn that entries
+        of account statements come back with the next upload containing them"""
         invoice = factories.InvoiceFactory.create(
             subtotal=100,
             liable_to_vat=False,
@@ -343,19 +350,36 @@ class CreditEntriesTest(TestCase):
             due_on=in_days(30),
             closed_on=in_days(0),
         )
-        entry = factories.CreditEntryFactory.create(total=100, invoice=invoice)
+        assigned = factories.CreditEntryFactory.create(total=100, invoice=invoice)
+        noted = factories.CreditEntryFactory.create(total=100, notes="Interest")
+        pending = factories.CreditEntryFactory.create(total=100)
         self.client.force_login(factories.UserFactory.create())
 
-        response = self.client.post(entry.urls["delete"])
-        self.assertContains(response, "invoice-stays-paid")
-        self.assertTrue(CreditEntry.objects.filter(pk=entry.pk).exists())
+        for entry in [assigned, noted]:
+            response = self.client.post(entry.urls["delete"])
+            self.assertRedirects(response, entry.urls["detail"])
+            self.assertEqual(
+                messages(response),
+                [
+                    (
+                        "Only pending credit entries can be deleted. Remove the"
+                        " invoice and the notes first; payments which aren't for"
+                        " an invoice get a note instead."
+                    )
+                ],
+            )
+            self.assertTrue(CreditEntry.objects.filter(pk=entry.pk).exists())
+
+        response = self.client.post(pending.urls["delete"])
+        self.assertContains(response, "comes-back-on-upload")
+        self.assertTrue(CreditEntry.objects.filter(pk=pending.pk).exists())
 
         response = self.client.post(
-            entry.urls["delete"],
-            {WarningsForm.ignore_warnings_id: "invoice-stays-paid"},
+            pending.urls["delete"],
+            {WarningsForm.ignore_warnings_id: "comes-back-on-upload"},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(CreditEntry.objects.filter(pk=entry.pk).exists())
+        self.assertFalse(CreditEntry.objects.filter(pk=pending.pk).exists())
 
     def test_total_differs_warning(self):
         """Payments which differ from the invoice's total warn, they mark the
