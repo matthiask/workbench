@@ -6,6 +6,7 @@ import click
 from rich.text import Text
 
 from wb.core import (
+    NUMBER,
     change_options,
     change_params,
     cli,
@@ -271,13 +272,13 @@ def _parse_services(_ctx, _param, values):
 @click.option("--description", help="The text, or - to read it from stdin.")
 @click.option(
     "--subtotal",
-    type=float,
+    type=NUMBER,
     help="Fixed amount, down payment and credit invoices, excl. tax.",
 )
-@click.option("--third-party-costs", type=float)
-@click.option("--discount", type=float, help="Amount excl. tax.")
+@click.option("--third-party-costs", type=NUMBER)
+@click.option("--discount", type=NUMBER, help="Amount excl. tax.")
 @click.option("--vat/--no-vat", "liable_to_vat", default=True, show_default=True)
-@click.option("--tax-rate", type=float, help="Defaults to the current tax rate.")
+@click.option("--tax-rate", type=NUMBER, help="Defaults to the current tax rate.")
 @click.option("--service-period-from", type=click.DateTime(formats=["%Y-%m-%d"]))
 @click.option("--service-period-until", type=click.DateTime(formats=["%Y-%m-%d"]))
 @click.option(
@@ -405,13 +406,13 @@ DATE = click.DateTime(formats=["%Y-%m-%d"])
 @click.option("--postal-address")
 @click.option(
     "--subtotal",
-    type=float,
+    type=NUMBER,
     help="Fixed amount, down payment and credit invoices, excl. tax.",
 )
-@click.option("--third-party-costs", type=float)
-@click.option("--discount", type=float, help="Amount excl. tax.")
+@click.option("--third-party-costs", type=NUMBER)
+@click.option("--discount", type=NUMBER, help="Amount excl. tax.")
 @click.option("--vat/--no-vat", "liable_to_vat", default=None)
-@click.option("--tax-rate", type=float)
+@click.option("--tax-rate", type=NUMBER)
 @click.option(
     "--show-service-details/--hide-service-details",
     default=None,
@@ -551,12 +552,12 @@ def _invoice_service_options(fn):
             " the effort type and the hourly rate unless they are given too.",
         ),
         click.option("--effort-type"),
-        click.option("--effort-hours", type=float, help="Hours."),
-        click.option("--effort-rate", type=float, help="Hourly rate."),
-        click.option("--cost", type=float, help="Fixed costs in addition to hours."),
+        click.option("--effort-hours", type=NUMBER, help="Hours."),
+        click.option("--effort-rate", type=NUMBER, help="Hourly rate."),
+        click.option("--cost", type=NUMBER, help="Fixed costs in addition to hours."),
         click.option(
             "--third-party-costs",
-            type=float,
+            type=NUMBER,
             help="Total incl. tax for third parties contained in the cost.",
         ),
     ]):
@@ -950,14 +951,14 @@ def _recurring_invoice_options(fn):
             help="Days relative to the start of the period, -20 creates"
             " invoices 20 days before their period begins.",
         ),
-        click.option("--subtotal", type=float, help="Amount excl. tax."),
+        click.option("--subtotal", type=NUMBER, help="Amount excl. tax."),
         click.option(
             "--third-party-costs",
-            type=float,
+            type=NUMBER,
             help="Required when creating, like in the web interface (0 if"
             " there are none).",
         ),
-        click.option("--discount", type=float, help="Amount excl. tax."),
+        click.option("--discount", type=NUMBER, help="Amount excl. tax."),
         click.option("--vat/--no-vat", "liable_to_vat", default=None),
         click.option(
             "--create-project/--no-create-project",

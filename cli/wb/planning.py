@@ -7,6 +7,7 @@ import sys
 import click
 
 from wb.core import (
+    NUMBER,
     change_options,
     change_params,
     cli,
@@ -331,7 +332,7 @@ def _work_options(fn):
             type=click.DateTime(formats=["%Y-%m-%d"]),
             help="A day of a week of the work, can be repeated.",
         ),
-        click.option("--hours", "planned_hours", type=float, help="Total hours."),
+        click.option("--hours", "planned_hours", type=NUMBER, help="Total hours."),
         click.option("--provisional/--definitive", "is_provisional", default=None),
         click.option("--notes", help="The text, or - to read it from stdin."),
     ]):
@@ -602,7 +603,7 @@ def _milestone_options(fn):
         click.option(
             "--hours",
             "estimated_total_hours",
-            type=float,
+            type=NUMBER,
             help="Planned hours, 0 by default.",
         ),
         click.option(

@@ -2829,6 +2829,44 @@ planned_work:
         walk(wb.cli, [])
         self.assertEqual(checked, set(server.values()))
 
+    def test_numbers_are_finite(self):
+        """Numbers aren't nan or inf, JSON has neither: every numeric
+        argument and option rejects them"""
+        service = factories.ServiceFactory.create(title="Design")
+        for args in [
+            ["hours", "create", service.pk, "nan", "Wireframes"],
+            [
+                "hours",
+                "create",
+                service.pk,
+                "1",
+                "Wireframes",
+                "--hours-for-invoicing",
+                "inf",
+            ],
+            ["planning", "work", "add", service.project.pk, "--hours", "-inf"],
+        ]:
+            with self.subTest(args=args):
+                result = self.wb(*args)
+                self.assertEqual(result.exit_code, 2, result.output)
+                self.assertIn("is not a finite number", result.output)
+        self.assertFalse(LoggedHours.objects.exists())
+
+        floats = []
+
+        def walk(command, path):
+            floats.extend(
+                (" ".join(path), param.name)
+                for param in command.params
+                if isinstance(param.type, click.types.FloatParamType)
+                and not isinstance(param.type, wb.core.Number)
+            )
+            for name, sub in getattr(command, "commands", {}).items():
+                walk(sub, [*path, name])
+
+        walk(wb.cli, [])
+        self.assertEqual(floats, [])
+
     def test_show_by_code(self):
         project = factories.ProjectFactory.create(title="Relaunch")
         offer = factories.OfferFactory.create(project=project, title="Phase 1")

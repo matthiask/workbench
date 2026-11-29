@@ -3,6 +3,7 @@
 import click
 
 from wb.core import (
+    NUMBER,
     change_options,
     change_params,
     cli,
@@ -213,12 +214,12 @@ def search_hours(
 
 @hours.command("create")
 @click.argument("service_id", type=int)
-@click.argument("hours", type=float)
+@click.argument("hours", type=NUMBER)
 @click.argument("description")
 @_with_options(_rendered_options)
 @click.option(
     "--hours-for-invoicing",
-    type=float,
+    type=NUMBER,
     help="Value and invoice the work with these hours, e.g. if it's worth more"
     " than the time spent.",
 )
@@ -264,10 +265,10 @@ def create_hours(
     type=int,
     help="Another service; one of another open project moves the entry there.",
 )
-@click.option("--hours", type=float)
+@click.option("--hours", type=NUMBER)
 @click.option("--description", help="`-` reads it from stdin.")
 @_with_options(_rendered_update_options)
-@click.option("--hours-for-invoicing", type=float)
+@click.option("--hours-for-invoicing", type=NUMBER)
 @click.option(
     "--clear-hours-for-invoicing",
     is_flag=True,
@@ -462,7 +463,7 @@ def search_costs(
 _cost_options = [
     click.option(
         "--third-party-costs",
-        type=float,
+        type=NUMBER,
         help="Total incl. tax for third parties contained in the cost.",
     ),
     click.option(
@@ -470,14 +471,14 @@ _cost_options = [
         help="Currency of expenses paid in a foreign currency, with --expense-cost.",
     ),
     click.option(
-        "--expense-cost", type=float, help="Expenses in the foreign currency."
+        "--expense-cost", type=NUMBER, help="Expenses in the foreign currency."
     ),
 ]
 
 
 @costs.command("create")
 @click.argument("service_id", type=int)
-@click.argument("cost", type=float)
+@click.argument("cost", type=NUMBER)
 @click.argument("description")
 @_with_options([*_cost_options, *_rendered_options])
 @click.option(
@@ -519,7 +520,7 @@ def create_cost(
     type=int,
     help="Another service; one of another open project moves the entry there.",
 )
-@click.option("--cost", type=float, help="Excl. tax.")
+@click.option("--cost", type=NUMBER, help="Excl. tax.")
 @click.option("--description", help="`-` reads it from stdin.")
 @_with_options([*_cost_options, *_rendered_update_options])
 @click.option(

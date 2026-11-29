@@ -5,6 +5,7 @@ import datetime as dt
 import click
 
 from wb.core import (
+    NUMBER,
     change_options,
     change_params,
     cli,
@@ -327,14 +328,14 @@ def _echo_saved_project(data, *, dry_run, as_json):
 @click.option("--no-cost-center", is_flag=True, help="Remove the cost center.")
 @click.option(
     "--flat-rate",
-    type=float,
+    type=NUMBER,
     help="Hourly rate of all services, overwrites the rates of the services"
     " which haven't been invoiced.",
 )
 @click.option("--no-flat-rate", is_flag=True, help="Remove the flat rate.")
 @click.option(
     "--budget-alert-at",
-    type=float,
+    type=NUMBER,
     help="Send a mail when the logged cost reaches this amount.",
 )
 @click.option("--no-budget-alert", is_flag=True, help="Remove the budget alert.")
@@ -529,7 +530,7 @@ def _budget_transfer_options(fn):
         click.option("--title"),
         click.option(
             "--amount",
-            type=float,
+            type=NUMBER,
             help="Part of the total invoiced on the source project.",
         ),
         click.option(

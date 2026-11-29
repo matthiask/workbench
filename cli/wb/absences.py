@@ -5,6 +5,7 @@ import datetime as dt
 import click
 
 from wb.core import (
+    NUMBER,
     change_options,
     change_params,
     cli,
@@ -98,7 +99,7 @@ def search_absences(user, reason, period, since, until, limit, offset, as_csv, a
 )
 @click.option(
     "--days",
-    type=float,
+    type=NUMBER,
     required=True,
     help="Working days, e.g. 0.5, only corrections are negative.",
 )
@@ -180,7 +181,7 @@ def _echo_absence(data):
 )
 @click.option("--single-day", is_flag=True, help="Remove the end date.")
 @click.option(
-    "--days", type=float, help="Working days, e.g. 0.5, only corrections are negative."
+    "--days", type=NUMBER, help="Working days, e.g. 0.5, only corrections are negative."
 )
 @click.option(
     "--reason",

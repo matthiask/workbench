@@ -3,6 +3,7 @@
 import csv
 import datetime as dt
 import json
+import math
 import os
 import platform
 import re
@@ -61,6 +62,19 @@ VERSION = _version()
 
 
 console = Console(markup=False, highlight=False)
+
+
+class Number(click.types.FloatParamType):
+    """Numbers for arguments and options: JSON has no nan and inf"""
+
+    def convert(self, value, param, ctx):
+        number = super().convert(value, param, ctx)
+        if not math.isfinite(number):
+            self.fail(f"{value!r} is not a finite number.", param, ctx)
+        return number
+
+
+NUMBER = Number()
 
 
 def terminate(msg):

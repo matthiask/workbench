@@ -3,6 +3,7 @@
 import click
 
 from wb.core import (
+    NUMBER,
     change_params,
     cli,
     console,
@@ -42,12 +43,12 @@ def _service_options(fn):
             " the effort type and the hourly rate unless they are given too.",
         ),
         click.option("--effort-type"),
-        click.option("--hours", type=float),
-        click.option("--hourly-rate", type=float),
-        click.option("--cost", type=float, help="Fixed costs in addition to hours."),
+        click.option("--hours", type=NUMBER),
+        click.option("--hourly-rate", type=NUMBER),
+        click.option("--cost", type=NUMBER, help="Fixed costs in addition to hours."),
         click.option(
             "--third-party-costs",
-            type=float,
+            type=NUMBER,
             help="Total incl. tax for third parties contained in the cost.",
         ),
     ]):

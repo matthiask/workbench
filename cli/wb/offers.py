@@ -7,6 +7,7 @@ import click
 
 from wb import core
 from wb.core import (
+    NUMBER,
     announce_installation,
     change_options,
     change_params,
@@ -292,10 +293,10 @@ def _date_option(name, help=None):
 @_date_option("--work-completed-on", help='Stops logging on the services, "" resumes.')
 @click.option("--postal-address", help="The text, or - to read it from stdin.")
 @click.option(
-    "--discount", type=float, help="Amount excl. tax, 0 removes the discount."
+    "--discount", type=NUMBER, help="Amount excl. tax, 0 removes the discount."
 )
 @click.option("--liable-to-vat/--not-liable-to-vat", default=None)
-@click.option("--tax-rate", type=float, help="E.g. 8.1.")
+@click.option("--tax-rate", type=NUMBER, help="E.g. 8.1.")
 @click.option("--show-service-details/--hide-service-details", default=None)
 @click.option("--budget-retainer/--no-budget-retainer", default=None)
 @click.option(
