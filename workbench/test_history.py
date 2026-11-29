@@ -88,6 +88,23 @@ class HistoryTest(TestCase):
         # print(response, response.content.decode("utf-8"))
         self.assertContains(response, f"INSERT contacts_postaladdress {pa.pk}")
 
+    @override_settings(
+        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.LABOR_COSTS: F.NEVER}
+    )
+    def test_history_attributes(self):
+        """Histories are filtered by relations the user may see, not by
+        lookups or hidden fields"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        for attribute in ["cost_center_id", "description__contains", "title"]:
+            with self.subTest(attribute=attribute):
+                response = self.client.get(f"/history/projects_project/{attribute}/1/")
+                self.assertEqual(response.status_code, 404)
+        response = self.client.get(
+            f"/history/projects_project/customer_id/{project.customer_id}/"
+        )
+        self.assertEqual(response.status_code, 200)
+
     def test_project_related_planning(self):
         """The project's history links the history of its planning"""
         project = factories.ProjectFactory.create()

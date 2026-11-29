@@ -241,6 +241,17 @@ def history(request, db_table, attribute, id):
         cfg = cfg(request.user)
     fields = cfg.get("fields", set())
 
+    # Only relations the user may see (or generic relations), no lookups
+    if attribute != "id":
+        field = next(
+            (f for f in model._meta.concrete_fields if f.attname == attribute), None
+        )
+        if not field or not (
+            (field.is_relation and field.name in fields)
+            or (attribute == "object_id" and cfg.get("generic"))
+        ):
+            raise Http404
+
     instance = None
     title = None
     related = []
