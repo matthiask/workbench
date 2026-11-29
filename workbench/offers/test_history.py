@@ -209,3 +209,22 @@ class OfferHistoryTest(TestCase):
         set_user_name("")
         Offer.objects.filter(pk=offer.pk).update(item_order=["s1"])
         self.assertEqual(len(offer_states(offer.project)), 1)
+
+    def test_renamed_customer(self):
+        """Renaming the customer updates the search index of offers, which
+        isn't a work session"""
+        user = factories.UserFactory.create()
+        self.save_as(user)
+        offer = factories.OfferFactory.create(owned_by=user)
+        self.assertEqual(len(offer_states(offer.project)), 1)
+
+        self.save_as(factories.UserFactory.create())
+        organization = offer.project.customer
+        organization.name = "Beispiel AG neu"
+        organization.save()
+        self.assertEqual(len(offer_states(offer.project)), 1)
+        self.assertFalse(
+            LoggedAction.objects.filter(
+                table_name="offers_offer", changed_fields__has_key="_fts"
+            ).exists()
+        )
