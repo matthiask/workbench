@@ -520,6 +520,16 @@ class ProjectBudgetStatisticsForm(Form):
                     " closed projects or other cutoff dates."
                 ),
             )
+        # Projects which can be invoiced now (also closed ones), not a look
+        # back at a past date
+        elif (
+            data.get("s") == "no-invoices"
+            and (data.get("cutoff_date") or dt.date.today()) != dt.date.today()
+        ):
+            self.add_error(
+                "s",
+                _("This filter is for today's projects, not for other cutoff dates."),
+            )
         return data
 
     def queryset(self):

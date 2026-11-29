@@ -227,6 +227,8 @@ class ReportsAPITest(TestCase):
         for params in [
             {"filter": "old-projects", "closed_during_last_year": True},
             {"filter": "no-projected-gross-margin", "date": in_days(-30)},
+            # Projects which can be invoiced now, not at a past date
+            {"filter": "no-invoices", "date": in_days(-30)},
         ]:
             response = self.client.get("/api/reports/budget/", params)
             self.assertEqual(response.status_code, 422, params)
