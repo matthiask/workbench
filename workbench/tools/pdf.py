@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.utils.text import Truncator, capfirst
 from django.utils.translation import activate, gettext as _, override
+from django_countries import countries
 from pdfdocument.document import (
     TA_RIGHT,
     Frame,
@@ -675,7 +676,7 @@ class PDFDocument(_PDFDocument):
     def append_qr_bill(self, invoice):
         import tempfile
 
-        from qrbill.bill import CombinedAddress, QRBill
+        from qrbill.bill import QRBill, StructuredAddress
         from svglib.svglib import svg2rlg
 
         bill = QRBill(
@@ -687,7 +688,8 @@ class PDFDocument(_PDFDocument):
             **settings.WORKBENCH.QRBILL,
         )
 
-        bill.debtor = CombinedAddress(**get_debtor_address(invoice.postal_address))
+        if debtor := get_debtor_address(invoice.postal_address):
+            bill.debtor = StructuredAddress(**debtor)
 
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as f:
             bill.as_svg(f)
@@ -886,29 +888,52 @@ def pdf_response(filename, *, as_attachment=True, **kwargs):
     return pdf, response
 
 
+POSTAL_CODE_AND_CITY = re.compile(
+    r"^(?:(?P<prefix>[A-Z]{1,2})-)?(?P<pcode>\d{4,5})\s+(?P<city>.+)$"
+)
+STREET_AND_HOUSE_NUMBER = re.compile(r"^(?P<street>.*?\D)\s+(?P<house_num>\d+\s?\w?)$")
+
+
+def _country(line):
+    """The code of a country name in the languages of the addresses, or None"""
+    for language in ["de", "en", "fr", "it"]:
+        if code := countries.by_name(line.strip(), language=language):
+            return code
+    return None
+
+
 def get_debtor_address(postal_address):
-    address_lines = postal_address.splitlines()
-    country = "CH"
-    if address_lines and address_lines[-1] == "Liechtenstein":
-        address_lines = address_lines[:-1]
-        country = "LI"
-    elif address_lines and "LI" in address_lines[-1]:
-        country = "LI"
-
-    if len(address_lines) < 3:
-        name, line1, line2, *_rest = [*address_lines, "", "", ""]
-    elif len(address_lines) <= 4:
-        name = " ".join(address_lines[0:-2])
-        line1 = address_lines[-2]
-        line2 = address_lines[-1]
-    else:
-        name = " ".join(address_lines[0:2])
-        line1 = " ".join(address_lines[2:-1])
-        line2 = address_lines[-1]
-
+    """The structured debtor address of a QR bill (SIX, since November 2025)
+    from an invoice's postal address: the name lines, street and house
+    number, postal code and town, and the country's name for foreign
+    addresses. None without postal code and town, the payer fills in the
+    debtor then."""
+    lines = [line.strip() for line in postal_address.splitlines() if line.strip()]
+    country = None
+    if len(lines) > 1 and (code := _country(lines[-1])):
+        country = code
+        lines = lines[:-1]
+    if not lines or not (match := POSTAL_CODE_AND_CITY.match(lines[-1])):
+        return None
+    pcode, city = match["pcode"], match["city"]
+    if not country:
+        # Liechtenstein uses Swiss postal codes, 9485 to 9498
+        country = (
+            "LI"
+            if match["prefix"] == "FL" or 9485 <= int(pcode) <= 9498
+            else {"D": "DE", "A": "AT", "F": "FR", "I": "IT"}.get(match["prefix"], "CH")
+        )
+    lines = lines[:-1]
+    street = house_num = ""
+    if len(lines) > 1:
+        street = lines.pop()
+        if number := STREET_AND_HOUSE_NUMBER.match(street):
+            street, house_num = number["street"], number["house_num"]
     return {
-        "name": name[:70],
-        "line1": line1[:70],
-        "line2": line2[:70],
+        "name": " ".join(lines)[:70],
+        "street": street[:70],
+        "house_num": house_num[:16],
+        "pcode": pcode,
+        "city": city[:35],
         "country": country,
     }
