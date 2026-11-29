@@ -7822,6 +7822,10 @@ msgstr "Ziehen oder mit den Pfeiltasten sortieren"
 msgid "primary"
 msgstr "primär"
 
+#: workbench/contacts/api.py
+msgid "Positions start at 1."
+msgstr "Positionen beginnen bei 1."
+
 #, python-format
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."

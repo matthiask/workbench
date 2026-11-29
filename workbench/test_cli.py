@@ -2231,6 +2231,46 @@ planned_work:
             [group.title for group in organization.groups.all()], ["Agenturen"]
         )
 
+    def test_people_detail_positions(self):
+        """Details are moved with their position, the first one is the
+        primary one"""
+        person = factories.PersonFactory.create()
+        work = person.phonenumbers.create(type="Work", phone_number="+41445551201")
+        mobile = person.phonenumbers.create(type="Mobile", phone_number="+41795551202")
+        email = person.emailaddresses.create(type="Work", email="hans@example.com")
+        private = person.emailaddresses.create(type="Home", email="hans@example.org")
+
+        result = self.wb("people", "show", person.pk)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(f"Phone (Work, ID {work.pk}, primary)", result.output)
+
+        result = self.wb(
+            "people", "update", person.pk, "--phone-position", mobile.pk, "1"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(f"Phone (Mobile, ID {mobile.pk}, primary)", result.output)
+        self.assertEqual(list(person.phonenumbers.all()), [mobile, work])
+
+        result = self.wb(
+            "people", "change-email", person.pk, private.pk, "--position", "1"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(list(person.emailaddresses.all()), [private, email])
+
+        result = self.wb(
+            "people", "update", person.pk, "--email-position", email.pk, "0"
+        )
+        self.assertEqual(result.exit_code, 1)
+
+        result = self.wb("people", "show", person.pk, "--json")
+        self.assertEqual(
+            [
+                (detail["id"], detail["position"])
+                for detail in json.loads(result.output)["email_addresses"]
+            ],
+            [(private.pk, 1), (email.pk, 2)],
+        )
+
     def test_people_change_and_remove_details(self):
         """Email addresses and phone numbers are changed, details removed
         by their ID"""

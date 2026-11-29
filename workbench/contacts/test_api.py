@@ -412,6 +412,96 @@ class ContactsAPITest(TestCase):
             ],
         )
 
+    def test_detail_positions(self):
+        """Details are returned in their order with their position, which
+        is changed when updating the person or a detail and given when
+        adding details (new ones go at the end by default)"""
+        person = factories.PersonFactory.create()
+        work = person.phonenumbers.create(type="Work", phone_number="+41445551201")
+        mobile = person.phonenumbers.create(type="Mobile", phone_number="+41795551202")
+        email = person.emailaddresses.create(type="Work", email="hans@example.com")
+        self.client.force_login(factories.UserFactory.create())
+        url = f"/api/contacts/people/{person.pk}/"
+
+        def phones(response):
+            self.assertEqual(response.status_code, 200, response.content)
+            return [
+                (detail["value"], detail["position"])
+                for detail in response.json()["phone_numbers"]
+            ]
+
+        self.assertEqual(
+            phones(self.client.get(url)),
+            [("+41445551201", 1), ("+41795551202", 2)],
+        )
+
+        response = self.client.patch(
+            url,
+            {"phone_number_positions": {mobile.pk: 1}},
+            content_type="application/json",
+        )
+        self.assertEqual(phones(response), [("+41795551202", 1), ("+41445551201", 2)])
+
+        response = self.client.patch(
+            f"{url}phone-numbers/{work.pk}/",
+            {"position": 1},
+            content_type="application/json",
+        )
+        self.assertEqual(phones(response), [("+41445551201", 1), ("+41795551202", 2)])
+
+        response = self.client.post(
+            f"{url}details/",
+            {
+                "phone_numbers": [
+                    {"phone_number": "+41795551203", "position": 1},
+                    {"phone_number": "+41795551204"},
+                ]
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(
+            phones(response),
+            [
+                ("+41795551203", 1),
+                ("+41445551201", 2),
+                ("+41795551202", 3),
+                ("+41795551204", 4),
+            ],
+        )
+
+        response = self.client.patch(
+            url,
+            {
+                "phone_number_positions": {email.pk: 1, mobile.pk: 0},
+                "email_address_positions": {email.pk: 2},
+                "remove_phone_numbers": ["+41445551201"],
+                "postal_address_positions": {work.pk: 1},
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e["loc"] for e in response.json()["detail"]],
+            [
+                ["body", "data", "phone_number_positions", email.pk],
+                ["body", "data", "phone_number_positions", mobile.pk],
+                ["body", "data", "postal_address_positions", work.pk],
+            ],
+        )
+        response = self.client.patch(
+            url,
+            {
+                "remove_phone_numbers": ["+41445551201"],
+                "phone_number_positions": {work.pk: 1},
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e["loc"] for e in response.json()["detail"]],
+            [["body", "data", "phone_number_positions", work.pk]],
+        )
+
     def test_change_postal_address(self):
         """A postal address of a person is changed, fields which aren't given
         stay"""
@@ -478,7 +568,14 @@ class ContactsAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             response.json()["email_addresses"],
-            [{"id": email.pk, "type": "Work", "value": "hans.muster@example.com"}],
+            [
+                {
+                    "id": email.pk,
+                    "type": "Work",
+                    "value": "hans.muster@example.com",
+                    "position": 1,
+                }
+            ],
         )
         self.assertEqual(
             [p.pk for p in Person.objects.search("hans.muster@example.com")],
@@ -493,7 +590,14 @@ class ContactsAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             response.json()["phone_numbers"],
-            [{"id": phone.pk, "type": "Mobile", "value": "+41791234567"}],
+            [
+                {
+                    "id": phone.pk,
+                    "type": "Mobile",
+                    "value": "+41791234567",
+                    "position": 1,
+                }
+            ],
         )
         phone.refresh_from_db()
         self.assertEqual((phone.type, phone.phone_number), ("Work", "+41441234567"))
@@ -1050,7 +1154,7 @@ class ContactsAPITest(TestCase):
         self.assertEqual(data["organization"]["id"], person.organization_id)
         self.assertEqual(
             data["email_addresses"],
-            [{"id": ANY, "type": "Work", "value": "hans@example.com"}],
+            [{"id": ANY, "type": "Work", "value": "hans@example.com", "position": 1}],
         )
         self.assertEqual(data["phone_numbers"][0]["value"], "+41 44 123 45 67")
         self.assertEqual(data["url"], f"http://testserver{person.get_absolute_url()}")

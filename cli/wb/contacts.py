@@ -721,6 +721,33 @@ def show_person(person_id, as_json):
     " private address saved as a work address; repeat it for several.",
 )
 @click.option(
+    "--email-position",
+    "email_address_positions",
+    type=(int, int),
+    multiple=True,
+    metavar="ID POSITION",
+    help="Moves an email address (`wb people show`), 1 to the top: the first"
+    " one is the primary one, e.g. for mailings; repeat it for several.",
+)
+@click.option(
+    "--phone-position",
+    "phone_number_positions",
+    type=(int, int),
+    multiple=True,
+    metavar="ID POSITION",
+    help="Moves a phone number (`wb people show`), 1 to the top: the first"
+    " one is the primary one; repeat it for several.",
+)
+@click.option(
+    "--postal-address-position",
+    "postal_address_positions",
+    type=(int, int),
+    multiple=True,
+    metavar="ID POSITION",
+    help="Moves a postal address (`wb people show`), 1 to the top: the first"
+    " one is the primary one, e.g. for mailings; repeat it for several.",
+)
+@click.option(
     "--organization",
     help="ID of the organization, e.g. the new employer of someone who left;"
     " an empty string removes the person from their organization.",
@@ -749,6 +776,9 @@ def update_person(
     email_address_types,
     phone_number_types,
     postal_address_types,
+    email_address_positions,
+    phone_number_positions,
+    postal_address_positions,
     organization,
     is_archived,
     dry_run,
@@ -757,7 +787,8 @@ def update_person(
 ):
     """Change the names, the salutation, the job title, the notes, the primary
     contact, the organization and the groups of a person, remove email addresses, phone
-    numbers and postal addresses, change their types or archive them, like in the web interface. Projects, deals and invoices keep their customer and contact
+    numbers and postal addresses, change their types and their order (the first
+    one is the primary one) or archive them, like in the web interface. Projects, deals and invoices keep their customer and contact
     when moving a person to another organization."""
     data = {
         key: value
@@ -778,6 +809,9 @@ def update_person(
             ("email_address_types", dict(email_address_types)),
             ("phone_number_types", dict(phone_number_types)),
             ("postal_address_types", dict(postal_address_types)),
+            ("email_address_positions", dict(email_address_positions)),
+            ("phone_number_positions", dict(phone_number_positions)),
+            ("postal_address_positions", dict(postal_address_positions)),
             ("is_archived", is_archived),
         ]
         if value not in (None, [], {})
@@ -830,6 +864,11 @@ def update_person(
     "--override",
     help="Replaces the whole address if set; an empty string removes it.",
 )
+@click.option(
+    "--position",
+    type=click.IntRange(min=1),
+    help="Moves it, 1 to the top: the first one is the primary one.",
+)
 @click.option("--dry-run", is_flag=True, help="Validate and show the result only.")
 @click.option("--json", "as_json", is_flag=True)
 def change_person_address(
@@ -844,6 +883,7 @@ def change_person_address(
     city,
     country,
     override,
+    position,
     dry_run,
     as_json,
 ):
@@ -862,6 +902,7 @@ def change_person_address(
             ("city", city),
             ("country", country),
             ("postal_address_override", override),
+            ("position", position),
         ]
         if value is not None
     }
@@ -901,9 +942,14 @@ def _change_detail(path, data, *, dry_run, as_json, ignore_warnings=()):
 @click.argument("email_id", type=int)
 @click.option("--email", help="The new email address.")
 @click.option("--type", "type_", help="E.g. Work or Home.")
+@click.option(
+    "--position",
+    type=click.IntRange(min=1),
+    help="Moves it, 1 to the top: the first one is the primary one.",
+)
 @change_options()
 def change_person_email(
-    person_id, email_id, email, type_, ignore_warnings, dry_run, as_json
+    person_id, email_id, email, type_, position, ignore_warnings, dry_run, as_json
 ):
     """Change an email address of a person (the ID from `wb people show`)
 
@@ -911,7 +957,7 @@ def change_person_email(
     is a warning (email-in-use)."""
     _change_detail(
         f"contacts/people/{person_id}/email-addresses/{email_id}/",
-        {"email": email, "type": type_},
+        {"email": email, "type": type_, "position": position},
         dry_run=dry_run,
         as_json=as_json,
         ignore_warnings=ignore_warnings,
@@ -926,12 +972,19 @@ def change_person_email(
     help="The new phone number; numbers without a country code are Swiss numbers.",
 )
 @click.option("--type", "type_", help="E.g. Work, Mobile or Home.")
+@click.option(
+    "--position",
+    type=click.IntRange(min=1),
+    help="Moves it, 1 to the top: the first one is the primary one.",
+)
 @change_options(warnings=False)
-def change_person_phone(person_id, phone_id, phone_number, type_, dry_run, as_json):
+def change_person_phone(
+    person_id, phone_id, phone_number, type_, position, dry_run, as_json
+):
     """Change a phone number of a person (the ID from `wb people show`)"""
     _change_detail(
         f"contacts/people/{person_id}/phone-numbers/{phone_id}/",
-        {"phone_number": phone_number, "type": type_},
+        {"phone_number": phone_number, "type": type_, "position": position},
         dry_run=dry_run,
         as_json=as_json,
     )
@@ -1302,7 +1355,8 @@ def add_person_details(person_id, file, dry_run, ignore_warnings, as_json):
 
     The YAML or JSON file contains email_addresses, phone_numbers and
     postal_addresses like for `wb people create`. Existing details are never
-    changed or removed. An email address another person or an organization
+    changed or removed; new ones go at the end unless they have a position
+    (1 adds one as the first, the primary one). An email address another person or an organization
     (centrally) uses already is a warning (email-in-use)."""
     data = request(
         "POST",
@@ -1342,13 +1396,19 @@ def _echo_person(data):
             ("Primary contact", data["primary_contact"]),
             ("Groups", ", ".join(data["groups"])),
             *(
-                (f"{label} ({detail['type']}, ID {detail['id']})", detail["value"])
+                (
+                    f"{label} ({detail['type']}, ID {detail['id']}"
+                    # The first one is the primary one, e.g. for mailings
+                    + (", primary" if len(data[key]) > 1 and index == 0 else "")
+                    + ")",
+                    detail["value"],
+                )
                 for label, key in [
                     ("Email", "email_addresses"),
                     ("Phone", "phone_numbers"),
                     ("Address", "postal_addresses"),
                 ]
-                for detail in data[key]
+                for index, detail in enumerate(data[key])
             ),
             ("URL", data["url"]),
         ],

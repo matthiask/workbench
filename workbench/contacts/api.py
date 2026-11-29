@@ -912,6 +912,10 @@ class ContactDetail(Schema):
         " organization."
     )
     value: str
+    position: int = Field(
+        description="1, 2, 3, ... in the order of the person's details of"
+        " this kind; the first one is the primary one, e.g. for mailings"
+    )
 
 
 class PersonDetailOut(PersonOut):
@@ -947,19 +951,25 @@ def person_out(person, request):
         "notes": person.notes,
         "primary_contact": person.primary_contact.get_short_name(),
         "groups": [group.title for group in person.all_groups()],
-        "email_addresses": [
-            {"id": detail.id, "type": detail.type, "value": detail.email}
-            for detail in person.emailaddresses.all()
-        ],
-        "phone_numbers": [
-            {"id": detail.id, "type": detail.type, "value": detail.phone_number}
-            for detail in person.phonenumbers.all()
-        ],
-        "postal_addresses": [
-            {"id": detail.id, "type": detail.type, "value": detail.postal_address}
-            for detail in person.postaladdresses.all()
-        ],
+        "email_addresses": _details_out(person.emailaddresses.all(), "email"),
+        "phone_numbers": _details_out(person.phonenumbers.all(), "phone_number"),
+        "postal_addresses": _details_out(
+            person.postaladdresses.all(), "postal_address"
+        ),
     }
+
+
+def _details_out(details, field):
+    """In their order, numbered from 1 (stored positions may have gaps)"""
+    return [
+        {
+            "id": detail.id,
+            "type": detail.type,
+            "value": getattr(detail, field),
+            "position": position,
+        }
+        for position, detail in enumerate(details, 1)
+    ]
 
 
 class EmailAddressIn(InputSchema):
@@ -967,6 +977,12 @@ class EmailAddressIn(InputSchema):
         default=None, max_length=40, description="E.g. Work or Home."
     )
     email: str
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="1 adds it as the first one, the primary one; new"
+        " details go at the end by default.",
+    )
 
 
 class PhoneNumberIn(InputSchema):
@@ -975,6 +991,12 @@ class PhoneNumberIn(InputSchema):
     )
     phone_number: str = Field(
         description="Numbers without a country code are Swiss numbers."
+    )
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="1 adds it as the first one, the primary one; new"
+        " details go at the end by default.",
     )
 
 
@@ -996,6 +1018,12 @@ class PostalAddressIn(InputSchema):
     postal_code: str
     city: str
     country: str = Field(default="CH", description="ISO 3166-1 alpha-2 code.")
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="1 adds it as the first one, the primary one; new"
+        " details go at the end by default.",
+    )
 
 
 class DetailsIn(InputSchema):
@@ -1153,7 +1181,9 @@ def _details(data, errors):
         ("postal_addresses", PostalAddress, data.postal_addresses, None),
     ]:
         for index, item in enumerate(items):
-            detail = model(**item.dict(exclude_none=True))
+            detail = model(**item.dict(exclude_none=True, exclude={"position"}))
+            # Moved there once saved, see _save_details()
+            detail.move_to_position = item.position
             full_clean(detail, ["body", "data", key, index], errors, exclude=["person"])
             details.append(detail)
             # Phone numbers have been normalized by full_clean()
@@ -1193,9 +1223,12 @@ def _central_phone_errors(details, organization_id):
 
 
 def _save_details(person, details):
+    """New details go at the end unless they have a position"""
     for detail in details:
         detail.person = person
         detail.save()
+        if position := getattr(detail, "move_to_position", None):
+            detail.move_to(position)
     # Update the search index with the details
     person.save()
 
@@ -1404,6 +1437,21 @@ class PersonPatch(InputSchema):
         description="New types of postal addresses by their ID, e.g. Home for a"
         " private address saved as a work address",
     )
+    email_address_positions: dict[int, int] = Field(
+        default={},
+        description="New positions of email addresses by their ID; 1 moves it"
+        " to the top, it's the primary one",
+    )
+    phone_number_positions: dict[int, int] = Field(
+        default={},
+        description="New positions of phone numbers by their ID; 1 moves it"
+        " to the top, it's the primary one",
+    )
+    postal_address_positions: dict[int, int] = Field(
+        default={},
+        description="New positions of postal addresses by their ID; 1 moves it"
+        " to the top, it's the primary one",
+    )
     organization: int | None = Field(
         default=None,
         description="ID of the organization, e.g. the new employer of someone"
@@ -1493,6 +1541,33 @@ def _detail_types(details, key, types, removed, error):
             details[pk].type = type
             changed.append(details[pk])
     return changed
+
+
+def _detail_positions(details, key, positions, removed, error):
+    """The person's ``details`` (a queryset of email addresses, phone
+    numbers or postal addresses) and the positions to move them to, not
+    those which are removed"""
+    model = details.model
+    details = {detail.pk: detail for detail in details}
+    moves = []
+    for pk, position in positions.items():
+        if pk not in details:
+            error(
+                [key, pk],
+                _("The person has no %(detail)s with the ID %(id)r.")
+                % {"detail": model._meta.verbose_name, "id": pk},
+            )
+        elif details[pk] in removed:
+            error(
+                [key, pk],
+                _("The %(detail)s %(id)r is removed.")
+                % {"detail": model._meta.verbose_name, "id": pk},
+            )
+        elif position < 1:
+            error([key, pk], _("Positions start at 1."))
+        else:
+            moves.append((details[pk], position))
+    return moves
 
 
 def _groups_to_change(current, data, error):
@@ -1703,6 +1778,29 @@ def person_update(
             error,
         ),
     ]
+    moves = [
+        *_detail_positions(
+            person.emailaddresses.all(),
+            "email_address_positions",
+            data.email_address_positions,
+            remove_emails,
+            error,
+        ),
+        *_detail_positions(
+            person.phonenumbers.all(),
+            "phone_number_positions",
+            data.phone_number_positions,
+            remove_phones,
+            error,
+        ),
+        *_detail_positions(
+            person.postaladdresses.all(),
+            "postal_address_positions",
+            data.postal_address_positions,
+            remove_addresses,
+            error,
+        ),
+    ]
     previous = person.organization
     moving = _move_to_organization(person, data, error)
     if moving:
@@ -1732,6 +1830,8 @@ def person_update(
             detail.delete()
         for detail in retyped:
             detail.save()
+        for detail, position in moves:
+            detail.move_to(position)
         # Also updates the full text search
         person.save()
         if data.primary_contact is not None:
@@ -1758,6 +1858,11 @@ class EmailAddressPatch(InputSchema):
 
     type: str | None = Field(default=None, description="E.g. Work or Home")
     email: str | None = None
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="Moves it, 1 to the top: the first one is the primary one",
+    )
 
 
 class PhoneNumberPatch(InputSchema):
@@ -1766,6 +1871,11 @@ class PhoneNumberPatch(InputSchema):
     type: str | None = Field(default=None, description="E.g. Work, Mobile or Home")
     phone_number: str | None = Field(
         default=None, description="Numbers without a country code are Swiss numbers."
+    )
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="Moves it, 1 to the top: the first one is the primary one",
     )
 
 
@@ -1783,6 +1893,11 @@ class PostalAddressPatch(InputSchema):
     postal_address_override: str | None = Field(
         default=None, description="Completely overrides the postal address if set"
     )
+    position: int | None = Field(
+        default=None,
+        ge=1,
+        description="Moves it, 1 to the top: the first one is the primary one",
+    )
 
 
 def _person_detail_out(person_id, request):
@@ -1799,7 +1914,9 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
     form of the person form's formset, so that the rules are the same as in
     the web interface (e.g. phone numbers are normalized); ``check(form)``
     raises the warnings of the person form about the valid form"""
-    values = form_data(form_class(instance=detail)) | data.dict(exclude_none=True)
+    values = form_data(form_class(instance=detail)) | data.dict(
+        exclude_none=True, exclude={"position"}
+    )
     form = form_class(values, instance=detail)
     if not form.is_valid():
         raise ValidationError([
@@ -1814,6 +1931,8 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
         check(form)
     with transaction.atomic():
         form.save()
+        if data.position:
+            detail.move_to(data.position)
         # Updates the full text search
         detail.person.save()
         result = _person_detail_out(detail.person_id, request)

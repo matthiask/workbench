@@ -82,6 +82,10 @@ Guidelines:
 - `type` of email addresses, phone numbers and postal addresses defaults to
   Work; use Mobile or Home where it's clear (other types are possible,
   but these are the ones the forms suggest).
+- List the details in the order of importance: the first email address,
+  phone number and postal address is the primary one, used for mailings
+  and integrations (usually the work address and the number people
+  should call); the type doesn't change the order.
 - Quote postal codes and house numbers so they stay strings.
 - Leave out `notes` unless the user wants to keep something, and never put
   sensitive information there.
@@ -118,7 +122,9 @@ them to the user and validate them:
 
     wb people add-details <person_id> <scratchpad>/details.yaml --dry-run
 
-Existing details are never changed or removed. Email addresses in use are a
+Existing details are never changed or removed. New details go at the end;
+`position: 1` adds one as the first, the primary one (e.g. a new main
+address), ask the user when it isn't clear. Email addresses in use are a
 warning like when creating people (`email-in-use`, ask the user first).
 After the user's approval:
 
@@ -143,4 +149,5 @@ warning (`email-in-use`): show who uses it and only pass `--ignore-warning
 email-in-use` if the user confirms that the address is really shared.
 
 `--type` changes the type (Work, Mobile, Home, ...) of email addresses and
-phone numbers too.
+phone numbers too, `--position 1` moves one to the top: the primary one
+(`wb people show` marks it).

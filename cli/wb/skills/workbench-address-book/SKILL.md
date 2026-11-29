@@ -42,6 +42,15 @@ text:
       wb people update <person_id> --email-type <email_id> Home --dry-run
       wb people update <person_id> --phone-type <phone_id> Mobile --dry-run
 
+- The first email address, phone number and postal address of a person is
+  the primary one (`wb people show` marks it), used for mailings and
+  integrations. When an old, private or copied detail comes first, propose
+  moving the right one to the top:
+
+      wb people update <person_id> --email-position <email_id> 1 --dry-run
+      wb people update <person_id> --phone-position <phone_id> 1 --dry-run
+      wb people update <person_id> --postal-address-position <address_id> 1 --dry-run
+
 If a `wb` command which changes something fails (timeout, connection
 error, server error), check with `show` or `search` whether it was saved
 before running it again: `wb` has retried it already, a new command could
@@ -66,8 +75,9 @@ current name (e.g. after a marriage). Then:
 
     wb people merge <duplicate_id> --into <keep_id> --dry-run
 
-Projects, deals, invoices, details and groups move; name and organization
-stay those of the person kept; an inactive primary contact is replaced by
+Projects, deals, invoices, details and groups move (the details of the
+person kept stay first, check whether the primary ones are still right);
+name and organization stay those of the person kept; an inactive primary contact is replaced by
 the duplicate's active one. If the duplicate is the contact of projects or
 deals and the person kept belongs to another organization, Workbench warns
 (`other-organization`); only pass `--ignore-warning other-organization`
