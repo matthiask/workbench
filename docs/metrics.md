@@ -429,7 +429,7 @@ Formula (`workbench/projects/models.py:BudgetTransferQuerySet.adjustments`): per
 Used in:
 - Report `sold` += adjustment (all transfers, no cutoff date).
 - Squeeze / `project_gross_margin`: `gross_margin = max(gross_margin + adjustment, 0)` (`workbench/reporting/squeeze.py:project_gross_margin`, and the bulk squeeze).
-- Form: "Available" = `project_gross_margin(project)["gross_margin"]` (+ the edited transfer's own amount); larger amounts only give a warning "… leaves … with a negative budget" (`workbench/projects/forms.py:BudgetTransferForm`).
+- Form: "Available" = `project_gross_margin(project, without_transfer=edited)["gross_margin"]` (the gross margin with all other transfers); larger amounts only give a warning "… leaves … with a negative budget" (`workbench/projects/forms.py:BudgetTransferForm`). Closed projects can't become the target (transfers have no date, they would change closed projects' figures); transfers to projects closed later stay changeable.
 - Not used in project detail tiles (`accepted_offers_total_excl_tax`), nor in the budget alert's cost-cap help text, nor in `gross_margin_components`.
 
 Example: Project A sold 50,000; transfer 10,000 to B → A sold 40,000, B sold +10,000. With `to_project` empty: A 40,000, nobody +10,000.

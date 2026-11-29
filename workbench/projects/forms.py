@@ -1154,6 +1154,14 @@ class BudgetTransferForm(ModelForm):
     def clean(self):
         data = super().clean()
 
+        # Transfers to projects closed later stay as they are
+        if (
+            (to_project := data.get("to_project"))
+            and to_project.closed_on
+            and "to_project" in self.changed_data
+        ):
+            self.add_error("to_project", _("This project is already closed."))
+
         if (amount := data.get("amount")) and amount > self.available_amount():
             self.add_warning(
                 _(

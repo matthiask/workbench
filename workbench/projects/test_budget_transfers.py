@@ -286,6 +286,43 @@ class BudgetTransferTest(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    def test_no_transfers_to_closed_projects(self):
+        """Budget doesn't move to closed projects, transfers to projects
+        closed later stay changeable"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(12000), hours=40)
+        closed = factories.ProjectFactory.create(closed_on=in_days(-100))
+        self.client.force_login(user)
+        data = {
+            "modal-to_project": closed.pk,
+            "modal-title": "Too late",
+            "modal-amount": "100",
+            "modal-notes": "",
+            WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
+        }
+
+        response = self.client.post(
+            source.urls["createbudgettransfer"],
+            data,
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "This project is already closed.")
+        self.assertFalse(BudgetTransfer.objects.exists())
+
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=closed,
+            title="Earlier",
+            amount=100,
+            created_by=user,
+        )
+        response = self.client.post(
+            transfer.urls["update"],
+            data | {"modal-title": "Changed"},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 202)
+
     def test_warns_when_changing_to_more_than_the_project_has(self):
         """Changing a transfer which already empties the budget past zero
         compares with the budget without the transfer, not with zero"""
