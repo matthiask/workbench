@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 01:36+0100\n"
+"POT-Creation-Date: 2026-11-29 01:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -819,6 +819,11 @@ msgstr "Entweder Lohnkosten pro Stunde UND Grüne Stunden-Zielwert angeben oder 
 #: workbench/awt/models.py
 msgid "Employments cannot end before they began."
 msgstr "Anstellungsverhältnisse können nicht vor ihrem Beginn zu Ende gehen."
+
+#: workbench/awt/models.py
+#, python-format
+msgid "This employment overlaps the one starting on %(date)s, change that one first."
+msgstr "Dieses Anstellungsverhältnis überschneidet sich mit demjenigen ab %(date)s, ändere zuerst jenes."
 
 #: workbench/awt/models.py
 msgid "paid leave (e.g. civilian service, maternity etc.)"

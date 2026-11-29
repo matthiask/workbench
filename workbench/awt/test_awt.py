@@ -753,6 +753,55 @@ class AWTTest(TestCase):
         code("reason=nothing", 302)
         code("export=xlsx")
 
+    def test_employment_edited_wins(self):
+        """Saving an employment cuts the previous one off, the edited one stays
+        as it is; overlapping a later employment is an error"""
+        user = factories.UserFactory.create()
+        earlier = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), date_until=dt.date(2022, 12, 31)
+        )
+        later = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2023, 1, 1)
+        )
+
+        # Moving the boundary later: the earlier employment can't overlap the
+        # later one, the later one has to change first
+        earlier.date_until = dt.date(2023, 6, 30)
+        with self.assertRaises(ValidationError) as cm:
+            earlier.full_clean()
+        self.assertIn("date_until", dict(cm.exception))
+
+        later.date_from = dt.date(2023, 7, 1)
+        later.full_clean()
+        later.save()
+        earlier.full_clean()
+        earlier.save()
+        self.assertEqual(
+            [(e.date_from, e.date_until) for e in user.employments.all()],
+            [
+                (dt.date(2020, 1, 1), dt.date(2023, 6, 30)),
+                (dt.date(2023, 7, 1), dt.date.max),
+            ],
+        )
+
+        # Moving the boundary earlier: the edited employment wins
+        later.date_from = dt.date(2023, 3, 1)
+        later.full_clean()
+        later.save()
+        self.assertEqual(
+            [(e.date_from, e.date_until) for e in user.employments.all()],
+            [
+                (dt.date(2020, 1, 1), dt.date(2023, 2, 28)),
+                (dt.date(2023, 3, 1), dt.date.max),
+            ],
+        )
+
+        # Starting before an earlier employment overlaps it
+        later.date_from = dt.date(2019, 1, 1)
+        with self.assertRaises(ValidationError) as cm:
+            later.full_clean()
+        self.assertIn("date_until", dict(cm.exception))
+
     def test_employment_validation(self):
         """Test model validation of employments"""
         user = factories.UserFactory.create()

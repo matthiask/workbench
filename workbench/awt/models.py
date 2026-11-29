@@ -121,16 +121,13 @@ class Employment(Model):
         return f"{local_date_format(self.date_from)} - {local_date_format(self.date_until)}"
 
     def save(self, *args, **kwargs):
+        """Cuts the previous employments off the day before this one starts;
+        this one stays as it is (``clean_fields()`` rejects overlapping later
+        employments)"""
         super().save(*args, **kwargs)
-        next = None
-        for employment in self.user.employments.reverse():
-            if next is None:
-                next = employment
-            else:
-                if employment.date_until >= next.date_from:
-                    employment.date_until = next.date_from - dt.timedelta(days=1)
-                    super(Employment, employment).save()
-                next = employment
+        self.user.employments.filter(
+            date_from__lt=self.date_from, date_until__gte=self.date_from
+        ).update(date_until=self.date_from - dt.timedelta(days=1))
 
     save.alters_data = True
 
@@ -143,6 +140,25 @@ class Employment(Model):
             )
         if self.date_from and self.date_until and self.date_from > self.date_until:
             errors["date_until"] = _("Employments cannot end before they began.")
+        elif (
+            self.user_id
+            and self.date_from
+            and self.date_until
+            and (
+                later := Employment.objects
+                .filter(
+                    user=self.user_id,
+                    date_from__gt=self.date_from,
+                    date_from__lte=self.date_until,
+                )
+                .exclude(pk=self.pk)
+                .first()
+            )
+        ):
+            errors["date_until"] = _(
+                "This employment overlaps the one starting on %(date)s, change"
+                " that one first."
+            ) % {"date": local_date_format(later.date_from)}
         raise_if_errors(errors, exclude)
 
 
