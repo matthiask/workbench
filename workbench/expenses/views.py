@@ -20,6 +20,17 @@ from workbench.tools.formats import Z2, currency, local_date_format
 from workbench.tools.pdf import MarkupParagraph, mm, pdf_response
 
 
+def expenses_by_currency(expenses):
+    """Expenses by their original currency; the home currency once, also
+    when it has been entered as the original currency"""
+    by_currency = OrderedDict()
+    for cost in expenses:
+        by_currency.setdefault(
+            cost.expense_currency or settings.WORKBENCH.CURRENCY, []
+        ).append(cost)
+    return by_currency
+
+
 class ExpenseReportPDFView(generic.DetailView):
     model = ExpenseReport
 
@@ -55,11 +66,11 @@ class ExpenseReportPDFView(generic.DetailView):
         pdf.spacer(5 * mm)
 
         counter = count(1)
-        expenses = OrderedDict()
-        for cost in self.object.expenses.select_related(
-            "service__project__owned_by"
-        ).order_by("rendered_on", "pk"):
-            expenses.setdefault(cost.expense_currency, []).append(cost)
+        expenses = expenses_by_currency(
+            self.object.expenses.select_related("service__project__owned_by").order_by(
+                "rendered_on", "pk"
+            )
+        )
 
         for currency_code, sublist in sorted(expenses.items()):
             pdf.table(
@@ -92,7 +103,7 @@ class ExpenseReportPDFView(generic.DetailView):
                     (
                         "{} {}".format(
                             capfirst(_("total")),
-                            currency_code or settings.WORKBENCH.CURRENCY,
+                            currency_code,
                         ),
                         currency(total_cost),
                     )

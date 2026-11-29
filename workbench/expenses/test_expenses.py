@@ -205,6 +205,24 @@ class ExpensesTest(TestCase):
         self.client.force_login(bookkeeping)
         self.assertEqual(self.client.get(report.urls["update"]).status_code, 200)
 
+    def test_expenses_by_currency(self):
+        """The home currency is listed once in expense reports, also when it
+        has been entered as the original currency"""
+        from workbench.expenses.views import expenses_by_currency
+
+        costs = [
+            LoggedCost(expense_currency="", third_party_costs=10),
+            LoggedCost(expense_currency="CHF", expense_cost=20),
+            LoggedCost(expense_currency="EUR", expense_cost=30),
+        ]
+        self.assertEqual(
+            {
+                code: len(sublist)
+                for code, sublist in expenses_by_currency(costs).items()
+            },
+            {"CHF": 2, "EUR": 1},
+        )
+
     def test_no_expenses(self):
         """Expense report creation without expenses fails early"""
         self.client.force_login(factories.UserFactory.create())
