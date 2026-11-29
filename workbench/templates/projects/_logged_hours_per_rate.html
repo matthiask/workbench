@@ -6,7 +6,9 @@
       <thead>
         <tr>
           <th>{% translate 'effort type'|capfirst %}</th>
-          <th class="text-end ps-4">{% translate 'hourly rate'|capfirst %}</th>
+          {% if request.user.features.CONTROLLING %}
+            <th class="text-end ps-4">{% translate 'hourly rate'|capfirst %}</th>
+          {% endif %}
           <th class="text-end ps-4">{% translate 'Logged' %}</th>
         </tr>
       </thead>
@@ -14,13 +16,15 @@
         {% for effort_type, rate, hours in logged_hours_per_effort %}
           <tr>
             <td>{{ effort_type|default:"&ndash;" }}</td>
-            <td class="text-end text-nowrap ps-4 {% if rate is None %}text-warning{% endif %}">
-              {% if rate is None %}
-                {% translate 'undefined rate' %}
-              {% else %}
-                {{ rate|currency }}/h
-              {% endif %}
-            </td>
+            {% if request.user.features.CONTROLLING %}
+              <td class="text-end text-nowrap ps-4 {% if rate is None %}text-warning{% endif %}">
+                {% if rate is None %}
+                  {% translate 'undefined rate' %}
+                {% else %}
+                  {{ rate|currency }}/h
+                {% endif %}
+              </td>
+            {% endif %}
             <td class="text-end text-nowrap ps-4">{{ hours|hours }}</td>
           </tr>
         {% endfor %}

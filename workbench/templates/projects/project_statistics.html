@@ -115,9 +115,11 @@
 {% endblock body %}
 
 {% block footer %}
-  <a class="btn btn-quiet me-auto" href="{{ project.urls.cost_by_month_and_service_xlsx }}">
-    {% include 'svg/desktop-download.svg' %}
-    {{ _("Cost by month and service") }} (XLSX)
-  </a>
+  {% if request.user.features.CONTROLLING %}
+    <a class="btn btn-quiet me-auto" href="{{ project.urls.cost_by_month_and_service_xlsx }}">
+      {% include 'svg/desktop-download.svg' %}
+      {{ _("Cost by month and service") }} (XLSX)
+    </a>
+  {% endif %}
   {{ block.super }}
 {% endblock footer %}

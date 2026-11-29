@@ -210,7 +210,7 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/cost-by-month-and-service-xlsx/",
-        cost_by_month_and_service_xlsx,
+        controlling_only(cost_by_month_and_service_xlsx),
         name="projects_project_cost_by_month_and_service_xlsx",
     ),
     path(
