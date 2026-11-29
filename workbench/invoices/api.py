@@ -1188,11 +1188,12 @@ class RecurringInvoiceCreated(RecurringInvoiceOut):
 
 def _recurring_invoice_request(request, data):
     """The request with the query parameter of the web interface's creation:
-    the customer, else the contact or the site determining it"""
+    the customer, else the site (its title, customer and contact; a contact
+    given too is kept) or the contact determining it"""
     for field, model in [
         ("customer", Organization),
-        ("contact", Person),
         ("site", Site),
+        ("contact", Person),
     ]:
         if (pk := data.get(field)) is not None and model.objects.filter(pk=pk).exists():
             return _query(request, {field: str(pk)})

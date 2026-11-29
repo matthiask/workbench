@@ -489,6 +489,19 @@ class InvoicesAPITest(TestCase):
         self.assertIn("{code}", created["mail_subject"])
         self.assertEqual(len(mail.outbox), 0)
 
+        # The site's values also with a contact
+        response = post({
+            "site": site.pk,
+            "contact": person.pk,
+            "periodicity": "yearly",
+            "subtotal": "100.00",
+            "third_party_costs": "0.00",
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        created = response.json()
+        self.assertEqual(created["title"], site.title)
+        self.assertEqual(created["contact"]["id"], person.pk)
+
         response = post({
             "contact": person.pk,
             "title": "Support",
