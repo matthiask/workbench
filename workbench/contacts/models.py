@@ -483,9 +483,10 @@ class Person(Model):
     def add_to_group(self, group):
         """Groups which apply to organizations go to the organization, like in
         the person form; only people without organization are members
-        themselves"""
+        themselves (also those who move into one)"""
         if group.applies_to_organizations and self.organization:
             self.organization.groups.add(group)
+            self.groups.remove(group)
         else:
             self.groups.add(group)
 

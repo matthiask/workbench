@@ -218,6 +218,24 @@ class ContactsAPITest(TestCase):
         # The previous organization keeps its groups
         self.assertEqual(set(old.groups.all()), {industry, removed})
 
+    def test_move_person_without_organization_groups(self):
+        """A person without organization moving into one hands their groups
+        which apply to organizations over to it, like the person form"""
+        industry = Group.objects.create(title="Industry", applies_to_organizations=True)
+        person = factories.PersonFactory.create(organization=None)
+        person.groups.add(industry)
+        organization = factories.OrganizationFactory.create()
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.patch(
+            f"/api/contacts/people/{person.pk}/",
+            {"organization": organization.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(list(organization.groups.all()), [industry])
+        self.assertEqual(list(person.groups.all()), [])
+
     def test_archive_outage_contact(self):
         """Archiving the last outage contact of an active site warns"""
         from workbench.hosting.models import SiteContact
