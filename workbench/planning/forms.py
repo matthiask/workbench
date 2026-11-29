@@ -27,7 +27,7 @@ from workbench.tools.validation import monday
 
 def _week_count(date_from, weeks):
     """80 weeks, or more to include all weeks of existing planned work (e.g.
-    imported far ahead)"""
+    imported far ahead) and of new work dragged far ahead in the planning"""
     if not weeks:
         return 80
     return max(80, (max(weeks) - date_from).days // 7 + 5)
@@ -277,7 +277,10 @@ class PlannedWorkForm(ModelForm):
                 )
                 for day in islice(
                     recurring(date_from, "weekly"),
-                    _week_count(date_from, self.instance.weeks),
+                    _week_count(
+                        date_from,
+                        [*(self.instance.weeks or ()), *initial.get("weeks", ())],
+                    ),
                 )
             ],
             widget=forms.SelectMultiple(attrs={"size": 20}),
@@ -460,7 +463,10 @@ class ExternalWorkForm(ModelForm):
                 )
                 for day in islice(
                     recurring(date_from, "weekly"),
-                    _week_count(date_from, self.instance.weeks),
+                    _week_count(
+                        date_from,
+                        [*(self.instance.weeks or ()), *initial.get("weeks", ())],
+                    ),
                 )
             ],
             widget=forms.SelectMultiple(attrs={"size": 20}),

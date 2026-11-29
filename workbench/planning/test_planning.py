@@ -542,6 +542,25 @@ class PlanningTest(TestCase):
         )
         self.assertEqual(response.status_code, 202)
 
+    def test_new_planned_work_far_ahead(self):
+        """New planned work dragged far ahead in the planning can be created"""
+        service_types = factories.service_types()
+        far = monday() + dt.timedelta(days=7 * 90)
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            project.urls["creatework"] + f"?weeks={far.isoformat()}",
+            {
+                "modal-user": project.owned_by_id,
+                "modal-title": "bla",
+                "modal-planned_hours": 50,
+                "modal-weeks": [far.isoformat()],
+                "modal-service_type": service_types.consulting.pk,
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+
     def test_no_future_weeks_on_closed_projects(self):
         """Planned work of closed projects isn't moved into future weeks"""
         service_types = factories.service_types()
