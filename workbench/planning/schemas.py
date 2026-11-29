@@ -3,7 +3,7 @@ import datetime as dt
 from ninja import Field
 from pydantic import model_validator
 
-from workbench.tools.api import InputSchema
+from workbench.tools.api import InputSchema, Number
 
 
 class MilestoneIn(InputSchema):
@@ -23,7 +23,7 @@ class MilestoneIn(InputSchema):
     phase_starts_on: dt.date | None = Field(
         default=None, description="Existing milestones keep it if left out."
     )
-    estimated_total_hours: float = Field(
+    estimated_total_hours: Number = Field(
         default=0, ge=0, description="Existing milestones keep it if left out."
     )
 
@@ -55,7 +55,7 @@ class PlannedWorkIn(InputSchema):
         description="Mondays of the weeks during which the work is done. Weeks"
         " do not have to be consecutive.",
     )
-    planned_hours: float | None = Field(
+    planned_hours: Number | None = Field(
         default=None, ge=0.1, description="Total hours over all weeks."
     )
     is_provisional: bool = Field(
@@ -102,7 +102,7 @@ class PlannedWorkPatch(InputSchema):
         default=None, description="Milestone ID, null removes the milestone."
     )
     weeks: list[dt.date] | None = Field(default=None, min_length=1)
-    planned_hours: float | None = Field(default=None, ge=0.1)
+    planned_hours: Number | None = Field(default=None, ge=0.1)
     is_provisional: bool | None = None
     notes: str | None = None
 

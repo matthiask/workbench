@@ -213,6 +213,49 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertEqual(project.milestones.count(), 0)
 
+    def test_huge_hours(self):
+        """Hours too large for the database are invalid, not a server error"""
+        project = factories.ProjectFactory.create()
+        factories.service_types()
+        work = factories.PlannedWorkFactory.create(project=project, weeks=[monday()])
+        self.client.force_login(project.owned_by)
+        new = {
+            "title": "Concept",
+            "user": project.owned_by._short_name,
+            "service_type": "consulting",
+            "weeks": [monday().isoformat()],
+        }
+        milestone = {"key": "m", "title": "Go-Live", "date": in_days(60).isoformat()}
+        for hours in [5e9, 1e30, float("inf")]:
+            for method, url, data in [
+                (
+                    "post",
+                    f"/api/projects/{project.pk}/planning/import/",
+                    {"planned_work": [new | {"planned_hours": hours}]},
+                ),
+                (
+                    "post",
+                    f"/api/projects/{project.pk}/planning/import/",
+                    {"milestones": [milestone | {"estimated_total_hours": hours}]},
+                ),
+                (
+                    "post",
+                    f"/api/projects/{project.pk}/planning/work/",
+                    new | {"planned_hours": hours},
+                ),
+                (
+                    "patch",
+                    f"/api/planning/work/{work.pk}/",
+                    {"planned_hours": hours},
+                ),
+            ]:
+                with self.subTest(hours=hours, url=url, data=data):
+                    response = getattr(self.client, method)(
+                        url, data, content_type="application/json"
+                    )
+                    self.assertEqual(response.status_code, 422)
+                    self.assertTrue(response.json()["detail"][0]["loc"])
+
     def test_import_milestone_keeps_omitted_fields(self):
         """Updating a milestone keeps the phase and hours which aren't given"""
         project = factories.ProjectFactory.create()
