@@ -714,6 +714,27 @@ class PlanningTest(TestCase):
         )
         self.assertContains(response, 'value="offer-is-declined"')
 
+    def test_offer_of_another_project(self):
+        """Planned work only belongs to offers of its project"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            project.urls["creatework"],
+            {
+                "modal-user": project.owned_by_id,
+                "modal-title": "bla",
+                "modal-planned_hours": 50,
+                "modal-weeks": [monday().isoformat()],
+                "modal-offer": offer.id,
+                "modal-service_type": factories.service_types().consulting.pk,
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "Select a valid choice.")
+        self.assertFalse(PlannedWork.objects.exists())
+
     def test_planned_work_ranges(self):
         """Range detection works"""
         pw = factories.PlannedWorkFactory.create(

@@ -247,6 +247,8 @@ class PlannedWorkForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.instance.project = self.project
 
+        # Declined offers are valid (with a warning), not offered as choices
+        self.fields["offer"].queryset = self.project.offers.all()
         self.fields[
             "offer"
         ].choices = self.instance.project.offers.not_declined_choices(
