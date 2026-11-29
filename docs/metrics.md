@@ -586,6 +586,9 @@ without contributions are left out. Deal values are revenue, not gross
 margin, outreach also contains work which serves acquisition only
 indirectly (e.g. company communications), and deals are often won long
 after the outreach, so the ratio only means something over longer periods.
+The section (also in `/api/reports/squeeze/`) shows deal values and
+summaries to everyone who sees squeeze, also without the deals feature
+(unlike the key data API): squeeze has a small audience.
 
 #### Caveats from the code
 
