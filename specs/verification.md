@@ -265,6 +265,13 @@ state.
   running recurring invoices).
 - Group memberships aren't audited.
 - The people vCard export has no limit.
+- Search: archived organizations and people are found by the global search
+  (after active ones) and the list filters (`include_archived`), forms
+  assigning contacts propose active ones only. Umlauts are stored
+  unaccented and transliterated: "Mueller" finds Müller, "Müller" doesn't
+  find someone written "Mueller". Words with punctuation inside match as a
+  sequence ("info@example"). Letters of other scripts need a UTF-8
+  database locale.
 
 ### API and CLI
 
