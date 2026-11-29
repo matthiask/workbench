@@ -57,6 +57,11 @@ def offers_total(offers):
         "subtotal": sum((offer.total_excl_tax for offer in offers), Z),
         "taxes": sorted(taxes.items()),
         "total": sum((offer.total for offer in offers), Z),
+        # Including tax if any offer is liable to VAT
+        "title": (
+            _("Total %(currency)s incl. tax") if taxes else _("Total %(currency)s")
+        )
+        % {"currency": settings.WORKBENCH.CURRENCY},
     }
 
 
@@ -729,7 +734,7 @@ class PDFDocument(_PDFDocument):
             self.table(rows, self.style.tableColumns, self.style.tableHead)
             self.spacer(0.3 * mm)
         self.table(
-            [(offers[0].total_title, currency(total["total"]))],
+            [(total["title"], currency(total["total"]))],
             self.style.tableColumns,
             self.style.tableHeadLine,
         )

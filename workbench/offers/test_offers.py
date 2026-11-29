@@ -113,6 +113,8 @@ class OffersTest(TestCase):
         total = offers_total(offers)
         self.assertEqual(total["taxes"], [(Decimal("8.10"), Decimal("81.00"))])
         self.assertEqual(total["total"], Decimal("2081.00"))
+        # Including tax, also when the first offer isn't liable to VAT
+        self.assertEqual(total["title"], "Total CHF incl. tax")
 
     def test_create_offer(self):
         """Create an offer and generate a PDF"""
