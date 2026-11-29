@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from authlib.email import render_to_mail
 from django.conf import settings
+from django.utils.translation import override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
@@ -92,16 +93,18 @@ def annual_working_time_warnings_mails():
 
     for row in stats["warnings"]:
         if row["user"] in warning_individual:
-            render_to_mail(
-                "awt/individual_awt_warning_mail",
-                row
-                | {
-                    "month": stats["month"],
-                    "WORKBENCH": settings.WORKBENCH,
-                },
-                to=[row["user"].email],
-                reply_to=[user.email for user in warning_all],
-            ).send()
+            # In the recipient's language, like the notes digest
+            with override(row["user"].language):
+                render_to_mail(
+                    "awt/individual_awt_warning_mail",
+                    row
+                    | {
+                        "month": stats["month"],
+                        "WORKBENCH": settings.WORKBENCH,
+                    },
+                    to=[row["user"].email],
+                    reply_to=[user.email for user in warning_all],
+                ).send()
 
 
 def clear_sickness_descriptions():

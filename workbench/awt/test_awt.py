@@ -1079,6 +1079,13 @@ class AWTTest(TestCase):
             ],
         )
 
+        # The individual warning is in the recipient's language
+        mail.outbox = []
+        user.language = "de"
+        user.save()
+        annual_working_time_warnings_mails()
+        self.assertEqual(mail.outbox[1].subject, "Arbeitszeit-Warnung - August 2021")
+
     def test_holiday_deduction(self):
         """Holidays on weekdays reduce target; weekends and totals are correct"""
         year = factories.YearFactory.create(year=2018)
