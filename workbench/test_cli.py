@@ -3277,6 +3277,26 @@ planned_work:
         open_deal.refresh_from_db()
         self.assertEqual(open_deal.status, Deal.OPEN)
 
+    def test_deals_close_offer_and_copy(self):
+        """Accepting an offer and its revised copy warns, --offer picks the
+        one which has been sold"""
+        offer = factories.OfferFactory.create(
+            title="Website", postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich"
+        )
+        deal = factories.DealFactory.create(owned_by=self.user)
+        deal.related_offers.add(offer)
+        copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
+        factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
+        close = ["deals", "close", deal.pk, "accepted", "--closing-type", "won"]
+
+        result = self.wb(*close, "--dry-run")
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("offer-and-copy", result.output)
+        result = self.wb(*close, "--offer", copy.pk, "--dry-run")
+        self.assertEqual(result.exit_code, 0, result.output)
+        result = self.wb(*close, "--ignore-warning", "offer-and-copy", "--dry-run")
+        self.assertEqual(result.exit_code, 0, result.output)
+
     def test_deals_update_removes_contact_and_decision_date(self):
         """An empty --contact or --decision-expected-on removes it"""
         person = factories.PersonFactory.create(

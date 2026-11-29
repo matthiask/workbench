@@ -70,7 +70,11 @@ Der Knopf **Status** schliesst das Geschäft als **akzeptiert** (mit der
 Projektvergabe) oder **abgelehnt** (mit dem Verlustgrund), an einem
 Datum und mit einer optionalen Notiz. Die verbundenen Offerten werden
 damit akzeptiert oder abgelehnt; entferne den Haken bei denen, die
-bleiben sollen, wie sie sind. Beim Ablehnen fragt Workbench, ob die
+bleiben sollen, wie sie sind. Workbench warnt beim Akzeptieren von
+Offerten mit demselben Titel im selben Projekt: Eine überarbeitete Kopie
+behält den Titel ihres Originals und wird mit seinen offenen Geschäften
+verbunden, akzeptiere nur die verkaufte Offerte. Beim Ablehnen fragt
+Workbench, ob die
 geplante Arbeit der Offerten nach der laufenden Woche gelöscht werden
 soll.
 

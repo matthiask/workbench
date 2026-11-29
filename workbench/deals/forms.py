@@ -606,6 +606,19 @@ class SetStatusForm(ModelForm):
                 },
                 code="closed-before-offered",
             )
+        if data.get("status") == Deal.ACCEPTED and (
+            copies := self._offers_and_copies(data.get("related_offers", ()))
+        ):
+            self.add_warning(
+                _(
+                    "Offers with the same title in the same project are"
+                    " accepted, maybe an offer and its revised copy: %(offers)s."
+                    " Accept only the offer which has been sold, else it counts"
+                    " twice."
+                )
+                % {"offers": ", ".join(str(offer) for offer in copies)},
+                code="offer-and-copy",
+            )
         if (closed_on := data.get("closed_on")) and closed_on > in_days(90):
             self.add_warning(
                 _(
@@ -615,6 +628,29 @@ class SetStatusForm(ModelForm):
             )
 
         return data
+
+    def _offers_and_copies(self, selected):
+        """Selected offers sharing their project and title with another
+        offer accepted with the deal (selected, or accepted before and
+        staying accepted): copies keep the title and join the original's
+        open deals (``Offer.copy_to()``)"""
+        selected = {offer.pk: offer for offer in selected}
+        accepted = {
+            offer.pk: offer
+            for offer in self.instance.related_offers.filter(status=Offer.ACCEPTED)
+        } | selected
+        groups = {}
+        for offer in accepted.values():
+            groups.setdefault((offer.project_id, offer.title.strip()), []).append(offer)
+        return sorted(
+            (
+                offer
+                for group in groups.values()
+                if len(group) > 1 and any(offer.pk in selected for offer in group)
+                for offer in group
+            ),
+            key=lambda offer: offer.pk,
+        )
 
     def _in_use_again(self):
         """Reopened deals use their customer and contact again"""

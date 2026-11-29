@@ -7738,6 +7738,11 @@ msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)
 msgid "Changed since you opened the form, e.g. by someone else: %(changes)s. Saving may undo these changes. Open the form again to start from the current values, or save anyway."
 msgstr "Geändert, seit du das Formular geöffnet hast, z.B. von jemand anderem: %(changes)s. Speichern kann diese Änderungen rückgängig machen. Öffne das Formular erneut, um mit den aktuellen Werten weiterzuarbeiten, oder speichere trotzdem."
 
+#: workbench/deals/forms.py
+#, python-format
+msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
+msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
+
 #~ msgid "Unknown or declined offer %r."
 #~ msgstr "Unbekannte oder abgelehnte Offerte %r."
 

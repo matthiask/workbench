@@ -292,6 +292,10 @@ or declines its related offers which haven't been accepted yet.
   applies, especially the reason for losing.
 - `--offer <offer_id>` (repeatable) picks the offers to accept or decline,
   `--keep-offers` leaves them alone. Show the user which offers would change.
+- Accepting offers with the same title in the same project warns
+  (`offer-and-copy`): usually an offer and its revised copy, which joined
+  the original's open deal. Ask the user which one has been sold and pick
+  it with `--offer`; ignore the warning only if both have been sold.
 - Declining offers with planned work needs `--delete-planned-work` or
   `--keep-planned-work`; ask the user.
 

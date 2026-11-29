@@ -58,7 +58,10 @@ has been declined.
 The **Status** button closes the deal as **accepted** (with the award of
 contract) or **declined** (with the reason for losing), on a date and
 with an optional notice. The linked offers are accepted or declined
-with it; untick those which should stay as they are. When declining,
+with it; untick those which should stay as they are. Accepting offers
+with the same title in the same project warns: a revised copy keeps the
+title of its original and joins its open deals, accept only the offer
+which has been sold. When declining,
 Workbench asks whether to delete the planned work of the offers after
 the current week.
 

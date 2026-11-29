@@ -342,6 +342,56 @@ class DealsTest(TestCase):
         )
         self.assertRedirects(response, deal.urls["detail"])
 
+    def test_accepting_an_offer_and_its_copy(self):
+        """Accepting both an offer and its copy (a revision keeps the title
+        and joins the original's open deal) warns, sold would count twice"""
+        address = "Beispiel AG\nMusterweg 1\n8000 Zürich"
+        offer = factories.OfferFactory.create(title="Website", postal_address=address)
+        deal = factories.DealFactory.create()
+        deal.related_offers.add(offer)
+        copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
+        # Another offer of the same project with another title
+        other = factories.OfferFactory.create(
+            project=offer.project, title="Hosting", postal_address=address
+        )
+        deal.related_offers.add(other)
+        self.client.force_login(deal.owned_by)
+
+        url = deal.urls["set_status"] + f"?status={Deal.ACCEPTED}"
+        response = self.client.get(url)
+        self.assertEqual(
+            set(response.context["form"]["related_offers"].value()),
+            {offer.pk, copy.pk, other.pk},
+        )
+        data = {
+            "closed_on": dt.date.today().isoformat(),
+            "closing_type": factories.ClosingTypeFactory.create(
+                represents_a_win=True
+            ).pk,
+            "related_offers": [offer.pk, copy.pk, other.pk],
+        }
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="offer-and-copy"')
+        self.assertContains(response, "Website")
+
+        # Also when the original has been accepted before and stays accepted
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.ACCEPTED,
+            offered_on=dt.date.today(),
+            closed_on=dt.date.today(),
+            valid_until=dt.date.today(),
+        )
+        data["related_offers"] = [copy.pk, other.pk]
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="offer-and-copy"')
+
+        response = self.client.post(
+            url, data | {WarningsForm.ignore_warnings_id: "offer-and-copy"}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+        copy.refresh_from_db()
+        self.assertEqual(copy.status, Offer.ACCEPTED)
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()
