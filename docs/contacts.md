@@ -53,7 +53,9 @@ fields follow for sorting and filtering.
 - **Archive** contacts which aren't needed anymore: they stay with their
   history but aren't offered for new projects, deals and invoices. Using
   them again as customer or contact, site contact or provider of external
-  work (also through the API) unarchives them.
+  work (also through the API) unarchives them. Reopening a project or
+  deal, unarchiving a site or letting a recurring invoice run again
+  unarchives its customer and contact too.
   Archiving an organization offers to archive its people and warns about
   its active sites and running recurring invoices; archiving its
   last person (or moving it to another organization, or merging it into a

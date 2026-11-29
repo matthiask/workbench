@@ -345,14 +345,21 @@ class ModelForm(WarningsForm, forms.ModelForm):
 
     def save(self, commit=True):  # noqa: FBT002
         adding = self.instance._state.adding
+        in_use_again = not adding and self._in_use_again()
         instance = super().save(commit=commit)
-        self._unarchive_used_contacts(adding=adding)
+        self._unarchive_used_contacts(adding=adding, in_use_again=in_use_again)
         return instance
 
-    def _unarchive_used_contacts(self, *, adding):
+    def _in_use_again(self):
+        """Whether saving makes the existing instance count as use of its
+        contacts again, e.g. reopened projects (``organization_in_use()``);
+        compares the instance with its stored state before saving"""
+        return False
+
+    def _unarchive_used_contacts(self, *, adding, in_use_again=False):
         """Archived organizations and people are unarchived when they're used
-        again as customer or contact (also with ``commit=False``, the form is
-        valid)"""
+        again as customer or contact, or when the instance is in use again
+        (also with ``commit=False``, the form is valid)"""
         from workbench.contacts.models import (
             Organization,
             Person,
@@ -361,9 +368,12 @@ class ModelForm(WarningsForm, forms.ModelForm):
 
         unarchived = []
         for name in self.used_contacts:
-            if name not in self.fields or not (adding or name in self.changed_data):
+            if in_use_again:
+                value = getattr(self.instance, name, None)
+            elif name not in self.fields or not (adding or name in self.changed_data):
                 continue
-            value = self.cleaned_data.get(name)
+            else:
+                value = self.cleaned_data.get(name)
             if not isinstance(value, Organization | Person):
                 continue
             value.refresh_from_db(fields=["is_archived"])

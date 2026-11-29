@@ -115,6 +115,13 @@ class SiteForm(ModelForm):
                 if value := self.request.GET.get(field):
                     self.initial.setdefault(field, value)
 
+    def _in_use_again(self):
+        """Sites active again use their customer again"""
+        return (
+            not self.instance.is_archived
+            and Site.objects.filter(pk=self.instance.pk, is_archived=True).exists()
+        )
+
     def clean_title(self):
         return self.cleaned_data["title"].strip().lower()
 

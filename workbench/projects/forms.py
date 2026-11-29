@@ -528,6 +528,15 @@ class ProjectForm(ModelForm):
                 code="invoices-in-preparation",
             )
 
+    def _in_use_again(self):
+        """Reopened projects use their customer and contact again"""
+        return (
+            not self.instance.closed_on
+            and Project.objects.filter(
+                pk=self.instance.pk, closed_on__isnull=False
+            ).exists()
+        )
+
     def save(self):
         instance = super().save(commit=False)
         closing = "closed_on" in self.changed_data and instance.closed_on

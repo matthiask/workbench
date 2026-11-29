@@ -1968,6 +1968,14 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             "mail_body": Textarea({"rows": 12}),
         }
 
+    def _in_use_again(self):
+        """Recurring invoices running again use their customer and contact
+        again"""
+        ends_on = self.instance.ends_on
+        return (
+            not ends_on or ends_on >= dt.date.today()
+        ) and RecurringInvoice.objects.closed().filter(pk=self.instance.pk).exists()
+
     def __init__(self, *args, **kwargs):  # noqa: C901
         instance = kwargs.get("instance")
         contact = None

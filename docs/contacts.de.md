@@ -56,7 +56,9 @@ Adressfelder folgen zum Sortieren und Filtern.
   mit ihrer Geschichte erhalten, werden aber für neue Projekte, Geschäfte
   und Rechnungen nicht mehr angeboten. Werden sie wieder als Kunde oder
   Kontakt, Kontakt einer Site oder für Kundenarbeit («Erbracht von») verwendet (auch
-  über die API), sind sie nicht mehr archiviert.
+  über die API), sind sie nicht mehr archiviert, ebenso Kunde und Kontakt
+  eines wieder geöffneten Projekts oder Geschäfts, einer nicht mehr
+  archivierten Site oder einer Stapelrechnung, die wieder läuft.
   Beim Archivieren einer
   Organisation bietet Workbench an, ihre Personen mitzuarchivieren, und
   warnt vor ihren aktiven Sites und laufenden Stapelrechnungen; wird

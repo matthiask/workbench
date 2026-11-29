@@ -601,6 +601,16 @@ class SetStatusForm(ModelForm):
 
         return data
 
+    def _in_use_again(self):
+        """Reopened deals use their customer and contact again"""
+        return (
+            self.instance.status == Deal.OPEN
+            and Deal.objects
+            .filter(pk=self.instance.pk)
+            .exclude(status=Deal.OPEN)
+            .exists()
+        )
+
     def save(self, *args, **kwargs):
         instance = super().save(commit=False)
         assert instance.status in {Deal.OPEN, Deal.ACCEPTED, Deal.DECLINED}

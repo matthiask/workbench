@@ -303,7 +303,9 @@ after "Verification: Findings of the seventh round", up to wb 0.59.0).
   deal; accepting an offer linked to declined deals warns
   (`declined-deal`).
 - Using an archived organization or person as customer or contact
-  unarchives them (`ModelForm.save()`).
+  unarchives them (`ModelForm.save()`), so does reopening projects and
+  deals, unarchiving sites and running recurring invoices again
+  (`_in_use_again()`).
 - `PATCH /api/contacts/people/` carries the groups of organizations over to
   the new organization like the web form.
 - Recurring invoices with `create_project`: the project a deal links counts

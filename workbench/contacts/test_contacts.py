@@ -1389,6 +1389,82 @@ class ContactsTest(TestCase):
         provider.refresh_from_db()
         self.assertFalse(provider.is_archived)
 
+    def test_reopening_unarchives_contacts(self):
+        """Reopening projects and deals and reactivating sites and recurring
+        invoices unarchives their customer and contact, they're in use
+        again"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+
+        def archived_contacts():
+            person = factories.PersonFactory.create(
+                organization=factories.OrganizationFactory.create()
+            )
+            return person.organization, person
+
+        def assert_unarchived(response, *contacts):
+            self.assertEqual(response.status_code, 200, response.content)
+            for contact in contacts:
+                contact.refresh_from_db()
+                self.assertFalse(contact.is_archived, contact)
+
+        def archive(*contacts):
+            for contact in contacts:
+                contact.is_archived = True
+                contact.save()
+
+        organization, person = archived_contacts()
+        project = factories.ProjectFactory.create(
+            customer=organization, contact=person, closed_on=dt.date.today()
+        )
+        archive(organization, person)
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"closed_on": None},
+            content_type="application/json",
+        )
+        assert_unarchived(response, organization, person)
+
+        organization, _person = archived_contacts()
+        site = factories.SiteFactory.create(customer=organization, is_archived=True)
+        archive(organization)
+        response = self.client.patch(
+            f"/api/hosting/sites/{site.pk}/",
+            {"is_archived": False},
+            content_type="application/json",
+        )
+        assert_unarchived(response, organization)
+
+        organization, person = archived_contacts()
+        recurring = factories.RecurringInvoiceFactory.create(
+            customer=organization,
+            contact=person,
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+            ends_on=dt.date.today() - dt.timedelta(days=1),
+        )
+        archive(organization, person)
+        response = self.client.patch(
+            f"/api/recurring-invoices/{recurring.pk}/",
+            {"ends_on": None},
+            content_type="application/json",
+        )
+        assert_unarchived(response, organization, person)
+
+        organization, person = archived_contacts()
+        deal = factories.DealFactory.create(
+            customer=organization,
+            contact=person,
+            status=Deal.DECLINED,
+            closed_on=dt.date.today(),
+        )
+        archive(organization, person)
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/",
+            {"status": "open"},
+            content_type="application/json",
+        )
+        assert_unarchived(response, organization, person)
+
     def test_active_person_unarchives_organization(self):
         """Creating or moving an active person into an archived organization
         and merging people unarchive the organization"""
