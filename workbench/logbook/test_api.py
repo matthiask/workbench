@@ -209,6 +209,28 @@ class LogbookChangesAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(LoggedHours.objects.count(), 2)
 
+    def test_users_who_left(self):
+        """Hours and costs aren't logged for users who left, like in the web
+        forms"""
+        service = factories.ServiceFactory.create()
+        factories.UserFactory.create(_short_name="old", is_active=False)
+        self.client.force_login(service.project.owned_by)
+        for url, data in [
+            ("/api/logbook/hours/", {"hours": 1, "description": "Test"}),
+            ("/api/logbook/costs/", {"cost": 10, "description": "Test"}),
+        ]:
+            with self.subTest(url=url):
+                response = self.post(
+                    url,
+                    {"service": service.pk, "rendered_by": "old"} | data,
+                    ignore=["hours-of-others"],
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    response.json()["detail"][0]["loc"],
+                    ["body", "data", "rendered_by"],
+                )
+
     def test_create_hours_errors(self):
         """Errors of the form and unknown users are located at their field"""
         service = factories.ServiceFactory.create()

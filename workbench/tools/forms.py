@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
+from django.db.models import Q
 from django.forms.utils import flatatt
 from django.urls import reverse
 from django.utils.encoding import force_str
@@ -285,10 +286,10 @@ class ModelForm(WarningsForm, forms.ModelForm):
                 field.widget = DateInput() if field.required else ClearableDateInput()
 
             elif name in self.user_fields:
-                field.choices = User.objects.active_choices(
-                    include=self.instance
-                    and getattr(self.instance, "%s_id" % name, None)
-                )
+                include = self.instance and getattr(self.instance, "%s_id" % name, None)
+                # The queryset validates, users who left are only kept
+                field.queryset = User.objects.filter(Q(is_active=True) | Q(pk=include))
+                field.choices = User.objects.active_choices(include=include)
 
         self.customer_and_contact = all(
             f in self.fields for f in ("customer", "contact")

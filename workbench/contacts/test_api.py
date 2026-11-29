@@ -646,6 +646,27 @@ class ContactsAPITest(TestCase):
             # Unchanged names aren't checked again
             self.assertEqual(patch(url, data).status_code, 200)
 
+    def test_organization_primary_contact_who_left(self):
+        """Organizations get active primary contacts, also in crafted web
+        requests (people may be assigned to someone who left)"""
+        old = factories.UserFactory.create(_short_name="old", is_active=False)
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+
+        response = self.client.post(
+            "/api/contacts/organizations/",
+            {"name": "Beispiel AG", "primary_contact": "old"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+
+        response = self.client.post(
+            "/contacts/organizations/create/",
+            {"name": "Beispiel AG", "primary_contact": old.pk},
+        )
+        self.assertContains(response, "Select a valid choice.")
+        self.assertFalse(Organization.objects.exists())
+
     def test_create_organization(self):
         """Organizations are created with the organization form, duplicate
         names are rejected unless they are allowed"""
