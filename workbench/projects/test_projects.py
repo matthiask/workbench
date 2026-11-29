@@ -1257,6 +1257,42 @@ class ProjectsTest(TestCase):
             messages(response),
         )
 
+    def test_closing_restores_accepted_offers(self):
+        """Closing a project accepts offers again which have been accepted
+        before and put back into preparation for editing"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(
+            project=project,
+            status=Offer.ACCEPTED,
+            offered_on=in_days(-20),
+            closed_on=in_days(-10),
+        )
+        offer.status = Offer.IN_PREPARATION
+        offer.closed_on = None
+        offer.save()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": project.customer_id,
+                "contact": project.contact_id,
+                "title": project.title,
+                "owned_by": project.owned_by_id,
+                "type": project.type,
+                "closed_on": in_days(-1).isoformat(),
+            },
+        )
+        self.assertRedirects(response, project.urls["detail"])
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.ACCEPTED)
+        self.assertEqual(offer.closed_on, in_days(-10))
+        self.assertIn(
+            "Offers in preparation which have been accepted before have been"
+            f" accepted again: {offer}.",
+            messages(response),
+        )
+
     def test_closing_with_future_planned_work(self):
         """Closing a project asks whether its planned work after the current
         week should be deleted, whatever its offer"""

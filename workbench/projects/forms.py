@@ -562,13 +562,21 @@ def add_delete_planned_work_field(form, project):
 def discard_offers_in_preparation(project, *, request, delete_planned_work):
     """Offers in preparation can't lead anywhere once the project is
     closed. Those which have never been sent are discarded, those which
-    have been sent before (and put back into preparation) are declined."""
+    have been accepted before (and put back into preparation for editing)
+    are accepted again, other ones which have been sent before are
+    declined."""
     from workbench.offers.models import Offer
 
     if delete_planned_work:
         delete_future_planned_work(project)
-    discarded, declined = [], []
+    discarded, declined, accepted = [], [], []
     for offer in project.offers.filter(status=Offer.IN_PREPARATION):
+        if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
+            offer.status = Offer.ACCEPTED
+            offer.closed_on = last[1]
+            offer.save()
+            accepted.append(offer)
+            continue
         if offer.offered_on:
             offer.status = Offer.DECLINED
             offer.valid_until = offer.valid_until or max(
@@ -594,6 +602,15 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
                 " declined: %(offers)s."
             )
             % {"offers": ", ".join(str(offer) for offer in declined)},
+        )
+    if accepted:
+        messages.info(
+            request,
+            _(
+                "Offers in preparation which have been accepted before have"
+                " been accepted again: %(offers)s."
+            )
+            % {"offers": ", ".join(str(offer) for offer in accepted)},
         )
 
 

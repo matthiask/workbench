@@ -39,7 +39,9 @@ been invoiced can't be deleted.
 
 Set "closed on" in the project's form ("today" fills it in). Closing:
 
-- discards offers in preparation and declines those sent before,
+- discards offers in preparation and declines those sent before
+  (those accepted before and put back into preparation for editing are
+  accepted again),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
 - warns about down payments which haven't been applied to an invoice and
