@@ -583,6 +583,35 @@ class LogbookTest(TestCase):
         entry.refresh_from_db()
         self.assertEqual(entry.rendered_by, user)
 
+    @travel("2026-01-07 12:00")
+    def test_late_logging_past_years(self):
+        """Hours of past years warn, like absences: the annual working time
+        of those years may have been settled"""
+        service = factories.ServiceFactory.create()
+        user = factories.UserFactory.create()
+        user._features.append(FEATURES.LATE_LOGGING)
+        user.save()
+        self.client.force_login(user)
+        data = {
+            "modal-rendered_by": user.id,
+            "modal-rendered_on": "2025-12-30",
+            "modal-service": service.id,
+            "modal-hours": "1",
+            "modal-description": "Test",
+        }
+        url = service.project.urls["createhours"]
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(url, data, headers=headers)
+        self.assertContains(response, 'value="past-years-hours"')
+
+        response = self.client.post(
+            url,
+            data | {WarningsForm.ignore_warnings_id: "past-years-hours"},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 201)
+
     def test_late_logging_future(self):
         """LATE_LOGGING only allows logging in the past, not in the future"""
         service = factories.ServiceFactory.create()

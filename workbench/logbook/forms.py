@@ -627,6 +627,15 @@ class LoggedHoursForm(ModelForm):
             ):
                 # LATE_LOGGING only skips the check against the past
                 errors["rendered_on"] = _("Hours have to be logged in the same week.")
+            elif data["rendered_on"].year < dt.date.today().year:
+                # Only with LATE_LOGGING, like absences of past years
+                self.add_warning(
+                    _(
+                        "Logging hours in past years has effects on the annual"
+                        " working time, financial statements etc. Are you sure?"
+                    ),
+                    code="past-years-hours",
+                )
             elif data["rendered_on"] > in_days(7):
                 errors["rendered_on"] = _("That's too far in the future.")
             elif data["rendered_on"] > in_days(1):
