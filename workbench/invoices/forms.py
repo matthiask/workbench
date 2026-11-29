@@ -2103,18 +2103,26 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             )
 
         # Reactivating a recurring invoice or creating invoices earlier
-        # creates the invoices of several periods at once
+        # creates the invoices of several periods at once, so do those which
+        # haven't created any invoice yet starting in the past (periods which
+        # are over already)
+        started = bool(self.instance.pk and self.instance.next_period_starts_on)
         if (
-            self.instance.pk
-            and {"ends_on", "create_invoice_on_day"} & set(self.changed_data)
-            and self.instance.next_period_starts_on
-            and not self.errors
-        ):
-            before = len(self.instance.pending_periods())
+            {"ends_on", "create_invoice_on_day"}
+            | (set() if started else {"starts_on", "periodicity"})
+        ) & set(self.changed_data) and not self.errors:
+            before = len(self.instance.pending_periods()) if self.instance.pk else 0
+            if not started:
+                self.instance.starts_on = data.get("starts_on")
             self.instance.ends_on = data.get("ends_on")
             self.instance.periodicity = data.get("periodicity")
             self.instance.create_invoice_on_day = data.get("create_invoice_on_day")
-            if len(periods := self.instance.pending_periods()) > max(before, 1):
+            periods = self.instance.pending_periods()
+            if (
+                len(periods) > max(before, 1)
+                if started
+                else len(periods) > before and periods[0][1] < dt.date.today()
+            ):
                 message = (
                     _(
                         "This creates %(count)s invoices for the periods since"

@@ -305,17 +305,21 @@ class InvoicesAPITest(TestCase):
                 f"{url}{query}", data, content_type="application/json"
             )
 
-        response = patch({
-            "subtotal": "600.00",
-            "discount": "50.00",
-            "third_party_costs": "100.00",
-            "periodicity": "quarterly",
-            "create_invoice_on_day": -10,
-            "liable_to_vat": False,
-            "create_project": True,
-            "postal_address": ADDRESS.replace("Hans", "Fritz"),
-            "description": "Servers",
-        })
+        # Quarterly since 2024 creates all those invoices at once
+        response = patch(
+            {
+                "subtotal": "600.00",
+                "discount": "50.00",
+                "third_party_costs": "100.00",
+                "periodicity": "quarterly",
+                "create_invoice_on_day": -10,
+                "liable_to_vat": False,
+                "create_project": True,
+                "postal_address": ADDRESS.replace("Hans", "Fritz"),
+                "description": "Servers",
+            },
+            "?ignore_warnings=recurring-invoice-backlog",
+        )
         self.assertEqual(response.status_code, 200, response.content)
         data = response.json()
         self.assertEqual(data["subtotal"], "600.00")

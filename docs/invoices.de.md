@@ -136,7 +136,7 @@ Startdatum und Periodizität nicht mehr ändern; beende die Stapelrechnung
 dafür und erstelle eine neue. Eine beendete Stapelrechnung zu
 reaktivieren oder Rechnungen mehr Tage vor ihrer Periode zu erstellen
 warnt, wenn dadurch die Rechnungen mehrerer Perioden auf einmal
-entstehen. Neue Rechnungen werden in
+entstehen, ebenso Stapelrechnungen, deren erste Periode schon vorbei ist. Neue Rechnungen werden in
 Vorbereitung erstellt, als versendet markiert oder automatisch
 verschickt (die Liste filtert danach); die verantwortliche Person erhält eine Mail. Die Stapelrechnung zeigt die
 Mail, die sie verschickt, mit Platzhaltern für die Werte jeder Rechnung. Mit «Projekt

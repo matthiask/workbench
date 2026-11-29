@@ -366,6 +366,38 @@ class RecurringTest(TestCase):
             )
             self.assertRedirects(response, ri.urls["detail"])
 
+    def test_new_recurring_invoice_backlog(self):
+        """New recurring invoices starting in the past warn about the invoices
+        of the past periods they create at once"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(person.primary_contact)
+        url = f"/recurring-invoices/create/?contact={person.pk}"
+        data = {
+            "customer": person.organization_id,
+            "contact": person.id,
+            "title": "recur",
+            "owned_by": person.primary_contact_id,
+            "postal_address": "Name\nStreet\nCity",
+            "starts_on": "2025-01-01",
+            "periodicity": "monthly",
+            "create_invoice_on_day": -20,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "prepare",
+        }
+        with travel("2025-07-15 12:00"):
+            response = self.client.post(url, data)
+            self.assertContains(response, "recurring-invoice-backlog")
+            self.assertContains(response, "8 invoices for the periods since")
+
+            # One invoice for the current period is fine
+            response = self.client.post(url, data | {"starts_on": "2025-07-01"})
+            self.assertEqual(response.status_code, 302)
+
     def test_create_invoice_on_day_backlog(self):
         """Creating invoices earlier warns about the invoices it creates at
         once"""

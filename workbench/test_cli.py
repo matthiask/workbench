@@ -2559,6 +2559,9 @@ planned_work:
             "--no-vat",
             "--ends-on",
             "2030-12-31",
+            # Quarterly since 2024 creates all those invoices at once
+            "--ignore-warning",
+            "recurring-invoice-backlog",
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("quarterly", result.output)
