@@ -188,7 +188,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         to=settings.AUTH_USER_MODEL,
-                        verbose_name="contact person",
+                        verbose_name="owner",
                     ),
                 ),
             ],

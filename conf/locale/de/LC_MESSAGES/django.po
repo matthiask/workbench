@@ -1831,8 +1831,8 @@ msgstr "eingefroren"
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/projects/campaign_detail.html
 #: workbench/templates/projects/project_detail.html workbench/tools/xlsx.py
-msgid "contact person"
-msgstr "Ansprechperson"
+msgid "owner"
+msgstr "Owner"
 
 #: workbench/credit_control/reporting.py
 #: workbench/templates/invoices/invoice_detail.html
@@ -2017,8 +2017,8 @@ msgid "This field is required when probability is high."
 msgstr "Dieses Feld wird benötigt wenn die Wahrscheinlichkeit hoch ist."
 
 #: workbench/deals/forms.py
-msgid "The contact person has to contribute to the deal."
-msgstr "Die Ansprechperson muss zum Geschäft beitragen."
+msgid "The owner has to contribute to the deal."
+msgstr "Wer Owner ist, muss zum Geschäft beitragen."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
@@ -2394,7 +2394,7 @@ msgstr "Konnte keine Spesen finden für die Rückerstattung."
 
 #: workbench/expenses/models.py
 msgid "Only its owner and bookkeeping may change this expense report."
-msgstr "Nur die verantwortliche Person und die Buchhaltung können diese Spesenabrechnung ändern."
+msgstr "Nur Owner und Buchhaltung können diese Spesenabrechnung ändern."
 
 #: workbench/expenses/models.py
 msgid "Cannot update a closed expense report."
@@ -2576,7 +2576,7 @@ msgstr "Kein Kontakt für Störungen"
 
 #: workbench/hosting/models.py
 msgid "Owner has left"
-msgstr "Verantwortliche Person ist gegangen"
+msgstr "Owner ist nicht mehr da"
 
 #: workbench/hosting/models.py
 msgid "outages and maintenance"
@@ -2722,7 +2722,7 @@ msgstr "Empfänger:in"
 
 #: workbench/invoices/forms.py
 msgid "The owner of the invoice gets a copy and the replies."
-msgstr "Die verantwortliche Person der Rechnung erhält eine Kopie und die Antworten."
+msgstr "Owner der Rechnung erhält eine Kopie und die Antworten."
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "subject"
@@ -3402,7 +3402,7 @@ msgstr "Neue Rechnungen, die am oder vor dem Einfrierdatum datiert wären, werde
 
 #: workbench/invoices/models.py
 msgid "Proposed: the accounts payable address of the organization, the contact or the central address. The owner gets a copy and the replies."
-msgstr "Vorgeschlagen: die Kreditorenadresse der Organisation, der Kontakt oder die zentrale Adresse. Die verantwortliche Person erhält eine Kopie und die Antworten."
+msgstr "Vorgeschlagen: die Kreditorenadresse der Organisation, der Kontakt oder die zentrale Adresse. Owner erhält eine Kopie und die Antworten."
 
 #: workbench/invoices/models.py
 #: workbench/templates/invoices/recurringinvoice_detail.html
@@ -4882,8 +4882,8 @@ msgid "send a mail when the logged cost reaches"
 msgstr "Mail senden, wenn die aufgeschriebenen Kosten erreichen"
 
 #: workbench/projects/models.py
-msgid "The contact person receives a mail once. Useful when you agreed with the customer to get in touch before the cost cap is used up."
-msgstr "Die verantwortliche Person erhält einmalig eine Mail. Nützlich, wenn Du mit der Kundschaft vereinbart hast, Dich zu melden, bevor das Kostendach aufgebraucht ist."
+msgid "The owner receives a mail once. Useful when you agreed with the customer to get in touch before the cost cap is used up."
+msgstr "Wer Owner ist, erhält einmalig eine Mail. Nützlich, wenn Du mit der Kundschaft vereinbart hast, Dich zu melden, bevor das Kostendach aufgebraucht ist."
 
 #: workbench/projects/models.py
 msgid "budget alert sent at"
@@ -6333,7 +6333,7 @@ msgstr "Empfänger:in auswählen"
 
 #: workbench/templates/invoices/reminders.html
 msgid "Contact missing"
-msgstr "Ansprechperson fehlt"
+msgstr "Kontakt fehlt"
 
 #: workbench/templates/invoices/service_form.html
 #: workbench/templates/offers/offer_form.html
@@ -7737,10 +7737,9 @@ msgstr ""
 
 #: workbench/templates/expenses/expensereport_form.html
 msgid ""
-"Changing the contact person reloads the form, changes made below are lost."
+"Changing the owner reloads the form, changes made below are lost."
 msgstr ""
-"Ein Wechsel der Ansprechperson lädt das Formular neu, Änderungen unten gehen "
-"dabei verloren."
+"Owner wechseln lädt das Formular neu, Änderungen unten gehen dabei verloren."
 
 #, python-format
 #~ msgid "Unknown or declined offer %r."

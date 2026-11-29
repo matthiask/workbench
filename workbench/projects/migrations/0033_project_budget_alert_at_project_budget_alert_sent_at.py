@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
             field=models.DecimalField(
                 blank=True,
                 decimal_places=2,
-                help_text="The contact person receives a mail once. Useful when you agreed with the customer to get in touch before the cost cap is used up.",
+                help_text="The owner receives a mail once. Useful when you agreed with the customer to get in touch before the cost cap is used up.",
                 max_digits=10,
                 null=True,
                 validators=[django.core.validators.MinValueValidator(0)],

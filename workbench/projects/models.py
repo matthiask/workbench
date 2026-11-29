@@ -134,7 +134,7 @@ class Campaign(Model):
     title = models.CharField(_("title"), max_length=200)
     description = models.TextField(_("description"), blank=True)
     owned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, verbose_name=_("contact person")
+        User, on_delete=models.PROTECT, verbose_name=_("owner")
     )
     _fts = models.TextField(editable=False, blank=True)
 
@@ -346,7 +346,7 @@ class Project(Model):
         ),
     )
     owned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, verbose_name=_("contact person")
+        User, on_delete=models.PROTECT, verbose_name=_("owner")
     )
 
     type = models.CharField(
@@ -401,7 +401,7 @@ class Project(Model):
         blank=True,
         null=True,
         help_text=_(
-            "The contact person receives a mail once. Useful when you agreed"
+            "The owner receives a mail once. Useful when you agreed"
             " with the customer to get in touch before the cost cap is used up."
         ),
     )

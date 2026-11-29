@@ -95,7 +95,7 @@ Zugangsdaten selbst).
   Site erstellt eine für sie.
 - Aktive Sites ohne laufende Stapelrechnung (und ohne Grund
   dafür, z.B. einen Wartungsvertrag), ohne Kontakt für Störungen oder
-  deren verantwortliche Person gegangen ist stehen unter «Mit Problemen».
+  deren Owner nicht mehr da ist, stehen unter «Mit Problemen».
 - Ein **Server** listet die Kontakte für Störungen all seiner aktiven
   Sites mit ihren Emailadressen, zum Kopieren für eine Mail zu einem
   Wartungsfenster. Zieht eine Site um, ändert sich nur ihr Server. Seine

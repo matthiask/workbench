@@ -63,9 +63,7 @@ class DealsTest(TestCase):
         }
 
         response = self.client.post("/deals/create/", data)
-        self.assertContains(
-            response, "The contact person has to contribute to the deal."
-        )
+        self.assertContains(response, "The owner has to contribute to the deal.")
         self.assertFalse(Deal.objects.exists())
 
         data[f"user_{other.pk}_contribution"] = 50

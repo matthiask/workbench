@@ -143,7 +143,7 @@ class InvoiceSearchForm(Form):
                 yield [
                     *all_verbose_names(queryset.model),
                     capfirst(gettext("project")),
-                    capfirst(gettext("contact person")),
+                    capfirst(gettext("owner")),
                     capfirst(gettext("type")),
                     capfirst(gettext("closed on")),
                 ]

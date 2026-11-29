@@ -10,10 +10,10 @@
             <label
               for="expensereport-owned-by"
               class="form-label fw-semibold"
-            >{% translate 'contact person'|capfirst %}</label>
+            >{% translate 'owner'|capfirst %}</label>
             <small class="form-text text-muted form-help-text">
               {% translate "Bookkeeping also creates expense reports for others and for people who left." %}
-              {% translate "Changing the contact person reloads the form, changes made below are lost." %}
+              {% translate "Changing the owner reloads the form, changes made below are lost." %}
             </small>
             <select name="owned_by" id="expensereport-owned-by" class="form-select">
               {% for label, users in form.owner_choices %}

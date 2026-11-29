@@ -27,7 +27,7 @@ class ExpenseReport(Model):
         User,
         on_delete=models.PROTECT,
         related_name="expensereports",
-        verbose_name=_("contact person"),
+        verbose_name=_("owner"),
     )
     total = MoneyField(
         _("total"),

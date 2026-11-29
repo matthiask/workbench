@@ -67,8 +67,7 @@ class DealSearchForm(Form):
         widget=Autocomplete(model=Organization),
         label="",
     )
-    # Contact persons contribute too, "inactive users" are the contact
-    # persons who left
+    # Owners contribute too, "inactive users" are the owners who left
     contributor = forms.TypedChoiceField(
         coerce=int,
         required=False,
@@ -330,9 +329,7 @@ class DealForm(ModelForm):
             and (field := f"user_{owner.pk}_contribution") in self.fields
             and not data.get(field)
         ):
-            self.add_error(
-                "owned_by", _("The contact person has to contribute to the deal.")
-            )
+            self.add_error("owned_by", _("The owner has to contribute to the deal."))
         return data
 
     def save(self):

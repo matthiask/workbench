@@ -9,8 +9,9 @@ auf Geschäfte.
 «Geschäfte» → «+ Geschäft», oder «Neu» → «Geschäft» bei einer
 Organisation oder Person.
 
-- **Kundschaft** und **Kontakt**; **Ansprechperson** ist, wer für das
-  Geschäft verantwortlich ist, standardmässig du.
+- **Kundschaft** und **Kontakt** (die Person bei der Kundschaft);
+  **Owner** ist, wer für das Geschäft verantwortlich ist, standardmässig
+  du.
 - **Wahrscheinlichkeit**: tief, normal oder hoch. Hoch braucht das
   erwartete Entscheidungsdatum.
 - **Entscheidung erwartet am**, mit Abkürzungen von einer Woche bis drei
@@ -18,7 +19,7 @@ Organisation oder Person.
 - **Wert**: ein Betrag pro Werttyp (z.B. pro Art der Arbeit); der Wert
   des Geschäfts ist ihre Summe.
 - **Treibende Kraft**: wer beiträgt, normal oder als hauptsächlich
-  treibende Kraft. Die Ansprechperson trägt immer bei. Der Bericht der
+  treibende Kraft. Wer Owner ist, trägt immer bei. Der Bericht der
   gewonnenen Geschäfte teilt gewonnene Werte nach diesen Beiträgen auf.
 
 ## Die Pipeline

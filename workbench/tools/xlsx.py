@@ -302,7 +302,7 @@ class WorkbenchXLSXDocument(XLSXDocument):
         self.table(
             [
                 capfirst(_("project")),
-                capfirst(_("contact person")),
+                capfirst(_("owner")),
                 _("sold"),
                 _("discount"),
                 _("Logbook"),

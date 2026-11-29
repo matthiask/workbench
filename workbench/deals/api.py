@@ -612,7 +612,7 @@ class DealIn(InputSchema):
         " organization.",
     )
     contact: int | None = Field(
-        default=None, description="ID of the contact person at the customer."
+        default=None, description="ID of the contact at the customer."
     )
     owned_by: str | None = Field(
         default=None,
@@ -782,7 +782,7 @@ class DealPatch(InputSchema):
     description: str | None = None
     customer: int | None = Field(default=None, description="Organization ID.")
     contact: int | None = Field(
-        default=None, description="ID of the contact person, null removes it."
+        default=None, description="ID of the contact at the customer, null removes it."
     )
     owned_by: str | None = Field(default=None, description="Short name.")
     probability: Literal["low", "normal", "high"] | None = None

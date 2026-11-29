@@ -7,15 +7,15 @@ when it's decided. They need access to deals.
 
 "Deals" → "+ Deal", or "New" → "Deal" on an organization or a person.
 
-- **Customer** and **contact**; **contact person** is who's responsible
-  for the deal, you by default.
+- **Customer** and **contact** (the customer's person); the **owner** is
+  who's responsible for the deal, you by default.
 - **Probability**: low, normal or high. High needs the expected
   decision date.
 - **Decision expected on**, with shortcuts for one week to three months.
 - **Value**: an amount per value type (e.g. per kind of work); the
   deal's value is their sum.
 - **Driving force**: who contributes, normally or as main driving force.
-  The contact person always contributes. The accepted deals report
+  The owner always contributes. The accepted deals report
   splits won values by these contributions.
 
 ## The pipeline

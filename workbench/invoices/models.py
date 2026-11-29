@@ -214,7 +214,7 @@ class Invoice(ModelWithTotal):
         _("service period until"), blank=True, null=True
     )
     owned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, verbose_name=_("contact person")
+        User, on_delete=models.PROTECT, verbose_name=_("owner")
     )
 
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
@@ -940,7 +940,7 @@ class RecurringInvoice(ModelWithTotal):
     title = models.CharField(_("title"), max_length=200)
     description = models.TextField(_("description"), blank=True)
     owned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, verbose_name=_("contact person")
+        User, on_delete=models.PROTECT, verbose_name=_("owner")
     )
 
     created_at = models.DateTimeField(_("created at"), default=timezone.now)

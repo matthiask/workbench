@@ -934,7 +934,7 @@ class ProjectIn(InputSchema):
         " organization.",
     )
     contact: int | None = Field(
-        default=None, description="ID of the contact person at the customer."
+        default=None, description="ID of the contact at the customer."
     )
     type: Literal["order", "maintenance", "internal"] = "order"
     internal_type: str | None = Field(
@@ -1040,7 +1040,7 @@ class ProjectPatch(InputSchema):
     description: str | None = None
     customer: int | None = Field(default=None, description="Organization ID.")
     contact: int | None = Field(
-        default=None, description="ID of the contact person, null removes it."
+        default=None, description="ID of the contact at the customer, null removes it."
     )
     type: Literal["order", "maintenance", "internal"] | None = None
     internal_type: str | None = Field(
