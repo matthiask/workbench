@@ -589,7 +589,9 @@ decisions below have been implemented too.
 - QR bills use structured debtor addresses (SIX, since November 2025).
 - PDFs of cancelled invoices show their down payment deduction as sent.
 - The debtors export keeps listing all cancelled invoices.
-- The expense report PDF stays as it is (per currency).
+- The expense report PDF stays as it is, with totals per currency:
+  expenses in a foreign currency may be reimbursed in that currency
+  directly.
 - Dunning letters stay without a total row.
 - The work anniversaries mail goes to personnel administration.
 - Mails to colleagues are in their language (budget alert, unsent
