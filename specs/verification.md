@@ -20,15 +20,14 @@ state.
   invoices; creating invoices through the API is special, revisit later.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
-- Recurring invoices with `create_project` aren't closed automatically and
-  their projects stay accruals as long as they're open; people should close
-  them, this is to be solved another way (see the journal note about
-  closing projects automatically).
 
 ## Decided
 
 ### Invoices and payments
 
+- Recurring invoices with `create_project` aren't closed automatically,
+  their projects stay accruals while they're open: whoever uses them
+  closes the projects (rarely used, not worth automating).
 - The tax amount is the total minus the total excl. tax, so it absorbs the
   rounding to 5 cents (no rounding line). The total in the browser is
   informative and may differ from the server's by 5 cents.
