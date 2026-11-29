@@ -121,7 +121,9 @@ on an internal project.
 - **Third party costs**: what was paid to others, including tax.
 - **Cost**: what the customer is invoiced. "100%" and "115%" copy the
   third party costs, the latter with a surcharge. Workbench warns when
-  the third party costs are higher than the cost.
+  the third party costs are higher than the cost, and when the same
+  costs (service, day, amounts and description) have already been logged
+  for the same person.
 - **Paid from my own pocket** (where expense reports are enabled) marks
   expenses to be reimbursed; they need third party costs. Expenses in
   another currency keep their original currency and amount.

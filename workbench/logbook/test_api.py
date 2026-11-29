@@ -403,6 +403,42 @@ class LogbookChangesAPITest(TestCase):
             ["third_party_costs"],
         )
 
+    def test_create_cost_duplicate(self):
+        """Posting the same cost twice (e.g. a retried request) warns, the
+        expense isn't reimbursed twice by accident"""
+        service = factories.ServiceFactory.create()
+        self.client.force_login(service.project.owned_by)
+        data = {
+            "service": service.pk,
+            "cost": 10,
+            "third_party_costs": 10,
+            "are_expenses": True,
+            "description": "Taxi",
+        }
+        response = self.post("/api/logbook/costs/", data)
+        self.assertEqual(response.status_code, 200, response.content)
+
+        response = self.post("/api/logbook/costs/", data)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["maybe-duplicate"],
+        )
+        # Another amount or another day isn't a duplicate
+        response = self.post("/api/logbook/costs/", data | {"cost": 12})
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.post(
+            "/api/logbook/costs/",
+            data | {"rendered_on": in_days(-1).isoformat()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        # Not only the latest entry: the duplicate of the first one warns too
+        response = self.post("/api/logbook/costs/", data)
+        self.assertEqual(response.status_code, 422)
+        response = self.post("/api/logbook/costs/", data, ignore=["maybe-duplicate"])
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(LoggedCost.objects.count(), 4)
+
     @override_settings(
         FEATURES={FEATURES.EXPENSES: F.NEVER, FEATURES.FOREIGN_CURRENCIES: F.NEVER}
     )

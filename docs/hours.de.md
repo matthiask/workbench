@@ -132,7 +132,9 @@ Kosten gehören auf ein internes Projekt.
 - **Fremdkosten**: was an andere bezahlt wurde, inklusive MwSt.
 - **Kosten**: was der Kundschaft verrechnet wird. «100%» und «115%»
   übernehmen die Fremdkosten, letzteres mit einem Zuschlag. Workbench
-  warnt, wenn die Fremdkosten höher sind als die Kosten.
+  warnt, wenn die Fremdkosten höher sind als die Kosten, und wenn
+  dieselben Kosten (Leistung, Tag, Beträge und Beschreibung) für dieselbe
+  Person schon erfasst sind.
 - **Mit eigenem Geld bezahlt** (wo Spesenabrechnungen eingeschaltet
   sind) markiert Spesen, die zurückerstattet werden; sie brauchen
   Fremdkosten. Spesen in einer anderen Währung behalten ihre

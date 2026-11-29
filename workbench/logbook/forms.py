@@ -912,6 +912,40 @@ class LoggedCostForm(ModelForm):
                 )
         if data.get("rendered_on") and data["rendered_on"] > in_days(360):
             errors["rendered_on"] = _("That's too far in the future.")
+
+        # Any identical entry of the same day, not only the latest one:
+        # costs are often logged in batches (e.g. from receipts), and a
+        # retried request shouldn't get an expense reimbursed twice
+        duplicate_fields = [
+            field
+            for field in (
+                "service",
+                "rendered_by",
+                "rendered_on",
+                "cost",
+                "third_party_costs",
+                "expense_currency",
+                "expense_cost",
+                "description",
+            )
+            if field in self.fields
+        ]
+        if (
+            not errors
+            and all(
+                data.get(field)
+                for field in ("service", "rendered_by", "rendered_on", "cost")
+            )
+            and (not self.instance.pk or set(duplicate_fields) & set(self.changed_data))
+            and LoggedCost.objects
+            .filter(**{field: data.get(field) for field in duplicate_fields})
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            self.add_warning(
+                _("This seems to be a duplicate. Is it?"), code="maybe-duplicate"
+            )
+
         raise_if_errors(errors)
         return data
 
