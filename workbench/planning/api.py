@@ -25,6 +25,7 @@ from workbench.planning.models import (
     ExternalWork,
     Milestone,
     PlannedWork,
+    delete_emptied_milestones,
     future_weeks_on_closed_project,
     outside_employment_message,
     weeks_outside_employment,
@@ -680,8 +681,12 @@ def planning_import(  # noqa: C901
                 milestone.save()
             for pw in planned_work:
                 pw.save()
-            for pw in delete_work:
-                pw.delete()
+            # Milestones of this import stay, also without work
+            PlannedWork.objects.filter(pk__in=[pw.pk for pw in delete_work]).delete()
+            delete_emptied_milestones(
+                {pw.milestone_id for pw in delete_work}
+                - {milestone.pk for milestone in milestones}
+            )
             for milestone in delete_milestones:
                 milestone.delete()
 

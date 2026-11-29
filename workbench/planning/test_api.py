@@ -298,6 +298,27 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(project.milestones.exists())
 
+        # Milestones in the same import stay
+        kept = work()
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/import/",
+            {
+                "milestones": [
+                    {
+                        "id": kept.milestone_id,
+                        "title": "Renamed",
+                        "date": in_days(60).isoformat(),
+                    }
+                ],
+                "delete_planned_work": [kept.pk],
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            list(project.milestones.values_list("title", flat=True)), ["Renamed"]
+        )
+
     def test_import_unchanged_context(self):
         """Planned work sent back unchanged is accepted, also with users who
         left and offers which have been declined since"""
