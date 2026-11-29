@@ -731,7 +731,8 @@ class PDFDocument(_PDFDocument):
         invoices = list(invoices)
 
         self.init_letter()
-        self.p(invoices[-1].postal_address)
+        # The newest address, it may have changed since older invoices
+        self.p(max(invoices, key=lambda i: (i.invoiced_on, i.pk)).postal_address)
         self.next_frame()
         self.p("Zürich, %s" % local_date_format(dt.date.today()))
         self.spacer()
