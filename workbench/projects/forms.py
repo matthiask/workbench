@@ -435,6 +435,21 @@ class ProjectForm(ModelForm):
                 code="flat-rate-but-already-services",
             )
 
+        if (
+            {"campaign", "customer"} & set(self.changed_data)
+            and (campaign := data.get("campaign"))
+            and (customer := data.get("customer"))
+            and campaign.customer_id != customer.id
+        ):
+            self.add_warning(
+                _(
+                    "The campaign %(campaign)s belongs to another customer"
+                    " (%(customer)s). Is this project part of it?"
+                )
+                % {"campaign": campaign, "customer": campaign.customer},
+                code="campaign-of-another-customer",
+            )
+
         self._closing_warnings(data)
 
         if (

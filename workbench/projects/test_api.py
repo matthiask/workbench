@@ -407,6 +407,39 @@ class ProjectsAPITest(TestCase):
         data = self.client.get(f"/api/projects/{project.pk}/").json()
         self.assertEqual(data["campaign"]["id"], campaign.pk)
 
+    def test_campaign_of_another_customer(self):
+        """Joining the campaign of another customer warns, like the project
+        form (campaigns may span related organizations)"""
+        project = factories.ProjectFactory.create()
+        campaign = factories.CampaignFactory.create()
+        self.client.force_login(project.owned_by)
+        url = f"/api/projects/{project.pk}/"
+
+        response = self.client.patch(
+            url, {"campaign": campaign.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["campaign-of-another-customer"],
+        )
+        response = self.client.patch(
+            f"{url}?ignore_warnings=campaign-of-another-customer",
+            {"campaign": campaign.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # The campaign of the own customer is fine
+        campaign.customer = project.customer
+        campaign.save()
+        project.campaign = None
+        project.save()
+        response = self.client.patch(
+            url, {"campaign": campaign.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     @override_settings(FEATURES={FEATURES.CAMPAIGNS: F.ALWAYS})
     def test_campaign_create(self):
         """Campaigns are created through the web form, owned by the current

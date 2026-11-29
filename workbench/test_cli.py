@@ -332,7 +332,9 @@ class CLITest(TestCase):
     def test_project_fields(self):
         """All fields of the project form can be changed"""
         project = factories.ProjectFactory.create(owned_by=self.user)
-        campaign = factories.CampaignFactory.create(title="Spring campaign")
+        campaign = factories.CampaignFactory.create(
+            title="Spring campaign", customer=project.customer
+        )
         factories.CostCenterFactory.create(title="Development")
         result = self.wb(
             "projects",

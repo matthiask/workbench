@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 03:47+0100\n"
+"POT-Creation-Date: 2026-11-29 04:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2555,16 +2555,6 @@ msgstr "Site-Kontakte"
 msgid "Reminders can only be postponed for sent invoices."
 msgstr "Zahlungserinnerungen können nur für versendete Rechnungen aufgeschoben werden."
 
-#: workbench/invoices/api.py workbench/invoices/models.py
-#, python-format
-msgid "Reminders cannot be postponed by more than %(days)s days (that would be later than %(date)s)."
-msgstr "Zahlungserinnerungen können höchstens %(days)s Tage aufgeschoben werden (also nicht später als %(date)s)."
-
-#: workbench/invoices/api.py workbench/invoices/forms.py
-#, python-format
-msgid "You are postponing reminders until %(date)s, which is more than %(days)s days from now. Are you sure?"
-msgstr "Du schiebst die Zahlungserinnerungen bis am %(date)s auf, das sind mehr als %(days)s Tage ab heute. Bist Du sicher?"
-
 #: workbench/invoices/api.py workbench/planning/api.py
 #, python-format
 msgid "Unknown offer %r."
@@ -2673,6 +2663,11 @@ msgstr "%s Rechnungen in der Auswahl, das sind zu viele."
 #: workbench/timer/models.py workbench/tools/xlsx.py
 msgid "project"
 msgstr "Projekt"
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "You are postponing reminders until %(date)s, which is more than %(days)s days from now. Are you sure?"
+msgstr "Du schiebst die Zahlungserinnerungen bis am %(date)s auf, das sind mehr als %(days)s Tage ab heute. Bist Du sicher?"
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "recipient"
@@ -3122,6 +3117,11 @@ msgstr "Rechnungs- und/oder Fälligkeitsdatum fehlen für den augewählten Statu
 #: workbench/invoices/models.py
 msgid "Invalid status when closed on is already set."
 msgstr "Ungültiger Status wenn \"Geschlossen am\"-Feld schon gesetzt ist."
+
+#: workbench/invoices/models.py
+#, python-format
+msgid "Reminders cannot be postponed by more than %(days)s days (that would be later than %(date)s)."
+msgstr "Zahlungserinnerungen können höchstens %(days)s Tage aufgeschoben werden (also nicht später als %(date)s)."
 
 #: workbench/invoices/models.py
 #, python-format
@@ -3922,6 +3922,10 @@ msgstr "Das Projekt ist geschlossen."
 msgid "Offers in preparation need at least one service."
 msgstr "Offerten in Vorbereitung brauchen mindestens eine Leistung."
 
+#: workbench/offers/api.py workbench/offers/forms.py
+msgid "This project has a budget retainer. This offer is added to it, release the retained budget with services without offer instead."
+msgstr "Dieses Projekt hat eine Offerte, welche Budget zurückbehält. Diese Offerte wird dazugezählt. Gib das zurückbehaltene Budget stattdessen mit Leistungen ohne Offerte frei."
+
 #: workbench/offers/api.py
 msgid "Only offers in preparation can be replaced."
 msgstr "Nur Offerten in Vorbereitung können ersetzt werden."
@@ -4008,10 +4012,6 @@ msgstr "Die Arbeit an dieser Offerte ist abgeschlossen, auf hinzugefügten Leist
 #: workbench/offers/forms.py
 msgid "This project has other offers. They are added to the budget retainer, release the retained budget with services without offer."
 msgstr "Dieses Projekt hat weitere Offerten. Sie werden zum zurückbehaltenen Budget dazugezählt. Gib das zurückbehaltene Budget mit Leistungen ohne Offerte frei."
-
-#: workbench/offers/forms.py
-msgid "This project has a budget retainer. This offer is added to it, release the retained budget with services without offer instead."
-msgstr "Dieses Projekt hat eine Offerte, welche Budget zurückbehält. Diese Offerte wird dazugezählt. Gib das zurückbehaltene Budget stattdessen mit Leistungen ohne Offerte frei."
 
 #: workbench/offers/forms.py workbench/offers/models.py
 #, python-format
@@ -4621,6 +4621,11 @@ msgstr "Dieses Projekt hat schon Rechnungen. Der Rechnungskunde wird auch angepa
 #: workbench/projects/forms.py
 msgid "You are adding a flat rate to a project which already has services. Those services' effort types and rates will be overwritten."
 msgstr "Du setzst einen Pauschalsatz bei einem Projekt, welches schon Leistungen hat. Der Aufwandtyp und Stundensatz dieser Leistungen wird überschrieben."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "The campaign %(campaign)s belongs to another customer (%(customer)s). Is this project part of it?"
+msgstr "Die Kampagne %(campaign)s gehört einer anderen Kundschaft (%(customer)s). Gehört dieses Projekt dazu?"
 
 #: workbench/projects/forms.py
 #, python-brace-format

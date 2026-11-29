@@ -18,7 +18,8 @@ pro Jahr nummeriert (z.B. 2026-0042).
 
 Die Projektbeschreibung beschreibt das Projekt fürs Team; Offerten haben
 ihre eigenen Beschreibungen. Je nach Zugriff hat ein Projekt auch eine
-**Kampagne** (fasst Projekte einer Kundschaft zusammen), eine
+**Kampagne** (fasst Projekte einer Kundschaft zusammen; die Kampagne
+einer anderen Kundschaft warnt), eine
 Kostenstelle, einen Pauschalsatz für alle seine Leistungen und eine
 [Budgetwarnung](reports.de.md#projekte).
 

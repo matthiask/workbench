@@ -18,7 +18,8 @@ new project with its details. Projects are numbered per year
 
 The project description describes the project for the team; offers have
 their own descriptions. Depending on your access, a project also has a
-**campaign** (grouping projects of a customer), a cost center, a flat
+**campaign** (grouping projects of a customer; a campaign of another
+customer warns), a cost center, a flat
 rate for all its services and a [budget alert](reports.md#projects).
 
 ## Services
