@@ -454,29 +454,9 @@ flag removed in b214f9b6; the source can still be chosen.
 
 ## Round 10 (2026-11-29)
 
-Four agents (money lifecycle, reports, time, contacts/deals/API).
-
-### To fix
-
-- Campaign and organization statistics count future-dated invoices (gross
-  margin per hour, invoices without project); the organization's "Offered"
-  tile reads a key renamed to `sold` in 2022 (always 0.00).
-- The logging statistics truncate breaks to UTC days and measure delays
-  from noon UTC.
-- Squeeze and accepted deals crash on empty dates, labor costs on
-  non-numeric `project` / `cost_center`.
-- Moving a service to a flat rate project stores "flat rate" in the mover's
-  language; costs in expense reports can change their original currency.
-- Timer: "send to logbook" uses the UTC date; breaks crossing midnight in
-  UTC can't be changed; new planned work far ahead can't be created.
-- Planning changes mail: confirming paid leave is reported as a change, a
-  vacation changed into a working time correction isn't reported.
-- `POST /api/absences/?replaces=` deletes another absence.
-- `POST /api/contacts/people/` lets the requesting user take over the
-  organization instead of the new primary contact.
-- The audit log of offers and credit entries keeps `_fts`: renaming a
-  customer adds empty sessions to the offer history.
-- The `workbench-deals` skill uses `wb users --json` (fails).
+Four agents (money lifecycle, reports, time, contacts/deals/API). The
+verified bugs and the decisions below have been implemented (the commits
+after "Verification: Findings of the tenth round", up to wb 0.63.0).
 
 ### Decided
 
@@ -484,8 +464,9 @@ Four agents (money lifecycle, reports, time, contacts/deals/API).
   logging (API and web forms by their queryset, not only their choices);
   people's primary contacts may still be users who left.
 - Budget transfers to closed projects are rejected.
-- Timestamps in the future are rejected (web and API). The hours prefill
-  stays as it is: working through midnight is allowed in exceptional
+- Timestamps in the future stay possible (`wb timestamps stop +15`); who
+  creates them lives with the consequences. The hours prefill stays as it
+  is, it's a helper: working through midnight is allowed in exceptional
   cases, the 12 hours maximum handles the standard case.
 - Breaks stay visible to everyone.
 - The fixed amount form's "invoiced so far" leaves out credits (like
@@ -498,6 +479,28 @@ Four agents (money lifecycle, reports, time, contacts/deals/API).
 - Budget alerts of owners who left go to the active project owner, else to
   `CONTROLLING`, like needs action.
 - Payments aren't assigned to credits.
-- The notes API's object filters are combined with AND.
+- The notes API's object filters stay combined with OR (documented): a
+  note is on one object, AND would never match.
 - Left alone: invoices dated later in the month in progress count in its
   gross margin (documented).
+
+### Risks, not tested (for a later round)
+
+- Recurring invoices don't copy a tax rate, every invoice gets today's
+  default rate (matters when the rate changes, also for backlogs).
+- Partial payments mark invoices as paid without a warning; dunning
+  letters ignore credits on the same project.
+- Projects can join campaigns of other customers.
+- `LoggedHoursForm` / `BreakForm` with `?timestamp=` re-link timestamps
+  already linked to other entries.
+- `Absence.days` has `max_digits=4` (at most 99.99 days).
+- `POST /api/notes/` and postponing reminders have no `dry_run`.
+- `deal_delete` catches `ProtectedError` instead of using
+  `check_allow_delete()`.
+- The Brevo upload only catches `HTTPError` (never raised without
+  `raise_for_status()`), only syncs inserted people and email addresses.
+- Histories of planned work, milestones and external work don't require
+  `PLANNING`; expense reports are open to everyone.
+- Open items: sent invoices without due date (old data) would crash
+  `_open_items_chart`; `employment_percentages()` stops at the current
+  year (squeeze periods reaching into next year).
