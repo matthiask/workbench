@@ -52,8 +52,9 @@ Das Schliessen:
   soll,
 - lässt das Erfassen noch 14 Tage mit einer Warnung zu und sperrt es
   dann,
-- warnt vor Anzahlungen, die noch mit keiner Rechnung verrechnet wurden,
-  und vor Rechnungen, die noch in Vorbereitung sind.
+- warnt vor Anzahlungen, die noch mit keiner Rechnung verrechnet wurden
+  (ausser sie sind die einzigen Rechnungen, also Vorauszahlungen), und vor
+  Rechnungen, die noch in Vorbereitung sind.
 
 Leere das Datum, um das Projekt wieder zu öffnen. Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne

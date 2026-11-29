@@ -109,6 +109,28 @@ class ProjectsAPITest(TestCase):
         self.assertIn(down_payment.code, detail[0]["msg"])
         self.assertIn(draft.code, detail[1]["msg"])
 
+    def test_close_with_prepayment(self):
+        """Down payments which are the only invoices of a project are
+        prepayments, closing doesn't warn about them"""
+        project = factories.ProjectFactory.create()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            type=Invoice.DOWN_PAYMENT,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+            subtotal=1000,
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"closed_on": in_days(0).isoformat()},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_stats(self):
         """Statistics of the selected projects"""
         project = factories.ProjectFactory.create()

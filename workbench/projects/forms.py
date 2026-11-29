@@ -476,8 +476,14 @@ class ProjectForm(ModelForm):
             and not self.instance.closed_on
         ):
             return
-        if not_applied := (
-            Invoice.objects
+        # Down payments which are the only invoices are prepayments
+        if (
+            self.instance.invoices
+            .exclude(status=Invoice.CANCELED)
+            .exclude(type=Invoice.DOWN_PAYMENT)
+            .exists()
+        ) and (
+            not_applied := Invoice.objects
             .invoiced()
             .filter(
                 project=self.instance,
