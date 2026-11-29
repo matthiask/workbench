@@ -4,8 +4,10 @@ from decimal import Decimal
 from itertools import accumulate
 
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from workbench.invoices.models import Invoice
+from workbench.logbook.models import LoggedCost
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.tools.charts import nice_step
 from workbench.tools.formats import Z2, currency, local_date_format
@@ -23,20 +25,34 @@ def _months_between(first, last):
 
 
 def _invoiced_gross_margin(project):
-    """Increases of the invoiced gross margin per invoice date, as computed by
-    the reports: third party costs are deducted once (the larger of invoiced
-    and logged), also when final invoices repeat those of down payments"""
+    """Changes of the invoiced gross margin per invoice date and per day with
+    logged third party costs, as computed by the reports: third party costs
+    are deducted once (the larger of invoiced and logged), also when final
+    invoices repeat those of down payments"""
     days = defaultdict(list)
     for invoice in (
         Invoice.objects.invoiced().filter(project=project).order_by("invoiced_on", "pk")
     ):
         days[invoice.invoiced_on].append(invoice.title)
+    for day in (
+        LoggedCost.objects
+        .filter(service__project=project, third_party_costs__isnull=False)
+        .values_list("rendered_on", flat=True)
+        .distinct()
+    ):
+        days.setdefault(day, [])
     entries, previous = [], Z2
-    for day, titles in days.items():
+    for day, titles in sorted(days.items()):
         total = gross_margin_components([project.pk], invoiced_until=day)[project.pk][
             "invoiced"
         ]
-        entries.append((day, total - previous, "\n".join(titles)))
+        # Logged costs only matter when they exceed the invoiced ones
+        if titles or total != previous:
+            entries.append((
+                day,
+                total - previous,
+                "\n".join(titles) or gettext("third party costs"),
+            ))
         previous = total
     return entries
 
@@ -86,7 +102,8 @@ def projected_vs_invoiced_chart(project, *, today=None):
                 "x": f"{x(day):.1f}",
                 "y": f"{y(total):.1f}",
                 "total": total,
-                "title": f"{local_date_format(day)}: +{currency(amount)}"
+                "title": f"{local_date_format(day)}:"
+                f" {'+' if amount >= 0 else ''}{currency(amount)}"
                 f" = {currency(total)}" + (f"\n{text}" if text else ""),
             })
         path.append(f"H{x(until):.1f}")

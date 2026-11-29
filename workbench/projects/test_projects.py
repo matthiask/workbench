@@ -18,6 +18,7 @@ from workbench.projects.charts import projected_vs_invoiced_chart
 from workbench.projects.forms import delete_future_planned_work
 from workbench.projects.models import InternalType, Project, Service
 from workbench.projects.views import projected_invoices_timeline
+from workbench.reporting.squeeze import project_gross_margin
 from workbench.timer.models import Timestamp
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
@@ -1706,3 +1707,36 @@ class ProjectedInvoicesTimelineTest(TestCase):
         self.assertEqual(
             [point["total"] for point in chart["invoiced"]["points"]], [4000, 8000]
         )
+
+    def test_projected_vs_invoiced_logged_costs_and_credits(self):
+        """Logged third party costs lower the invoiced gross margin on their
+        day, also after the last invoice; decreases have no plus sign"""
+        project = factories.ProjectFactory.create()
+        common = {
+            "project": project,
+            "customer": project.customer,
+            "contact": project.contact,
+            "status": Invoice.SENT,
+        }
+        factories.InvoiceFactory.create(
+            **common, invoiced_on=dt.date(2026, 2, 10), subtotal=10000
+        )
+        factories.LoggedCostFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=dt.date(2026, 3, 10),
+            cost=3000,
+            third_party_costs=3000,
+        )
+        factories.InvoiceFactory.create(
+            **common,
+            type=Invoice.CREDIT,
+            invoiced_on=dt.date(2026, 3, 20),
+            subtotal=-500,
+        )
+
+        chart = projected_vs_invoiced_chart(project, today=dt.date(2026, 4, 15))
+        points = chart["invoiced"]["points"]
+        self.assertEqual([point["total"] for point in points], [10000, 7000, 6500])
+        self.assertEqual(points[-1]["total"], project_gross_margin(project)["invoiced"])
+        self.assertTrue(points[1]["title"].startswith("10.03.2026: -3’000.00 = "))
+        self.assertTrue(points[2]["title"].startswith("20.03.2026: -500.00 = "))
