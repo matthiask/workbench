@@ -7,6 +7,7 @@ from django.urls import reverse
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice
+from workbench.offers.models import Offer
 from workbench.projects.models import Campaign, Project
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import check_code
@@ -119,6 +120,47 @@ class CampaignsTest(TestCase):
 
         self.assertEqual(campaign.statistics["overall"]["gross_margin_per_hour"], 100)
         self.assertEqual(project.customer.statistics["gross_margin_per_hour"], 100)
+
+    def test_statistics_future_dated_invoices(self):
+        """Statistics are as of today like the hours: invoices dated in the
+        future don't count yet, also those without project"""
+        campaign = factories.CampaignFactory.create()
+        project = factories.ProjectFactory.create(campaign=campaign)
+        later = dt.date.today() + dt.timedelta(days=10)
+        for invoice_project in [project, None]:
+            factories.InvoiceFactory.create(
+                project=invoice_project,
+                customer=project.customer,
+                contact=project.contact,
+                type=Invoice.FIXED,
+                subtotal=1000,
+                status=Invoice.SENT,
+                invoiced_on=later,
+                due_on=later + dt.timedelta(days=30),
+            )
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project), hours=4
+        )
+
+        overall = campaign.statistics["overall"]
+        self.assertEqual(overall["invoiced"], 0)
+        self.assertEqual(overall["gross_margin_per_hour"], 0)
+        statistics = project.customer.statistics
+        self.assertEqual(statistics["invoiced"], 0)
+        self.assertEqual(statistics["gross_margin_per_hour"], 0)
+
+    def test_organization_sold(self):
+        """The organization shows the accepted offers like campaigns"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+        offer.save()
+        user = factories.UserFactory.create()
+        user._features.append(FEATURES.CONTROLLING)
+        user.save()
+        self.client.force_login(user)
+        response = self.client.get(project.customer.urls["detail"])
+        self.assertContains(response, '<div class="wb-stat-value">1’000.00</div>')
 
     def test_lists(self):
         """Filter form smoke test"""

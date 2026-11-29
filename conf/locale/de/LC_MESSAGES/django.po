@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 01:42+0100\n"
+"POT-Creation-Date: 2026-11-29 02:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4025,9 +4025,7 @@ msgstr "%(value)s ist keine gültige URL."
 msgid "Service group"
 msgstr "Leistungsgruppe"
 
-#: workbench/offers/models.py
-#: workbench/templates/contacts/organization_detail.html
-#: workbench/templates/reporting/squeeze.html
+#: workbench/offers/models.py workbench/templates/reporting/squeeze.html
 msgid "Offered"
 msgstr "Offeriert"
 
@@ -5886,6 +5884,22 @@ msgid "Merge into another organization"
 msgstr "Mit anderer Organisation zusammenführen"
 
 #: workbench/templates/contacts/organization_detail.html
+#: workbench/templates/projects/campaign_detail.html
+#: workbench/templates/reporting/_budget_statistics_table.html
+#: workbench/templates/reporting/project_budget_statistics.html
+msgid "Offered and accepted"
+msgstr "Offeriert und akzeptiert"
+
+#: workbench/templates/contacts/organization_detail.html
+#: workbench/templates/projects/campaign_detail.html
+#: workbench/templates/projects/project_detail.html
+#: workbench/templates/reporting/_budget_statistics_table.html
+#: workbench/templates/reporting/project_budget_statistics.html
+#: workbench/tools/xlsx.py
+msgid "sold"
+msgstr "verkauft"
+
+#: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/reporting/key_data.html
 #: workbench/templates/reporting/key_data_gross_profit.html
 msgid "Gross profit"
@@ -6414,20 +6428,6 @@ msgstr "Erfasst"
 #: workbench/templates/reporting/_budget_statistics_table.html
 msgid "undefined rate"
 msgstr "Stundensatz fehlt"
-
-#: workbench/templates/projects/campaign_detail.html
-#: workbench/templates/reporting/_budget_statistics_table.html
-#: workbench/templates/reporting/project_budget_statistics.html
-msgid "Offered and accepted"
-msgstr "Offeriert und akzeptiert"
-
-#: workbench/templates/projects/campaign_detail.html
-#: workbench/templates/projects/project_detail.html
-#: workbench/templates/reporting/_budget_statistics_table.html
-#: workbench/templates/reporting/project_budget_statistics.html
-#: workbench/tools/xlsx.py
-msgid "sold"
-msgstr "verkauft"
 
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"

@@ -368,7 +368,9 @@ With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as o
 
 **Accruals snapshots** (`workbench/reporting/models.py:AccrualsQuerySet.accruals`): `delta_negative` of `Project.objects.open(on=cutoff).external()` on each month end; `create_accruals_for_last_month()` (fairy tasks) recomputes the last ~24 month ends.
 
-**Campaign page** (`Campaign.statistics`): same function over all projects of the campaign (open and closed, internal included, cutoff today), plus `gross_margin_per_hour` = Σ invoiced gross margin (`gross_margin_components`) / Σ `hours`.
+**Campaign page** (`Campaign.statistics`): same function over all projects of the campaign (open and closed, internal included, cutoff today), plus `gross_margin_per_hour` = Σ invoiced gross margin up to today (`gross_margin_components(invoiced_until=today)`) / Σ `hours`.
+
+**Organization page** (`Organization.statistics`, CONTROLLING): the same over the organization's projects (overall row only), plus its invoices without project up to today in "invoiced", "third party costs" and the gross margin per hour. "Sold" is the accepted offers like on the campaign page.
 
 Code: `workbench/reporting/project_budget_statistics.py:project_budget_statistics`, `workbench/reporting/views.py:project_budget_statistics_view`, `workbench/reporting/api.py:budget`, `workbench/tools/xlsx.py:project_budget_statistics`, `workbench/templates/reporting/project_budget_statistics.html`, `workbench/templates/reporting/_budget_statistics_table.html`.
 

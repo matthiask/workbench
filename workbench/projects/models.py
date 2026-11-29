@@ -176,10 +176,13 @@ class Campaign(Model):
 
         pbs = project_budget_statistics(self.projects.all())
         overall = pbs["overall"]
+        # As of today like the hours and the budget statistics
         gross_margin = sum(
             (
                 row["invoiced"]
-                for row in gross_margin_components(self.projects.all()).values()
+                for row in gross_margin_components(
+                    self.projects.all(), invoiced_until=dt.date.today()
+                ).values()
             ),
             Z2,
         )

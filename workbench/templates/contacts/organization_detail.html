@@ -82,13 +82,13 @@
   {% if request.user.features.CONTROLLING %}
     <div class="wb-stats wb-stats-5 mb-3">
       <div class="wb-stat">
-        <div class="wb-stat-label">
+        <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
           <a
             href="{% url 'offers_offer_list' %}?org={{ object.pk }}&amp;s=all"
             class="text-reset"
-          >{% translate 'Offered' %}</a>
+          >{% translate 'sold'|capfirst %}</a>
         </div>
-        <div class="wb-stat-value">{{ object.statistics.offered|currency }}</div>
+        <div class="wb-stat-value">{{ object.statistics.sold|currency }}</div>
       </div>
       <div class="wb-stat">
         <div class="wb-stat-label">

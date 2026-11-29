@@ -1,3 +1,4 @@
+import datetime as dt
 import itertools
 import re
 from urllib.parse import urlencode
@@ -280,10 +281,14 @@ class Organization(Model):
         from workbench.reporting.squeeze import gross_margin_components
 
         pbs = project_budget_statistics(self.project_set.all())["overall"]
+        # As of today like the hours and the budget statistics
+        today = dt.date.today()
         gross_margin = sum(
             (
                 row["invoiced"]
-                for row in gross_margin_components(self.project_set.all()).values()
+                for row in gross_margin_components(
+                    self.project_set.all(), invoiced_until=today
+                ).values()
             ),
             Z2,
         )
@@ -291,7 +296,7 @@ class Organization(Model):
         invoices = (
             self.invoice_set
             .invoiced()
-            .filter(project__isnull=True)
+            .filter(project__isnull=True, invoiced_on__lte=today)
             .order_by()
             .aggregate(Sum("total_excl_tax"), Sum("third_party_costs"))
         )
