@@ -205,3 +205,27 @@ class QRTest(TestCase):
         info = bill.call_args.kwargs["additional_information"]
         self.assertIn(invoice.code, info)
         self.assertIn("Referenz: PO 4711", info)
+
+    def test_no_bill_on_cancelled_invoices(self):
+        """Cancelled invoices aren't to be paid, they get no QR bill"""
+        from unittest import mock
+
+        from workbench import factories
+        from workbench.invoices.models import Invoice
+        from workbench.tools.pdf import PDFDocument
+
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            status=Invoice.CANCELED,
+            postal_address="Beispiel AG\nMusterweg 1\n3000 Bern",
+        )
+        self.client.force_login(invoice.owned_by)
+        with (
+            mock.patch.object(
+                settings.WORKBENCH, "QRBILL", {"account": "-"}, create=True
+            ),
+            mock.patch.object(PDFDocument, "append_qr_bill") as append_qr_bill,
+        ):
+            response = self.client.get(invoice.urls["pdf"])
+        self.assertEqual(response.status_code, 200)
+        append_qr_bill.assert_not_called()

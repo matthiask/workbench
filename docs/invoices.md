@@ -97,7 +97,7 @@ can't be changed anymore; cancel that invoice first.
 - **Mark as paid** in the invoice's menu, or by assigning a payment (see
   below).
 - Invoices **in preparation** are deleted, sent ones are **cancelled**
-  ("Cancel invoice"). Both release the logged entries and down payments
+  ("Cancel invoice"; their PDF has no QR bill anymore). Both release the logged entries and down payments
   for another invoice. A cancelled services invoice or one with down
   payments can't be reopened: create a new invoice instead. Deleting
   warns about invoices which have been sent before (cancel them if the

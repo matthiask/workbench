@@ -106,7 +106,7 @@ zuerst jene Rechnung.
 - **Als bezahlt markieren** im Menü der Rechnung oder durch Zuweisen
   einer Zahlung (siehe unten).
 - Rechnungen **in Vorbereitung** werden gelöscht, versandte
-  **storniert** («Rechnung stornieren»). Beides gibt die erfassten
+  **storniert** («Rechnung stornieren»; ihr PDF hat keinen QR-Einzahlungsschein mehr). Beides gibt die erfassten
   Einträge und Anzahlungen für eine andere Rechnung frei. Eine
   stornierte Leistungsrechnung oder eine mit Anzahlungen lässt sich nicht
   wieder öffnen: Erstelle stattdessen eine neue Rechnung. Beim Löschen

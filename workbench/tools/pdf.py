@@ -666,7 +666,13 @@ class PDFDocument(_PDFDocument):
             },
         )
 
-        if qr and getattr(settings.WORKBENCH, "QRBILL", None) and invoice.total > 0:
+        if (
+            qr
+            and getattr(settings.WORKBENCH, "QRBILL", None)
+            and invoice.total > 0
+            # Cancelled invoices aren't to be paid
+            and invoice.status != invoice.CANCELED
+        ):
             self.story.append(NextPageTemplate("QR"))
             self.next_frame()
             self.append_qr_bill(invoice)
