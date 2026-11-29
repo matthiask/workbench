@@ -3,7 +3,8 @@ import datetime as dt
 import hashlib
 import io
 import re
-from decimal import Decimal
+from collections import Counter
+from decimal import Decimal, InvalidOperation
 
 from django.utils.dateparse import parse_date
 from django.utils.encoding import force_str
@@ -41,7 +42,7 @@ def parse_zkb_csv(data):
             day = dt.datetime.strptime(row[day_column], "%d.%m.%Y").date()
             amount = row[amount_column] and Decimal(row[amount_column])
             reference = row[reference_column]
-        except AttributeError, IndexError, ValueError:
+        except AttributeError, IndexError, ValueError, InvalidOperation:
             continue
         if day and amount:
             entries.append({
@@ -85,21 +86,29 @@ def parse_postfinance_csv(data):
     reader = csv.reader(f, dialect)
     next(reader)  # Skip first line
     entries = []
+    seen = Counter()
     for row in reader:
         if not row:
             continue
         try:
             day = parse_date(row[4])
-        except IndexError, ValueError:
+            total = Decimal(row[2]) if row[2] else None
+        except IndexError, ValueError, InvalidOperation:
             continue
-        if day is None or not row[2]:  # Only credit
+        if day is None or not total:  # Only credit
             continue
 
         payment_notice = postfinance_preprocess_notice(row[1])
+        reference_number = postfinance_reference_number(payment_notice, day)
+        # Payments with the same notice on the same day; the first keeps the
+        # reference of earlier imports of the same statement
+        seen[reference_number] += 1
+        if seen[reference_number] > 1:
+            reference_number = f"{reference_number}-{seen[reference_number]}"
         entries.append({
-            "reference_number": postfinance_reference_number(payment_notice, day),
+            "reference_number": reference_number,
             "value_date": day,
-            "total": Decimal(row[2]),
+            "total": total,
             "payment_notice": payment_notice,
         })
     return entries

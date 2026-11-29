@@ -12,6 +12,7 @@ from workbench import factories
 from workbench.credit_control.models import CreditEntry
 from workbench.credit_control.parsers import (
     parse_postfinance_csv,
+    parse_zkb_csv,
     postfinance_preprocess_notice,
     postfinance_reference_number,
 )
@@ -435,6 +436,32 @@ class CreditEntriesTest(TestCase):
             entries[2]["reference_number"], "pf-d0436a6497bf533d2ae49809169f5481"
         )
         self.assertIn("2019-0214-0001", entries[2]["payment_notice"])
+
+    def test_postfinance_same_notice_same_day(self):
+        """Payments with the same notice on the same day are kept apart,
+        malformed amounts skip their row"""
+        data = (
+            "Booking date;Notification text;Credit in CHF;Debit in CHF;Value;"
+            "Balance in CHF\n"
+            '2026-11-02;"Beispiel AG 2026-0001-0001";100.00;;2026-11-02;\n'
+            '2026-11-02;"Beispiel AG 2026-0001-0001";100.00;;2026-11-02;\n'
+            '2026-11-02;"Muster GmbH";abc;;2026-11-02;\n'
+        ).encode("latin-1")
+        entries = parse_postfinance_csv(data)
+        self.assertEqual(len(entries), 2)
+        first, second = (entry["reference_number"] for entry in entries)
+        self.assertEqual(second, f"{first}-2")
+
+    def test_zkb_malformed_amount(self):
+        """Malformed amounts skip their row instead of failing the upload"""
+        data = (
+            b"Datum;Buchungstext;Zahlungszweck;Details;ZKB-Referenz;Referenznummer;"
+            b"Belastung CHF;Gutschrift CHF;Valuta;Saldo CHF\n"
+            b"02.11.2026;Gutschrift;Rechnung 1;Beispiel AG;Z1;;;100.00;02.11.2026;\n"
+            b"02.11.2026;Gutschrift;Rechnung 2;Muster GmbH;Z2;;;1'0;02.11.2026;\n"
+        )
+        entries = parse_zkb_csv(data)
+        self.assertEqual([entry["reference_number"] for entry in entries], ["Z1"])
 
     def test_invalid_account_statement(self):
         """Completely invalid account statements do not crash the backend"""
