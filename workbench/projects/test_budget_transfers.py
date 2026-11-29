@@ -4,13 +4,17 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.test.utils import override_settings
+from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice
+from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.projects.models import BudgetTransfer
+from workbench.reporting.cash_data_api import cash_data
+from workbench.reporting.models import Accruals
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.squeeze import project_gross_margin, squeeze_data
 from workbench.tools.forms import WarningsForm
@@ -162,6 +166,95 @@ class BudgetTransferTest(TestCase):
         }
         self.assertEqual(after[source], Decimal(4000))
         self.assertEqual(after[target], Decimal(8000))
+
+    def test_delta_counts_transfers(self):
+        """The invoices were sent on the source project, the target project's
+        work is covered by them: neither is an accrual nor work not invoiced"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(10000), hours=60)
+        source.closed_on = None
+        source.save()
+        target = self.reconception_project(user=user, hours=40)
+
+        def deltas():
+            return {
+                s["project"]: (s["delta"], s["transferred"])
+                for s in project_budget_statistics([source, target])["statistics"]
+            }
+
+        self.assertEqual(deltas(), {source: (-4000, 0), target: (4000, 0)})
+
+        # Reserved budget stays an accrual on the source project until the
+        # work is done somewhere
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            title="Re-Konzeption",
+            amount=Decimal(4000),
+            created_by=user,
+        )
+        self.assertEqual(deltas(), {source: (-4000, 0), target: (4000, 0)})
+
+        transfer.to_project = target
+        transfer.save()
+        self.assertEqual(deltas(), {source: (0, -4000), target: (0, 4000)})
+        self.assertEqual(Accruals.objects.accruals(dt.date.today()), 0)
+        self.assertEqual(
+            cash_data(dt.date.today())["work_not_invoiced"]["total_excl_tax"], 0
+        )
+
+        self.client.force_login(user)
+        response = self.client.get("/api/reports/budget/")
+        rows = {row["project"]["id"]: row for row in response.json()["projects"]}
+        self.assertEqual(
+            (rows[source.id]["delta"], rows[source.id]["transferred"]),
+            ("0.00", "-4000.00"),
+        )
+        self.assertEqual(
+            (rows[target.id]["delta"], rows[target.id]["transferred"]),
+            ("0.00", "4000.00"),
+        )
+        # The web table shows them below the delta
+        response = self.client.get("/report/project-budget-statistics/")
+        self.assertContains(response, "Budget transfers +4’000.00", html=False)
+
+        # Transfers count from the day they were created
+        LoggedHours.objects.update(rendered_on=in_days(-10))
+        transfer.created_at = timezone.now() - dt.timedelta(days=3)
+        transfer.save()
+        for days, expected in [(-4, 4000), (-3, 0)]:
+            statistics = project_budget_statistics(
+                [source, target], cutoff_date=in_days(days)
+            )["statistics"]
+            self.assertEqual(
+                {s["project"]: s["delta"] for s in statistics},
+                {source: -expected, target: expected},
+            )
+
+    def test_delta_beyond_offers_counts_transfers(self):
+        """Work beyond the budget left after a transfer is beyond the offers"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(10000), hours=120)
+        source.closed_on = None
+        source.save()
+        offer = factories.OfferFactory.create(
+            project=source, status=factories.Offer.ACCEPTED
+        )
+        factories.ServiceFactory.create(
+            project=source, offer=offer, cost=Decimal(10000)
+        )
+        offer.save()
+        target = factories.ProjectFactory.create(owned_by=user)
+        BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=target,
+            title="Re-Konzeption",
+            amount=Decimal(4000),
+            created_by=user,
+        )
+
+        overall = project_budget_statistics([source])["overall"]
+        self.assertEqual(overall["delta_positive"], 6000)
+        self.assertEqual(overall["delta_beyond_offer"], 6000)
 
     def test_cannot_move_budget_to_the_same_project(self):
         """Moving budget onto its own project is rejected"""

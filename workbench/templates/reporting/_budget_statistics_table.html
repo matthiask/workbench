@@ -74,8 +74,17 @@
             {{ project.hours|hours }} / {{ project.service_hours|hours }}
             {% bar project.hours project.service_hours unit="hours" %}
           </td>
-          <td class="text-end {% if not project.delta %}text-black-30{% endif %}">
+          <td class="text-end text-nowrap {% if not project.delta %}text-black-30{% endif %}">
             {{ project.delta|currency:True }}
+            {% if project.transferred %}
+              <br>
+              <small
+                class="text-secondary"
+                title="{% translate 'Budget transfers count as invoiced on the project which does the work.' %}"
+              >
+                {% translate 'budget transfers'|capfirst %} {{ project.transferred|currency:True }}
+              </small>
+            {% endif %}
           </td>
           {% if report %}
             <td class="text-end {% if not project.projected_gross_margin %}text-black-30{% endif %}">

@@ -81,6 +81,14 @@ def project_budget_statistics(projects, *, cutoff_date=None):
     # Budget which was invoiced on one project but is worked off on another
     # (or reserved for that) belongs to the project which does the work.
     budget_adjustments = BudgetTransfer.objects.adjustments(projects=projects)
+    # The delta counts transfers as invoiced on the target project: the
+    # invoices covering its work were sent on the source project. Only
+    # transfers with a target (reserved budget stays an accrual of the source
+    # project until someone does the work) and only from the day they were
+    # created on, they have no date of their own.
+    transferred = BudgetTransfer.objects.filter(
+        to_project__isnull=False, created_at__lte=cutoff_dttm
+    ).adjustments(projects=projects)
 
     statistics = [
         {
@@ -95,11 +103,13 @@ def project_budget_statistics(projects, *, cutoff_date=None):
             "sold": accepted[project.id]["total"] + budget_adjustments[project.id],
             "discount": Z2 - accepted[project.id]["discount"],
             "invoiced": invoiced_per_project[project.id],
+            "transferred": transferred[project.id],
             "hours": effort[project.id]["hours"],
             "service_hours": service_hours[project.id],
             "delta": cost_per_project[project.id]
             + effort[project.id]["cost"]
-            - invoiced_per_project[project.id],
+            - invoiced_per_project[project.id]
+            - transferred[project.id],
             "projected_gross_margin": projected_gross_margin[project.id],
             "projected_gross_margin_on_cutoff_date": projected_gross_margin_on_cutoff_date.get(
                 project.id, Z2
@@ -118,6 +128,7 @@ def project_budget_statistics(projects, *, cutoff_date=None):
             "sold",
             "discount",
             "invoiced",
+            "transferred",
             "hours",
             "service_hours",
             "projected_gross_margin",
@@ -144,7 +155,9 @@ def project_budget_statistics(projects, *, cutoff_date=None):
     def beyond_offer(s):
         if not s["sold"]:
             return Z2
-        beyond = max(s["logbook"] - max(s["sold"], s["invoiced"]), Z2)
+        # Invoiced including the transfers, like the delta
+        invoiced = s["invoiced"] + s["transferred"]
+        beyond = max(s["logbook"] - max(s["sold"], invoiced), Z2)
         return min(beyond, s["delta"] - planned(s))
 
     positive = [s for s in statistics if s["delta"] > 0]

@@ -256,6 +256,7 @@ class BudgetFigures(Schema):
     sold: Amount
     discount: Amount
     invoiced: Amount
+    transferred: Amount
     hours: Hours
     service_hours: Hours
     projected_gross_margin: Amount
@@ -287,8 +288,10 @@ def budget(request, filters: Query[BudgetFilter]):
     """Project budget statistics: Logged effort and costs compared to what has
     been offered and invoiced, per open project on the cutoff ``date`` (today
     by default), or per project closed during the last year.
-    ``delta`` is the logbook minus the invoiced amount: work which hasn't been
-    invoiced yet if positive, accruals if negative."""
+    ``delta`` is the logbook minus the invoiced amount and the budget
+    transfers (``transferred``: in minus out, transfers with a target project
+    created on or before the cutoff date): work which hasn't been invoiced yet
+    if positive, accruals if negative."""
     owned_by = None
     if filters.owned_by and filters.inactive_owners:
         raise ValidationError([

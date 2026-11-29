@@ -41,6 +41,8 @@ Daten.
   wurde, und die Differenz: noch nicht verrechnete Arbeit oder im Voraus
   verrechnet (Abgrenzungen). Stunden auf Leistungen, deren Stundensatz
   fehlt, werden nicht bewertet und separat aufgeführt.
+  Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die
+  Arbeit leistet, sobald ihr Zielprojekt angegeben ist.
 - **Geplanter Umsatz**: die geplante Verrechnung offener Projekte, die
   noch nicht verrechnet ist, pro Monat, ohne Fremdkosten. Rechnungen
   brauchen die ältesten Planungen zuerst auf; nicht rechtzeitig

@@ -7723,6 +7723,13 @@ msgid ""
 msgstr ""
 "Owner wechseln lädt das Formular neu, Änderungen unten gehen dabei verloren."
 
+#: workbench/templates/reporting/_budget_statistics_table.html
+msgid ""
+"Budget transfers count as invoiced on the project which does the work."
+msgstr ""
+"Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die Arbeit "
+"leistet."
+
 #, python-format
 #: workbench/offers/forms.py
 #, python-format

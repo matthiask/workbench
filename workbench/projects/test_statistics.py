@@ -363,6 +363,7 @@ class StatisticsTest(TestCase):
                     "sold": Decimal("0.00"),
                     "discount": Decimal("0.00"),
                     "invoiced": Decimal("1800.00"),
+                    "transferred": Decimal("0.00"),
                     "hours": Decimal("40.0"),
                     "service_hours": Decimal("0.0"),
                     "delta": Decimal("1800.000"),

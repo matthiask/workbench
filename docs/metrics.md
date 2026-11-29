@@ -101,7 +101,7 @@ third party costs instead, `workbench/reporting/squeeze.py`:
 | `gross_margin_components(projects, invoiced_until=None)` | `offered` = total − max(third party costs of the non-optional services of the accepted offers, logged third party costs) per project (see `accepted_offers_by_project()`; 0 without accepted offers), so costs logged beyond the offered ones are deducted too; `projected` = Σ `ProjectedInvoice.gross_margin` (open projects only); `invoiced` = max(Σ `total_excl_tax` of invoiced invoices − `third_party_costs()`, 0), so third party costs logged before anything has been invoiced don't inflate the remaining gross margin (cash data's `not_in_planned_invoicing_excl_tax`, the projected gross margin's delta). All time, or invoices and third party costs up to `invoiced_until` (the budget statistics' cutoff date). |
 | `hours_components(projects)` | `hours_offered` = Σ `service_hours` of budgeted services; `hours_logged` = Σ `hours`; `hours_logged_budgeted` = Σ `hours` on budgeted services. |
 | `relevant_hours(offered, logged, logged_budgeted)` | max(offered, logged_budgeted) + (logged − logged_budgeted): hours on unbudgeted services are added on top, so rates rather underestimate. |
-| `BudgetTransfer.objects.adjustments(projects)` | per project Σ transfers in − Σ transfers out. A transfer without target project leaves the source immediately and arrives nowhere. Only money moves, hours stay. |
+| `BudgetTransfer.objects.adjustments(projects)` | per project Σ transfers in − Σ transfers out. A transfer without target project leaves the source immediately and arrives nowhere. Only money moves, hours stay. The budget statistics' delta uses it on the transfers with a target project created on or before the cutoff date only (`transferred`). |
 
 **Gross margin of a project** (squeeze and the profitability modal):
 
@@ -134,7 +134,9 @@ are part of the sum but get nothing allocated.
 
 Per project at cutoff date C (`workbench/reporting/project_budget_statistics.py`):
 Δ = logbook value (`rendered_on ≤ C`) − Σ `total_excl_tax` of invoiced
-invoices (`invoiced_on ≤ C`). Positive deltas are **work not invoiced**
+invoices (`invoiced_on ≤ C`) − net budget transfers (in − out; only
+transfers with a target project, created on or before C). Positive deltas
+are **work not invoiced**
 ("Work not invoiced"), negative deltas **accruals** ("Accruals",
 invoiced ahead of work). Several reports reuse these figures, see
 [Project budget statistics](#project-budget-statistics).
@@ -241,12 +243,12 @@ Answers: what money is owed to the agency and what is expected to be invoiced, a
 | `open_invoices.total_excl_tax` / `total_incl_tax` | Σ total_excl_tax / Σ total of invoices outstanding on cutoff (all invoices incl. internal/no project). |
 | `open_invoices.overdue_incl_tax` | Σ total of those with `due_on < cutoff`. |
 | `receivables_by_due_week[]` | Same invoices grouped by ISO year/week of `due_on` (fallback `invoiced_on`): `amount_excl_tax`, `amount_incl_tax`; empty weeks dropped; past weeks included. |
-| `accruals` | `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()` at cutoff (negative; internal projects excluded, always computed live). |
+| `accruals` | `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()` at cutoff (negative; internal projects excluded, always computed live; budget transfers with a target count as invoiced on the target). |
 | `planned_invoicing_by_month[]` | `monthly_overall` of projected gross margin not yet invoiced of open **external** projects, from the month of the cutoff (today's month also for a `date` in the current week's previous month, like the open invoices), at least 7 months, extended to the last month with projections. `amount_excl_tax` is gross margin (third party costs not included). |
 | `planned_invoicing_overdue_excl_tax` | Σ `monthly_overall` of months before the month of the cutoff. |
 | `accepted_offers_not_invoiced.total_excl_tax` | Revenue: Σ over open external projects of max(accepted offers total − Σ invoiced Invoice.total_excl_tax up to the cutoff date, 0). Accepted offers per project as defined above (budget retainers included). |
 | `accepted_offers_not_invoiced.not_in_planned_invoicing_excl_tax` | Gross margin: Σ over the same projects of max(max(offered GM − invoiced GM, 0) − projected-not-invoiced delta of the project, 0). |
-| `work_not_invoiced.total_excl_tax` | `delta_positive` (logged costs + effort cost − invoiced, positive projects only) of open external projects at cutoff. |
+| `work_not_invoiced.total_excl_tax` | `delta_positive` (logged costs + effort cost − invoiced − net budget transfers, positive projects only) of open external projects at cutoff. |
 | `work_not_invoiced.in_planned_invoicing_excl_tax` | "thereof planned" of the [project budget statistics](#project-budget-statistics). |
 | `work_not_invoiced.beyond_offers_excl_tax` | "thereof beyond offers" of the project budget statistics; doesn't overlap with the planned part. |
 
@@ -332,7 +334,8 @@ Sorting: web by delta ascending; API by delta descending.
 | Third party costs | `third_party_costs` | Σ `LoggedCost.third_party_costs` (not NULL) not yet invoiced on the cutoff date (not on a services invoice, or its invoice is in preparation, cancelled or dated after the cutoff), `rendered_on <= cutoff`. Display only, not deducted from anything. |
 | Invoiced | `invoiced` | Σ `Invoice.total_excl_tax`, status SENT/PAID, `invoiced_on <= cutoff`. Third party costs on invoices are **not** deducted. |
 | Budgeted hours: "logged / budgeted" | `hours` / `service_hours` | `hours` = Σ `LoggedHours.hours` (all services, incl. declined/optional/rate-less), `rendered_on <= cutoff`; `service_hours` = Σ `service_hours` of budgeted services (no cutoff). |
-| Δ | `delta` | `logbook − invoiced` (`cost + effort_cost − invoiced`). Positive = work not invoiced, negative = accruals. |
+| Budget transfers (small note below Δ, XLSX column, API) | `transferred` | Net budget transfers counted in the delta: Σ in − Σ out of the transfers **with a target project** whose `created_at` (local date) is on or before the cutoff date (`BudgetTransfer.objects.filter(to_project__isnull=False, created_at__lte=…).adjustments()`). Transfers have no date of their own. Reserved budget (no target yet) doesn't count: it stays an accrual on the source project until a target is named, otherwise money invoiced for work nobody has done yet would drop out of the accruals. Unlike "Sold", where reserved budget leaves the source immediately. |
+| Δ | `delta` | `logbook − invoiced − transferred` (`cost + effort_cost − (invoiced + transferred)`). Positive = work not invoiced, negative = accruals. Transfers count as invoiced on the project which does the work: the invoices were sent on the source project. "Invoiced" itself stays without transfers. |
 | Projected gross margin (report only) | `projected_gross_margin` | Σ `ProjectedInvoice.gross_margin`, **open projects only** (`closed_on IS NULL` today), all dates. |
 | column headed with cutoff date "dd.mm." | `projected_gross_margin_on_cutoff_date` | same, only projections with `invoiced_on <= cutoff`. |
 
@@ -346,24 +349,24 @@ Sorted by `delta` descending (closed-filter: by `closed_on` descending).
 | Work not invoiced | `delta_positive` | Σ `delta` of projects with `delta > 0` |
 | Accruals | `delta_negative` | Σ `delta` of projects with `delta < 0` (negative number) |
 | Thereof planned (tooltip "Covered by projected gross margin which has not been invoiced yet (approximation)") | `delta_planned` | Σ over projects with `delta > 0` of `planned = max(min(delta, P, P − I), 0)`, `P` = `projected_gross_margin` (all projections, open projects only), `I` = invoiced gross margin from `gross_margin_components()["invoiced"]` = SENT/PAID invoices with `invoiced_on <= cutoff` − `max(third party costs on those invoices, logged third party costs with rendered_on <= cutoff)` (`gross_margin_components(invoiced_until=cutoff)`) (`workbench/reporting/squeeze.py:third_party_costs`). |
-| Thereof beyond offers (tooltip "Logged beyond the accepted offers and the invoiced total, e.g. hours over the offer and discounts") | `delta_beyond_offer` | Σ over projects with `delta > 0` **and `sold != 0`** of `min(max(logbook − max(sold, invoiced), 0), delta − planned)`: the rest not covered by planned invoicing which was logged beyond the offers. Projects without any sold amount contribute nothing. |
+| Thereof beyond offers (tooltip "Logged beyond the accepted offers and the invoiced total, e.g. hours over the offer and discounts") | `delta_beyond_offer` | Σ over projects with `delta > 0` **and `sold != 0`** of `min(max(logbook − max(sold, invoiced + transferred), 0), delta − planned)`: the rest not covered by planned invoicing which was logged beyond the offers. Projects without any sold amount contribute nothing. |
 
 The two "thereof" figures don't overlap: planned invoicing comes first because it may cover additional work which has been agreed, "beyond offers" is taken from the rest. Together they are at most `delta_positive`.
 
-With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as of the cutoff date, but "Sold" and the splits "thereof planned" and "thereof beyond offers" use today's offers, projections and budget transfers: they aren't versioned. The cash data API therefore leaves these splits out for past dates.
+With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as of the cutoff date (the delta's budget transfers by their creation date, changes of a transfer's amount or target aren't versioned), but "Sold" and the splits "thereof planned" and "thereof beyond offers" use today's offers, projections and budget transfers: they aren't versioned. The cash data API therefore leaves these splits out for past dates.
 
 **Worked example** (one open project, cutoff today):
 - Accepted offer: subtotal 10,500, discount 500 → total 10,000. Budget transfer in from another project: +1,000. → **Sold 11,000**, Discount −500.
 - Logged 100 h at effort rate 120 (hours_for_invoicing empty) = 12,000; 5 h on a service without rate; logged cost 800 with third party costs 600, not yet invoiced. → **Logbook 12,800 (+5 h)**, third party costs 600.
-- Invoiced (sent): 8,000. → **Δ = 12,800 − 8,000 = +4,800** → counts toward "Work not invoiced".
-- Projected gross margin 9,000; invoiced GM = 8,000 − max(0, 600) = 7,400; planned = max(9,000 − 7,400, 0) = 1,600 → thereof planned = min(4,800, 1,600) = **1,600**.
-- thereof beyond offers = min(max(12,800 − max(11,000, 8,000), 0), 4,800 − 1,600) = **1,800**.
-- If instead 14,000 had been invoiced: Δ = −1,200 → counted in **Accruals** −1,200, nothing in the "thereof" figures.
+- Invoiced (sent): 8,000. → **Δ = 12,800 − 8,000 − 1,000 = +3,800** (the transfer counts as invoiced) → counts toward "Work not invoiced".
+- Projected gross margin 9,000; invoiced GM = 8,000 − max(0, 600) = 7,400; planned = max(9,000 − 7,400, 0) = 1,600 → thereof planned = min(3,800, 1,600) = **1,600**.
+- thereof beyond offers = min(max(12,800 − max(11,000, 8,000 + 1,000), 0), 3,800 − 1,600) = **1,800**.
+- If instead 14,000 had been invoiced: Δ = −2,200 → counted in **Accruals** −2,200, nothing in the "thereof" figures. The source project of the transfer has 1,000 less accruals (or work not invoiced 1,000 more).
 
 **Caveats (from code comments/docs):**
 - "thereof planned" mixes logbook values (effort rates) with gross margin and "is only an approximation" (comment at `project_budget_statistics.py:132-136`).
 - Hours on services without effort rate are not valued (`effort_cost_by_project` docstring); the logbook understates such projects.
-- Budget transfers: "Budget which was invoiced on one project but is worked off on another (or reserved for that) belongs to the project which does the work." Only money moves; hours stay where they were logged.
+- Budget transfers: "Budget which was invoiced on one project but is worked off on another (or reserved for that) belongs to the project which does the work." Only money moves; hours stay where they were logged. Example: A has a fixed invoice of 10,000 and 6,000 of work and transfers 4,000 to B; B logs 4,000 of work and has no invoice → both deltas are 0 (without the transfer: A −4,000 accruals, B +4,000 work not invoiced which would never be invoiced). While the transfer has no target, A keeps its −4,000. With an internal target project, the accruals and the cash data (external projects only) lose the source's accrual without a counterpart.
 - Figures use the logbook value at effort rates, i.e. revenue-like, not cost/gross margin; third party costs are neither deducted from `logbook` nor from `invoiced`.
 
 **Accruals snapshots** (`workbench/reporting/models.py:AccrualsQuerySet.accruals`): `delta_negative` of `Project.objects.open(on=cutoff).external()` on each month end; `create_accruals_for_last_month()` (fairy tasks) recomputes the last ~24 month ends.
@@ -430,11 +433,12 @@ Formula (`workbench/projects/models.py:BudgetTransferQuerySet.adjustments`): per
 
 Used in:
 - Report `sold` += adjustment (all transfers, no cutoff date).
+- Report `delta` (and everything built on it: accruals, the key data's accruals, the cash data's `accruals` and `work_not_invoiced`, the "thereof" splits, the API's `not_invoiced` of projects): only transfers with a target project, from their `created_at` on; the target counts them as invoiced, the source as not invoiced (`transferred`, see [Project budget statistics](#project-budget-statistics)). "Invoiced" stays as it is.
 - Squeeze / `project_gross_margin`: `gross_margin = max(gross_margin + adjustment, 0)` (`workbench/reporting/squeeze.py:project_gross_margin`, and the bulk squeeze).
 - Form: "Available" = `project_gross_margin(project, without_transfer=edited)["gross_margin"]` (the gross margin with all other transfers); larger amounts only give a warning "… leaves … with a negative budget" (`workbench/projects/forms.py:BudgetTransferForm`). Closed projects can't become the target (transfers have no date, they would change closed projects' figures); transfers to projects closed later stay changeable.
 - Not used in project detail tiles (`accepted_offers_total_excl_tax`), nor in the budget alert's cost-cap help text, nor in `gross_margin_components`.
 
-Example: Project A sold 50,000; transfer 10,000 to B → A sold 40,000, B sold +10,000. With `to_project` empty: A 40,000, nobody +10,000.
+Example: Project A sold 50,000; transfer 10,000 to B → A sold 40,000, B sold +10,000. With `to_project` empty: A 40,000, nobody +10,000 (the deltas don't change until B is named).
 
 ---
 
