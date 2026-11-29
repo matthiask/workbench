@@ -112,3 +112,10 @@ class SearchTest(TestCase):
         self.assertEqual(process_query("org"), "org:*")
         self.assertEqual(process_query("a b"), "a & b:*")
         self.assertEqual(process_query("(foo bar)"), "foo & bar:*")
+        # Phone numbers also search their digits
+        self.assertEqual(process_query("+41 79 555"), "(+41 & 79 & 555:*) | 4179555:*")
+        self.assertEqual(
+            process_query("0041 79 555"), "(0041 & 79 & 555:*) | 4179555:*"
+        )
+        self.assertEqual(process_query("079/555"), "(079 & 555:*) | 079555:*")
+        self.assertEqual(process_query("079 55"), "079 & 55:*")

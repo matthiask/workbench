@@ -93,6 +93,28 @@ class ContactsTest(TestCase):
             with self.subTest(term=term):
                 self.assertEqual(list(Person.objects.search(term)), [person])
 
+    def test_search_phone_numbers(self):
+        """Phone numbers are found the way people type them"""
+        person = factories.PersonFactory.create()
+        person.phonenumbers.create(phone_number="+41795551234", type="Mobile")
+        person.save()
+        other = factories.PersonFactory.create()
+        other.phonenumbers.create(phone_number="+41445551234", type="Work")
+        other.save()
+
+        for term in [
+            "+41795551234",
+            "+41 79 555 12 34",
+            "0041 79 555 12 34",
+            "41795551234",
+            "079 555 12 34",
+            "079/555 12 34",
+            "0795551234",
+            "7955",
+        ]:
+            with self.subTest(term=term):
+                self.assertEqual(list(Person.objects.search(term)), [person])
+
     def test_search_details_saved_in_form(self):
         """People created and updated in the web form are found by their
         organization, job title and details"""
@@ -714,10 +736,12 @@ class ContactsTest(TestCase):
         )
 
     def test_refresh_fts_migration(self):
-        """The search texts of people are recomputed after moving post
-        office boxes and job titles out of the addresses"""
+        """The search texts of people are recomputed like ``fts_text()``
+        (the latest refresh, after moving post office boxes and job titles
+        out of the addresses, people saved in the web form and phone numbers
+        in national notation)"""
         migration = importlib.import_module(
-            "workbench.contacts.migrations.0031_refresh_person_fts"
+            "workbench.contacts.migrations.0033_refresh_person_fts_phone_numbers"
         )
         person = factories.PersonFactory.create(
             organization=factories.OrganizationFactory.create(name="Beispiel AG")
@@ -760,6 +784,7 @@ class ContactsTest(TestCase):
         self.assertEqual(
             list(Person.objects.search("Kommunikationsleiterin")), [job_title]
         )
+        self.assertEqual(list(Person.objects.search("044 123 45 67")), [person])
 
     def test_detail_types_migration(self):
         """Spellings and synonyms of the suggested types are cleaned up, the

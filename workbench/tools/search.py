@@ -69,6 +69,10 @@ CREATE TRIGGER {table}_fts_trigger BEFORE INSERT OR UPDATE
 """.format(table=table, fields=", ".join(f"new.{field}" for field in fields))
 
 
+# Phone numbers as people type them: +41 79 555 12 34, 079/555 12 34
+PHONE_NUMBER = re.compile(r"^\s*(?:\+|00)?[\d\s()/.-]+$")
+
+
 def process_query(s):
     """
     Converts the user's search string into something suitable for passing to
@@ -82,6 +86,14 @@ def process_query(s):
         # match against any words that start with 'toda', which is good for
         # search-as-you-type.
         query += ":*"
+    if PHONE_NUMBER.match(s) and len(digits := re.sub(r"\D", "", s)) >= 6:
+        # Phone numbers are indexed as digits, internationally (without +
+        # or 00) and nationally (with and without trunk prefix), see
+        # ``phone_number_search_text()``. Also searches the words, the
+        # digits may be something else.
+        if s.strip().startswith("00"):
+            digits = digits[2:]
+        query = f"({query}) | {digits}:*"
     return query
 
 

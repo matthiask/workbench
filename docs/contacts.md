@@ -16,6 +16,9 @@ organizations; for a private person create an organization and tick
   An email address which another person or an organization (as its
   central address) uses already is a warning; a person has each address
   only once.
+- The search finds people by their organization, job title and details
+  too. Phone numbers are found however they're written (+41 79 555 12 34,
+  079 555 12 34) and by their first digits.
 - The **job title** (e.g. Head of Communications) belongs to the person,
   not into the address: addresses print without it.
 - Addresses print in the order of Swiss Post: the **address suffix**

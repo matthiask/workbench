@@ -16,6 +16,10 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   «Privat» lässt die Organisation weg. Eine Emailadresse, die schon eine
   andere Person oder eine Organisation (als zentrale Adresse) verwendet,
   gibt eine Warnung; eine Person hat jede Adresse nur einmal.
+- Die Suche findet Personen auch über ihre Organisation, ihre Funktion
+  und ihre Angaben. Telefonnummern werden gefunden, wie auch immer sie
+  geschrieben sind (+41 79 555 12 34, 079 555 12 34), und über ihre
+  ersten Ziffern.
 - Die **Funktion** (z.B. Leiterin Kommunikation) gehört zur Person, nicht
   in die Adresse: Adressen werden ohne sie gedruckt.
 - Adressen werden in der Reihenfolge der Post gedruckt: der

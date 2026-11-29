@@ -531,7 +531,10 @@ class Person(Model):
             itertools.chain(
                 [self.organization.name if self.organization else ""],
                 [self.job_title],
-                (detail.phone_number for detail in self.phonenumbers.all()),
+                (
+                    phone_number_search_text(detail.phone_number)
+                    for detail in self.phonenumbers.all()
+                ),
                 (detail.email for detail in self.emailaddresses.all()),
                 (detail.postal_address for detail in self.postaladdresses.all()),
             )
@@ -686,6 +689,27 @@ def pretty_phone_number(value):
         )
     except Exception:  # noqa: BLE001
         return value
+
+
+def phone_number_search_text(value):
+    """The number as stored (E.164) and in national notation with and without
+    the trunk prefix, e.g. ``+41795551234 0795551234 795551234``: the search
+    ignores the + and finds numbers by the beginning of their digits, see
+    ``workbench.tools.search.process_query()``"""
+    try:
+        number = phonenumbers.parse(value, "CH")
+    except phonenumbers.NumberParseException:
+        return value
+    national = phonenumbers.format_number(
+        number, phonenumbers.PhoneNumberFormat.NATIONAL
+    )
+    return " ".join(
+        dict.fromkeys([
+            value,
+            re.sub(r"\D", "", national),
+            phonenumbers.national_significant_number(number),
+        ])
+    )
 
 
 class PhoneNumber(PersonDetail):
