@@ -12,7 +12,7 @@ from django.http import HttpResponseRedirect
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join, mark_safe
 from django.utils.text import capfirst
-from django.utils.translation import gettext, gettext_lazy as _, pgettext_lazy
+from django.utils.translation import gettext, gettext_lazy as _, override, pgettext_lazy
 from django_fast_export.csv import StreamingCSVResponse, all_values, all_verbose_names
 
 from workbench.accounts.features import FEATURES
@@ -2254,7 +2254,8 @@ class SendReminderForm(Form):
             from_email=settings.WORKBENCH.BOOKKEEPING_EMAIL,
             **self.recipients(self.cleaned_data["email"]),
         )
-        with io.BytesIO() as buf:
+        # Like the download, not in the sender's language
+        with io.BytesIO() as buf, override(settings.WORKBENCH.PDF_LANGUAGE):
             pdf = PDFDocument(buf)
             pdf.dunning_letter(invoices=self.invoices)
             pdf.generate()

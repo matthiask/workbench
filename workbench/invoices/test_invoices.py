@@ -12,7 +12,7 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import deactivate_all
+from django.utils.translation import deactivate_all, get_language
 from time_machine import travel
 
 from workbench import factories
@@ -2866,6 +2866,29 @@ class InvoicesTest(TestCase):
                 invoices=Invoice.objects.overdue().filter(customer=old.customer)
             )
         self.assertEqual(p.call_args_list[0].args[1], "New\nStreet\nCity")
+
+    def test_send_reminder_language(self):
+        """Dunning letters sent by mail are in the language of PDFs, not in
+        the sender's"""
+        invoice = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-60), due_on=in_days(-45), status=Invoice.SENT
+        )
+        user = factories.UserFactory.create(language="en")
+        self.client.force_login(user)
+        languages = []
+        original = PDFDocument.dunning_letter
+
+        def capture(self, **kwargs):
+            languages.append(get_language())
+            return original(self, **kwargs)
+
+        with mock.patch.object(PDFDocument, "dunning_letter", capture):
+            self.client.post(
+                f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/send/",
+                {"email": "a@example.com"},
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+        self.assertEqual(languages, [settings.WORKBENCH.PDF_LANGUAGE])
 
     def test_reminders_of_a_contact_who_moved(self):
         """Reminders are per customer and contact, a contact who moved gets
