@@ -953,8 +953,11 @@ VEHICLE_CODES = {
 
 def _country_by_prefix(prefix, pcode):
     """The country of a postal code prefix (``D-``, ``DE-``), Switzerland or
-    Liechtenstein without one; None for unknown prefixes"""
+    Liechtenstein without one; None for unknown prefixes and for postal codes
+    without prefix which can't be Swiss (five digits)"""
     if not prefix:
+        if len(pcode) != 4:
+            return None
         # Liechtenstein uses Swiss postal codes, 9485 to 9498
         return "LI" if 9485 <= int(pcode) <= 9498 else "CH"
     if code := VEHICLE_CODES.get(prefix):
@@ -997,7 +1000,8 @@ def get_debtor_address(postal_address):
     if not country:
         country = _country_by_prefix(match["prefix"], pcode)
         if not country:
-            # Unknown prefix, the payer fills in the debtor
+            # Unknown prefix or a foreign postal code without country, the
+            # payer fills in the debtor
             return None, labelled
     street = house_num = ""
     if len(before) > 1:

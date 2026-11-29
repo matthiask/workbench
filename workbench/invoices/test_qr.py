@@ -97,6 +97,9 @@ DEBTOR_ADDRESSES = [
         address("Beispiel AG", "Musterweg", "1", "8000", "Zürich"),
     ),
     ("Beispiel AG\nMusterweg 1\nQQ-1234 Musterstadt", None),
+    # Without prefix and country line the address is Swiss, five digits
+    # can't be a Swiss postal code
+    ("Beispiel GmbH\nMusterweg 1\n80331 München", None),
     # The whole address on one line
     (
         "Hans Muster, Musterweg 1, 8000 Zürich",
