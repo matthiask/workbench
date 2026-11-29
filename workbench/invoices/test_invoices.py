@@ -2053,6 +2053,42 @@ class InvoicesTest(TestCase):
         self.assertIn(down_payment.code, line)
         self.assertNotIn(down_payment.owned_by.get_short_name(), line)
 
+    def test_cancelled_invoice_pdf_down_payments(self):
+        """Cancelling releases the down payments, the PDF still shows the
+        deduction it was sent with"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=100,
+            invoiced_on=in_days(0),
+            status=Invoice.SENT,
+        )
+        invoice = factories.InvoiceFactory.create(
+            project=project, subtotal=1000, liable_to_vat=False
+        )
+        down_payment.down_payment_applied_to = invoice
+        down_payment.save()
+        invoice.down_payment_total = down_payment.total_excl_tax
+        invoice.status = Invoice.CANCELED
+        invoice.payment_notice = "Wrong"
+        invoice.save()
+        invoice._unlink_down_payments()
+
+        rows = []
+        document = pdf.PDFDocument(io.BytesIO())
+        document.init_letter()
+        original = document.table
+
+        def capture(data, *args, **kwargs):
+            rows.extend(data)
+            return original(data, *args, **kwargs)
+
+        document.table = capture
+        document.table_total(invoice)
+        self.assertIn(("Down payments", "-100.00"), [tuple(map(str, r)) for r in rows])
+        self.assertEqual(str(rows[-1][1]), "900.00")
+
     def test_down_payment(self):
         """Down payment invoices can be linked to invoices"""
         project = factories.ProjectFactory.create()

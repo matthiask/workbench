@@ -467,7 +467,19 @@ class PDFDocument(_PDFDocument):
                 _("discount"),
                 currency(-transform(instance.discount).quantize(Z)),
             ))
-        if getattr(instance, "down_payment_total", None):
+        down_payments = (
+            list(instance.down_payment_invoices.all())
+            if getattr(instance, "down_payment_total", None)
+            else []
+        )
+        if getattr(instance, "down_payment_total", None) and not down_payments:
+            # Cancelling released the down payments, the document stays as
+            # it was sent
+            total.append((
+                _("Down payments"),
+                currency(-transform(instance.down_payment_total).quantize(Z)),
+            ))
+        if down_payments:
             total.extend(
                 (
                     MarkupParagraph(
@@ -483,7 +495,7 @@ class PDFDocument(_PDFDocument):
                     ),
                     currency(-transform(invoice.total_excl_tax).quantize(Z)),
                 )
-                for invoice in instance.down_payment_invoices.all()
+                for invoice in down_payments
             )
         if instance.liable_to_vat:
             total.append((
