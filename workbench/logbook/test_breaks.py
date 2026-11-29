@@ -104,6 +104,13 @@ class BreaksTest(TestCase):
         self.assertContains(response, 'value="2020-01-02"')
         self.assertNotContains(response, 'value="2020-01-01"')
 
+    @travel("2020-01-02 12:34:56", tick=False)
+    def test_break_form_initial_end_in_minutes(self):
+        """The proposed end is the current time in minutes, like the start"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(Break.urls["create"])
+        self.assertContains(response, 'name="modal-ends_at" value="12:34"')
+
     @travel("2020-01-02 12:00")
     def test_break_after_midnight(self):
         """Breaks after midnight stay on their day when changed"""

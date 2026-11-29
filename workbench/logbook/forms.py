@@ -967,9 +967,10 @@ class BreakForm(ModelForm):
             if "starts_at" not in initial:
                 latest = localtime(request.user.latest_created_at)
                 if dt.date.today() == latest.date():
-                    initial.setdefault("starts_at", latest.time())
+                    initial.setdefault("starts_at", latest.strftime("%H:%M"))
             initial.setdefault("day", dt.date.today())
-            initial.setdefault("ends_at", localtime(timezone.now()).time())
+            # In minutes, like the times the timer proposes
+            initial.setdefault("ends_at", localtime(timezone.now()).strftime("%H:%M"))
 
         else:
             initial.setdefault("day", localtime(kwargs["instance"].starts_at).date())
