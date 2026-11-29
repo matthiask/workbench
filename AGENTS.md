@@ -273,7 +273,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   renaming a column loses its history unless the migration updates the
   keys. Data migrations of audited tables can't alter the table in the same
   transaction, put schema changes into a separate migration. New audited
-  tables need an entry in `prune_audit()` and possibly `HISTORY`
+  tables need an entry in `PRUNED` or `KEPT` (`workbench/audit/tasks.py`,
+  a test checks the triggers) and possibly `HISTORY`
   (`workbench/tools/history.py`).
 - Creating notes sends no mail; owners get a daily digest
   (`send_notes_digest()`).

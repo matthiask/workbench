@@ -1,11 +1,12 @@
 import datetime as dt
 
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 
 from workbench import factories
 from workbench.audit.models import LoggedAction
-from workbench.audit.tasks import prune_audit
+from workbench.audit.tasks import KEPT, PRUNED, prune_audit
 from workbench.notes.models import Note
 
 
@@ -64,3 +65,18 @@ class AuditTest(TestCase):
             set(LoggedAction.objects.values_list("table_name", flat=True)),
             {"accounts_user"},
         )
+
+    def test_all_audited_tables_are_pruned_or_kept(self):
+        """New audited tables need an entry in prune_audit() (or KEPT)"""
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+SELECT DISTINCT c.relname FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+WHERE t.tgname LIKE 'audit_trigger%%'
+"""
+            )
+            audited = {row[0] for row in cursor}
+        pruned = [table for tables in PRUNED.values() for table in tables]
+        self.assertEqual(len(pruned), len(set(pruned)))
+        self.assertEqual(audited, set(pruned) | set(KEPT))
