@@ -42,6 +42,11 @@ text:
       wb people update <person_id> --email-type <email_id> Home --dry-run
       wb people update <person_id> --phone-type <phone_id> Mobile --dry-run
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## 1. Duplicates
 
     wb people duplicates

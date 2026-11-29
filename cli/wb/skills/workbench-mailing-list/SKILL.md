@@ -21,6 +21,11 @@ Propose, people decide. Never overwrite what's in Workbench: add missing
 data, and show differences to the user. Validate every change with
 `--dry-run` and only write after the user explicitly approves.
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## 1. The group
 
     wb groups

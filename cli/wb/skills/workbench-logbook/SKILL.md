@@ -13,6 +13,11 @@ needs `--write`; if `wb` answers that the token only allows reading, ask the
 user to log in with `--write` instead of working around it. Use `wb`, not
 the web interface in a browser: `wb` shows each warning with its code.
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## 1. What has been done, what is logged already
 
 - The user's notes, calendar, commits or whatever they point you to.

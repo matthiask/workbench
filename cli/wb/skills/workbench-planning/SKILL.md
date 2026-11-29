@@ -12,6 +12,11 @@ and `wb login URL --write`. Looking at the planning works with `--read` too;
 if `wb` answers that the token only allows reading, ask the user to log in
 with `--write` instead of working around it.
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## Looking at the planning
 
     wb planning export --project <project_id>           # The whole planning of a project

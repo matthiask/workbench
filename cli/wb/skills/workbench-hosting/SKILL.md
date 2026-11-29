@@ -31,6 +31,11 @@ their site, a site may have several.
     wb sites search --server SERVER --csv
     wb sites show SITE                  # ID or title
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## Whom to contact about a server
 
 For an outage or a maintenance window:

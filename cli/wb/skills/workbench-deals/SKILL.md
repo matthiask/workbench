@@ -12,6 +12,11 @@ and `wb login URL --write`. Only looking at deals works with `--read` too; if
 `wb` answers that the token only allows reading, ask the user to log in with
 `--write` instead of working around it.
 
+If a `wb` command which changes something fails (timeout, connection
+error, server error), check with `show` or `search` whether it was saved
+before running it again: `wb` has retried it already, a new command could
+do it twice.
+
 ## 1. Look at the pipeline
 
     wb deals search                          # Open deals, earliest decision first
