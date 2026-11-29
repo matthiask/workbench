@@ -256,6 +256,30 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(overall["delta_positive"], 6000)
         self.assertEqual(overall["delta_beyond_offer"], 6000)
 
+    def test_no_invoices_filter_leaves_out_covered_targets(self):
+        """Projects whose work is covered by incoming budget transfers have
+        nothing to invoice"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(10000), hours=20)
+        covered = self.reconception_project(user=user, hours=40)
+        partly = self.reconception_project(user=user, hours=40)
+        plain = self.reconception_project(user=user, hours=10)
+        for target, amount in [(covered, 4000), (partly, 3000)]:
+            BudgetTransfer.objects.create(
+                from_project=source,
+                to_project=target,
+                title="Re-Konzeption",
+                amount=Decimal(amount),
+                created_by=user,
+            )
+
+        self.client.force_login(user)
+        response = self.client.get("/api/reports/budget/", {"filter": "no-invoices"})
+        self.assertEqual(
+            {row["project"]["id"] for row in response.json()["projects"]},
+            {partly.id, plain.id},
+        )
+
     def test_cannot_move_budget_to_the_same_project(self):
         """Moving budget onto its own project is rejected"""
         user = factories.UserFactory.create()

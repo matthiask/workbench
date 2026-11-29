@@ -540,6 +540,16 @@ class ProjectBudgetStatisticsForm(Form):
             queryset = Project.objects.open(on=self.cleaned_data.get("cutoff_date"))
         if data.get("s") == "no-invoices":
             queryset = queryset.orders().without_invoices()
+            # Incoming budget transfers count as invoiced: projects whose work
+            # they cover have nothing to invoice
+            covered = [
+                row["project"].id
+                for row in project_budget_statistics.project_budget_statistics(
+                    queryset.filter(budget_transfers_in__isnull=False).distinct()
+                )["statistics"]
+                if row["delta"] <= 0
+            ]
+            queryset = queryset.exclude(id__in=covered)
         elif data.get("s") == "maintenance":
             queryset = queryset.filter(type=Project.MAINTENANCE)
         elif data.get("s") == "old-projects":
