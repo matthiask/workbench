@@ -420,6 +420,9 @@ class ContactsAPITest(TestCase):
         work = person.phonenumbers.create(type="Work", phone_number="+41445551201")
         mobile = person.phonenumbers.create(type="Mobile", phone_number="+41795551202")
         email = person.emailaddresses.create(type="Work", email="hans@example.com")
+        other = factories.PersonFactory.create().phonenumbers.create(
+            type="Work", phone_number="+41445551299"
+        )
         self.client.force_login(factories.UserFactory.create())
         url = f"/api/contacts/people/{person.pk}/"
 
@@ -472,7 +475,7 @@ class ContactsAPITest(TestCase):
         response = self.client.patch(
             url,
             {
-                "phone_number_positions": {email.pk: 1, mobile.pk: 0},
+                "phone_number_positions": {other.pk: 1, mobile.pk: 0},
                 "email_address_positions": {email.pk: 2},
                 "remove_phone_numbers": ["+41445551201"],
                 "postal_address_positions": {work.pk: 1},
@@ -483,7 +486,7 @@ class ContactsAPITest(TestCase):
         self.assertEqual(
             [e["loc"] for e in response.json()["detail"]],
             [
-                ["body", "data", "phone_number_positions", email.pk],
+                ["body", "data", "phone_number_positions", other.pk],
                 ["body", "data", "phone_number_positions", mobile.pk],
                 ["body", "data", "postal_address_positions", work.pk],
             ],
