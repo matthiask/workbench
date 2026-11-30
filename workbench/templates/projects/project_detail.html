@@ -522,6 +522,28 @@
               {% include 'svg/plus.svg' %}
               {% translate 'offer'|capfirst %}
             </a>
+            {% if service_targets %}
+              <span class="dropdown">
+                <button
+                  class="btn btn-quiet btn-sm btn-icon"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  title="{% translate 'More actions' %}"
+                >
+                  {% include 'svg/kebab-horizontal.svg' %}
+                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <h6 class="dropdown-header">{% translate 'Move all services to' %}</h6>
+                  {% for target in service_targets %}
+                    <button type="button" class="dropdown-item" data-move-services-to="{{ target.pk }}">
+                      {{ target|h }}
+                    </button>
+                  {% endfor %}
+                </div>
+              </span>
+            {% endif %}
           {% endif %}
         </div>
       </div>
@@ -538,6 +560,12 @@
         {% if not offer or offer.services_changeable %}
           data-sortable-container
           data-sortable-url="{% url 'projects_service_set_order' %}"
+          data-sortable-offer="{{ offer.pk|default:'' }}"
+          {% if request.user.features.CONTROLLING %}
+            {# Services are dragged between offers, see move_services() #}
+            data-sortable-group="services"
+            {% if offer.work_completed_on %}data-sortable-no-put{% endif %}
+          {% endif %}
         {% endif %}
       >
         {% for row in offer_data.items %}

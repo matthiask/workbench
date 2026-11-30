@@ -1707,6 +1707,83 @@ class ProjectsTest(TestCase):
         )
         self.assertRedirects(response, project.urls["detail"])
 
+    def test_move_services_between_offers(self):
+        """Services are dragged between offers in preparation, service groups
+        and the services not offered yet; the offers' totals follow"""
+        offer = factories.OfferFactory.create()
+        project = offer.project
+        group = factories.OfferFactory.create(
+            project=project, status=Offer.SERVICE_GROUP
+        )
+        kept = factories.ServiceFactory.create(project=project, offer=offer)
+        moved = factories.ServiceFactory.create(
+            project=project, effort_type="Consulting", effort_rate=200, effort_hours=2
+        )
+        self.client.force_login(offer.owned_by)
+        self.assertEqual(offer.total_excl_tax, 0)
+
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [moved.pk, kept.pk], "offer": offer.pk}
+        )
+        self.assertEqual(response.status_code, 202)
+        moved.refresh_from_db()
+        offer.refresh_from_db()
+        self.assertEqual(moved.offer, offer)
+        self.assertEqual(offer.items(), [moved, kept])
+        self.assertEqual(offer.total_excl_tax, 400)
+
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [moved.pk], "offer": group.pk}
+        )
+        self.assertEqual(response.status_code, 202)
+        offer.refresh_from_db()
+        self.assertEqual(offer.total_excl_tax, 0)
+        self.assertEqual(offer.items(), [kept])
+
+        # Back to the services not offered yet
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [moved.pk], "offer": ""}
+        )
+        self.assertEqual(response.status_code, 202)
+        moved.refresh_from_db()
+        self.assertIsNone(moved.offer)
+
+    def test_move_services_only_between_changeable_offers(self):
+        """Services of offers which have been sent stay, services don't move
+        into them nor to another project, and moving needs controlling"""
+        offer = factories.OfferFactory.create()
+        project = offer.project
+        sent = factories.OfferFactory.create(project=project, status=Offer.OFFERED)
+        other = factories.OfferFactory.create()
+        service = factories.ServiceFactory.create(project=project)
+        of_sent = factories.ServiceFactory.create(project=project, offer=sent)
+        self.client.force_login(offer.owned_by)
+
+        def move(ids, offer):
+            return self.client.post(
+                Service.urls["set_order"], {"ids": ids, "offer": offer}
+            ).status_code
+
+        self.assertEqual(move([service.pk], sent.pk), 403)
+        self.assertEqual(move([of_sent.pk], offer.pk), 403)
+        self.assertEqual(move([service.pk], other.pk), 403)
+        self.assertEqual(move([service.pk], "x"), 403)
+
+        offer.work_completed_on = dt.date.today()
+        offer.save()
+        self.assertEqual(move([service.pk], offer.pk), 403)
+        offer.work_completed_on = None
+        offer.save()
+
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+            self.assertEqual(move([service.pk], offer.pk), 403)
+            # Reordering stays possible
+            self.assertEqual(move([service.pk], ""), 202)
+
+        service.refresh_from_db()
+        self.assertIsNone(service.offer)
+        self.assertEqual(move([service.pk], offer.pk), 202)
+
 
 class ProjectedInvoicesTimelineTest(TestCase):
     def setUp(self):

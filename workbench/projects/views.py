@@ -149,6 +149,12 @@ class ProjectDetailView(generic.DetailView):
             accepted_offers_third_party_costs=accepted_offers["total"]
             - squeeze["offered"],
             gs=grouped_services,
+            # Offers which services are moved into (see move_services())
+            service_targets=[
+                offer
+                for offer, _data in grouped_services["offers"]
+                if offer and offer.services_changeable and not offer.work_completed_on
+            ],
             **kwargs,
         )
 
@@ -317,9 +323,57 @@ def set_order(request):
             _("Services of offers which have been sent can't be reordered."),
             status=403,
         )
-    items = [objects[model].get(pk) for model, pk in keys]
-    save_positions([item for item in items if item])
+    items = [item for model, pk in keys if (item := objects[model].get(pk))]
+    if "offer" in request.POST:
+        error = move_services(request, items, offer=request.POST["offer"])
+        if error:
+            return HttpResponse(error, status=403)
+    save_positions(items)
     return HttpResponse("OK", status=202)  # Accepted
+
+
+def move_services(request, items, *, offer):
+    """Move the services among ``items`` (in the order of the offer or of
+    the services without offer, ``offer`` is the offer's ID or empty) which
+    don't belong there yet, or return an error"""
+    from workbench.offers.models import Offer, OfferHeading
+
+    target = (
+        Offer.objects.filter(pk=offer).first()
+        if offer.isascii() and offer.isdigit()
+        else None
+    )
+    if offer and not target:
+        return _("Services can only be moved to offers of their project.")
+    moved = [
+        item
+        for item in items
+        if isinstance(item, Service) and item.offer_id != getattr(target, "pk", None)
+    ]
+    if not moved:
+        return None
+    if not request.user.features[FEATURES.CONTROLLING]:
+        return _("Moving services to another offer requires controlling.")
+    projects = {item.project_id for item in items if isinstance(item, Service)}
+    if (
+        (target and target.project_id not in projects)
+        or len(projects) != 1
+        or any(
+            isinstance(item, OfferHeading) and item.offer != target for item in items
+        )
+    ):
+        return _("Services can only be moved to offers of their project.")
+    if target and not target.services_changeable:
+        return _("Services can't be moved to offers which have been sent.")
+    if target and target.work_completed_on:
+        return _(
+            "The work of the offer %(offer)s has been completed on"
+            " %(date)s, its services can't be logged on anymore."
+        ) % {"offer": target, "date": local_date_format(target.work_completed_on)}
+    for service in moved:
+        service.offer = target
+        service.save()
+    return None
 
 
 def services(request, pk):

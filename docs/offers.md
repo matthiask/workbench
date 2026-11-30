@@ -20,6 +20,11 @@ offer's details you add the services:
 Drag the rows to sort them. The cross removes a service from the offer,
 it goes back to "Not offered yet" and isn't deleted.
 
+On the project, drag services between offers in preparation, service
+groups and "Not offered yet" to move them; the menu next to "+ Offer"
+moves all services not offered yet into an offer. Services of offers
+which have been sent stay where they are.
+
 Each service has a title, a description, the effort type and the hourly
 rate (the service type fills in both), hours, costs and whether it's
 optional. Third party costs, "allow logging" and the external reference

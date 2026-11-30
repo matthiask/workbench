@@ -1744,32 +1744,59 @@ function initAutocomplete(el) {
 }
 
 function initSortableLists() {
-  // The services of an offer on the project page
-  for (const container of document.querySelectorAll(
-    "[data-sortable-container]",
-  )) {
+  // The services of an offer on the project page, in the order of the items
+  // of the containers; moved into the offer of the first one when moving
+  const saveOrder = async (containers, { move = false } = {}) => {
+    const body = new FormData()
+    for (const container of containers) {
+      for (const item of container.querySelectorAll("[data-sortable-item]")) {
+        body.append("ids", item.dataset.sortableItem)
+      }
+    }
+    if (move) body.append("offer", containers[0].dataset.sortableOffer)
+    const response = await fetch(containers[0].dataset.sortableUrl, {
+      method: "POST",
+      body,
+      headers: {
+        "X-CSRFToken": document.cookie.match(/\bcsrftoken=([^;]+)/)[1],
+      },
+    })
+    if (response.ok) {
+      window.location.reload()
+    } else {
+      alert((await response.text()) || `${response.status}`)
+      window.location.reload()
+    }
+  }
+
+  const containers = document.querySelectorAll("[data-sortable-container]")
+  for (const container of containers) {
+    const group = container.dataset.sortableGroup
     Sortable.create(container, {
       draggable: "[data-sortable-item]",
       handle: "[data-sortable-grabber]",
-      async onEnd(e) {
-        if (e.oldIndex === e.newIndex) return
-        const body = new FormData()
-        for (const item of container.querySelectorAll("[data-sortable-item]")) {
-          body.append("ids", item.dataset.sortableItem)
-        }
-        const response = await fetch(container.dataset.sortableUrl, {
-          method: "POST",
-          body,
-          headers: {
-            "X-CSRFToken": document.cookie.match(/\bcsrftoken=([^;]+)/)[1],
-          },
-        })
-        if (response.ok) {
-          window.location.reload()
-        } else {
-          alert(`${response.status} ${response.statusText}`)
-        }
+      // Services (not headings) move between offers
+      group: group && {
+        name: group,
+        put: (to, _from, dragged) =>
+          !to.el.hasAttribute("data-sortable-no-put") &&
+          !dragged.dataset.sortableItem.startsWith("heading-"),
       },
+      async onEnd(e) {
+        if (e.from === e.to && e.oldIndex === e.newIndex) return
+        await saveOrder([e.to], { move: e.from !== e.to })
+      },
+    })
+  }
+
+  // All services not offered yet into an offer, after its own
+  for (const button of document.querySelectorAll("[data-move-services-to]")) {
+    button.addEventListener("click", () => {
+      const find = (offer) =>
+        [...containers].find((c) => c.dataset.sortableOffer === offer)
+      const target = find(button.dataset.moveServicesTo)
+      const source = find("")
+      if (target && source) saveOrder([target, source], { move: true })
     })
   }
 

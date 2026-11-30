@@ -23,6 +23,11 @@ Ziehe die Zeilen, um sie zu sortieren. Das Kreuz entfernt eine Leistung
 aus der Offerte, sie kommt zurück zu «Noch nicht offeriert» und wird
 nicht gelöscht.
 
+Auf dem Projekt ziehst du Leistungen zwischen Offerten in Vorbereitung,
+Leistungsgruppen und «Noch nicht offeriert» hin und her; das Menü neben
+«+ Offerte» verschiebt alle noch nicht offerierten Leistungen in eine
+Offerte. Leistungen von verschickten Offerten bleiben, wo sie sind.
+
 Jede Leistung hat einen Titel, eine Beschreibung, Aufwandtyp und
 Stundensatz (der Leistungstyp füllt beides aus), Stunden, Kosten und ob
 sie optional ist. Fremdkosten, «Leistungserfassung erlauben» und die

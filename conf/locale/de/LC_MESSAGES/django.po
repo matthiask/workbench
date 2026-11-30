@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 08:51+0100\n"
+"POT-Creation-Date: 2026-11-30 17:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -224,9 +224,28 @@ msgstr "Kontaktiere die Administrator:innen, falls Du diesen Wert ändern willst
 msgid "A team with this name exists already."
 msgstr "Ein Team mit diesem Namen gibt es schon."
 
+#: workbench/accounts/idempotency.py
+#, python-format
+msgid "This %(header)s has been used for another request already."
+msgstr "Dieser %(header)s wurde schon für eine andere Anfrage verwendet."
+
+#: workbench/accounts/idempotency.py
+#, python-format
+msgid "This request is still in progress, send it again with the same %(header)s later."
+msgstr "Diese Anfrage läuft noch, sende sie später mit demselben %(header)s erneut."
+
+#: workbench/accounts/idempotency.py
+#, python-format
+msgid "The %(header)s is too long."
+msgstr "Der %(header)s ist zu lang."
+
 #: workbench/accounts/middleware.py
 msgid "Please authenticate."
 msgstr "Bitte anmelden."
+
+#: workbench/accounts/models.py
+msgid "You receive this mail as an admin because nobody has the feature bookkeeping. Give it to someone or reassign the projects and invoices of the people who left."
+msgstr "Du erhältst dieses Mail als Admin, weil niemand das Feature Buchhaltung hat. Gib es jemandem oder weise die Projekte und Rechnungen der Mitarbeiter:innen, die nicht mehr da sind, neu zu."
 
 #: workbench/accounts/models.py workbench/reporting/views.py
 msgid "All users"
@@ -241,11 +260,11 @@ msgid "Inactive users"
 msgstr "Inaktive Mitarbeiter:innen"
 
 #: workbench/accounts/models.py workbench/contacts/forms.py
-#: workbench/hosting/forms.py
+#: workbench/expenses/forms.py workbench/hosting/forms.py
 msgid "Active"
 msgstr "Aktiv"
 
-#: workbench/accounts/models.py
+#: workbench/accounts/models.py workbench/expenses/forms.py
 msgid "Inactive"
 msgstr "Inaktiv"
 
@@ -448,6 +467,42 @@ msgstr "API-Token"
 msgid "API tokens"
 msgstr "API-Tokens"
 
+#: workbench/accounts/models.py
+msgid "key"
+msgstr "Schlüssel"
+
+#: workbench/accounts/models.py
+msgid "method"
+msgstr "Methode"
+
+#: workbench/accounts/models.py
+msgid "path"
+msgstr "Pfad"
+
+#: workbench/accounts/models.py
+msgid "request hash"
+msgstr "Anfrage-Hash"
+
+#: workbench/accounts/models.py
+msgid "status code"
+msgstr "Statuscode"
+
+#: workbench/accounts/models.py
+msgid "content type"
+msgstr "Inhaltstyp"
+
+#: workbench/accounts/models.py
+msgid "content"
+msgstr "Inhalt"
+
+#: workbench/accounts/models.py
+msgid "idempotency key"
+msgstr "Idempotenz-Schlüssel"
+
+#: workbench/accounts/models.py
+msgid "idempotency keys"
+msgstr "Idempotenz-Schlüssel"
+
 #: workbench/accounts/views.py workbench/templates/base.html
 msgid "Settings"
 msgstr "Einstellungen"
@@ -485,6 +540,11 @@ msgstr "Das API-Token wurde gelöscht."
 #: workbench/api.py
 msgid "Not found."
 msgstr "Nicht gefunden."
+
+#: workbench/api.py
+#, python-format
+msgid "Cannot delete because of related objects (%s)."
+msgstr "Kann wegen Abhängigkeiten nicht löschen (%s)."
 
 #: workbench/audit/admin.py workbench/planning/updates.py
 #: workbench/tools/history.py
@@ -682,7 +742,8 @@ msgstr "Alle"
 msgid "Next 12 months"
 msgstr "Nächste 12 Monate"
 
-#: workbench/awt/models.py workbench/deals/models.py workbench/offers/models.py
+#: workbench/awt/models.py workbench/contacts/models.py
+#: workbench/deals/models.py workbench/offers/models.py
 #: workbench/reporting/models.py workbench/services/models.py
 msgid "position"
 msgstr "Position"
@@ -1170,6 +1231,10 @@ msgid "The type must have between 1 and %s characters."
 msgstr "Der Typ muss zwischen 1 und %s Zeichen lang sein."
 
 #: workbench/contacts/api.py
+msgid "Positions start at 1."
+msgstr "Positionen beginnen bei 1."
+
+#: workbench/contacts/api.py
 #, python-format
 msgid "Unknown organization %r."
 msgstr "Unbekannte Organisation %r."
@@ -1529,10 +1594,6 @@ msgstr "Geburtsjahr unbekannt"
 msgid "Only the day and the month of the date of birth are known."
 msgstr "Nur Tag und Monat des Geburtsdatums sind bekannt."
 
-#: workbench/contacts/models.py workbench/deals/models.py
-msgid "weight"
-msgstr "Gewichtung"
-
 #: workbench/contacts/models.py
 msgid "Phone number invalid."
 msgstr "Telefonnummer ungültig."
@@ -1696,7 +1757,8 @@ msgid "NO DATE YET"
 msgstr "NOCH KEIN DATUM"
 
 #: workbench/credit_control/forms.py workbench/invoices/models.py
-#: workbench/logbook/models.py workbench/services/models.py
+#: workbench/logbook/models.py workbench/projects/charts.py
+#: workbench/services/models.py
 #: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
@@ -1704,6 +1766,7 @@ msgstr "NOCH KEIN DATUM"
 #: workbench/templates/logbook/loggedcost_detail.html
 #: workbench/templates/logbook/loggedcost_list.html
 #: workbench/templates/projects/project_detail.html
+#: workbench/templates/projects/projection_basis.html
 #: workbench/templates/reporting/_budget_statistics_table.html
 #: workbench/templates/reporting/key_data.html
 #: workbench/templates/reporting/key_data_third_party_costs.html
@@ -1825,9 +1888,10 @@ msgstr "eingefroren"
 
 #: workbench/credit_control/reporting.py workbench/deals/models.py
 #: workbench/expenses/models.py workbench/hosting/models.py
-#: workbench/invoices/forms.py
-#: workbench/invoices/models.py workbench/offers/models.py
-#: workbench/projects/models.py workbench/templates/deals/deal_detail.html
+#: workbench/invoices/forms.py workbench/invoices/models.py
+#: workbench/offers/models.py workbench/projects/models.py
+#: workbench/templates/deals/deal_detail.html
+#: workbench/templates/expenses/expensereport_form.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/projects/campaign_detail.html
@@ -2075,6 +2139,11 @@ msgid "Offers have been sent after %(closed_on)s: %(offers)s. Are you sure?"
 msgstr "Offerten wurden nach dem %(closed_on)s versandt: %(offers)s. Bist Du sicher?"
 
 #: workbench/deals/forms.py
+#, python-format
+msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
+msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
+
+#: workbench/deals/forms.py
 msgid "Attention! The closed on date is more than tree months in the future!"
 msgstr "Achtung! Das Abschlussdatum liegt mehr als drei Monate in der Zukunft!"
 
@@ -2213,7 +2282,7 @@ msgstr "Kontakt"
 
 #: workbench/deals/models.py workbench/templates/reporting/accepted_deals.html
 #: workbench/templates/reporting/accepted_deals_for_user.html
-#: workbench/templates/reporting/declined_deals.html
+#: workbench/templates/reporting/declined_deals.html workbench/tools/xlsx.py
 msgid "value"
 msgstr "Wert"
 
@@ -2308,6 +2377,10 @@ msgstr "Werttypen"
 #: workbench/deals/models.py
 msgid "values"
 msgstr "Werte"
+
+#: workbench/deals/models.py
+msgid "weight"
+msgstr "Gewichtung"
 
 #: workbench/deals/models.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
@@ -4046,6 +4119,11 @@ msgstr "Die Geschäfte dieser Offerte wurden abgelehnt: %(deals)s. Öffne und ak
 
 #: workbench/offers/forms.py
 #, python-format
+msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
+msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
+
+#: workbench/offers/forms.py
+#, python-format
 msgid "The work of this offer has been completed, services added to it can't be logged on anymore: %(services)s."
 msgstr "Die Arbeit an dieser Offerte ist abgeschlossen, auf hinzugefügten Leistungen kann nicht mehr erfasst werden: %(services)s."
 
@@ -4723,7 +4801,7 @@ msgstr "Offerten in Vorbereitung, welche bereits akzeptiert wurden, sind wieder 
 msgid "Most fields are disabled because service is bound to an offer which is not in preparation anymore."
 msgstr "Die meisten Felder sind gesperrt weil die Leistung mit einer Offerte verbunden ist, welche sich nicht mehr in Vorbereitung befindet."
 
-#: workbench/projects/forms.py
+#: workbench/projects/forms.py workbench/projects/views.py
 #, python-format
 msgid "The work of the offer %(offer)s has been completed on %(date)s, its services can't be logged on anymore."
 msgstr "Die Arbeit an der Offerte %(offer)s wurde am %(date)s abgeschlossen, auf ihren Leistungen kann nicht mehr erfasst werden."
@@ -4964,6 +5042,8 @@ msgstr "Budgetverschiebung"
 
 #: workbench/projects/models.py
 #: workbench/templates/projects/project_detail.html
+#: workbench/templates/reporting/_budget_statistics_table.html
+#: workbench/tools/xlsx.py
 msgid "budget transfers"
 msgstr "Budgetverschiebungen"
 
@@ -5000,6 +5080,18 @@ msgstr "Leistungen von bereits verschickten Offerten können nicht geändert wer
 #: workbench/projects/views.py
 msgid "The project has a flat rate, its services use it."
 msgstr "Das Projekt hat einen Pauschalsatz, seine Leistungen verwenden ihn."
+
+#: workbench/projects/views.py
+msgid "Services can only be moved to offers of their project."
+msgstr "Leistungen lassen sich nur in Offerten ihres Projekts verschieben."
+
+#: workbench/projects/views.py
+msgid "Moving services to another offer requires controlling."
+msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Controlling."
+
+#: workbench/projects/views.py
+msgid "Services can't be moved to offers which have been sent."
+msgstr "Leistungen lassen sich nicht in versendete Offerten verschieben."
 
 #: workbench/projects/views.py
 #: workbench/templates/projects/project_statistics.html
@@ -5146,7 +5238,7 @@ msgstr "interne Stunden"
 msgid "external hours"
 msgstr "externe Stunden"
 
-#: workbench/reporting/squeeze.py
+#: workbench/reporting/squeeze.py workbench/tools/xlsx.py
 msgid "total hours"
 msgstr "Stunden insgesamt"
 
@@ -5273,6 +5365,10 @@ msgstr "Andere aktive Mitarbeiter:innen"
 #: workbench/reporting/views.py
 msgid "This filter is for open projects as of today, not for closed projects or other cutoff dates."
 msgstr "Dieser Filter ist für heute offene Projekte, nicht für geschlossene Projekte oder andere Stichtage."
+
+#: workbench/reporting/views.py
+msgid "This filter is for today's projects, not for other cutoff dates."
+msgstr "Dieser Filter ist für die heutigen Projekte, nicht für andere Stichtage."
 
 #: workbench/reporting/views.py
 msgid "Still open or closed during the current year"
@@ -5869,6 +5965,24 @@ msgstr "Stunden erfassen"
 msgid "Quick actions"
 msgstr "Schnellaktionen"
 
+#: workbench/templates/contacts/_detail_form_handle.html
+#: workbench/templates/offers/offer_form_heading.html
+#: workbench/templates/offers/offer_form_service.html
+msgid "Drag or use the arrow keys to sort"
+msgstr "Ziehen oder mit den Pfeiltasten sortieren"
+
+#: workbench/templates/contacts/_detail_form_handle.html
+#: workbench/templates/offers/offer_form_heading.html
+#: workbench/templates/offers/offer_form_service.html
+#: workbench/templates/projects/project_detail.html
+msgid "Sort"
+msgstr "Sortieren"
+
+#: workbench/templates/contacts/_detail_form_handle.html
+#: workbench/templates/contacts/person_detail.html
+msgid "primary"
+msgstr "primär"
+
 #: workbench/templates/contacts/duplicates.html
 #: workbench/templates/contacts/organization_duplicates.html
 #: workbench/templates/contacts/organization_list.html
@@ -6041,6 +6155,10 @@ msgid "Create %(class)s"
 msgstr "%(class)s erstellen"
 
 #: workbench/templates/contacts/person_form.html
+msgid "The first one is the primary one: it's used for mailings and integrations."
+msgstr "Die erste ist die primäre: Sie wird für Mailings und Integrationen verwendet."
+
+#: workbench/templates/contacts/person_form.html
 msgid "Copy from colleague"
 msgstr "Von Kolleg:in übernehmen"
 
@@ -6103,6 +6221,14 @@ msgstr "Projekt lösen"
 #: workbench/templates/projects/project_detail.html
 msgid "Download"
 msgstr "Herunterladen"
+
+#: workbench/templates/expenses/expensereport_form.html
+msgid "Bookkeeping also creates expense reports for others and for people who left."
+msgstr "Die Buchhaltung erstellt Spesenabrechnungen auch für andere und für Mitarbeiter:innen, die gegangen sind."
+
+#: workbench/templates/expenses/expensereport_form.html
+msgid "Changing the owner reloads the form, changes made below are lost."
+msgstr "Owner wechseln lädt das Formular neu, Änderungen unten gehen dabei verloren."
 
 #: workbench/templates/fineforms/errors.html
 msgid "Please correct the following errors:"
@@ -6209,7 +6335,7 @@ msgstr "Zwischentotal"
 
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
-#: workbench/templates/projects/project_detail.html
+#: workbench/templates/projects/projection_basis.html
 #: workbench/templates/reporting/_budget_statistics_table.html
 #: workbench/tools/models.py workbench/tools/pdf.py workbench/tools/xlsx.py
 msgid "discount"
@@ -6431,6 +6557,10 @@ msgstr "Die Stunden für Verrechnung haben beim Erstellen von Rechnungen Vorrang
 msgid "needs action"
 msgstr "Benötigt eine Aktion"
 
+#: workbench/templates/needs_action.html
+msgid "Shared"
+msgstr "Gemeinsam"
+
 #: workbench/templates/notes/notes_digest.txt
 #, python-format
 msgid "New notes on your objects (%(day)s)"
@@ -6452,12 +6582,6 @@ msgstr "Neue Leistung"
 #: workbench/templates/offers/offer_form.html
 msgid "Existing service"
 msgstr "Bestehende Leistung"
-
-#: workbench/templates/offers/offer_form_heading.html
-#: workbench/templates/offers/offer_form_service.html
-#: workbench/templates/projects/project_detail.html
-msgid "Sort"
-msgstr "Sortieren"
 
 #: workbench/templates/offers/offer_form_service.html
 msgid "Remove from offer"
@@ -6707,10 +6831,19 @@ msgid "No projected invoices have been entered"
 msgstr "Keine geplanten Rechnungen erfasst"
 
 #: workbench/templates/projects/project_detail.html
+msgid "Projected invoices exceed what has been sold — please review"
+msgstr "Geplante Rechnungen übersteigen das Verkaufte — bitte überprüfen"
+
+#: workbench/templates/projects/project_detail.html
 msgid "Projected invoices exceed the budgeted work and costs — please review"
 msgstr "Geplante Rechnungen übersteigen die budgetierten Leistungen und Kosten — bitte überprüfen"
 
 #: workbench/templates/projects/project_detail.html
+msgid "Projected invoices exceed the accepted offer total"
+msgstr "Geplante Rechnungen übersteigen das akzeptierte Offertentotal"
+
+#: workbench/templates/projects/project_detail.html
+#: workbench/templates/projects/projection_basis.html
 #: workbench/templates/reporting/key_data.html
 #: workbench/templates/reporting/projected_gross_margin.html
 #: workbench/templates/reporting/squeeze.html
@@ -6718,14 +6851,7 @@ msgid "Projected"
 msgstr "Geplant"
 
 #: workbench/templates/projects/project_detail.html
-msgid "budgeted work and costs without third party costs"
-msgstr "Budgetierte Leistungen und Kosten ohne Fremdkosten"
-
-#: workbench/templates/projects/project_detail.html
-msgid "Projected invoices exceed the accepted offer total"
-msgstr "Geplante Rechnungen übersteigen das akzeptierte Offertentotal"
-
-#: workbench/templates/projects/project_detail.html
+#: workbench/templates/projects/projection_basis.html
 msgid "accepted offers gross margin"
 msgstr "Umsatz bereinigt der akzeptierten Offerten"
 
@@ -6760,6 +6886,10 @@ msgstr "Arbeit planen"
 #: workbench/templates/projects/project_detail.html
 msgid "Create invoice"
 msgstr "Rechnung erstellen"
+
+#: workbench/templates/projects/project_detail.html
+msgid "Move all services to"
+msgstr "Alle Leistungen verschieben nach"
 
 #: workbench/templates/projects/project_detail.html
 msgid "No services yet."
@@ -6920,6 +7050,14 @@ msgstr "Nur keiner Rechnung zugeordnete"
 #: workbench/templates/projects/project_statistics.html
 msgid "Scheduled"
 msgstr "Geplant"
+
+#: workbench/templates/projects/projection_basis.html
+msgid "budgeted work and costs without third party costs"
+msgstr "Budgetierte Leistungen und Kosten ohne Fremdkosten"
+
+#: workbench/templates/reporting/_budget_statistics_table.html
+msgid "Budget transfers count as invoiced on the project which does the work."
+msgstr "Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die Arbeit leistet."
 
 #: workbench/templates/reporting/accepted_deals.html
 msgid "Cumulative"
@@ -7558,6 +7696,11 @@ msgstr "Kann automatisch mit der Organisation des Kontaktes gefüllt werden."
 
 #: workbench/tools/forms.py
 #, python-format
+msgid "Changed since you opened the form, e.g. by someone else: %(changes)s. Saving may undo these changes. Open the form again to start from the current values, or save anyway."
+msgstr "Geändert, seit du das Formular geöffnet hast, z.B. von jemand anderem: %(changes)s. Speichern kann diese Änderungen rückgängig machen. Öffne das Formular erneut, um mit den aktuellen Werten weiterzuarbeiten, oder speichere trotzdem."
+
+#: workbench/tools/forms.py
+#, python-format
 msgid "The contact %(person)s does not belong to %(organization)s."
 msgstr "Der Kontakt %(person)s gehört nicht zu %(organization)s."
 
@@ -7681,110 +7824,8 @@ msgid "Provisional planned work in the near future"
 msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 
 #: workbench/views.py
-msgid "Unconfirmed paid leave"
-msgstr "Bezahlter Urlaub zu bestätigen"
-
-#: workbench/views.py
 msgid "Old projects"
 msgstr "Alte Projekte"
-
-#: workbench/views.py
-msgid "Search query missing."
-msgstr "Suchanfrage fehlt."
-
-#: workbench/views.py
-#, python-format
-msgid "%(model)s with %(attribute)s=%(id)s"
-msgstr "%(model)s mit %(attribute)s=%(id)s"
-
-#: workbench/accounts/models.py
-msgid ""
-"You receive this mail as an admin because nobody has the feature "
-"bookkeeping. Give it to someone or reassign the projects and invoices of the "
-"people who left."
-msgstr ""
-"Du erhältst dieses Mail als Admin, weil niemand das Feature Buchhaltung hat. "
-"Gib es jemandem oder weise die Projekte und Rechnungen der Mitarbeiter:innen, "
-"die nicht mehr da sind, neu zu."
-
-#: workbench/templates/expenses/expensereport_form.html
-msgid ""
-"Bookkeeping also creates expense reports for others and for people who left."
-msgstr ""
-"Die Buchhaltung erstellt Spesenabrechnungen auch für andere und für "
-"Mitarbeiter:innen, die gegangen sind."
-
-#: workbench/templates/expenses/expensereport_form.html
-msgid ""
-"Changing the owner reloads the form, changes made below are lost."
-msgstr ""
-"Owner wechseln lädt das Formular neu, Änderungen unten gehen dabei verloren."
-
-#: workbench/templates/reporting/_budget_statistics_table.html
-msgid ""
-"Budget transfers count as invoiced on the project which does the work."
-msgstr ""
-"Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die Arbeit "
-"leistet."
-
-#, python-format
-#: workbench/offers/forms.py
-#, python-format
-msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
-msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
-
-#: workbench/tools/forms.py
-#, python-format
-msgid "Changed since you opened the form, e.g. by someone else: %(changes)s. Saving may undo these changes. Open the form again to start from the current values, or save anyway."
-msgstr "Geändert, seit du das Formular geöffnet hast, z.B. von jemand anderem: %(changes)s. Speichern kann diese Änderungen rückgängig machen. Öffne das Formular erneut, um mit den aktuellen Werten weiterzuarbeiten, oder speichere trotzdem."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
-msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
-
-#, python-format
-msgid "This %(header)s has been used for another request already."
-msgstr "Dieser %(header)s wurde schon für eine andere Anfrage verwendet."
-
-#, python-format
-msgid "This request is still in progress, send it again with the same %(header)s later."
-msgstr "Diese Anfrage läuft noch, sende sie später mit demselben %(header)s erneut."
-
-#, python-format
-msgid "The %(header)s is too long."
-msgstr "Der %(header)s ist zu lang."
-
-msgid "key"
-msgstr "Schlüssel"
-
-msgid "method"
-msgstr "Methode"
-
-msgid "path"
-msgstr "Pfad"
-
-msgid "request hash"
-msgstr "Anfrage-Hash"
-
-msgid "status code"
-msgstr "Statuscode"
-
-msgid "content type"
-msgstr "Inhaltstyp"
-
-msgid "content"
-msgstr "Inhalt"
-
-msgid "idempotency key"
-msgstr "Idempotenz-Schlüssel"
-
-msgid "idempotency keys"
-msgstr "Idempotenz-Schlüssel"
-
-#: workbench/templates/needs_action.html
-msgid "Shared"
-msgstr "Gemeinsam"
 
 #: workbench/views.py
 msgid "Deals of people who left"
@@ -7802,29 +7843,18 @@ msgstr "Überfällige Rechnungen von Mitarbeiter:innen, die gegangen sind"
 msgid "Old projects of people who left"
 msgstr "Alte Projekte von Mitarbeiter:innen, die gegangen sind"
 
-#: workbench/api.py
+#: workbench/views.py
+msgid "Unconfirmed paid leave"
+msgstr "Bezahlter Urlaub zu bestätigen"
+
+#: workbench/views.py
+msgid "Search query missing."
+msgstr "Suchanfrage fehlt."
+
+#: workbench/views.py
 #, python-format
-msgid "Cannot delete because of related objects (%s)."
-msgstr "Kann wegen Abhängigkeiten nicht löschen (%s)."
-
-#: workbench/templates/contacts/person_form.html
-msgid ""
-"The first one is the primary one: it's used for mailings and integrations."
-msgstr ""
-"Die erste ist die primäre: Sie wird für Mailings und Integrationen verwendet."
-
-#: workbench/templates/contacts/_detail_form_handle.html
-msgid "Drag or use the arrow keys to sort"
-msgstr "Ziehen oder mit den Pfeiltasten sortieren"
-
-#: workbench/templates/contacts/_detail_form_handle.html
-#: workbench/templates/contacts/person_detail.html
-msgid "primary"
-msgstr "primär"
-
-#: workbench/contacts/api.py
-msgid "Positions start at 1."
-msgstr "Positionen beginnen bei 1."
+msgid "%(model)s with %(attribute)s=%(id)s"
+msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #, python-format
 #~ msgid "Unknown or declined offer %r."
@@ -8079,9 +8109,3 @@ msgstr "Positionen beginnen bei 1."
 
 #~ msgid "Logged hours per user"
 #~ msgstr "Erfasste Stunden pro Nutzer:in"
-
-msgid "This filter is for today's projects, not for other cutoff dates."
-msgstr "Dieser Filter ist für die heutigen Projekte, nicht für andere Stichtage."
-
-msgid "Projected invoices exceed what has been sold — please review"
-msgstr "Geplante Rechnungen übersteigen das Verkaufte — bitte überprüfen"
