@@ -511,11 +511,13 @@ class AWTTest(TestCase):
         user = factories.UserFactory.create()
         factories.EmploymentFactory.create(user=user, date_from=in_days(-10))
         self.client.force_login(user)
+        # A weekday, absences on weekends have no working days
+        next_monday = in_days(7 - dt.date.today().weekday())
         response = self.client.post(
             "/absences/create/",
             {
                 "modal-user": user.pk,
-                "modal-starts_on": in_days(5).isoformat(),
+                "modal-starts_on": next_monday.isoformat(),
                 "modal-days": 1,
                 "modal-reason": "vacation",
             },
