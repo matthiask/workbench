@@ -2301,18 +2301,10 @@ kbd {
 }
 
 // Small screens: the time lines up with the first line of the text instead
-// of its middle, the actions go below the text
+// of its middle
 @media (max-width: 767.98px) {
   .wb-slice {
     align-items: baseline;
-    row-gap: 0.5rem;
-
-    .wb-row-actions {
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      width: 100%;
-      padding-left: 7.5rem; // .wb-slice-time and the gap
-    }
   }
 }
 
