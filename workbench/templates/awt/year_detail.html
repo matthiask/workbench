@@ -47,7 +47,7 @@
 
 {% block report %}
   {% if overview and details %}
-    <div class="wb-stats wb-stats-5 mb-3">
+    <div class="wb-stats wb-stats-5 mb-4">
       <div class="wb-stat">
         <div class="wb-stat-label">{% translate 'sickness days'|capfirst %}</div>
         <div class="wb-stat-value">{{ overall.absence_sickness|days }}</div>
@@ -261,7 +261,7 @@
         {% if statistics|length > 1 or user != request.user %}
           <h2 class="h4 mb-3"><a href="{% querystring user=user.pk %}">{{ user }}</a></h2>
         {% endif %}
-        <div class="wb-stats mb-3">
+        <div class="wb-stats mb-4">
           <div class="wb-stat">
             <div class="wb-stat-label">{% translate 'Balance' %}</div>
             {% if totals.balance_as_of is None %}
