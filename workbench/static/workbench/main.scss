@@ -2300,6 +2300,22 @@ kbd {
   box-shadow: inset 3px 0 0 var(--bs-primary);
 }
 
+// Small screens: the time lines up with the first line of the text instead
+// of its middle, the actions go below the text
+@media (max-width: 767.98px) {
+  .wb-slice {
+    align-items: baseline;
+    row-gap: 0.5rem;
+
+    .wb-row-actions {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      width: 100%;
+      padding-left: 7.5rem; // .wb-slice-time and the gap
+    }
+  }
+}
+
 // Creating a timestamp below today's slices, the time lines up with theirs
 .wb-timestamp-form {
   display: flex;
