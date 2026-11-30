@@ -100,6 +100,8 @@ Zeitmarke erfassten.
 - **+ Stunden** öffnet das Logbuch-Formular mit Tag, Dauer, Notizen und
   Projekt des Abschnitts.
 - **+ Pause** erfasst den Abschnitt als Pause mit seinem Anfang und Ende.
+- Unter den Abschnitten von heute setzen **Start** und **Stop** eine
+  Zeitmarke, jetzt oder zur eingegebenen Zeit, mit Notizen.
 - **Aufteilen** teilt einen Abschnitt in mehrere Teile (in Zehntelstunden),
   z.B. wenn du ohne Zeitmarke dazwischen an mehreren Projekten gearbeitet
   hast. Erfasse jeden Teil einzeln.

@@ -48,6 +48,7 @@ WRITING_FUNCTION_VIEWS = {
     "projects_service_pin",
     "projects_service_set_order",
     "split_timestamp",
+    "timestamps",
 }
 
 # The API route doing what the web view does (maybe not all of it yet, the
@@ -190,6 +191,7 @@ API_ROUTES = {
     "projects_service_set_order": "POST /api/services/reorder/",
     "projects_service_update": "PATCH /api/services/{service_id}/",
     "split_timestamp": "POST /api/timestamps/{timestamp}/split/",
+    "timestamps": "POST /api/timestamps/",
 }
 
 # Web views without API route: either out of scope (see specs/complete-api)

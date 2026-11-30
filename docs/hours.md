@@ -89,6 +89,8 @@ a timestamp.
 - **+ Hours** opens the logbook form with the day, the duration, the
   notes and the project of the slice filled in.
 - **+ Break** logs the slice as a break with its start and end.
+- Below today's slices, **Start** and **Stop** set a timestamp, now or
+  at the time you enter, with notes.
 - **Split** divides a slice into several parts (in tenths of an hour),
   e.g. when you worked on several projects without a timestamp in
   between. Log each part on its own.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 17:16+0100\n"
+"POT-Creation-Date: 2026-11-30 17:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -847,7 +847,7 @@ msgstr "Ferienwochen für ein volles Anstellungsjahr."
 #: workbench/planning/models.py workbench/projects/models.py
 #: workbench/templates/awt/year_detail.html
 #: workbench/templates/credit_control/creditentry_list.html
-#: workbench/timer/models.py
+#: workbench/templates/timestamps.html workbench/timer/models.py
 msgid "notes"
 msgstr "Bemerkungen"
 
@@ -4534,7 +4534,8 @@ msgstr "Leistungstyp"
 msgid "Hours"
 msgstr "Stunden"
 
-#: workbench/planning/xlsx.py workbench/timer/models.py
+#: workbench/planning/xlsx.py workbench/templates/timestamps.html
+#: workbench/timer/models.py
 msgid "Start"
 msgstr "Start"
 
@@ -7509,6 +7510,18 @@ msgstr "Wirklich löschen?"
 msgid "Split"
 msgstr "Aufteilen"
 
+#: workbench/templates/timestamps.html
+msgid "Now if empty"
+msgstr "Jetzt, wenn leer"
+
+#: workbench/templates/timestamps.html
+msgid "time"
+msgstr "Zeit"
+
+#: workbench/templates/timestamps.html workbench/timer/models.py
+msgid "Stop"
+msgstr "Stop"
+
 #: workbench/templates/widgets/clearable_date.html
 msgid "Clear"
 msgstr "Leeren"
@@ -7589,10 +7602,6 @@ msgstr "Mehrere Projekte passen zu %(text)r: %(projects)s"
 #, python-format
 msgid "No open project matches %r."
 msgstr "Kein offenes Projekt passt zu %r."
-
-#: workbench/timer/models.py
-msgid "Stop"
-msgstr "Stop"
 
 #: workbench/timer/views.py
 msgid "Number of parts"

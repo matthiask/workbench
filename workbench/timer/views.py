@@ -251,6 +251,17 @@ class DayForm(Form):
 
 @filter_form(DayForm)
 def timestamps(request, form):
+    if request.method == "POST":
+        # Today's timestamps, like the controller
+        create_form = TimestampForm(request.POST, request=request)
+        if create_form.is_valid():
+            create_form.save()
+        else:
+            for errors in create_form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+        return HttpResponseRedirect(reverse("timestamps"))
+
     request.user.take_a_break_warning(request=request)
     request.user.unlogged_timestamps_warning(request=request)
     today = dt.date.today()

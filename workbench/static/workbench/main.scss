@@ -2300,6 +2300,22 @@ kbd {
   box-shadow: inset 3px 0 0 var(--bs-primary);
 }
 
+// Creating a timestamp below today's slices, the time lines up with theirs
+.wb-timestamp-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  [name="time"] {
+    flex-shrink: 0;
+    width: 6.5rem;
+  }
+
+  [name="notes"] {
+    flex: 1;
+  }
+}
+
 // Color swatches, e.g. of milestones; the default shows a crossed out swatch
 .wb-color-select {
   display: flex;

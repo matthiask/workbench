@@ -497,6 +497,34 @@ class TimestampsTest(TestCase):
         response = self.client.get("/timestamps/")
         self.assertContains(response, "timestamps")
 
+    def test_create_timestamp_in_list(self):
+        """Today's list creates timestamps, at a time or now"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/timestamps/"), "data-create-timestamp")
+
+        response = self.client.post(
+            "/timestamps/", {"type": "stop", "time": "09:23", "notes": "Mails"}
+        )
+        self.assertRedirects(response, "/timestamps/")
+        t = Timestamp.objects.get()
+        self.assertEqual(
+            (t.user, t.type, t.notes, localtime(t.created_at).strftime("%H:%M")),
+            (user, Timestamp.STOP, "Mails", "09:23"),
+        )
+
+        response = self.client.post("/timestamps/", {"type": "start"})
+        self.assertRedirects(response, "/timestamps/")
+        self.assertEqual(Timestamp.objects.count(), 2)
+
+        response = self.client.post("/timestamps/", {"type": "start", "time": "25:00"})
+        self.assertRedirects(response, "/timestamps/")
+        self.assertEqual(Timestamp.objects.count(), 2)
+
+        # Past days only list them
+        response = self.client.get("/timestamps/", {"day": "2020-02-19"})
+        self.assertNotContains(response, "data-create-timestamp")
+
     @travel("2020-02-20T03:00:00+00:00")
     def test_today_link_on_past_timestamps_view(self):
         user = factories.UserFactory.create()

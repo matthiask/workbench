@@ -164,6 +164,32 @@
         {% empty %}
           <div class="list-group-item text-secondary">{% translate 'No results found.' %}</div>
         {% endfor %}
+        {% if is_today %}
+          {# Like the controller: now, or today at the time #}
+          <form method="post" class="list-group-item wb-timestamp-form" data-create-timestamp>
+            {% csrf_token %}
+            <input
+              type="time"
+              name="time"
+              class="form-control form-control-sm"
+              title="{% translate 'Now if empty' %}"
+              aria-label="{% translate 'time'|capfirst %}"
+            >
+            <input
+              type="text"
+              name="notes"
+              class="form-control form-control-sm"
+              placeholder="{% translate 'notes'|capfirst %}"
+              aria-label="{% translate 'notes'|capfirst %}"
+            >
+            <button type="submit" name="type" value="start" class="btn btn-sm btn-quiet">
+              {% translate 'Start' %}
+            </button>
+            <button type="submit" name="type" value="stop" class="btn btn-sm btn-primary">
+              {% translate 'Stop' %}
+            </button>
+          </form>
+        {% endif %}
       </div>
     </section>
   </div>
