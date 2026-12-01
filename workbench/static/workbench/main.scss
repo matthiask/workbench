@@ -1158,6 +1158,36 @@ a:hover {
 }
 
 // Quiet buttons for secondary actions, solid buttons are for the main action
+// Closing deals: darker than $success and $danger, so white text keeps
+// enough contrast (Bootstrap would choose black on them)
+.wb-btn-accept,
+.wb-btn-decline {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff;
+}
+
+.wb-btn-accept {
+  --bs-btn-bg: #1f7a52;
+  --bs-btn-border-color: #1f7a52;
+  --bs-btn-hover-bg: #186543;
+  --bs-btn-hover-border-color: #186543;
+  --bs-btn-active-bg: #135437;
+  --bs-btn-active-border-color: #135437;
+  --bs-btn-focus-shadow-rgb: 31, 122, 82;
+}
+
+.wb-btn-decline {
+  --bs-btn-bg: #b8312f;
+  --bs-btn-border-color: #b8312f;
+  --bs-btn-hover-bg: #9c2826;
+  --bs-btn-hover-border-color: #9c2826;
+  --bs-btn-active-bg: #82201f;
+  --bs-btn-active-border-color: #82201f;
+  --bs-btn-focus-shadow-rgb: 184, 49, 47;
+}
+
 .btn-quiet {
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-bg: var(--wb-surface);

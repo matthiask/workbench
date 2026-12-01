@@ -66,8 +66,8 @@ Geschäft wurde abgelehnt.
 
 ## Ein Geschäft abschliessen
 
-Der Knopf **Status** schliesst das Geschäft als **akzeptiert** (mit der
-Projektvergabe) oder **abgelehnt** (mit dem Verlustgrund), an einem
+Der grüne Knopf **Akzeptiert** schliesst das Geschäft mit der
+Projektvergabe, der rote Knopf **Abgelehnt** mit dem Verlustgrund, beide an einem
 Datum und mit einer optionalen Notiz. Die verbundenen Offerten werden
 damit akzeptiert oder abgelehnt; entferne den Haken bei denen, die
 bleiben sollen, wie sie sind. Workbench warnt beim Akzeptieren von
@@ -78,7 +78,9 @@ Workbench, ob die
 geplante Arbeit der Offerten nach der laufenden Woche gelöscht werden
 soll.
 
-Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
+Abgeschlossene Geschäfte behalten den Knopf ihres Status, der Datum,
+Typ und Notiz ändert, ohne das Geschäft wieder zu öffnen, und zeigen
+**Wieder öffnen**. Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
 die Offerten bleiben aber, wie sie sind; beim erneuten Abschliessen
 schlägt Workbench das letzte Abschlussdatum vor. Offerten lassen sich nur
 von offenen Geschäften lösen.

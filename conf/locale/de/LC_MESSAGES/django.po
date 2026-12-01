@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 17:26+0100\n"
+"POT-Creation-Date: 2026-12-01 09:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2241,12 +2241,12 @@ msgid "closing types"
 msgstr "Abschlusstypen"
 
 #: workbench/deals/models.py workbench/offers/models.py
-#: workbench/planning/xlsx.py
+#: workbench/planning/xlsx.py workbench/templates/deals/deal_detail.html
 msgid "Accepted"
 msgstr "Akzeptiert"
 
 #: workbench/deals/models.py workbench/offers/models.py
-#: workbench/planning/xlsx.py
+#: workbench/planning/xlsx.py workbench/templates/deals/deal_detail.html
 msgid "Declined"
 msgstr "Abgelehnt"
 
@@ -6184,17 +6184,8 @@ msgid "Export"
 msgstr "Exportieren"
 
 #: workbench/templates/deals/deal_detail.html
-#: workbench/templates/reporting/squeeze.html
-msgid "open"
-msgstr "offen"
-
-#: workbench/templates/deals/deal_detail.html
-msgid "accepted"
-msgstr "akzeptiert"
-
-#: workbench/templates/deals/deal_detail.html
-msgid "declined"
-msgstr "abgelehnt"
+msgid "Reopen"
+msgstr "Wieder öffnen"
 
 #: workbench/templates/deals/deal_detail.html
 msgid "Link offer"
@@ -7315,6 +7306,10 @@ msgid "Projects"
 msgstr "Projekte"
 
 #: workbench/templates/reporting/squeeze.html
+msgid "open"
+msgstr "offen"
+
+#: workbench/templates/reporting/squeeze.html
 msgid "estimated"
 msgstr "geschätzt"
 
@@ -7864,6 +7859,12 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "accepted"
+#~ msgstr "akzeptiert"
+
+#~ msgid "declined"
+#~ msgstr "abgelehnt"
 
 #, python-format
 #~ msgid "Unknown or declined offer %r."

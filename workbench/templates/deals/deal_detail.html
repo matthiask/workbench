@@ -19,34 +19,27 @@
         </div>
       </div>
       <div class="wb-page-actions">
-        <span class="dropdown">
-          <button
-            class="btn btn-primary dropdown-toggle"
-            type="button"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-          >
-            {{ object|label:'status' }}
-          </button>
-          <div class="dropdown-menu">
-            <a
-              data-ajaxmodal
-              href="{{ object.urls.set_status }}?status={{ object.OPEN }}"
-              class="dropdown-item"
-            >{% translate 'open'|capfirst %}</a>
-            <a
-              data-ajaxmodal
-              href="{{ object.urls.set_status }}?status={{ object.ACCEPTED }}"
-              class="dropdown-item"
-            >{% translate 'accepted'|capfirst %}</a>
-            <a
-              data-ajaxmodal
-              href="{{ object.urls.set_status }}?status={{ object.DECLINED }}"
-              class="dropdown-item"
-            >{% translate 'declined'|capfirst %}</a>
-          </div>
-        </span>
+        {% if object.status != object.DECLINED %}
+          <a
+            data-ajaxmodal
+            href="{{ object.urls.set_status }}?status={{ object.ACCEPTED }}"
+            class="btn wb-btn-accept"
+          >{% translate 'Accepted' %}</a>
+        {% endif %}
+        {% if object.status != object.ACCEPTED %}
+          <a
+            data-ajaxmodal
+            href="{{ object.urls.set_status }}?status={{ object.DECLINED }}"
+            class="btn wb-btn-decline"
+          >{% translate 'Declined' %}</a>
+        {% endif %}
+        {% if object.status != object.OPEN %}
+          <a
+            data-ajaxmodal
+            href="{{ object.urls.set_status }}?status={{ object.OPEN }}"
+            class="btn btn-quiet"
+          >{% translate 'Reopen' %}</a>
+        {% endif %}
         <a href="{{ object.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
         {% if object.status == object.OPEN or object.status == object.ACCEPTED %}
           <a href="{{ object.urls.add_offer }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Link offer' %}</a>
