@@ -1158,34 +1158,73 @@ a:hover {
 }
 
 // Quiet buttons for secondary actions, solid buttons are for the main action
-// Closing deals: darker than $success and $danger, so white text keeps
-// enough contrast (Bootstrap would choose black on them)
+// Deal status: darker than $success and $danger, so white text keeps
+// enough contrast (Bootstrap would choose black on them). The current
+// status is a muted tint; clicking it changes the closing.
 .wb-btn-accept,
 .wb-btn-decline {
   --bs-btn-color: #fff;
+  --bs-btn-bg: var(--wb-btn-tone);
+  --bs-btn-border-color: var(--wb-btn-tone);
   --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--wb-btn-tone-dark);
+  --bs-btn-hover-border-color: var(--wb-btn-tone-dark);
   --bs-btn-active-color: #fff;
-  --bs-btn-disabled-color: #fff;
+  --bs-btn-active-bg: var(--wb-btn-tone-darker);
+  --bs-btn-active-border-color: var(--wb-btn-tone-darker);
+
+  &.wb-btn-current {
+    --bs-btn-color: var(--wb-btn-tone-text);
+    --bs-btn-bg: color-mix(in srgb, var(--wb-btn-tone) 14%, var(--wb-surface));
+    --bs-btn-border-color: color-mix(
+      in srgb,
+      var(--wb-btn-tone) 35%,
+      var(--wb-surface)
+    );
+    --bs-btn-hover-color: var(--wb-btn-tone-text);
+    --bs-btn-hover-bg: color-mix(
+      in srgb,
+      var(--wb-btn-tone) 24%,
+      var(--wb-surface)
+    );
+    --bs-btn-hover-border-color: color-mix(
+      in srgb,
+      var(--wb-btn-tone) 45%,
+      var(--wb-surface)
+    );
+  }
 }
 
 .wb-btn-accept {
-  --bs-btn-bg: #1f7a52;
-  --bs-btn-border-color: #1f7a52;
-  --bs-btn-hover-bg: #186543;
-  --bs-btn-hover-border-color: #186543;
-  --bs-btn-active-bg: #135437;
-  --bs-btn-active-border-color: #135437;
+  --wb-btn-tone: #1f7a52;
+  --wb-btn-tone-dark: #186543;
+  --wb-btn-tone-darker: #135437;
+  --wb-btn-tone-text: #1a6946;
   --bs-btn-focus-shadow-rgb: 31, 122, 82;
 }
 
 .wb-btn-decline {
-  --bs-btn-bg: #b8312f;
-  --bs-btn-border-color: #b8312f;
-  --bs-btn-hover-bg: #9c2826;
-  --bs-btn-hover-border-color: #9c2826;
-  --bs-btn-active-bg: #82201f;
-  --bs-btn-active-border-color: #82201f;
+  --wb-btn-tone: #b8312f;
+  --wb-btn-tone-dark: #9c2826;
+  --wb-btn-tone-darker: #82201f;
+  --wb-btn-tone-text: #a32b29;
   --bs-btn-focus-shadow-rgb: 184, 49, 47;
+}
+
+[data-bs-theme="dark"] {
+  .wb-btn-accept {
+    --wb-btn-tone-text: #6fd0a2;
+  }
+
+  .wb-btn-decline {
+    --wb-btn-tone-text: #f28b88;
+  }
+}
+
+.btn-quiet.wb-btn-current {
+  --bs-btn-bg: var(--bs-secondary-bg);
+  --bs-btn-color: var(--bs-secondary-color);
+  cursor: default;
 }
 
 .btn-quiet {

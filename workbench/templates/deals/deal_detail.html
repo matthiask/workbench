@@ -19,27 +19,29 @@
         </div>
       </div>
       <div class="wb-page-actions">
-        {% if object.status != object.DECLINED %}
+        <div class="btn-group" role="group" aria-label="{{ object|label:'status' }}">
+          {% if object.status == object.OPEN %}
+            <span class="btn btn-quiet wb-btn-current" aria-current="true">{% translate 'open'|capfirst %}</span>
+          {% else %}
+            <a
+              data-ajaxmodal
+              href="{{ object.urls.set_status }}?status={{ object.OPEN }}"
+              class="btn btn-quiet"
+            >{% translate 'open'|capfirst %}</a>
+          {% endif %}
           <a
             data-ajaxmodal
             href="{{ object.urls.set_status }}?status={{ object.ACCEPTED }}"
-            class="btn wb-btn-accept"
+            class="btn wb-btn-accept{% if object.status == object.ACCEPTED %} wb-btn-current{% endif %}"
+            {% if object.status == object.ACCEPTED %}aria-current="true"{% endif %}
           >{% translate 'Accepted' %}</a>
-        {% endif %}
-        {% if object.status != object.ACCEPTED %}
           <a
             data-ajaxmodal
             href="{{ object.urls.set_status }}?status={{ object.DECLINED }}"
-            class="btn wb-btn-decline"
+            class="btn wb-btn-decline{% if object.status == object.DECLINED %} wb-btn-current{% endif %}"
+            {% if object.status == object.DECLINED %}aria-current="true"{% endif %}
           >{% translate 'Declined' %}</a>
-        {% endif %}
-        {% if object.status != object.OPEN %}
-          <a
-            data-ajaxmodal
-            href="{{ object.urls.set_status }}?status={{ object.OPEN }}"
-            class="btn btn-quiet"
-          >{% translate 'Reopen' %}</a>
-        {% endif %}
+        </div>
         <a href="{{ object.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
         {% if object.status == object.OPEN or object.status == object.ACCEPTED %}
           <a href="{{ object.urls.add_offer }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Link offer' %}</a>

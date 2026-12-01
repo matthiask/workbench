@@ -55,8 +55,8 @@ has been declined.
 
 ## Closing a deal
 
-The green **Accepted** button closes the deal with the award of
-contract, the red **Declined** button with the reason for losing, both
+The status buttons show the deal's status. **Accepted** closes the deal
+with the award of contract, **Declined** with the reason for losing, both
 on a date and with an optional notice. The linked offers are accepted or declined
 with it; untick those which should stay as they are. Accepting offers
 with the same title in the same project warns: a revised copy keeps the
@@ -65,7 +65,7 @@ which has been sold. When declining,
 Workbench asks whether to delete the planned work of the offers after
 the current week.
 
-Closed deals keep the button of their status, which changes the date,
-type and notice without reopening, and show **Reopen**. Reopening a deal clears its closing date, type and notice, but leaves the
+On closed deals, the button of their status changes the date, type and
+notice without reopening, **Open** reopens them. Reopening a deal clears its closing date, type and notice, but leaves the
 offers as they are; closing it again offers its last closing date. Offers
 can only be unlinked from open deals.
