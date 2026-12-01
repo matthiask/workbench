@@ -177,6 +177,10 @@ GOOGLE_CLIENT_SECRET = env("OAUTH2_CLIENT_SECRET", default=None)
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Large forms (e.g. offers or invoices with many services) exceed Django's
+# default of 1000 fields.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
+
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 SESSION_COOKIE_HTTPONLY = True
 # SESSION_EXPIRE_AT_BROWSER_CLOSE = True
