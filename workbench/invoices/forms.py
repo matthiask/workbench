@@ -1841,6 +1841,21 @@ class ServiceForm(ModelForm):
                     " which is not in preparation anymore."
                 )
             )
+        cost = data.get("cost") or Z2
+        if data.get("effort_hours") and data.get("effort_rate"):
+            cost += data["effort_hours"] * data["effort_rate"]
+        subtotal = (
+            self.invoice.subtotal
+            - (self.instance.service_cost if self.instance.pk else Z2)
+            + cost
+        )
+        if self.invoice.discount > subtotal:
+            raise forms.ValidationError(
+                _(
+                    "The discount would be larger than the subtotal."
+                    " Lower the discount first."
+                )
+            )
         return data
 
 

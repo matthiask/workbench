@@ -1291,6 +1291,39 @@ class InvoicesAPITest(TestCase):
         )
         self.assertFalse(invoice.services.exists())
 
+    def test_services_keep_discount_covered(self):
+        """Changing or deleting lines can't make the discount larger than the
+        subtotal, like in the web interface"""
+        invoice = factories.InvoiceFactory.create(
+            type=Invoice.SERVICES, discount=300, liable_to_vat=False
+        )
+        keep = invoice.services.create(title="Design", cost=200)
+        drop = invoice.services.create(title="Development", cost=300)
+        invoice.save()
+        self.client.force_login(invoice.owned_by)
+        message = "The discount would be larger than the subtotal."
+
+        response = self.client.patch(
+            f"/api/invoices/services/{drop.pk}/",
+            {"cost": 0},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        response = self.client.delete(f"/api/invoices/services/{drop.pk}/")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        response = self.client.patch(
+            f"/api/invoices/services/{keep.pk}/",
+            {"cost": 100},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.total_excl_tax, 100)
+
     def test_services_only_in_preparation(self):
         """Sent invoices keep their services, fixed amount invoices have none"""
         invoice = factories.InvoiceFactory.create(

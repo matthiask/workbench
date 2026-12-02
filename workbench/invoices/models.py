@@ -852,7 +852,22 @@ class Service(ServiceBase):
             return False
         return True
 
-    allow_delete = allow_update
+    @classmethod
+    def allow_delete(cls, instance, request):
+        if not cls.allow_update(instance, request):
+            return False
+        if instance.invoice.discount > instance.invoice.subtotal - (
+            instance.service_cost or Z2
+        ):
+            messages.error(
+                request,
+                _(
+                    "The discount would be larger than the subtotal."
+                    " Lower the discount first."
+                ),
+            )
+            return False
+        return True
 
     @classmethod
     def get_redirect_url(cls, instance, request):
