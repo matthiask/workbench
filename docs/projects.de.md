@@ -72,8 +72,9 @@ Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
 rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
 Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch
 ein kurzes Nachfass-Mail oder einen Anruf), verrechne, was noch offen ist,
-oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, geplanter
-Arbeit oder geplanten Rechnungen in der Zukunft oder nicht ganz
+oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, geplanter Arbeit
+in der Zukunft, noch nicht verrechneten geplanten Rechnungen (auch
+überfälligen) oder nicht ganz
 verrechneten akzeptierten Offerten werden nie automatisch geschlossen;
 das Mail führt sie mit dem Grund auf. «Zu schliessen» in der
 Projektliste zeigt beide. Die Personen mit Produktivität erhalten eine

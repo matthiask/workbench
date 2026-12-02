@@ -94,6 +94,30 @@ class OldProjectsTest(TestCase):
         # The work not invoiced, valued at the service's rate
         self.assertEqual(rows["to_close"][0]["work"]["value"], Decimal("200.00"))
 
+    def test_projected_invoices(self):
+        """Projected invoices not invoiced yet keep projects open, also
+        overdue ones; those used up by invoices don't"""
+        overdue = old_project()
+        factories.ProjectedInvoiceFactory.create(
+            project=overdue, invoiced_on=dt.date(2026, 5, 31), gross_margin=1000
+        )
+        invoiced = old_project()
+        factories.ProjectedInvoiceFactory.create(
+            project=invoiced, invoiced_on=dt.date(2026, 5, 31), gross_margin=1000
+        )
+        factories.InvoiceFactory.create(
+            project=invoiced,
+            customer=invoiced.customer,
+            contact=invoiced.contact,
+            subtotal=1000,
+            invoiced_on=dt.date(2026, 5, 31),
+            due_on=dt.date(2026, 6, 30),
+            status=Invoice.SENT,
+        )
+        rows = old_projects()
+        self.assertEqual([row["project"] for row in rows["stale"]], [overdue])
+        self.assertEqual([row["project"] for row in rows["to_close"]], [invoiced])
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""

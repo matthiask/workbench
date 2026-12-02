@@ -15,12 +15,13 @@ from django.utils.translation import gettext as _, override
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.deals.models import ClosingType, Deal
-from workbench.invoices.models import Invoice, ProjectedInvoice
+from workbench.invoices.models import Invoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.forms import discard_offers_in_preparation
 from workbench.projects.models import Project
+from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z1, Z2, currency
 from workbench.tools.mails import render_mail
@@ -132,13 +133,17 @@ def _blockers(projects, today):
         for model in [PlannedWork, ExternalWork]
         for work in model.objects.filter(project__in=ids)
         if work.weeks and max(work.weeks) > this_week
-    } | set(
-        ProjectedInvoice.objects.filter(
-            project__in=ids, invoiced_on__gte=today
-        ).values_list("project", flat=True)
-    )
+    } | {
+        # Projections not invoiced yet, also overdue ones, like the key data
+        row["project"].id
+        for row in projected_gross_margin(Project.objects.filter(id__in=ids))[
+            "projects"
+        ]
+    }
     for project_id in planned:
-        reasons[project_id].append(_("Work or invoices are planned in the future."))
+        reasons[project_id].append(
+            _("Work is planned in the future or projected invoices are open.")
+        )
     # Closing would accept them again without invoicing them
     for offer in Offer.objects.filter(
         project__in=ids, status=Offer.IN_PREPARATION

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:47+0100\n"
+"POT-Creation-Date: 2026-12-02 11:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4710,8 +4710,8 @@ msgid "An invoice is in preparation."
 msgstr "Eine Rechnung ist in Vorbereitung."
 
 #: workbench/projects/closing.py
-msgid "Work or invoices are planned in the future."
-msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."
+msgid "Work is planned in the future or projected invoices are open."
+msgstr "Arbeit ist in der Zukunft geplant oder geplante Rechnungen sind offen."
 
 #: workbench/projects/closing.py
 #, python-format
@@ -8098,6 +8098,9 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Work or invoices are planned in the future."
+#~ msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."
 
 #~ msgid "keep open until"
 #~ msgstr "offen lassen bis"
