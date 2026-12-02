@@ -5,8 +5,6 @@ from decimal import Decimal
 from functools import partial, reduce
 from itertools import chain
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist
 from django.db.models.expressions import RawSQL
 from django.utils import timezone
@@ -20,6 +18,7 @@ from workbench.logbook.models import LoggedHours
 from workbench.planning.models import Milestone, PlannedWork
 from workbench.projects.models import Project
 from workbench.tools.formats import days as days_format, local_date_format
+from workbench.tools.mails import render_mail
 from workbench.tools.validation import monday
 
 
@@ -606,13 +605,12 @@ def _send_changes_mails(c, a, *, language):
             for other in obj["by"]
             if other != user and other.is_active
         })
-        mail = render_to_mail(
+        mail = render_mail(
             "planning/changes_mail",
             {
                 "user": user,
                 "changes": sorted(c.get(user, {}).items()),
                 "absences": a.get(user, []),
-                "WORKBENCH": settings.WORKBENCH,
             },
             to=[user.email],
             reply_to=by or [user.email],

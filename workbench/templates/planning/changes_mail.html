@@ -1,0 +1,25 @@
+{% extends "mails/base.html" %}
+{% load i18n %}
+{% block content %}
+  <p style="margin: 0 0 8px">{% translate "This mail sums up the planning updates since last Monday." %}</p>
+  <p style="margin: 0 0 8px">{% translate "Thank you for taking a moment to check the changes." %}</p>
+  {% for project, planning_changes in changes %}
+    {% include "mails/_title.html" with title=project url=WORKBENCH.URL|add:project.urls.planning %}
+    <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+      {% translate "Changed by" %} {{ planning_changes.by|join:", " }}
+    </div>
+    <ul style="margin: 0 0 8px; padding-left: 20px">
+      {% for obj in planning_changes.objects %}{% include "mails/_change.html" %}{% endfor %}
+    </ul>
+  {% endfor %}
+  {% if absences %}
+    <h2 style="margin: 20px 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
+      {% translate "Absences of people in your projects" %}
+    </h2>
+    <ul style="margin: 0 0 8px; padding-left: 20px">
+      {% for obj in absences %}{% include "mails/_change.html" with show_by=True %}{% endfor %}
+    </ul>
+  {% endif %}
+  {% translate "planning" as label %}
+  {% include "mails/_button.html" with url=WORKBENCH.URL|add:user.urls.planning label=label|capfirst %}
+{% endblock content %}

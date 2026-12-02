@@ -11,6 +11,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.planning import updates
+from workbench.tools.testing import html_mail
 from workbench.tools.validation import in_days
 
 
@@ -93,6 +94,7 @@ class ChangesTest(TestCase):
         for message in mail.outbox:
             self.assertIn("Updated: ", message.body)
             self.assertNotIn("Created: ", message.body)
+            self.assertIn("Updated:", html_mail(message))
 
     @travel("2021-10-18")
     def test_moved_work(self):
@@ -339,6 +341,7 @@ class ChangesTest(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         for message in mail.outbox:
             self.assertIn("Herbstferien", message.body)
+            self.assertIn("Herbstferien", html_mail(message))
         [german] = [m for m in mail.outbox if m.to == [pw.user.email]]
         [english] = [m for m in mail.outbox if m.to != [pw.user.email]]
         self.assertIn("Absenzen von Personen", german.body)

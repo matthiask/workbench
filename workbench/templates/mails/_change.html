@@ -1,0 +1,14 @@
+{% load i18n %}{# A changed object of the planning changes and absences: type, object, what changed and by whom #}
+<li style="margin: 0 0 6px">
+  <span style="color: #686b70">{{ obj.pretty_type }}:</span>
+  {{ obj.object }}
+  {% if obj.changes %}<div style="color: #686b70; font-size: 13px">
+      {% for change in obj.changes %}{{ change.pretty_field|default:change.field }}: {{ change.old }} →
+        {{ change.new }}{% if not forloop.last %}
+          ·
+        {% endif %}{% endfor %}
+    </div>{% endif %}
+  {% if show_by and obj.by %}<div style="color: #686b70; font-size: 13px">
+      {% translate "Changed by" %} {{ obj.by|join:", " }}
+    </div>{% endif %}
+</li>
