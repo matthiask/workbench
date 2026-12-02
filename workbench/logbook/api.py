@@ -671,8 +671,10 @@ def logbook_move(
 
 # Breaks ######################################################################
 #
-# Breaks count for the working time. Everyone sees everyone's breaks like in
-# the web interface, but only changes and deletes their own
+# Breaks don't count as working time, they are checked against the hours
+# logged per day (``take-a-break`` warnings, the logging statistics).
+# Everyone sees everyone's breaks like in the web interface, but only
+# changes and deletes their own
 # (``Break.allow_update``; ``Break.allow_delete`` also refuses old breaks).
 
 
