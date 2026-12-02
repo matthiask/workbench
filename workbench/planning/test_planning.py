@@ -543,6 +543,41 @@ class PlanningTest(TestCase):
         )
         self.assertEqual(response.status_code, 202)
 
+    def test_planned_work_after_milestone_only_on_changes(self):
+        """The web form only warns about work after its milestone when the
+        weeks or the milestone change, not when only the notes do"""
+        service_types = factories.service_types()
+        milestone = factories.MilestoneFactory.create(
+            date=monday() + dt.timedelta(days=9)
+        )
+        late = [monday() + dt.timedelta(days=21)]
+        pw = factories.PlannedWorkFactory.create(
+            project=milestone.project,
+            milestone=milestone,
+            weeks=late,
+            service_type=service_types.consulting,
+        )
+        self.client.force_login(pw.project.owned_by)
+
+        def update(weeks, notes=""):
+            return self.client.post(
+                pw.urls["update"],
+                {
+                    "modal-user": pw.user_id,
+                    "modal-title": pw.title,
+                    "modal-planned_hours": pw.planned_hours,
+                    "modal-weeks": [week.isoformat() for week in weeks],
+                    "modal-milestone": milestone.pk,
+                    "modal-service_type": service_types.consulting.pk,
+                    "modal-notes": notes,
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+
+        self.assertEqual(update(late, notes="Changed").status_code, 202)
+        response = update([*late, monday() + dt.timedelta(days=28)])
+        self.assertContains(response, 'value="weeks-after-milestone"')
+
     def test_new_planned_work_far_ahead(self):
         """New planned work dragged far ahead in the planning can be created"""
         service_types = factories.service_types()
