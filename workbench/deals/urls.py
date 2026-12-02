@@ -3,7 +3,12 @@ from django.urls import path
 from workbench import generic
 from workbench.accounts.features import deals_only
 from workbench.deals import views
-from workbench.deals.forms import DealForm, DealSearchForm, SetStatusForm
+from workbench.deals.forms import (
+    DealDeleteForm,
+    DealForm,
+    DealSearchForm,
+    SetStatusForm,
+)
 from workbench.deals.models import Deal
 
 
@@ -63,7 +68,9 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/delete/",
-        deals_only(generic.DeleteView.as_view(model=Deal)),
+        deals_only(
+            generic.DeleteView.as_view(model=Deal, delete_form_class=DealDeleteForm)
+        ),
         name="deals_deal_delete",
     ),
 ]

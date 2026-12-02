@@ -874,3 +874,25 @@ class RelatedProjectForm(Form):
         else:
             self.deal.related_projects.add(project)
         return project
+
+
+class DealDeleteForm(ModelForm):
+    class Meta:
+        model = Deal
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.status == Deal.ACCEPTED:
+            self.add_warning(
+                _(
+                    "This deal has been accepted, the accepted deals report"
+                    " counts it, also in past months. Its accepted offers count"
+                    " as accepted offers without deal afterwards. Delete it"
+                    " only if it's a duplicate."
+                ),
+                code="deal-accepted",
+            )
+
+    def delete(self):
+        self.instance.delete()

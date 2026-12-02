@@ -409,6 +409,25 @@ class DealsTest(TestCase):
         response = self.client.get(deal.urls["set_status"] + f"?status={Deal.ACCEPTED}")
         self.assertEqual(response.context["form"]["related_offers"].value(), [])
 
+    def test_delete_accepted_deal(self):
+        """Deleting accepted deals warns, they count in the reports"""
+        deal = factories.DealFactory.create(status=Deal.ACCEPTED)
+        self.client.force_login(deal.owned_by)
+        response = self.client.post(deal.urls["delete"])
+        self.assertContains(response, 'value="deal-accepted"')
+        self.assertTrue(Deal.objects.filter(pk=deal.pk).exists())
+
+        response = self.client.post(
+            deal.urls["delete"], {WarningsForm.ignore_warnings_id: "deal-accepted"}
+        )
+        self.assertRedirects(response, Deal.urls["list"])
+        self.assertFalse(Deal.objects.filter(pk=deal.pk).exists())
+
+        # Open deals are deleted without warning
+        deal = factories.DealFactory.create()
+        response = self.client.post(deal.urls["delete"])
+        self.assertRedirects(response, Deal.urls["list"])
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()

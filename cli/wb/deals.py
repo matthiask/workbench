@@ -124,13 +124,18 @@ def show_deal(deal_id, as_json):
 
 @deals.command("delete")
 @click.argument("deal_id")
-@change_options(warnings=False)
-def delete_deal(deal_id, dry_run, as_json):
+@change_options()
+def delete_deal(deal_id, ignore_warnings, dry_run, as_json):
     """Delete a deal, by ID or code, e.g. a duplicate
 
     Deals which have been lost are declined instead (`wb deals close`), so
-    that the reports keep them. Linked offers and projects stay."""
-    data = request("DELETE", f"deals/{deal_id}/", params=change_params(dry_run))
+    that the reports keep them. Linked offers and projects stay. Deleting
+    accepted deals warns, they count in the reports."""
+    data = request(
+        "DELETE",
+        f"deals/{deal_id}/",
+        params=change_params(dry_run, ignore_warnings),
+    )
     echo_deleted(data, _echo_deal, what=data["code"], dry_run=dry_run, as_json=as_json)
 
 

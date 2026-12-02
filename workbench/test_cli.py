@@ -2929,6 +2929,16 @@ planned_work:
         self.assertIn(f"Deleted {deal.code}.", result.output)
         self.assertFalse(Deal.objects.filter(pk=deal.pk).exists())
 
+        accepted = factories.DealFactory.create(status=Deal.ACCEPTED)
+        result = self.wb("deals", "delete", accepted.code)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("--ignore-warning deal-accepted", result.output)
+        result = self.wb(
+            "deals", "delete", accepted.code, "--ignore-warning", "deal-accepted"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertFalse(Deal.objects.filter(pk=accepted.pk).exists())
+
     def test_invoices_update(self):
         """Invoices are handed over and settled through the invoice form,
         nothing is mailed"""

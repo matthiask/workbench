@@ -83,4 +83,7 @@ und Notiz, ohne das Geschäft wieder zu öffnen, **Offen** öffnet sie
 wieder. Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
 die Offerten bleiben aber, wie sie sind; beim erneuten Abschliessen
 schlägt Workbench das letzte Abschlussdatum vor. Offerten lassen sich nur
-von offenen Geschäften lösen.
+von offenen Geschäften lösen. Das Löschen eines gewonnenen Geschäfts
+warnt: Die Auswertungen zählen es, auch in vergangenen Monaten, und seine
+akzeptierten Offerten zählen danach als akzeptierte Offerten ohne
+Geschäft. Lösche nur Duplikate.

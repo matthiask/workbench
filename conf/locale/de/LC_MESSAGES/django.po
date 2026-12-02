@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:09+0100\n"
+"POT-Creation-Date: 2026-12-02 09:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1960,11 +1960,6 @@ msgstr "Zahlungseingänge zuweisen"
 msgid "Export debtors"
 msgstr "Debitoren exportieren"
 
-#: workbench/deals/api.py workbench/projects/api.py workbench/tools/models.py
-#, python-format
-msgid "Cannot delete '%(object)s' because of related objects (%(related)s)."
-msgstr "Kann '%(object)s' wegen Abhängigkeiten nicht löschen (%(related)s)."
-
 #: workbench/deals/api.py
 #, python-format
 msgid "Unknown value type. Choices: %s"
@@ -2203,6 +2198,10 @@ msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 #, python-format
 msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
 msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
+
+#: workbench/deals/forms.py
+msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Its accepted offers count as accepted offers without deal afterwards. Delete it only if it's a duplicate."
+msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt es, auch in vergangenen Monaten. Seine akzeptierten Offerten zählen danach als akzeptierte Offerten ohne Geschäft. Lösche es nur, wenn es ein Duplikat ist."
 
 #: workbench/deals/models.py
 msgid "is required"
@@ -4610,6 +4609,10 @@ msgstr "Die geplante Rechnung %r gehört nicht zu diesem Projekt."
 msgid "Projected invoice %r is listed twice."
 msgstr "Die geplante Rechnung %r ist doppelt aufgeführt."
 
+#: workbench/projects/api.py workbench/projects/views.py
+msgid "Moving services to another offer requires controlling."
+msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Controlling."
+
 #: workbench/projects/api.py
 msgid "Either the project or the offer is required."
 msgstr "Das Projekt oder die Offerte wird benötigt."
@@ -4633,6 +4636,11 @@ msgstr "Auf dieser Leistung wurden bereits Stunden oder Kosten erfasst, sie kann
 #: workbench/projects/api.py workbench/projects/models.py
 msgid "This service has been invoiced already, it cannot be deleted."
 msgstr "Diese Leistung wurde bereits verrechnet, sie kann nicht gelöscht werden."
+
+#: workbench/projects/api.py workbench/tools/models.py
+#, python-format
+msgid "Cannot delete '%(object)s' because of related objects (%(related)s)."
+msgstr "Kann '%(object)s' wegen Abhängigkeiten nicht löschen (%(related)s)."
 
 #: workbench/projects/api.py
 msgid "Expected the IDs of all services of one offer, or of all services without offer of one project, once."
@@ -5077,10 +5085,6 @@ msgstr "Das Projekt hat einen Pauschalsatz, seine Leistungen verwenden ihn."
 #: workbench/projects/views.py
 msgid "Services can only be moved to offers of their project."
 msgstr "Leistungen lassen sich nur in Offerten ihres Projekts verschieben."
-
-#: workbench/projects/views.py
-msgid "Moving services to another offer requires controlling."
-msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Controlling."
 
 #: workbench/projects/views.py
 msgid "Services can't be moved to offers which have been sent."

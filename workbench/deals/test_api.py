@@ -122,11 +122,17 @@ class DealsAPITest(TestCase):
         deal.related_offers.add(offer)
         self.client.force_login(deal.owned_by)
 
+        # Accepted deals count in the reports, deleting them warns
         response = self.client.delete(f"/api/deals/{deal.code}/?dry_run=true")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["code"], "deal-accepted")
+
+        ignore = "ignore_warnings=deal-accepted"
+        response = self.client.delete(f"/api/deals/{deal.code}/?dry_run=true&{ignore}")
         self.assertEqual(response.json()["related_offers"][0]["id"], offer.pk)
         self.assertTrue(Deal.objects.filter(pk=deal.pk).exists())
 
-        response = self.client.delete(f"/api/deals/{deal.pk}/")
+        response = self.client.delete(f"/api/deals/{deal.pk}/?{ignore}")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(Deal.objects.filter(pk=deal.pk).exists())
         self.assertTrue(Offer.objects.filter(pk=offer.pk).exists())
