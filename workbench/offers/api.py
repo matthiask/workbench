@@ -559,6 +559,14 @@ def _save(offer, services, request, *, dry_run, delete=(), headings=None, warnin
                 heading.offer = offer
                 heading.save()
         offer.save()  # Recalculate the total
+        # Like the offer form, also when replacing the services
+        if offer.discount > offer.subtotal:
+            raise ValidationError([
+                {
+                    "loc": ["body", "data", "discount"],
+                    "msg": _("The discount is larger than the subtotal."),
+                }
+            ])
         result = offer_out(offer, list(offer.services.all()), request)
         result["warnings"] = list(warnings)
         if dry_run:

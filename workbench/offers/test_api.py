@@ -450,6 +450,34 @@ class OffersAPITest(TestCase):
         response = self.client.put(url, replacement, content_type="application/json")
         self.assertEqual(response.status_code, 409)
 
+    def test_replace_keeps_discount_covered(self):
+        """Replacing the services can't make the discount larger than the
+        subtotal"""
+        factories.service_types()
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        data = self.client.post(
+            f"/api/projects/{project.pk}/offers/",
+            self.offer(postal_address="A\nB\nC"),
+            content_type="application/json",
+        ).json()
+        Offer.objects.filter(pk=data["id"]).update(discount=1000)
+        response = self.client.put(
+            f"/api/offers/{data['id']}/",
+            self.offer(
+                services=[
+                    {"title": "Concept", "service_type": "consulting", "hours": 2}
+                ],
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "discount"]
+        )
+        self.assertEqual(Offer.objects.get().discount, 1000)
+        self.assertEqual(Offer.objects.get().services.count(), 3)
+
     def test_replace_hours_logged_meanwhile(self):
         """Hours logged after the check but before the services are deleted
         are refused like those logged before"""
