@@ -1,6 +1,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.validators import MinValueValidator
 from django.db.models import Q, Sum
 from django.forms.models import inlineformset_factory
 from django.utils.html import format_html, format_html_join
@@ -709,6 +710,8 @@ class ServiceForm(ModelForm):
             include=include
         )
         self.instance.project = self.project
+        # Discounts reduce totals, not negative hours
+        self.fields["effort_hours"].validators.append(MinValueValidator(0))
         # Like offers and dragging services between them
         if not self.request.user.features[FEATURES.CONTROLLING]:
             self.fields["offer"].disabled = True

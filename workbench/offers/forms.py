@@ -3,6 +3,7 @@ import datetime as dt
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from django.utils.html import format_html
@@ -547,6 +548,8 @@ class ServiceForm(forms.ModelForm):
     def __init__(self, *args, offer, editable, **kwargs):
         super().__init__(*args, **kwargs)
         self.offer = offer
+        # Discounts reduce totals, not negative hours
+        self.fields["effort_hours"].validators.append(MinValueValidator(0))
         project = offer.project
         # Unchanged services aren't validated, those without offer are hidden
         self.empty_permitted = True

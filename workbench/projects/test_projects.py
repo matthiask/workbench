@@ -1787,6 +1787,30 @@ class ProjectsTest(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(project.services.get().offer)
 
+    def test_services_without_negative_values(self):
+        """Services have no negative hours, rates or costs, discounts reduce
+        totals"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        for data in [
+            {"effort_hours": "-2", "effort_rate": "100"},
+            {"effort_hours": "2", "effort_rate": "-100"},
+            {"cost": "-50"},
+        ]:
+            with self.subTest(data=data):
+                response = self.client.post(
+                    project.urls["createservice"],
+                    {
+                        "title": "Correction",
+                        "effort_type": "Design",
+                        "allow_logging": True,
+                    }
+                    | data,
+                    headers={"x-requested-with": "XMLHttpRequest"},
+                )
+                self.assertEqual(response.status_code, 200)
+        self.assertFalse(project.services.exists())
+
     def test_logged_services_stay_out_of_retainers(self):
         """Services with logged hours or costs aren't moved into budget
         retainers, logging on them would stop; by dragging, the service form
