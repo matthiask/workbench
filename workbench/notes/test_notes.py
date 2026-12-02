@@ -13,7 +13,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.notes.admin import content_object_url
 from workbench.notes.models import Note
 from workbench.notes.tasks import send_notes_digest
-from workbench.tools.testing import check_code
+from workbench.tools.testing import check_code, html_mail
 
 
 class NotesTest(TestCase):
@@ -256,6 +256,7 @@ class NotesTest(TestCase):
         self.assertIn("Budget approved", message.body)
         self.assertIn("Debriefing", message.body)
         self.assertIn(f"{on_project.get_absolute_url()}", message.body)
+        self.assertIn(on_project.get_absolute_url(), html_mail(message))
         # The description is truncated
         self.assertIn("Details word word", message.body)
         self.assertNotIn("hidden", message.body)

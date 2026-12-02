@@ -1,14 +1,13 @@
 import datetime as dt
 from collections import defaultdict
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import override
 
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.notes.models import Note, visible_content_types
+from workbench.tools.mails import render_mail
 
 
 def send_notes_digest(*, day=None):
@@ -56,13 +55,13 @@ def send_notes_digest(*, day=None):
 
     for owner, notes in by_owner.items():
         with override(owner.language):
-            render_to_mail(
+            render_mail(
                 "notes/notes_digest",
                 {
                     "owner": owner,
+                    "user": owner,
                     "notes": notes,
                     "day": day,
-                    "WORKBENCH": settings.WORKBENCH,
                 },
                 to=[owner.email],
                 reply_to=[owner.email],

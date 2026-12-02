@@ -1,0 +1,16 @@
+{% extends "mails/base.html" %}
+{% load i18n %}
+{% block content %}
+  <p style="margin: 0 0 8px">
+    {% blocktranslate trimmed %}
+      Others have added or edited these notes on your deals, invoices and projects. Read them in Workbench:
+    {% endblocktranslate %}
+  </p>
+  {% for note, authors in notes %}
+    {% include "mails/_title.html" with title=note.title url=WORKBENCH.URL|add:note.get_absolute_url meta=note.content_object %}
+    <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">{{ authors|join:", " }}</div>
+    {% if note.description %}<p style="margin: 0 0 8px">
+        {{ note.description|truncatewords:40|linebreaksbr }}
+      </p>{% endif %}
+  {% endfor %}
+{% endblock content %}
