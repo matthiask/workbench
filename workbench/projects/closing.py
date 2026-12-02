@@ -151,6 +151,23 @@ def _blockers(projects, today):
                 _("The accepted offer %(offer)s has been put back into preparation.")
                 % {"offer": offer}
             )
+    # Sent offers of open deals still pursued with offers elsewhere: the
+    # deal decides, not closing the project
+    for offer in Offer.objects.filter(
+        project__in=ids, status=Offer.OFFERED
+    ).prefetch_related("deals"):
+        for deal in offer.deals.all():
+            if (
+                deal.status == Deal.OPEN
+                and deal.related_offers
+                .exclude(project=offer.project_id)
+                .exclude(status__in=Offer.NOT_PURSUED)
+                .exists()
+            ):
+                reasons[offer.project_id].append(
+                    _("The offer %(offer)s belongs to the open deal %(deal)s.")
+                    % {"offer": offer, "deal": deal}
+                )
     offered = accepted_offers_by_project(ids)
     invoiced = sum_by(Invoice.objects.invoiced().filter(project__in=ids), key="project")
     for project_id, row in offered.items():

@@ -134,6 +134,37 @@ class OldProjectsTest(TestCase):
         (row,) = old_projects()["to_close"]
         self.assertEqual(row["work"]["value"], Decimal("50.00"))
 
+    def test_offers_of_pursued_deals(self):
+        """Sent offers of an open deal with offers still pursued on other
+        projects keep the project open; the deal decides"""
+        project = old_project()
+        sent = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 5, 31),
+        )
+        other = factories.OfferFactory.create(
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 10, 1),
+            valid_until=dt.date(2026, 11, 30),
+        )
+        deal = factories.DealFactory.create()
+        deal.related_offers.add(sent, other)
+
+        rows = old_projects()
+        self.assertEqual(rows["to_close"], [])
+        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        self.assertIn(str(deal), reason)
+
+        # Not when the deal's other offers aren't pursued anymore
+        other.status = Offer.DECLINED
+        other.closed_on = dt.date(2026, 11, 1)
+        other.save()
+        self.assertEqual(
+            [row["project"] for row in old_projects()["to_close"]], [project]
+        )
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""
