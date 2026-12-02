@@ -80,6 +80,7 @@ class NeedsActionTest(TestCase):
         )
 
         sent = factories.InvoiceFactory.create(
+            subtotal=100,
             owned_by=user,
             status=Invoice.SENT,
             invoiced_on=in_days(-60),
@@ -87,7 +88,7 @@ class NeedsActionTest(TestCase):
         )
         # Invoices in preparation have a due date too
         preparing = factories.InvoiceFactory.create(
-            owned_by=user, invoiced_on=in_days(-90), due_on=in_days(-60)
+            subtotal=100, owned_by=user, invoiced_on=in_days(-90), due_on=in_days(-60)
         )
         self.assertEqual(
             list(Invoice.objects.maybe_actionable(user=user)), [sent, preparing]
@@ -98,6 +99,7 @@ class NeedsActionTest(TestCase):
         listed until the postponement is over"""
         user = factories.UserFactory.create()
         invoice = factories.InvoiceFactory.create(
+            subtotal=100,
             owned_by=user,
             status=Invoice.SENT,
             invoiced_on=in_days(-60),
@@ -169,9 +171,9 @@ class NeedsActionTest(TestCase):
             "due_on": in_days(-30),
         }
         on_project = factories.InvoiceFactory.create(
-            **overdue, project=project, customer=project.customer
+            subtotal=100, **overdue, project=project, customer=project.customer
         )
-        without_project = factories.InvoiceFactory.create(**overdue)
+        without_project = factories.InvoiceFactory.create(subtotal=100, **overdue)
 
         with override_settings(
             FEATURES={FEATURES.BOOKKEEPING: F.USER, FEATURES.CONTROLLING: F.USER}
@@ -202,6 +204,7 @@ class NeedsActionTest(TestCase):
         admin = factories.UserFactory.create(is_admin=True)
         user = factories.UserFactory.create()
         invoice = factories.InvoiceFactory.create(
+            subtotal=100,
             owned_by=factories.UserFactory.create(is_active=False),
             status=Invoice.SENT,
             invoiced_on=in_days(-60),
