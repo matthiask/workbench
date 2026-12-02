@@ -193,11 +193,24 @@ def old_projects(today=None, *, projects=None):
         .select_related("owned_by", "customer")
     )
     activity = last_activity(projects)
-    projects = [
-        project
-        for project in projects
-        if (today - activity[project.id]).days >= INACTIVE_DAYS
-    ]
+    # Paid in advance for a service period (e.g. recurring invoices): open
+    # while it runs, old as soon as it ended without activity since
+    periods = _latest(
+        Invoice.objects.invoiced().filter(
+            project__in=projects,
+            type=Invoice.DOWN_PAYMENT,
+            service_period_until__isnull=False,
+        ),
+        "project",
+        "service_period_until",
+    )
+
+    def is_old(project):
+        if (period := periods.get(project.id)) is None:
+            return (today - activity[project.id]).days >= INACTIVE_DAYS
+        return period < today and activity[project.id] <= period
+
+    projects = [project for project in projects if is_old(project)]
     blockers = _blockers(projects, today)
     work = work_not_invoiced(projects)
     offers = defaultdict(list)

@@ -165,6 +165,35 @@ class OldProjectsTest(TestCase):
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
 
+    def test_paid_service_periods(self):
+        """Projects paid in advance for a service period (e.g. by recurring
+        invoices) stay open while it runs and are old as soon as it ended"""
+        project = factories.ProjectFactory.create(
+            created_at=LONG_AGO, type=Project.MAINTENANCE
+        )
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=5000,
+            invoiced_on=dt.date(2026, 1, 5),
+            due_on=dt.date(2026, 2, 4),
+            service_period_from=dt.date(2026, 1, 1),
+            service_period_until=dt.date(2026, 12, 31),
+            status=Invoice.PAID,
+            closed_on=dt.date(2026, 1, 20),
+        )
+        self.assertEqual(old_projects()["to_close"], [])
+        self.assertEqual(old_projects()["stale"], [])
+
+        # Ended a week ago, nothing happened since
+        down_payment.service_period_until = dt.date(2026, 10, 26)
+        down_payment.save()
+        self.assertEqual(
+            [row["project"] for row in old_projects()["to_close"]], [project]
+        )
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""

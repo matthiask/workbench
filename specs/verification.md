@@ -44,8 +44,9 @@ Sixteenth round (2026-12-02), waiting for decisions:
 ### Invoices and payments
 
 - Recurring invoices with `create_project` aren't closed automatically,
-  their projects stay accruals while they're open: whoever uses them
-  closes the projects (rarely used, not worth automating).
+  their projects stay accruals while they're open. Closing old projects
+  closes them once the service period of their down payment has ended
+  without activity since.
 - The tax amount is the total minus the total excl. tax, so it absorbs the
   rounding to 5 cents (no rounding line). The total in the browser is
   informative and may differ from the server's by 5 cents.

@@ -27,7 +27,10 @@ An open project is to be closed when all of these hold:
   - the project's `created_at`
 
   is 120 or more days ago. Offers are valid for 60 days, after 120 days
-  their chance has passed.
+  their chance has passed. Projects paid in advance with down payments
+  for a service period (e.g. recurring invoices) are old as soon as the
+  period ended without activity since, and not before (decided
+  2026-12-02).
 - Nothing is left to do, which would get lost by closing:
   - no invoice in preparation (sent ones are fine, they're paid or
     reminded independently of the project),

@@ -65,7 +65,9 @@ vorschlägt.
 Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
 ohne Aktivität (Stunden, Kosten, Rechnungen, Offerten) seit 120 Tagen
 werden ihrem Owner montags angekündigt und zwei Wochen später
-geschlossen. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
+geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
+Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
+Aktivität seither abgelaufen ist. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
 abgelehnt und Geschäfte, deren Offerten dann alle abgelehnt sind, auch.
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie

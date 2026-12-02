@@ -55,7 +55,9 @@ days, which the start page also suggests closing.
 
 Workbench closes old orders and maintenance projects itself: projects
 without activity (hours, costs, invoices, offers) for 120 days are
-announced to their owner on Mondays and closed two weeks later. The mail
+announced to their owner on Mondays and closed two weeks later. Projects
+paid in advance with down payments for a service period are announced as
+soon as the period has ended without activity since. The mail
 lists what closing does: offers in preparation are settled like above,
 sent offers nobody answered are declined, and deals whose offers are all
 declined then too. Work not invoiced of CHF 500 or more stands out:
