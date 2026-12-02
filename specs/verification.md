@@ -158,7 +158,9 @@ state.
   transfers stay out of "accepted offers not invoiced" (an accepted offer
   is an accepted offer), they only change the delta of logged and
   invoiced (work not invoiced). Only invoiced budget (or budget
-  transferred to a project) can be transferred away. Unapplied down
+  transferred to a project) can be transferred away; cancelling, crediting
+  or lowering invoices and deleting, lowering or retargeting transfers
+  further up are refused while it would leave less than transferred. Unapplied down
   payments don't keep projects open (paid in advance). Deals declined by the task need
   another closing type when their closing is changed.
 

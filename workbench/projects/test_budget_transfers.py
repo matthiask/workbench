@@ -459,6 +459,63 @@ class BudgetTransferTest(TestCase):
                 self.assertEqual(response.status_code, 200)
         self.assertFalse(BudgetTransfer.objects.exists())
 
+    def test_transferred_budget_stays_covered(self):
+        """Budget transferred away stays covered: cancelling the invoice of
+        the source and changing transfers further up a chain are refused"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        middle = factories.ProjectFactory.create(owned_by=user)
+        target = factories.ProjectFactory.create(owned_by=user)
+        first = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=middle,
+            title="First",
+            amount=1000,
+            created_by=user,
+        )
+        BudgetTransfer.objects.create(
+            from_project=middle,
+            to_project=target,
+            title="Second",
+            amount=1000,
+            created_by=user,
+        )
+        self.client.force_login(user)
+        message = "has been transferred"
+
+        # Cancelling the source's invoice
+        invoice = source.invoices.get()
+        response = self.client.patch(
+            f"/api/invoices/{invoice.pk}/"
+            "?ignore_warnings=maybe-unintentional-invoice-change"
+            "&ignore_warnings=status-unexpected"
+            "&ignore_warnings=status-change-but-already-closed",
+            {
+                "status": "canceled",
+                "payment_notice": "Wrong customer",
+                "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        # Changing the transfer the middle passes on
+        url = f"/api/budget-transfers/{first.pk}/"
+        for patch in [{"amount": "100"}, {"to_project": target.pk}]:
+            with self.subTest(patch=patch):
+                response = self.client.patch(
+                    url + "?ignore_warnings=budget-transfer-beyond-offers",
+                    patch,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertIn(message, response.json()["detail"][0]["msg"])
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+        self.assertTrue(BudgetTransfer.objects.filter(pk=first.pk).exists())
+
     def test_no_transfers_to_closed_projects(self):
         """Budget doesn't move to closed projects, transfers to projects
         closed later stay changeable"""

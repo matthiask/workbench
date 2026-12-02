@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:29+0100\n"
+"POT-Creation-Date: 2026-12-02 12:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4283,6 +4283,12 @@ msgstr "Offerten können nur aus Projekten erstellt werden: Gehe zum Projekt und
 msgid "Offers which have been sent or accepted cannot be deleted."
 msgstr "Versandte oder angenommene Offerten können nicht gelöscht werden."
 
+#: workbench/offers/models.py workbench/projects/models.py
+#: workbench/projects/views.py
+#, python-format
+msgid "The discount of the offer %(offer)s would be larger than its subtotal."
+msgstr "Der Rabatt der Offerte %(offer)s wäre grösser als ihr Zwischentotal."
+
 #: workbench/offers/models.py workbench/templates/offers/offer_form.html
 msgid "heading"
 msgstr "Zwischentitel"
@@ -5109,15 +5115,16 @@ msgstr "Optionale Leistungen werden nicht zum Offertentotal hinzugerechnet."
 msgid "The offer must belong to the same project as the service."
 msgstr "Die Offerte muss zum gleichen Projekt gehören wie die Leistung."
 
-#: workbench/projects/models.py workbench/projects/views.py
-#, python-format
-msgid "The discount of the offer %(offer)s would be larger than its subtotal."
-msgstr "Der Rabatt der Offerte %(offer)s wäre grösser als ihr Zwischentotal."
-
 #: workbench/projects/models.py
 #, python-format
 msgid "Hours or costs have been logged on %(service)s. Logging on the service would stop in the budget retainer %(offer)s: retainers hold budget, the work is logged on services without offer."
 msgstr "Auf %(service)s wurden Stunden oder Kosten erfasst. In der Offerte %(offer)s, die Budget zurückbehält, liesse sich nicht mehr darauf erfassen: Solche Offerten behalten Budget zurück, die Arbeit wird auf Leistungen ohne Offerte erfasst."
+
+#: workbench/invoices/forms.py workbench/projects/forms.py
+#: workbench/projects/models.py
+#, python-format
+msgid "Budget of %(project)s has been transferred to other projects, this would leave less than has been transferred. Lower or delete those transfers first."
+msgstr "Budget von %(project)s wurde auf andere Projekte verschoben, das würde weniger übrig lassen als verschoben wurde. Reduziere oder lösche diese Verschiebungen zuerst."
 
 #: workbench/projects/models.py
 msgid "from project"

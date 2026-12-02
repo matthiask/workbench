@@ -4,7 +4,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.core.validators import MinValueValidator
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.forms.models import inlineformset_factory
 from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
@@ -15,7 +15,14 @@ from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
 from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.projects.merge import merge_services
-from workbench.projects.models import BudgetTransfer, Campaign, Project, Service
+from workbench.projects.models import (
+    BUDGET_TRANSFERRED,
+    BudgetTransfer,
+    Campaign,
+    Project,
+    Service,
+    budget_available,
+)
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.squeeze import project_gross_margin
 from workbench.reporting.utils import accepted_offers_by_project
@@ -1280,7 +1287,21 @@ class BudgetTransferForm(ModelForm):
                 )
                 % {"amount": currency(max(invoiced, Z2)), "project": self.project},
             )
-        elif amount and amount > self.available_amount():
+        # The previous target may pass the budget on
+        if self.instance.pk and (
+            old := BudgetTransfer.objects
+            .filter(pk=self.instance.pk)
+            .select_related("to_project")
+            .first()
+        ):
+            staying = (amount or Z2) if data.get("to_project") == old.to_project else Z2
+            if (
+                old.to_project
+                and budget_available(old.to_project, without_transfer=old.pk) + staying
+                < 0
+            ):
+                self.add_error(None, BUDGET_TRANSFERRED % {"project": old.to_project})
+        if amount and amount > self.available_amount() and not self.has_error("amount"):
             self.add_warning(
                 _(
                     "Moving %(amount)s away leaves %(project)s with a negative"
@@ -1312,22 +1333,7 @@ class BudgetTransferForm(ModelForm):
     def invoiced_amount(self):
         """What has been invoiced on this project and transferred to it,
         without its other transfers"""
-        invoiced = (
-            Invoice.objects
-            .invoiced()
-            .filter(project=self.project)
-            .aggregate(total=Sum("total_excl_tax", default=Z2))["total"]
-        )
-        transfers = BudgetTransfer.objects.exclude(pk=self.instance.pk)
-        return (
-            invoiced
-            + transfers.filter(to_project=self.project).aggregate(
-                total=Sum("amount", default=Z2)
-            )["total"]
-            - transfers.filter(from_project=self.project).aggregate(
-                total=Sum("amount", default=Z2)
-            )["total"]
-        )
+        return budget_available(self.project, without_transfer=self.instance.pk)
 
     def sold_amount(self):
         """The accepted offers and the net transfers of this project, without

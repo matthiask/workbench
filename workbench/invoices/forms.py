@@ -33,6 +33,11 @@ from workbench.invoices.models import (
 )
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.offers.models import Offer
+from workbench.projects.models import (
+    BUDGET_TRANSFERRED,
+    BudgetTransfer,
+    budget_available,
+)
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.services.models import ServiceType
@@ -808,6 +813,7 @@ class InvoiceForm(PostalAddressSelectionForm):
             if "apply_down_payment" in self.cleaned_data
             else Z2
         )
+        self._check_budget_transferred(down_payment_total)
         if self.instance.status not in {
             Invoice.SENT,
             Invoice.PAID,
@@ -826,6 +832,27 @@ class InvoiceForm(PostalAddressSelectionForm):
             # Sent invoices don't become negative either; those which are
             # already stay editable
             self.add_error(None, NEGATIVE_TOTAL)
+
+    def _check_budget_transferred(self, down_payment_total):
+        """Budget transferred away from the project stays covered by what has
+        been invoiced (cancelling, credits, lower amounts)"""
+        project = self.instance.project
+        if not (
+            project
+            and self.instance.pk
+            and BudgetTransfer.objects.filter(from_project=project).exists()
+        ):
+            return
+        invoice = copy.copy(self.instance)
+        invoice.down_payment_total = down_payment_total
+        invoice._calculate_total()
+        after = budget_available(project, without_invoice=invoice.pk) + (
+            invoice.total_excl_tax
+            if invoice.status in Invoice.INVOICED_STATUSES
+            else Z2
+        )
+        if after < 0 and after < budget_available(project):
+            self.add_error(None, BUDGET_TRANSFERRED % {"project": project})
 
     def clean(self):  # noqa: C901
         data = super().clean()
