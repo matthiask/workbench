@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
 from django.utils.translation import deactivate_all
+from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
@@ -247,6 +248,21 @@ class LogbookChangesAPITest(TestCase):
             "/api/logbook/costs/?dry_run=1", data, ignore=["past-years-costs"]
         )
         self.assertEqual(response.status_code, 200, response.content)
+
+        # Receipts of December are logged until the end of January
+        with travel("2027-01-31 12:00"):
+            self.client.force_login(service.project.owned_by)
+            data["rendered_on"] = "2026-12-31"
+            response = self.post("/api/logbook/costs/?dry_run=1", data)
+            self.assertEqual(response.status_code, 200, response.content)
+            data["rendered_on"] = "2025-12-31"
+            response = self.post("/api/logbook/costs/?dry_run=1", data)
+            self.assertEqual(response.status_code, 422, response.content)
+        with travel("2027-02-01 12:00"):
+            self.client.force_login(service.project.owned_by)
+            data["rendered_on"] = "2026-12-31"
+            response = self.post("/api/logbook/costs/?dry_run=1", data)
+            self.assertEqual(response.status_code, 422, response.content)
 
     def test_users_who_left(self):
         """Hours and costs aren't logged for users who left, like in the web

@@ -407,6 +407,15 @@ def hours_for_invoicing_much_higher(hours, hours_for_invoicing):
 MANY_HOURS = 20
 
 
+def past_year(day):
+    """Costs of a past year, except those of the previous year until the end
+    of January (receipts of December)"""
+    today = dt.date.today()
+    if today.month == 1 and day.year == today.year - 1:
+        return False
+    return day.year < today.year
+
+
 @add_prefix("modal")
 class LoggedHoursForm(ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
@@ -943,7 +952,7 @@ class LoggedCostForm(ModelForm):
             errors["rendered_on"] = _("That's too far in the future.")
         elif (
             data.get("rendered_on")
-            and data["rendered_on"].year < dt.date.today().year
+            and past_year(data["rendered_on"])
             and (not self.instance.pk or "rendered_on" in self.changed_data)
         ):
             # Probably an editing error, like hours of past years

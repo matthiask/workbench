@@ -130,7 +130,8 @@ on an internal project.
   the third party costs are higher than the cost, and when the same
   costs (service, day, amounts and description) have already been logged
   for the same person. Costs dated in past years warn too: they change
-  the figures of closed years.
+  the figures of closed years (costs of the previous year only from
+  February on).
 - **Paid from my own pocket** (where expense reports are enabled) marks
   expenses to be reimbursed; they need third party costs. Expenses in
   another currency keep their original currency and amount.

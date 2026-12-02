@@ -141,7 +141,8 @@ Kosten gehören auf ein internes Projekt.
   warnt, wenn die Fremdkosten höher sind als die Kosten, und wenn
   dieselben Kosten (Leistung, Tag, Beträge und Beschreibung) für dieselbe
   Person schon erfasst sind. Kosten in vergangenen Jahren warnen auch: Sie
-  ändern die Zahlen abgeschlossener Jahre.
+  ändern die Zahlen abgeschlossener Jahre (Kosten des Vorjahres erst ab
+  Februar).
 - **Mit eigenem Geld bezahlt** (wo Spesenabrechnungen eingeschaltet
   sind) markiert Spesen, die zurückerstattet werden; sie brauchen
   Fremdkosten. Spesen in einer anderen Währung behalten ihre
