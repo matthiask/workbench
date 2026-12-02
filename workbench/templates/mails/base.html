@@ -1,0 +1,39 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'de' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>{{ subject }}</title>
+  </head>
+  {# Inline styles only, mail clients drop style sheets; colors of main.scss #}
+  <body style="margin: 0; padding: 0; background: #e9ecf0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5; color: #1d2127">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #e9ecf0">
+      <tr>
+        <td align="center" style="padding: 24px 12px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px">
+            <tr>
+              <td style="padding: 0 4px 8px; color: #686b70; font-size: 13px">{{ WORKBENCH.TITLE }} · Workbench</td>
+            </tr>
+            <tr>
+              <td style="background: #ffffff; border: 1px solid #e1e4e9; border-radius: 8px; padding: 24px">
+                <h1 style="margin: 0 0 16px; font-size: 20px; line-height: 1.3; font-weight: 600">{{ subject }}</h1>
+                {% if user %}<p style="margin: 0 0 16px">
+                    {% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+                  </p>{% endif %}
+                {% if admin_fallback_note %}{% include "mails/_note.html" with text=admin_fallback_note %}{% endif %}
+                {% block content %}{% endblock %}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 4px 0; color: #686b70; font-size: 13px">
+                <a href="{{ WORKBENCH.URL }}/" style="color: #686b70">{{ WORKBENCH.URL|cut:"https://" }}</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

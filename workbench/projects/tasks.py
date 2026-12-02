@@ -1,13 +1,12 @@
 from collections import defaultdict
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import override
 
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.projects.models import Project
 from workbench.reporting.project_budget_statistics import project_budget_statistics
+from workbench.tools.mails import render_mail
 
 
 def send_budget_alerts():
@@ -55,7 +54,7 @@ def send_budget_alerts():
         try:
             # In the recipient's language
             with override(user.language):
-                render_to_mail(
+                render_mail(
                     "projects/budget_alert_mail",
                     {
                         "user": user,
@@ -63,7 +62,6 @@ def send_budget_alerts():
                         "admin_fallback_note": ADMIN_FALLBACK_NOTE
                         if user in via_admins
                         else "",
-                        "WORKBENCH": settings.WORKBENCH,
                     },
                     to=[user.email],
                     reply_to=[user.email],

@@ -2,6 +2,7 @@ import datetime as dt
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.mail import EmailMessage
 from django.test import TestCase
@@ -51,6 +52,28 @@ class BudgetAlertsTest(TestCase):
         # No second mail for the same threshold.
         send_budget_alerts()
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_html(self):
+        """The alert has an HTML version with the links of the plain text,
+        projects' titles are escaped"""
+        project = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500), title="Relaunch <Beispiel AG>"
+        )
+        self.log_cost(project, Decimal(600))
+
+        send_budget_alerts()
+        (message,) = mail.outbox
+        ((html, mimetype),) = message.alternatives
+        self.assertEqual(mimetype, "text/html")
+        self.assertIn(f"<title>{message.subject}</title>", html)
+        self.assertIn(
+            f'href="{settings.WORKBENCH.URL}{project.get_absolute_url()}"', html
+        )
+        self.assertIn("Relaunch &lt;Beispiel AG&gt;", html)
+        self.assertNotIn("<Beispiel AG>", html)
+        self.assertNotIn("{%", html)
+        self.assertNotIn("{{", html)
+        self.assertNotIn("class=", html)
 
     def test_failing_mail(self):
         """Alerts which have been mailed are marked as sent even if a later

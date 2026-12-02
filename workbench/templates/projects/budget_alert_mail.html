@@ -1,0 +1,15 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  <p style="margin: 0 0 8px">{% translate "The amount set on the following projects has been reached:" %}</p>
+  {% for stat in stats %}
+    {% include "mails/_title.html" with title=stat.project url=WORKBENCH.URL|add:stat.project.get_absolute_url meta=stat.project.customer %}
+    {% mail_amounts _("Logbook") stat.logbook|currency _("Alert at") stat.project.budget_alert_at|currency _("Sold") stat.sold|currency %}
+  {% endfor %}
+  <p style="margin: 20px 0 0">
+    {% translate "Please check whether the cost cap has to be raised or whether you want to contact the customer." %}
+  </p>
+  <p style="margin: 12px 0 0; color: #686b70; font-size: 13px">
+    {% translate "This message appears once per amount. Set a new amount to be warned again." %}
+  </p>
+{% endblock content %}
