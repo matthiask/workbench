@@ -33,3 +33,13 @@ def loaded_form_data(response, **kwargs):
         assert 'name="loaded_state"' in response.content.decode(), "Not rendered"
         data["loaded_state"] = form["loaded_state"].value()
     return data | kwargs
+
+
+def html_mail(message):
+    """The HTML version of a mail, checked for leftovers of the templates
+    and for CSS classes (mail clients drop style sheets)"""
+    ((html, mimetype),) = message.alternatives
+    assert mimetype == "text/html", mimetype
+    for leftover in ["{%", "{{", "class="]:
+        assert leftover not in html, f"{leftover!r} in the HTML of {message.subject!r}"
+    return html

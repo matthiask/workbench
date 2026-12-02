@@ -15,6 +15,7 @@ from workbench.invoices.tasks import send_unsent_projected_invoices_reminders
 from workbench.offers.models import Offer
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.models import FreezeDate
+from workbench.tools.testing import html_mail
 from workbench.tools.validation import in_days
 
 
@@ -59,6 +60,7 @@ class ProjectedInvoicesTest(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [obj.project.owned_by.email])
         self.assertEqual(mail.outbox[0].reply_to, [manager.email])
+        self.assertIn(obj.project.get_absolute_url(), html_mail(mail.outbox[0]))
 
     @travel("2021-11-28")
     @override_settings(

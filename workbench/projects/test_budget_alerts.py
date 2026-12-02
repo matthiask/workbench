@@ -14,6 +14,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.projects.tasks import send_budget_alerts
+from workbench.tools.testing import html_mail
 
 
 class BudgetAlertsTest(TestCase):
@@ -63,17 +64,13 @@ class BudgetAlertsTest(TestCase):
 
         send_budget_alerts()
         (message,) = mail.outbox
-        ((html, mimetype),) = message.alternatives
-        self.assertEqual(mimetype, "text/html")
+        html = html_mail(message)
         self.assertIn(f"<title>{message.subject}</title>", html)
         self.assertIn(
             f'href="{settings.WORKBENCH.URL}{project.get_absolute_url()}"', html
         )
         self.assertIn("Relaunch &lt;Beispiel AG&gt;", html)
         self.assertNotIn("<Beispiel AG>", html)
-        self.assertNotIn("{%", html)
-        self.assertNotIn("{{", html)
-        self.assertNotIn("class=", html)
 
     def test_failing_mail(self):
         """Alerts which have been mailed are marked as sent even if a later

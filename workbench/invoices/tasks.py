@@ -1,7 +1,6 @@
 import datetime as dt
 from collections import defaultdict
 
-from authlib.email import render_to_mail
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.utils.translation import gettext as _, override
@@ -15,6 +14,7 @@ from workbench.reporting.key_data import unsent_projected_invoices
 from workbench.reporting.squeeze import third_party_costs_components
 from workbench.reporting.utils import sum_by
 from workbench.tools.formats import Z2, currency, local_date_format
+from workbench.tools.mails import render_mail
 
 
 TEMPLATE = """\
@@ -140,7 +140,7 @@ def send_unsent_projected_invoices_reminders():
         ]
         # In the recipient's language
         with override(user.language):
-            render_to_mail(
+            render_mail(
                 "invoices/unsent_projected_invoices_mail",
                 {
                     "user": user,
@@ -149,7 +149,6 @@ def send_unsent_projected_invoices_reminders():
                     "admin_fallback_note": ADMIN_FALLBACK_NOTE
                     if user in via_admins
                     else "",
-                    "WORKBENCH": settings.WORKBENCH,
                 },
                 to=[user.email],
                 reply_to=[manager.email for manager in managers if manager != user]
