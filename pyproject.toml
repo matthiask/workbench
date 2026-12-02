@@ -33,6 +33,7 @@ dependencies = [
   "pillow>=12.1",
   "psycopg[binary]>=3.3.2",
   "qrbill>=1.2",
+  "redis[hiredis]>=5",
   "reportlab>=4.4.9",
   "sentry-sdk<3",
   "speckenv>=6.2",

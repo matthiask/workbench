@@ -7,7 +7,7 @@ from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 from speckenv import env
-from speckenv_django import django_database_url, django_email_url
+from speckenv_django import django_cache_url, django_database_url, django_email_url
 
 from workbench.accounts.features import FEATURES, F
 
@@ -139,6 +139,14 @@ LOCALE_PATHS = [BASE_DIR / "conf" / "locale"]
 AUTHENTICATION_BACKENDS = ["authlib.backends.EmailBackend"]
 
 DATABASES = {"default": django_database_url(env("DATABASE_URL", required=True))}
+# The shared Redis of CACHE_URL (e.g. hiredis://localhost:6379/1/), in memory
+# without it (development, tests); computations shared between processes
+# like the old projects of closing them (workbench/projects/closing.py)
+CACHES = {
+    "default": django_cache_url(
+        "locmem://" if TESTING else env("CACHE_URL", default="locmem://")
+    )
+}
 DATABASES["default"] |= {
     # Requests write everything or nothing
     "ATOMIC_REQUESTS": True,
