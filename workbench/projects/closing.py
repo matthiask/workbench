@@ -22,7 +22,7 @@ from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.forms import discard_offers_in_preparation
 from workbench.projects.models import Project
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
-from workbench.tools.formats import Z1, Z2
+from workbench.tools.formats import Z1, Z2, currency
 from workbench.tools.mails import render_mail
 from workbench.tools.validation import monday
 
@@ -147,7 +147,7 @@ def _blockers(projects, today):
         if (missing := row["total"] - invoiced[project_id]) > 0:
             reasons[project_id].append(
                 _("%(amount)s of accepted offers haven't been invoiced.")
-                % {"amount": f"{settings.WORKBENCH.CURRENCY} {missing:,.2f}"}
+                % {"amount": f"{settings.WORKBENCH.CURRENCY} {currency(missing)}"}
             )
     return reasons
 

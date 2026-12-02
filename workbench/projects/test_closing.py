@@ -93,7 +93,7 @@ class OldProjectsTest(TestCase):
         stale = {row["project"]: row["reasons"] for row in rows["stale"]}
         self.assertEqual(set(stale), {in_preparation, planned, not_invoiced})
         self.assertEqual(stale[in_preparation], ["An invoice is in preparation."])
-        self.assertIn("1,000.00 of accepted offers", stale[not_invoiced][0])
+        self.assertIn("1’000.00 of accepted offers", stale[not_invoiced][0])
         # The work not invoiced, valued at the service's rate
         self.assertEqual(rows["to_close"][0]["work"]["value"], Decimal("200.00"))
 
