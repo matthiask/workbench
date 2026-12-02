@@ -1,11 +1,14 @@
 import datetime as dt
 from decimal import Decimal
 
+from django.conf import settings
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils import timezone
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.logbook.models import Break, LoggedHours
 from workbench.logbook.reporting import (
     classify_logging_delay,
@@ -46,6 +49,29 @@ class ReportingTest(TestCase):
             stats["users"][0]["logged_hours_stats"],
             {"avg": Decimal(1), "count": 1, "sum": Decimal("1.0")},
         )
+
+    def test_breaks_only_with_breaks_nag(self):
+        """Insufficient breaks are only shown where breaks are nagged about"""
+        factories.LoggedHoursFactory.create(hours=10)
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        date_range = [dt.date.today(), dt.date.today()]
+
+        stats = logbook_stats(date_range)
+        self.assertEqual(stats["insufficient_breaks"], {"days_count": 1, "of": 1})
+        self.assertContains(
+            self.client.get("/report/logging/"), "Days with insufficient breaks"
+        )
+
+        with override_settings(
+            FEATURES=settings.FEATURES | {FEATURES.BREAKS_NAG: F.NEVER}
+        ):
+            stats = logbook_stats(date_range)
+            self.assertIsNone(stats["users"][0]["insufficient_breaks"])
+            self.assertEqual(stats["insufficient_breaks"], {"days_count": 0, "of": 0})
+            self.assertNotContains(
+                self.client.get("/report/logging/"), "Days with insufficient breaks"
+            )
 
     def test_classify_logging_delay(self):
         """Logging delay classification"""

@@ -856,7 +856,7 @@ Code: `workbench/projects/reporting.py:hours_per_type`, `highlight_external`, `h
 |---|---|
 | Count / Sum / Average | `COUNT(hours)`, `SUM(hours)`, `AVG(hours)` per user. The total average is `Σ sum / Σ count`. |
 | Point in time of logging | `AVG(created_at − (rendered_on + 12 h))` in hours: "Same day" if < 8 h, "Next day" if < 30 h, otherwise "Late" (shown in days) |
-| Days with insufficient breaks | days with logged hours where `hours ≥ 9 and breaks < 60 min`, `≥ 7 and < 30 min`, or `≥ 5.5 and < 15 min`. Breaks are `logbook_break` per day of `starts_at`. The figure is shown as "X of Y logged days", with a warning if the ratio is > 20%. |
+| Days with insufficient breaks | days with logged hours where `hours ≥ 9 and breaks < 60 min`, `≥ 7 and < 30 min`, or `≥ 5.5 and < 15 min`. Breaks are `logbook_break` per day of `starts_at`. The figure is shown as "X of Y logged days", with a warning if the ratio is > 20%. Only for users with `BREAKS_NAG` (null in the API otherwise, left out of the total); the column is hidden if nobody listed has it. |
 
 Code: `workbench/logbook/reporting.py:logbook_stats`, `mean_logging_delay`, `classify_logging_delay`, `logged_hours_stats`, `insufficient_breaks`.
 

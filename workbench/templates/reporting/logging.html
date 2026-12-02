@@ -18,7 +18,9 @@
           <th class="text-end">{% translate 'Count' %}</th>
           <th class="text-end">{% translate 'Sum' %}</th>
           <th class="text-end">{% translate 'Average' %}</th>
-          <th class="text-end">{% translate 'Days with insufficient breaks' %}</th>
+          {% if logbook_stats.breaks_nag %}
+            <th class="text-end">{% translate 'Days with insufficient breaks' %}</th>
+          {% endif %}
         </tr>
       </thead>
       <tbody>
@@ -36,53 +38,56 @@
             <td class="text-end">{{ row.logged_hours_stats.count }}</td>
             <td class="text-end">{{ row.logged_hours_stats.sum|hours }}</td>
             <td class="text-end">{{ row.logged_hours_stats.avg|stringformat:'.2f' }}h</td>
-            <td class="text-end">
-              {% if row.insufficient_breaks.days %}
-                <div class="modal fade" id="insufficient_breaks-{{ row.user.id }}">
-                  <div class="modal-dialog">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h4 class="modal-title">
-                          {% translate "Days with insufficient breaks" %}
-                        </h4>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                      </div>
-                      <div class="modal-body text-start fw-normal">
-                        {% if row.user == request.user %}
-                          {% for day in row.insufficient_breaks.days %}
-                            <a
-                              href="{% url 'timestamps' %}?day={{ day.isoformat }}"
-                            >{{ day|local_date_format:'D d.m.Y' }}</a><br>
-                          {% endfor %}
-                        {% else %}
-                          {% for day in row.insufficient_breaks.days %}
-                            {{ day|local_date_format:'D d.m.Y' }}<br>
-                          {% endfor %}
-                        {% endif %}
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-                          {% translate 'Close' %}
-                        </button>
+            {% if logbook_stats.breaks_nag %}
+              <td class="text-end">
+                {% if row.insufficient_breaks is None %}
+                {% elif row.insufficient_breaks.days %}
+                  <div class="modal fade" id="insufficient_breaks-{{ row.user.id }}">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h4 class="modal-title">
+                            {% translate "Days with insufficient breaks" %}
+                          </h4>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-start fw-normal">
+                          {% if row.user == request.user %}
+                            {% for day in row.insufficient_breaks.days %}
+                              <a
+                                href="{% url 'timestamps' %}?day={{ day.isoformat }}"
+                              >{{ day|local_date_format:'D d.m.Y' }}</a><br>
+                            {% endfor %}
+                          {% else %}
+                            {% for day in row.insufficient_breaks.days %}
+                              {{ day|local_date_format:'D d.m.Y' }}<br>
+                            {% endfor %}
+                          {% endif %}
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                            {% translate 'Close' %}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                <a
-                  href="#"
-                  data-bs-toggle="modal"
-                  data-bs-target="#insufficient_breaks-{{ row.user.id }}"
-                  class="{% if row.insufficient_breaks.danger %}text-danger fw-bold{% endif %}"
-                >
+                  <a
+                    href="#"
+                    data-bs-toggle="modal"
+                    data-bs-target="#insufficient_breaks-{{ row.user.id }}"
+                    class="{% if row.insufficient_breaks.danger %}text-danger fw-bold{% endif %}"
+                  >
+                    {{ row.insufficient_breaks.days_count }} / {{ row.insufficient_breaks.of }}
+                    {% pie row.insufficient_breaks.days_count row.insufficient_breaks.of %}
+                  </a>
+                {% else %}
                   {{ row.insufficient_breaks.days_count }} / {{ row.insufficient_breaks.of }}
                   {% pie row.insufficient_breaks.days_count row.insufficient_breaks.of %}
-                </a>
-              {% else %}
-                {{ row.insufficient_breaks.days_count }} / {{ row.insufficient_breaks.of }}
-                {% pie row.insufficient_breaks.days_count row.insufficient_breaks.of %}
-              {% endif %}
-            </td>
+                {% endif %}
+              </td>
+            {% endif %}
           </tr>
         {% endfor %}
         <tr class="wb-total-row">
@@ -97,10 +102,12 @@
               {{ logbook_stats.logged_hours_stats.avg|stringformat:'.2f' }}h
             {% endif %}
           </th>
-          <th class="text-end">
-            {{ logbook_stats.insufficient_breaks.days_count }} / {{ logbook_stats.insufficient_breaks.of }}
-            {% pie logbook_stats.insufficient_breaks.days_count logbook_stats.insufficient_breaks.of %}
-          </th>
+          {% if logbook_stats.breaks_nag %}
+            <th class="text-end">
+              {{ logbook_stats.insufficient_breaks.days_count }} / {{ logbook_stats.insufficient_breaks.of }}
+              {% pie logbook_stats.insufficient_breaks.days_count logbook_stats.insufficient_breaks.of %}
+            </th>
+          {% endif %}
         </tr>
       </tbody>
     </table>

@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import connections
 from django.utils.translation import gettext_lazy as _
 
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.tools.formats import Z1, days, hours
 from workbench.tools.reporting import query
@@ -149,9 +150,15 @@ def logbook_stats(date_range):
             "user": user,
             "mean_logging_delay": mld[user.id],
             "logged_hours_stats": lhs[user.id],
-            "insufficient_breaks": ib[user.id],
+            # Only where breaks are nagged about
+            "insufficient_breaks": ib[user.id]
+            if user.features[FEATURES.BREAKS_NAG]
+            else None,
         }
         for user in User.objects.filter(id__in=mld.keys() | lhs.keys())
+    ]
+    breaks = [
+        user["insufficient_breaks"] for user in users if user["insufficient_breaks"]
     ]
 
     lhs_count = sum((user["logged_hours_stats"]["count"] for user in users), 0)
@@ -165,11 +172,11 @@ def logbook_stats(date_range):
             "avg": lhs_sum / lhs_count if lhs_count else None,
         },
         "insufficient_breaks": {
-            "days_count": sum(
-                (user["insufficient_breaks"]["days_count"] for user in users), 0
-            ),
-            "of": sum((user["insufficient_breaks"]["of"] for user in users), 0),
+            "days_count": sum((row["days_count"] for row in breaks), 0),
+            "of": sum((row["of"] for row in breaks), 0),
         },
+        # Show the column only if anyone listed is nagged about breaks
+        "breaks_nag": bool(breaks),
     }
 
 

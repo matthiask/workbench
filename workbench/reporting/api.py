@@ -653,7 +653,9 @@ class UserLogging(Schema):
     logged_hours: ReportLoggedHours
     mean_logging_delay_hours: Hours
     logging: str
-    insufficient_breaks: InsufficientBreaks
+    insufficient_breaks: InsufficientBreaks | None = Field(
+        description="Null where breaks aren't nagged about."
+    )
 
 
 class Logging(Period):
@@ -682,10 +684,12 @@ def logging_api(request, filters: Query[DateRangeFilter]):
                 "mean_logging_delay_hours": row["mean_logging_delay"]["delay"],
                 "logging": str(row["mean_logging_delay"]["classification"][0]),
                 "insufficient_breaks": {
-                    "days": row["insufficient_breaks"]["days"],
-                    "of": row["insufficient_breaks"]["of"],
-                    "warning": row["insufficient_breaks"]["danger"],
-                },
+                    "days": breaks["days"],
+                    "of": breaks["of"],
+                    "warning": breaks["danger"],
+                }
+                if (breaks := row["insufficient_breaks"])
+                else None,
             }
             for row in sorted(stats["users"], key=lambda row: row["user"])
         ],
