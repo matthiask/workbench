@@ -91,6 +91,8 @@ state.
   excepted).
 - Invoice lines have no negative hours, rates or costs (web and API);
   there are none in the data, discounts cover reductions.
+- Sent invoices can't become negative either (e.g. applying down
+  payments), credits excepted.
 
 ### Offers, deals, projects and services
 
@@ -163,6 +165,11 @@ state.
   further up are refused while it would leave less than transferred. Unapplied down
   payments don't keep projects open (paid in advance). Deals declined by the task need
   another closing type when their closing is changed.
+- Closing old projects: open deals with their decision ahead keep projects
+  open; budget transferred in isn't activity. Services have no negative
+  hours (the one in the data is a typo from 2019). Flat rates (copying
+  offers, setting a project's) can't make discounts larger than
+  subtotals.
 
 ### Reports and key figures
 
@@ -274,6 +281,8 @@ state.
   `BREAKS_NAG`.
 - Costs of the previous year only warn from February on (December
   receipts).
+- Holidays created by `create_holidays` (years ahead) or
+  `import_holidays` don't warn about absences, the admin does.
 
 ### Planning
 
@@ -321,6 +330,8 @@ state.
   are a warning, shared addresses exist.
 - Moving a person to another organization doesn't check their unchanged
   details against its central ones, the address book clean-up does.
+- Merging leaves the organization's central details off its people; the
+  accounts payable address counts as central.
 
 ### API and CLI
 
