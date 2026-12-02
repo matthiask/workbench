@@ -140,7 +140,8 @@ Kosten gehören auf ein internes Projekt.
   übernehmen die Fremdkosten, letzteres mit einem Zuschlag. Workbench
   warnt, wenn die Fremdkosten höher sind als die Kosten, und wenn
   dieselben Kosten (Leistung, Tag, Beträge und Beschreibung) für dieselbe
-  Person schon erfasst sind.
+  Person schon erfasst sind. Kosten in vergangenen Jahren warnen auch: Sie
+  ändern die Zahlen abgeschlossener Jahre.
 - **Mit eigenem Geld bezahlt** (wo Spesenabrechnungen eingeschaltet
   sind) markiert Spesen, die zurückerstattet werden; sie brauchen
   Fremdkosten. Spesen in einer anderen Währung behalten ihre

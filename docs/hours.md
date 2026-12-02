@@ -129,7 +129,8 @@ on an internal project.
   third party costs, the latter with a surcharge. Workbench warns when
   the third party costs are higher than the cost, and when the same
   costs (service, day, amounts and description) have already been logged
-  for the same person.
+  for the same person. Costs dated in past years warn too: they change
+  the figures of closed years.
 - **Paid from my own pocket** (where expense reports are enabled) marks
   expenses to be reimbursed; they need third party costs. Expenses in
   another currency keep their original currency and amount.

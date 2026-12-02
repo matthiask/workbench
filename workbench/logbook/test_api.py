@@ -226,6 +226,28 @@ class LogbookChangesAPITest(TestCase):
         response = self.post(url, data | {"hours": 8}, ignore=["take-a-break"])
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_costs_in_past_years(self):
+        """Costs dated in past years warn, probably an editing error: they
+        change closed years' figures"""
+        service = factories.ServiceFactory.create()
+        self.client.force_login(service.project.owned_by)
+        data = {
+            "service": service.pk,
+            "cost": 10,
+            "description": "Train tickets",
+            "rendered_on": dt.date(dt.date.today().year - 1, 12, 31).isoformat(),
+        }
+        response = self.post("/api/logbook/costs/?dry_run=1", data)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["past-years-costs"],
+        )
+        response = self.post(
+            "/api/logbook/costs/?dry_run=1", data, ignore=["past-years-costs"]
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_users_who_left(self):
         """Hours and costs aren't logged for users who left, like in the web
         forms"""

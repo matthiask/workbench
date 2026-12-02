@@ -941,6 +941,19 @@ class LoggedCostForm(ModelForm):
                 )
         if data.get("rendered_on") and data["rendered_on"] > in_days(360):
             errors["rendered_on"] = _("That's too far in the future.")
+        elif (
+            data.get("rendered_on")
+            and data["rendered_on"].year < dt.date.today().year
+            and (not self.instance.pk or "rendered_on" in self.changed_data)
+        ):
+            # Probably an editing error, like hours of past years
+            self.add_warning(
+                _(
+                    "Logging costs in past years changes the figures of closed"
+                    " years. Are you sure?"
+                ),
+                code="past-years-costs",
+            )
 
         # Any identical entry of the same day, not only the latest one:
         # costs are often logged in batches (e.g. from receipts), and a
