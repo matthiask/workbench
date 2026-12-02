@@ -3332,6 +3332,22 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Only invoices in preparation can be sent.")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_send_negative_total(self):
+        """Invoices with a negative total can't be sent"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, down_payment_total=300, postal_address="A\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(),
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "The total of the invoice is negative")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_send_proposal_without_amount_due(self):
         """Credits and invoices without an amount due aren't payable"""
         credit = factories.InvoiceFactory.create(type=Invoice.CREDIT, subtotal=-100)

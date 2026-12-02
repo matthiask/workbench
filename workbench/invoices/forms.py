@@ -1,3 +1,4 @@
+import copy
 import datetime as dt
 import io
 from collections import defaultdict
@@ -192,6 +193,20 @@ class PostponeRemindersForm(ModelForm):
         return data
 
 
+NEGATIVE_TOTAL = _(
+    "The total of the invoice is negative, it can't be sent. Change its lines,"
+    " its discount or the down payments it deducts, or create a credit."
+)
+
+
+def negative_total(invoice):
+    """Invoices in preparation may be negative (work in progress), sent
+    ones not, except credits"""
+    invoice = copy.copy(invoice)
+    invoice._calculate_total()
+    return invoice.type != Invoice.CREDIT and invoice.total_excl_tax < 0
+
+
 @add_prefix("modal")
 class SendInvoiceForm(ModelForm):
     """Releases an invoice in preparation: mails it with the PDF to the
@@ -233,6 +248,8 @@ class SendInvoiceForm(ModelForm):
         data = super().clean()
         if self.instance._orig_status != Invoice.IN_PREPARATION:
             raise forms.ValidationError(_("Only invoices in preparation can be sent."))
+        if negative_total(self.instance):
+            raise forms.ValidationError(NEGATIVE_TOTAL)
         if (
             (invoiced_on := data.get("invoiced_on"))
             and (freeze := FreezeDate.objects.up_to())
@@ -771,6 +788,17 @@ class InvoiceForm(PostalAddressSelectionForm):
         if from_status == to_status:
             return False
         return bool(from_status > to_status or from_status >= Invoice.PAID)
+
+    def _post_clean(self):
+        super()._post_clean()
+        # Sending needs the instance with the form's values (the total)
+        if (
+            "status" in self.changed_data
+            and self.instance._orig_status == Invoice.IN_PREPARATION
+            and self.instance.status in {Invoice.SENT, Invoice.PAID}
+            and negative_total(self.instance)
+        ):
+            self.add_error("status", NEGATIVE_TOTAL)
 
     def clean(self):  # noqa: C901
         data = super().clean()

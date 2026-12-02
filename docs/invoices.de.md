@@ -71,7 +71,8 @@ verrechnet» ist die verrechnete Arbeit (Zwischentotal minus Rabatt der
 Fixbetrags- und Leistungsrechnungen), Anzahlungen stehen separat, mit dem
 Teil, der noch nicht angewendet wurde. Eine Fixbetragsrechnung kann den
 Rest einsetzen: Die Anzahlungen, die sie anwendet, werden davon
-abgezogen, nicht doppelt gezählt.
+abgezogen, nicht doppelt gezählt. In Vorbereitung darf ihr Total negativ
+sein, versenden lässt sie sich dann nicht (ausser Gutschriften).
 
 Ein Prozentsatz setzt diesen Anteil der akzeptierten Offerten ein oder,
 wenn ihre Leistungen Fremdkosten haben, der akzeptierten Offerten ohne

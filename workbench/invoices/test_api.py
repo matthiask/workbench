@@ -972,6 +972,42 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(invoice.status, Invoice.SENT)
         self.assertEqual(mail.outbox, [])
 
+    def test_negative_totals_are_not_sent(self):
+        """Invoices in preparation may have a negative total (work in
+        progress), they can't be sent; credits are negative on purpose"""
+        invoice = factories.InvoiceFactory.create(
+            due_on=in_days(15),
+            postal_address=ADDRESS,
+            subtotal=100,
+            down_payment_total=300,
+        )
+        self.assertLess(invoice.total, 0)
+        self.client.force_login(invoice.owned_by)
+        response = self.client.patch(
+            f"/api/invoices/{invoice.pk}/",
+            {"status": "sent"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("negative", response.json()["detail"][0]["msg"])
+
+        project = factories.ProjectFactory.create(owned_by=invoice.owned_by)
+        credit = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.CREDIT,
+            due_on=in_days(15),
+            postal_address=ADDRESS,
+            subtotal=-100,
+        )
+        response = self.client.patch(
+            f"/api/invoices/{credit.pk}/",
+            {"status": "sent"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_short_postal_address(self):
         """Only new or changed postal addresses are checked"""
         invoice = factories.InvoiceFactory.create(
