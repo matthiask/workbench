@@ -725,6 +725,12 @@ class OfferCopyForm(Form):
                 _("Same project selected as offer already belongs to."),
                 code="same-project",
             )
+        if (
+            project
+            and project.flat_rate is not None
+            and (error := self.offer.flat_rate_error(project.flat_rate))
+        ):
+            raise forms.ValidationError(error)
         if project:
             # The copy is a new offer of that project, like in the offer form
             budget_retainer_warning(

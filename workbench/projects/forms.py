@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -431,6 +433,25 @@ class ProjectForm(ModelForm):
                 ),
                 code="customer-update-but-already-invoices",
             )
+
+        if (
+            "flat_rate" in self.changed_data
+            and data.get("flat_rate") is not None
+            and self.instance.pk
+        ):
+            # The services save() rewrites, by offer
+            by_offer = defaultdict(list)
+            for service in (
+                self.instance.services
+                .editable()
+                .exclude(pk__in=self.instance.services.invoiced())
+                .filter(offer__isnull=False)
+                .select_related("offer")
+            ):
+                by_offer[service.offer].append(service)
+            for offer, services in by_offer.items():
+                if error := offer.flat_rate_error(data["flat_rate"], services):
+                    self.add_error("flat_rate", error)
 
         if (
             set(self.changed_data) & {"flat_rate"}

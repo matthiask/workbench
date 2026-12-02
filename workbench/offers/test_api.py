@@ -478,6 +478,41 @@ class OffersAPITest(TestCase):
         self.assertEqual(Offer.objects.get().discount, 1000)
         self.assertEqual(Offer.objects.get().services.count(), 3)
 
+    def test_flat_rates_keep_discounts_covered(self):
+        """Copying an offer to a project with a lower flat rate or setting a
+        flat rate can't make the discount larger than the subtotal"""
+        offer = factories.OfferFactory.create(discount=1000)
+        factories.ServiceFactory.create(
+            project=offer.project,
+            offer=offer,
+            effort_type="Design",
+            effort_rate=150,
+            effort_hours=10,
+        )
+        offer.save()
+        cheap = factories.ProjectFactory.create(flat_rate=50)
+        self.client.force_login(offer.owned_by)
+
+        response = self.client.post(
+            f"/api/offers/{offer.pk}/copy/",
+            {"project": cheap.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("larger than", response.json()["detail"][0]["msg"])
+        self.assertEqual(cheap.offers.count(), 0)
+
+        response = self.client.patch(
+            f"/api/projects/{offer.project.pk}/"
+            "?ignore_warnings=flat-rate-but-already-services",
+            {"flat_rate": "50"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("larger than", response.json()["detail"][0]["msg"])
+        offer.refresh_from_db()
+        self.assertEqual(offer.subtotal, 1500)
+
     def test_replace_hours_logged_meanwhile(self):
         """Hours logged after the check but before the services are deleted
         are refused like those logged before"""

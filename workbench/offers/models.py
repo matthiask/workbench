@@ -18,7 +18,7 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.contacts.models import postal_address_choices
 from workbench.projects.models import Project, Service
-from workbench.tools.formats import Z2, local_date_format
+from workbench.tools.formats import Z1, Z2, local_date_format
 from workbench.tools.models import ModelWithTotal, SearchQuerySet
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import raise_if_errors
@@ -453,6 +453,22 @@ class Offer(ModelWithTotal):
             or bool(self.work_completed_on)
             or (self.is_budget_retainer and not (self.status <= self.OFFERED))
         )
+
+    def flat_rate_error(self, rate, services=None):
+        """Error when the discount would be larger than the subtotal with
+        the flat rate for ``services`` (all by default), else None"""
+        services = list(self.services.all() if services is None else services)
+        subtotal = self.subtotal
+        for service in services:
+            if service.is_optional:
+                continue
+            subtotal -= service.service_cost
+            subtotal += (service.cost or Z2) + (service.effort_hours or Z1) * rate
+        if self.discount > subtotal:
+            return gettext(
+                "The discount of the offer %(offer)s would be larger than its subtotal."
+            ) % {"offer": self}
+        return None
 
     def copy_to(self, *, project, owned_by):
         """Copy the offer with its services and headings, in preparation;
