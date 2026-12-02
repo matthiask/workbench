@@ -128,7 +128,10 @@ open.
 - **People with PRODUCTIVITY** (Monday, the closed projects digest, none
   if nothing was closed): the projects closed that day by owner, with the
   work written off (total, CHF 500 or more highlighted), offers and deals
-  declined.
+  declined. They learn about decisions, not open questions: the heads-up
+  goes only to the owner, and stale projects aren't in the digest (they're
+  in the "To be closed" filter and the cash data's accepted offers not
+  invoiced).
 
 Mail rendering follows the existing mails (`render_to_mail()`, the
 recipient's language, like the unsent projected invoices mail).
