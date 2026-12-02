@@ -12,6 +12,33 @@ state.
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
 
+Sixteenth round (2026-12-02), waiting for decisions:
+
+- Closing old projects: reopening isn't activity, a reopened project is
+  announced again the next Monday. Should reopening keep it open?
+- Recurring invoices creating maintenance projects (down payments for a
+  service period) are closed while the period still runs.
+- Work not invoiced counts logged hours not linked to invoices, also on
+  projects invoiced with fixed amounts: the heads-up asks to invoice work
+  paid already. Use logbook − invoiced like the cash data?
+- Budget transfers aren't part of "accepted offers not invoiced" (like the
+  cash data); unapplied down payments and overdue projections don't keep
+  projects open.
+- Sent offers declined by the task stay linked to open deals with other
+  offers still pursued.
+- Deals declined by the task: changing their closing requires another
+  closing type (the reserved one can't be chosen).
+- Anyone can keep any project open, also stale ones (API), which silences
+  their weekly mail.
+- Costs of December receipts logged in early January warn
+  (`past-years-costs`): grace period?
+- Moving a person to another organization doesn't check their unchanged
+  details against its central ones (the address book skill catches them).
+- Changing or deleting invoice lines can make final invoices with down
+  payments negative (the invoice form only warns).
+- The API rejects negative hours and rates on invoice lines, the web form
+  allows corrections.
+
 ## Decided
 
 ### Invoices and payments
