@@ -33,13 +33,15 @@ from workbench.tools.validation import in_days, raise_if_errors
 
 def overdue_q():
     """Sent invoices overdue for more than two weeks whose reminders haven't
-    been postponed, credits aren't paid by the customer"""
+    been postponed; credits and invoices whose down payments cover the total
+    aren't paid by the customer"""
     return Q(
         Q(postpone_reminders_until__isnull=True)
         | Q(postpone_reminders_until__lte=dt.date.today()),
         status=Invoice.SENT,
         due_on__isnull=False,
         due_on__lte=in_days(-15),
+        total__gt=0,
     ) & ~Q(type=Invoice.CREDIT)
 
 

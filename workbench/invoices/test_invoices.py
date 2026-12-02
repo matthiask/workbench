@@ -2942,11 +2942,13 @@ class InvoicesTest(TestCase):
     def test_reminders(self):
         """The reminders view allows exporting dunning letters"""
         invoice = factories.InvoiceFactory.create(
+            subtotal=100,
             invoiced_on=in_days(-60),
             due_on=in_days(-45),
             status=Invoice.SENT,
         )
         factories.InvoiceFactory.create(
+            subtotal=100,
             customer=invoice.customer,
             contact=invoice.contact,
             invoiced_on=in_days(-60),
@@ -2980,7 +2982,10 @@ class InvoicesTest(TestCase):
 
         # Only overdue invoices are marked as reminded
         not_due = factories.InvoiceFactory.create(
-            invoiced_on=in_days(-10), due_on=in_days(5), status=Invoice.SENT
+            subtotal=100,
+            invoiced_on=in_days(-10),
+            due_on=in_days(5),
+            status=Invoice.SENT,
         )
         self.client.post("/invoices/reminders/", {"invoice": [not_due.pk]})
         not_due.refresh_from_db()
@@ -3009,12 +3014,14 @@ class InvoicesTest(TestCase):
     def test_dunning_letter_address(self):
         """Dunning letters use the address of the newest overdue invoice"""
         old = factories.InvoiceFactory.create(
+            subtotal=100,
             invoiced_on=in_days(-90),
             due_on=in_days(-60),
             status=Invoice.SENT,
             postal_address="Old\nStreet\nCity",
         )
         factories.InvoiceFactory.create(
+            subtotal=100,
             customer=old.customer,
             contact=old.contact,
             invoiced_on=in_days(-60),
@@ -3062,7 +3069,10 @@ class InvoicesTest(TestCase):
         """Dunning letters sent by mail are in the language of PDFs, not in
         the sender's"""
         invoice = factories.InvoiceFactory.create(
-            invoiced_on=in_days(-60), due_on=in_days(-45), status=Invoice.SENT
+            subtotal=100,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-45),
+            status=Invoice.SENT,
         )
         user = factories.UserFactory.create(language="en")
         self.client.force_login(user)
@@ -3097,10 +3107,14 @@ class InvoicesTest(TestCase):
             "due_on": in_days(-45),
             "status": Invoice.SENT,
         }
-        old_invoice = factories.InvoiceFactory.create(customer=old, **overdue)
+        old_invoice = factories.InvoiceFactory.create(
+            subtotal=100, customer=old, **overdue
+        )
         person.organization = new
         person.save()
-        new_invoice = factories.InvoiceFactory.create(customer=new, **overdue)
+        new_invoice = factories.InvoiceFactory.create(
+            subtotal=100, customer=new, **overdue
+        )
         self.client.force_login(factories.UserFactory.create())
 
         url = f"/invoices/reminders/{old.pk}/{person.pk}/"
@@ -3167,6 +3181,7 @@ class InvoicesTest(TestCase):
     def test_postpone_reminders(self):
         """Postponing reminders removes invoices from the reminders list"""
         invoice = factories.InvoiceFactory.create(
+            subtotal=100,
             invoiced_on=in_days(-60),
             due_on=in_days(-45),
             status=Invoice.SENT,
@@ -3205,6 +3220,19 @@ class InvoicesTest(TestCase):
         )
         self.assertNotIn(credit, Invoice.objects.overdue())
         self.assertNotIn(credit, Invoice.objects.maybe_actionable(user=credit.owned_by))
+
+    def test_nothing_to_pay_is_not_overdue(self):
+        """Customers aren't reminded of invoices whose down payments cover
+        the total"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=Decimal(1000),
+            down_payment_total=Decimal(1000),
+            invoiced_on=in_days(-40),
+            due_on=in_days(-30),
+            status=Invoice.SENT,
+        )
+        self.assertEqual(invoice.total, 0)
+        self.assertNotIn(invoice, Invoice.objects.overdue())
 
     def test_postpone_reminders_limit(self):
         """Reminders cannot be postponed indefinitely"""

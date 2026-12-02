@@ -2797,6 +2797,7 @@ planned_work:
     def test_invoice_reminders(self):
         project = factories.ProjectFactory.create(owned_by=self.user)
         overdue = factories.InvoiceFactory.create(
+            subtotal=100,
             project=project,
             customer=project.customer,
             contact=project.contact,
