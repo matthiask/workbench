@@ -1782,3 +1782,48 @@ class AbsenceChangesByOthersTest(TestCase):
             follow=True,
         )
         self.assertContains(response, "5.00 days, the target counts 2.00")
+
+    def test_absence_warnings_only_about_changes(self):
+        """Only absences the change affected are listed, not deliberate
+        half days; deleting holidays warns too"""
+        user = factories.UserFactory.create()
+        employment = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2021, 1, 1)
+        )
+        half_day = factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2021, 5, 3), days=Decimal("0.5")
+        )
+        holiday = Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=dt.date(2026, 11, 4),
+            name="Bridge day",
+        )
+        absence = factories.AbsenceFactory.create(
+            user=user,
+            reason=Absence.SICKNESS,
+            starts_on=dt.date(2026, 11, 2),
+            ends_on=dt.date(2026, 11, 6),
+            days=4,
+        )
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+
+        response = self.client.post(
+            f"/admin/awt/employment/{employment.pk}/change/",
+            {
+                "user": user.pk,
+                "date_from": "2021-01-01",
+                "date_until": dt.date.max.isoformat(),
+                "percentage": "100",
+                "vacation_weeks": "5",
+                "notes": "Only the notes",
+            },
+            follow=True,
+        )
+        self.assertNotContains(response, str(half_day))
+        self.assertNotContains(response, "the target counts")
+
+        response = self.client.post(
+            f"/admin/awt/holiday/{holiday.pk}/delete/", {"post": "yes"}, follow=True
+        )
+        self.assertContains(response, str(absence))
+        self.assertContains(response, "4.00 days, the target counts 5.00")

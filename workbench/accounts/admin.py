@@ -139,14 +139,15 @@ class UserAdmin(UserAdmin):
     inlines = [EmploymentInline, VacationDaysOverrideInline, InternalTypeUserInline]
 
     def save_formset(self, request, form, formset, change):
-        super().save_formset(request, form, formset, change)
-        if formset.model is Employment and formset.has_changed():
-            from workbench.awt.admin import employment_absences, warn_about_absences
+        if formset.model is not Employment:
+            return super().save_formset(request, form, formset, change)
+        from workbench.awt.admin import AbsencesCheck
+        from workbench.awt.models import Absence
 
-            for employment in formset.new_objects + [
-                obj for obj, _fields in formset.changed_objects
-            ]:
-                warn_about_absences(request, employment_absences(employment))
+        check = AbsencesCheck(lambda: Absence.objects.filter(user=form.instance))
+        super().save_formset(request, form, formset, change)
+        check.warn(request)
+        return None
 
 
 admin.site.unregister(Group)  # We are not using stock users or groups.

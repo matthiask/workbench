@@ -73,8 +73,9 @@ negativ.
 ihre Krankheitstage sieht nur die Personaladministration.
 Arbeitszeitmodelle, Anstellungen und Feiertage richten die
 Administrator:innen ein. Die Tage von Abwesenheiten stehen fest, sobald
-sie erfasst sind: Das Speichern eines Feiertags oder einer Anstellung
-warnt vor Abwesenheiten, die das Soll jetzt anders zählen würde; passe
+sie erfasst sind: Das Ändern oder Löschen von Feiertagen und
+Anstellungen warnt vor den Abwesenheiten, deren Tage die Änderung
+verschiebt; passe
 ihre Tage an (ein Krankheitstag an einem neuen Feiertag würde sonst
 Stunden gutschreiben).
 

@@ -724,26 +724,29 @@ def test():  # pragma: no cover
     pprint(annual_working_time(2024, users=active_users(2024).filter(is_active=True)))
 
 
-def absences_with_other_days(absences):
-    """Absences whose days the target counts differently now, e.g. after
-    adding a holiday or changing an employment: their days are fixed when
-    they are entered (sickness would credit hours)"""
-    return [
-        (absence, suggested)
-        for absence in absences.select_related("user")
-        if (
-            suggested := suggested_absence_days(
-                absence.user, absence.starts_on, absence.ends_on or absence.starts_on
-            )
+def absence_suggestions(absences):
+    """The days the target counts for each absence, ``{absence: days}``"""
+    return {
+        absence: suggested_absence_days(
+            absence.user, absence.starts_on, absence.ends_on or absence.starts_on
         )
-        is not None
+        for absence in absences.select_related("user")
+    }
+
+
+def changed_absences_message(before, after):
+    """Warning about absences whose suggested days a change of holidays or
+    employments altered away from their days: their days are fixed when they
+    are entered (sickness would credit hours); None if there are none.
+    ``before`` and ``after`` are ``absence_suggestions()``."""
+    rows = [
+        (absence, suggested)
+        for absence, suggested in after.items()
+        if suggested is not None
+        and suggested != before.get(absence)
         and suggested != absence.days
     ]
-
-
-def absences_with_other_days_message(absences):
-    """The warning about ``absences_with_other_days()``, or None"""
-    if not (rows := absences_with_other_days(absences)):
+    if not rows:
         return None
     return _(
         "These absences may need other days, their days are fixed when they"
@@ -751,5 +754,5 @@ def absences_with_other_days_message(absences):
     ) % "; ".join(
         _("%(absence)s: %(days)s days, the target counts %(suggested)s")
         % {"absence": absence, "days": absence.days, "suggested": suggested}
-        for absence, suggested in rows
+        for absence, suggested in sorted(rows, key=lambda row: row[0].starts_on)
     )

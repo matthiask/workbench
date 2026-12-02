@@ -1,16 +1,26 @@
 from admin_ordering.admin import OrderableAdmin
 from django.contrib import messages
+from django.db.models import Q
 from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 from workbench.awt import models
-from workbench.awt.reporting import absences_with_other_days_message
+from workbench.awt.reporting import absence_suggestions, changed_absences_message
 from workbench.tools import admin
 
 
-def warn_about_absences(request, absences):
-    if message := absences_with_other_days_message(absences):
-        messages.warning(request, message)
+class AbsencesCheck:
+    """Warns about absences (a callable returning them, called before and
+    after the change) whose suggested days the change altered"""
+
+    def __init__(self, absences):
+        self.absences = absences
+        self.before = absence_suggestions(absences())
+
+    def warn(self, request):
+        after = absence_suggestions(self.absences())
+        if message := changed_absences_message(self.before, after):
+            messages.warning(request, message)
 
 
 def overlapping_absences(starts_on, ends_on, **kwargs):
@@ -19,9 +29,23 @@ def overlapping_absences(starts_on, ends_on, **kwargs):
     ).filter(starts_on__lte=ends_on, last_day__gte=starts_on, **kwargs)
 
 
-def employment_absences(employment):
-    return overlapping_absences(
-        employment.date_from, employment.date_until, user=employment.user
+def holiday_absences(*holidays):
+    query = Q()
+    for holiday in holidays:
+        query |= Q(
+            user__working_time_model=holiday.working_time_model_id,
+            starts_on__lte=holiday.date,
+            last_day__gte=holiday.date,
+        )
+    return models.Absence.objects.alias(
+        last_day=Coalesce("ends_on", "starts_on")
+    ).filter(query)
+
+
+def employment_absences(*employments):
+    """Absences of the users of the employments (old and new state)"""
+    return models.Absence.objects.filter(
+        user__in={employment.user_id for employment in employments}
     )
 
 
@@ -75,8 +99,21 @@ class EmploymentAdmin(admin.ReadWriteModelAdmin):
     list_filter = ["user", "date_from"]
 
     def save_model(self, request, obj, form, change):
+        old = models.Employment.objects.filter(pk=obj.pk).first()
+        check = AbsencesCheck(lambda: employment_absences(*filter(None, [old, obj])))
         super().save_model(request, obj, form, change)
-        warn_about_absences(request, employment_absences(obj))
+        check.warn(request)
+
+    def delete_model(self, request, obj):
+        check = AbsencesCheck(lambda: employment_absences(obj))
+        super().delete_model(request, obj)
+        check.warn(request)
+
+    def delete_queryset(self, request, queryset):
+        employments = list(queryset)
+        check = AbsencesCheck(lambda: employment_absences(*employments))
+        super().delete_queryset(request, queryset)
+        check.warn(request)
 
 
 @admin.register(models.Absence)
@@ -101,12 +138,18 @@ class HolidayAdmin(admin.ReadWriteModelAdmin):
     radio_fields = {"kind": admin.HORIZONTAL}
 
     def save_model(self, request, obj, form, change):
+        old = models.Holiday.objects.filter(pk=obj.pk).first()
+        check = AbsencesCheck(lambda: holiday_absences(*filter(None, [old, obj])))
         super().save_model(request, obj, form, change)
-        warn_about_absences(
-            request,
-            overlapping_absences(
-                obj.date,
-                obj.date,
-                user__working_time_model=obj.working_time_model,
-            ),
-        )
+        check.warn(request)
+
+    def delete_model(self, request, obj):
+        check = AbsencesCheck(lambda: holiday_absences(obj))
+        super().delete_model(request, obj)
+        check.warn(request)
+
+    def delete_queryset(self, request, queryset):
+        holidays = list(queryset)
+        check = AbsencesCheck(lambda: holiday_absences(*holidays))
+        super().delete_queryset(request, queryset)
+        check.warn(request)
