@@ -90,7 +90,8 @@ accepted again.
   as sold. The offer list only shows them when filtering by their status.
 - **Budget retainers** ("is budget retainer") are accepted offers which
   only retain budget and release none for work: no hours are logged on
-  their services. Services without offer release the retained budget
+  their services, so services with logged hours or costs can't be moved
+  into them. Services without offer release the retained budget
   with their budgeted hours or costs, the work is logged on them. The
   project shows the budget still retained; that's internal, the
   projected invoices are compared to what has been sold. Other

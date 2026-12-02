@@ -742,6 +742,10 @@ class ServiceForm(ModelForm):
                     " its effort type and rate cannot be changed."
                 ),
             )
+        if "offer" in self.changed_data and (
+            error := self.instance.retainer_error(data.get("offer"))
+        ):
+            self.add_error("offer", error)
         if (
             "offer" in self.changed_data
             and (offer := data.get("offer"))

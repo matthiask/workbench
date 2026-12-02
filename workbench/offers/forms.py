@@ -463,13 +463,27 @@ class OfferForm(PostalAddressSelectionForm):
         ):
             self.add_error("discount", _("The discount is larger than the subtotal."))
             return False
+        # Services with logged work can't become retained budget
+        retainer_changed = "is_budget_retainer" in self.changed_data
+        services = (
+            [(service, added) for service, added in self.services_in_offer()]
+            if self.services_changeable and self.with_items
+            else [(service, False) for service in self.instance.services.all()]
+        )
+        if errors := [
+            error
+            for service, added in services
+            if (added or retainer_changed)
+            # The instance has the new flag already
+            and (error := service.retainer_error(self.instance))
+        ]:
+            self.add_error("is_budget_retainer", errors)
+            return False
         return True
 
-    def services_subtotal(self):
-        """The subtotal of the services as they would be saved"""
-        if not (self.services_changeable and self.with_items):
-            return self.instance.subtotal
-        subtotal = Z2
+    def services_in_offer(self):
+        """The services as they would be saved in the offer, and whether
+        they are added to it"""
         for form in self.formsets["services"]:
             changed = form.has_changed()
             if not (form.instance.pk or changed):
@@ -479,8 +493,17 @@ class OfferForm(PostalAddressSelectionForm):
                 if changed
                 else form.initial.get("in_offer")
             )
-            service = form.instance  # Updated with the changes when cleaning
-            if not in_offer or service.is_optional:
+            if in_offer:
+                # Updated with the changes when cleaning
+                yield form.instance, not form.initial.get("in_offer")
+
+    def services_subtotal(self):
+        """The subtotal of the services as they would be saved"""
+        if not (self.services_changeable and self.with_items):
+            return self.instance.subtotal
+        subtotal = Z2
+        for service, _added in self.services_in_offer():
+            if service.is_optional:
                 continue
             subtotal += service.cost or Z2
             if service.effort_hours and service.effort_rate:

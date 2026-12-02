@@ -101,7 +101,9 @@ Offerte.
   Die Offertenliste zeigt sie nur, wenn nach ihrem Status gefiltert wird.
 - Offerten, die **Budget zurückbehalten** («behält Budget zurück»), sind
   akzeptierte Offerten, die nur Budget zurückbehalten und keines für
-  Arbeit freigeben: Auf ihren Leistungen werden keine Stunden erfasst.
+  Arbeit freigeben: Auf ihren Leistungen werden keine Stunden erfasst,
+  Leistungen mit erfassten Stunden oder Kosten lassen sich deshalb nicht
+  in sie verschieben.
   Leistungen ohne Offerte geben das zurückbehaltene Budget mit ihren
   budgetierten Stunden oder Kosten frei, auf ihnen wird die Arbeit
   erfasst. Das Projekt zeigt das noch zurückbehaltene Budget; das ist

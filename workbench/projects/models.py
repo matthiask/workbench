@@ -1114,6 +1114,19 @@ class Service(ServiceBase):
     def is_budget_retainer(self):
         return self.offer.is_budget_retainer if self.offer else False
 
+    def retainer_error(self, offer):
+        """Error when moving this service into the budget retainer ``offer``
+        would stop logging on it although work has been logged, else None"""
+        if not (offer and offer.is_budget_retainer and self.pk):
+            return None
+        if not (self.loggedhours.exists() or self.loggedcosts.exists()):
+            return None
+        return _(
+            "Hours or costs have been logged on %(service)s. Logging on the"
+            " service would stop in the budget retainer %(offer)s: retainers"
+            " hold budget, the work is logged on services without offer."
+        ) % {"service": self, "offer": offer}
+
     def is_logging_allowed(self):
         return (
             self.allow_logging

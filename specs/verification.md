@@ -22,9 +22,6 @@ Fifteenth round (2026-12-02), still open:
 - Bug, low: `Offer.copy_to()` leaves the postal address empty when the
   target project has no address choices; accepting a deal with such a
   copy fails with "This field cannot be blank." without naming the field.
-- Dragging a service onto a budget retainer offer stops logging on it
-  without a warning (also the service form and `in_offer`). Idea: the
-  retainment only starts when the offer is accepted. Asked.
 - `/api/me/overview/` returns planned work without `PLANNING`;
   `?without_deal=true` on offers works without `DEALS`.
 - `wb planning import` rejects the context as is (`external_work`, `id` in
@@ -160,6 +157,9 @@ Fifteenth round (2026-12-02), still open:
   its new `offered_on`): not a problem.
 - Assigning services to offers needs CONTROLLING everywhere (dragging, the
   service form, the API), like offers.
+- Services with logged hours or costs can't be moved into budget retainers
+  (dragging, the service form, the offer form, the API), logging on them
+  would stop. Retainers in preparation already don't count anywhere.
 
 ### Reports and key figures
 

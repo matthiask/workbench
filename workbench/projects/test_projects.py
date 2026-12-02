@@ -1767,6 +1767,51 @@ class ProjectsTest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.offer, offer)
 
+    def test_logged_services_stay_out_of_retainers(self):
+        """Services with logged hours or costs aren't moved into budget
+        retainers, logging on them would stop; by dragging, the service form
+        (and the API) and the offer form"""
+        retainer = factories.OfferFactory.create(is_budget_retainer=True)
+        project = retainer.project
+        service = factories.ServiceFactory.create(project=project)
+        factories.LoggedHoursFactory.create(service=service)
+        self.client.force_login(retainer.owned_by)
+        message = "Logging on the service would stop"
+
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [service.pk], "offer": retainer.pk}
+        )
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.patch(
+            f"/api/services/{service.pk}/",
+            {"offer": retainer.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        # Marking the offer of logged services as retainer
+        offer = factories.OfferFactory.create(
+            project=project,
+            title="Website",
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        logged = factories.ServiceFactory.create(project=project, offer=offer)
+        factories.LoggedCostFactory.create(service=logged, cost=10)
+        response = self.client.patch(
+            f"/api/offers/{offer.pk}/",
+            {"is_budget_retainer": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        service.refresh_from_db()
+        offer.refresh_from_db()
+        self.assertIsNone(service.offer)
+        self.assertFalse(offer.is_budget_retainer)
+
     def test_move_services_only_between_changeable_offers(self):
         """Services of offers which have been sent stay, services don't move
         into them nor to another project, and moving needs controlling"""

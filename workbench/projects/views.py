@@ -370,6 +370,9 @@ def move_services(request, items, *, offer):
             "The work of the offer %(offer)s has been completed on"
             " %(date)s, its services can't be logged on anymore."
         ) % {"offer": target, "date": local_date_format(target.work_completed_on)}
+    for service in moved:
+        if error := service.retainer_error(target):
+            return error
     # Offers' discounts can't be larger than their subtotal
     for source in {service.offer for service in moved if service.offer}:
         remaining = source.subtotal - sum(
