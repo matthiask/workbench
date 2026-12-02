@@ -1177,6 +1177,39 @@ class ContactsTest(TestCase):
         keep.refresh_from_db()
         self.assertEqual(keep.job_title, "Head of Communications")
 
+    def test_merge_drops_central_details(self):
+        """Merging leaves out the central details of the organization: they
+        belong to the organization, not to its people"""
+        organization = factories.OrganizationFactory.create(
+            email="info@example.com",
+            accounts_payable_email="invoices@example.com",
+            phone_number="+41441234567",
+        )
+        keep = factories.PersonFactory.create(organization=organization)
+        duplicate = factories.PersonFactory.create()
+        duplicate.emailaddresses.create(email="info@example.com")
+        duplicate.emailaddresses.create(email="invoices@example.com")
+        duplicate.emailaddresses.create(email="hans@example.com")
+        duplicate.phonenumbers.create(phone_number="+41441234567")
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(
+            [e.email for e in keep.emailaddresses.all()], ["hans@example.com"]
+        )
+        self.assertEqual(list(keep.phonenumbers.all()), [])
+
+        # Central details taken over from a merged organization
+        other = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=other)
+        person.emailaddresses.create(email="office@example.org")
+        person.emailaddresses.create(email="anna@example.org")
+        duplicate = factories.OrganizationFactory.create(email="office@example.org")
+        merge_organizations(duplicate=duplicate, keep=other)
+        other.refresh_from_db()
+        self.assertEqual(other.email, "office@example.org")
+        self.assertEqual(
+            [e.email for e in person.emailaddresses.all()], ["anna@example.org"]
+        )
+
     def test_merge_organization_groups(self):
         """Groups which apply to organizations move to the organization of
         the person kept, all its people are in them then"""

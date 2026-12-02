@@ -14,6 +14,7 @@ from workbench.contacts.models import (
     EmailAddress,
     Organization,
     Person,
+    PhoneNumber,
     archive_organization_without_people,
     organization_in_use,
     renumber,
@@ -104,6 +105,7 @@ def merge_organizations(*, duplicate, keep):
         # Groups (e.g. industries) aren't moved by substitute_with()
         keep.groups.add(*duplicate.groups.all())
         changed = _take_primary_contact(duplicate=duplicate, keep=keep)
+        central = False
         for field in [
             "email",
             "accounts_payable_email",
@@ -113,6 +115,7 @@ def merge_organizations(*, duplicate, keep):
             if not getattr(keep, field) and getattr(duplicate, field):
                 setattr(keep, field, getattr(duplicate, field))
                 changed = True
+                central = central or field != "default_billing_address"
         # Active people and open projects etc. unarchive their organization,
         # also merged ones
         if keep.is_archived and (
@@ -124,7 +127,27 @@ def merge_organizations(*, duplicate, keep):
         if changed:
             keep.save()
         substitute_with(to_delete=duplicate, keep=keep)
+        # Central details taken over belong to the organization now
+        if central:
+            for model in [EmailAddress, PhoneNumber]:
+                for detail in model.objects.filter(person__organization=keep):
+                    if _is_central(detail, keep):
+                        detail.delete()
         keep.refresh_related_fts()
+
+
+def _is_central(detail, organization):
+    """Whether the email address or phone number is one of the organization's
+    own, which people don't get (``central_detail_error()``)"""
+    from workbench.contacts.forms import central_detail_error
+
+    if isinstance(detail, EmailAddress):
+        return bool(central_detail_error(organization, email=detail.email))
+    if isinstance(detail, PhoneNumber):
+        return bool(
+            central_detail_error(organization, phone_number=detail.phone_number)
+        )
+    return False
 
 
 def _detail_keys(details, fields):
@@ -164,7 +187,9 @@ def merge_people(*, duplicate, keep):
             details = list(getattr(keep, related_name).all())
             existing = _detail_keys(details, fields)
             for detail in getattr(duplicate, related_name).all():
-                if (key := _detail_keys([detail], fields).pop()) in existing:
+                if (
+                    key := _detail_keys([detail], fields).pop()
+                ) in existing or _is_central(detail, keep.organization):
                     detail.delete()
                 else:
                     existing.add(key)
