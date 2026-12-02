@@ -70,6 +70,8 @@ class BudgetAlertsTest(TestCase):
             f'href="{settings.WORKBENCH.URL}{project.get_absolute_url()}"', html
         )
         self.assertIn("Relaunch &lt;Beispiel AG&gt;", html)
+        # In the recipient's language
+        self.assertIn(f'<html lang="{project.owned_by.language}">', html)
         self.assertNotIn("<Beispiel AG>", html)
 
     def test_failing_mail(self):

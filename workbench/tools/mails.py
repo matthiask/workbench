@@ -3,6 +3,7 @@ import io
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.utils.translation import get_language
 
 
 def render_mail(template, context, **kwargs):
@@ -12,7 +13,11 @@ def render_mail(template, context, **kwargs):
 
     Keyword arguments go to ``EmailMultiAlternatives`` (``to``, ``cc``,
     ``reply_to``). Render in the recipient's language (``override()``)."""
-    context = {"WORKBENCH": settings.WORKBENCH} | context
+    # Rendered without request, context processors don't run
+    context = {
+        "WORKBENCH": settings.WORKBENCH,
+        "LANGUAGE_CODE": get_language(),
+    } | context
     lines = iter(
         line.rstrip()
         for line in render_to_string(f"{template}.txt", context).splitlines()
