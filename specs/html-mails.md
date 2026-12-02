@@ -36,9 +36,10 @@ To customers (sent by people, the text typed or edited in a form):
 ## Layout
 
 - `mails/base.html` for internal mails: the subject as heading, the
-  greeting ("Hello Hans,"), the content, a footer naming why the recipient
-  gets the mail (e.g. "You get this mail as the owner of these projects.")
-  and a link to Workbench. Max width 600px, system font stack, colors from
+  greeting ("Hello Hans,"), the content and a muted footer linking to
+  Workbench. No "why you get this mail": mails aren't configurable, and
+  people know why Workbench mails them; mails sent instead of someone else
+  (owners who left) keep saying so in their text, as today. Max width 600px, system font stack, colors from
   `main.scss` (links, the muted grey, `.wb-series-*` for good/bad amounts),
   light only (dark mode clients invert it themselves).
 - `mails/customer.html` for mails to customers: the typed text and
@@ -93,9 +94,3 @@ text as typed, as today.
 2. The other internal mails, the Python-built ones moved into templates.
 3. The closing old projects mails, in HTML from the start.
 4. Customer mails.
-
-## Open questions
-
-- The internal footer's link to the help (`/help/`) needs a page about
-  mails (`docs/mails.md`, `.de.md`): which mails exist and why people get
-  them, like Governance's `docs/mails.md`.
