@@ -137,7 +137,10 @@ class CreditEntryForm(ModelForm):
 
     def save(self):
         instance = super().save()
-        instance.mark_invoice_as_paid()
+        # Only when assigning the invoice: it may have been cancelled or set
+        # back to sent since
+        if "invoice" in self.changed_data:
+            instance.mark_invoice_as_paid()
         return instance
 
 

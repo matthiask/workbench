@@ -372,6 +372,35 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.PAID)
 
+    def test_resaving_keeps_invoice_status(self):
+        """Changing a payment doesn't mark its invoice as paid again when it
+        has been cancelled since"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.CANCELED,
+            due_on=in_days(30),
+            closed_on=in_days(0),
+            payment_notice="Wrong customer",
+        )
+        entry = factories.CreditEntryFactory.create(total=100, invoice=invoice)
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            entry.urls["update"],
+            {
+                "ledger": entry.ledger_id,
+                "reference_number": entry.reference_number,
+                "value_date": entry.value_date,
+                "total": entry.total,
+                "payment_notice": entry.payment_notice,
+                "invoice": invoice.pk,
+                "notes": "Refunded",
+            },
+        )
+        self.assertRedirects(response, entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.CANCELED)
+
     def test_delete(self):
         """Only pending credit entries can be deleted; they warn that entries
         of account statements come back with the next upload containing them"""
