@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:08+0100\n"
+"POT-Creation-Date: 2026-12-02 12:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1393,6 +1393,11 @@ msgstr "Wird bereits von %(person)s (ID %(id)s) verwendet."
 #, python-format
 msgid "The central address of %(organization)s (ID %(id)s), it's shown on its people."
 msgstr "Die zentrale Adresse von %(organization)s (ID %(id)s), sie wird bei deren Personen angezeigt."
+
+#: workbench/contacts/forms.py
+#, python-format
+msgid "The accounts payable address of %(organization)s (ID %(id)s), it belongs to the organization."
+msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s), sie gehört zur Organisation."
 
 #: workbench/contacts/forms.py
 msgid "This does not look right. Please add a full salutation."
@@ -2975,7 +2980,8 @@ msgstr "Diese Rechnung ist eingefroren, nur wenige Felder sind bearbeitbar."
 msgid "A negative subtotal is almost certainly an error. Did you want to create a credit?"
 msgstr "Ein negatives Zwischentotal ist fast sicher ein Fehler. Wolltest Du eine Gutschrift erstellen?"
 
-#: workbench/invoices/forms.py workbench/offers/forms.py
+#: workbench/invoices/forms.py workbench/offers/api.py
+#: workbench/offers/forms.py
 msgid "The discount is larger than the subtotal."
 msgstr "Der Rabatt ist grösser als das Zwischentotal."
 

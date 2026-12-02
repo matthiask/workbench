@@ -583,6 +583,16 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(errors(response), [None])
 
+        # The accounts payable address belongs to the organization too
+        organization.accounts_payable_email = "invoices@example.com"
+        organization.save()
+        response = self.client.post(
+            f"{base}/details/?ignore_warnings=email-in-use",
+            {"email_addresses": [{"email": "Invoices@example.com"}]},
+            content_type="application/json",
+        )
+        self.assertEqual(errors(response), [None])
+
     def test_change_email_address_and_phone_number(self):
         """Email addresses and phone numbers are changed with the forms of
         the person form's formsets: phone numbers are normalized, types keep

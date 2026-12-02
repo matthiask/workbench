@@ -8,7 +8,8 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
 ## Organisationen und Personen
 
 - Die **zentrale Emailadresse** (z.B. info@) und die **Telefonnummer**
-  (der Empfang) einer Organisation gehören zur Organisation; ihre
+  (der Empfang) einer Organisation gehören zur Organisation, ebenso ihre
+  Emailadresse Kreditoren; ihre
   Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
   Personen erfassen.
 - Telefonnummern, Emailadressen und Postadressen einer Person lassen sich
