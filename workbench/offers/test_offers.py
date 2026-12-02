@@ -810,6 +810,41 @@ class OffersTest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.effort_hours, 10)
 
+    def test_service_dragged_away_since_loaded(self):
+        """A service without offer dragged into another offer after the offer
+        form has been loaded stays there: the form warns, then leaves it
+        alone"""
+        offer = factories.OfferFactory.create(postal_address="A\nStreet\nCity")
+        project = offer.project
+        other = factories.OfferFactory.create(project=project)
+        own = factories.ServiceFactory.create(project=project, offer=offer)
+        loose = factories.ServiceFactory.create(project=project, title="Loose")
+        self.client.force_login(offer.owned_by)
+
+        response = self.client.get(offer.urls["update"])
+        data = offer_form_data(
+            offer,
+            service_data(own),
+            service_data(loose, title="Loose changed"),
+            loaded_state=response.context["form"]["loaded_state"].value(),
+        )
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [loose.pk], "offer": other.pk}
+        )
+        self.assertEqual(response.status_code, 202)
+
+        response = self.client.post(offer.urls["update"], data)
+        self.assertEqual(
+            list(response.context["form"].warnings), ["changed-since-loaded"]
+        )
+        response = self.client.post(
+            offer.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "changed-since-loaded"},
+        )
+        self.assertRedirects(response, offer.get_absolute_url())
+        loose.refresh_from_db()
+        self.assertEqual((loose.offer, loose.title), (other, "Loose"))
+
     def test_offer_form_orders_services(self):
         """Services are saved in the order they are shown, also when nothing
         else has changed; optional services don't count"""
