@@ -2,8 +2,7 @@ import datetime as dt
 from collections import defaultdict
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
-from django.utils.translation import gettext as _, override
+from django.utils.translation import override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
@@ -13,7 +12,7 @@ from workbench.invoices.utils import next_valid_day
 from workbench.reporting.key_data import unsent_projected_invoices
 from workbench.reporting.squeeze import third_party_costs_components
 from workbench.reporting.utils import sum_by
-from workbench.tools.formats import Z2, currency, local_date_format
+from workbench.tools.formats import Z2, local_date_format
 from workbench.tools.mails import render_mail
 
 
@@ -163,74 +162,38 @@ def autodunning():
         (latest + dt.timedelta(days=i)).weekday() < 5
         for i in range(1, min((today - latest).days, 30) + 1)
     )
-    if weekdays_since > 3:
-        EmailMultiAlternatives(
-            _("Auto dunning"),
-            _(
-                "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information."
-            ),
-            to=managers,
-            reply_to=managers,
-        ).send()
-        return
-
-    invoices = (
-        Invoice.objects
-        .autodunning()
-        .select_related("customer", "contact__organization", "owned_by", "project")
-        .order_by("customer", "contact")
-    )
-
-    if not invoices:
-        EmailMultiAlternatives(
-            _("Auto dunning"),
-            _("No overdue invoices with missing recent reminders."),
-            to=managers,
-            reply_to=managers,
-        ).send()
-        return
-
-    contacts = {}
-    for invoice in invoices:
-        # Invoices lose their contact when the person is deleted
-        contacts.setdefault((invoice.customer, invoice.contact), []).append(invoice)
-    contact_details = "\n\n".join(
-        "\n".join(
-            str(line)
-            for line in [
-                # The contact may have moved to another organization since
-                customer,
-                contact,
-                # The amounts the customers owe, like the reminders
-                currency(sum(invoice.total for invoice in contact_invoices)),
-            ]
-            if line
+    context = {"outdated": weekdays_since > 3, "contacts": [], "managers": managers}
+    if not context["outdated"]:
+        invoices = (
+            Invoice.objects
+            .autodunning()
+            .select_related("customer", "contact__organization", "owned_by", "project")
+            .order_by("customer", "contact")
         )
-        for (customer, contact), contact_invoices in contacts.items()
-    )
-    cc = list({
-        invoice.owned_by.email for invoice in invoices if invoice.owned_by.is_active
-    })
-
-    mail = EmailMultiAlternatives(
-        _("Auto dunning"),
-        "\n".join((
-            "{}: {}".format(
-                _("Responsible"),
-                ", ".join(managers),
-            ),
-            "{}: {}".format(
-                _("For your information"),
-                ", ".join(cc),
-            ),
-            "",
-            contact_details,
-        )),
+        contacts = {}
+        for invoice in invoices:
+            # Invoices lose their contact when the person is deleted
+            contacts.setdefault((invoice.customer, invoice.contact), []).append(invoice)
+        context["contacts"] = [
+            {
+                # The contact may have moved to another organization since
+                "customer": customer,
+                "contact": contact,
+                # The amounts the customers owe, like the reminders
+                "total": sum(invoice.total for invoice in contact_invoices),
+            }
+            for (customer, contact), contact_invoices in contacts.items()
+        ]
+        context["cc"] = list({
+            invoice.owned_by.email for invoice in invoices if invoice.owned_by.is_active
+        })
+    render_mail(
+        "invoices/autodunning_mail",
+        context,
         to=managers,
-        cc=cc,
+        cc=context.get("cc", []),
         reply_to=managers,
-    )
-    mail.send()
+    ).send()
 
 
 def tuesday_autodunning():

@@ -1,0 +1,36 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  {% if outdated %}
+    {% translate "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information." as text %}
+    {% include "mails/_note.html" %}
+  {% elif not contacts %}
+    <p style="margin: 0">{% translate "No overdue invoices with missing recent reminders." %}</p>
+  {% else %}
+    {% translate "Responsible" as responsible %}
+    {% translate "For your information" as fyi %}
+    {% mail_amounts responsible managers|join:", " fyi cc|join:", " %}
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="margin: 12px 0 0; border-collapse: collapse; font-size: 14px"
+    >
+      {% for row in contacts %}
+        <tr>
+          <td style="padding: 6px 0; border-top: 1px solid #e1e4e9">
+            {{ row.customer|default:"" }}
+            {% if row.contact %}<div style="color: #686b70; font-size: 13px">{{ row.contact }}</div>{% endif %}
+          </td>
+          <td
+            align="right"
+            style="padding: 6px 0 6px 12px; border-top: 1px solid #e1e4e9; font-variant-numeric: tabular-nums; white-space: nowrap"
+          >
+            {{ row.total|currency }}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+{% endblock content %}

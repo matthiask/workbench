@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:53+0100\n"
+"POT-Creation-Date: 2026-12-02 10:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -57,7 +57,8 @@ msgstr "Du hast keinen Zugriff auf das notwendige Feature '{feature}'."
 msgid "accounts"
 msgstr "Konten"
 
-#: workbench/accounts/features.py workbench/invoices/tasks.py
+#: workbench/accounts/features.py
+#: workbench/templates/invoices/autodunning_mail.txt
 msgid "Auto dunning"
 msgstr "Automatische Zahlungserinnerung"
 
@@ -3533,22 +3534,6 @@ msgstr "Nicht versendet: %s"
 msgid "Sent to %s"
 msgstr "Versendet an %s"
 
-#: workbench/invoices/tasks.py
-msgid "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information."
-msgstr "Bitte aktualisiere die Liste der Zahlungseingänge. Zahlungserinnerungen generieren macht keinen Sinn, wenn die Liste der Zahlungseingänge nicht aktuell ist."
-
-#: workbench/invoices/tasks.py
-msgid "No overdue invoices with missing recent reminders."
-msgstr "Keine überfälligen Rechnungen mit fehlenden Zahlungserinnerungen."
-
-#: workbench/invoices/tasks.py workbench/planning/xlsx.py
-msgid "Responsible"
-msgstr "Verantwortlich"
-
-#: workbench/invoices/tasks.py
-msgid "For your information"
-msgstr "Zur Kenntnisnahme"
-
 #: workbench/invoices/views.py workbench/logbook/models.py
 #: workbench/projects/views.py workbench/services/models.py
 #: workbench/templates/logbook/loggedcost_detail.html
@@ -4547,6 +4532,12 @@ msgstr "Typ"
 #: workbench/planning/xlsx.py
 msgid "Title"
 msgstr "Titel"
+
+#: workbench/planning/xlsx.py
+#: workbench/templates/invoices/autodunning_mail.html
+#: workbench/templates/invoices/autodunning_mail.txt
+msgid "Responsible"
+msgstr "Verantwortlich"
 
 #: workbench/planning/xlsx.py
 msgid "Service Type"
@@ -6360,6 +6351,21 @@ msgstr "Noch keine Kontakte."
 #: workbench/templates/hosting/site_detail.html
 msgid "Open in the password manager"
 msgstr "Im Passwortmanager öffnen"
+
+#: workbench/templates/invoices/autodunning_mail.html
+#: workbench/templates/invoices/autodunning_mail.txt
+msgid "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information."
+msgstr "Bitte aktualisiere die Liste der Zahlungseingänge. Zahlungserinnerungen generieren macht keinen Sinn, wenn die Liste der Zahlungseingänge nicht aktuell ist."
+
+#: workbench/templates/invoices/autodunning_mail.html
+#: workbench/templates/invoices/autodunning_mail.txt
+msgid "No overdue invoices with missing recent reminders."
+msgstr "Keine überfälligen Rechnungen mit fehlenden Zahlungserinnerungen."
+
+#: workbench/templates/invoices/autodunning_mail.html
+#: workbench/templates/invoices/autodunning_mail.txt
+msgid "For your information"
+msgstr "Zur Kenntnisnahme"
 
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/send_invoice.html

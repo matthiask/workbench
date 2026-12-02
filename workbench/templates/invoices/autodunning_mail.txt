@@ -1,0 +1,9 @@
+{% load i18n workbench %}{% autoescape off %}{% translate "Auto dunning" %}
+
+{% if outdated %}{% translate "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information." %}{% elif not contacts %}{% translate "No overdue invoices with missing recent reminders." %}{% else %}{% translate "Responsible" %}: {{ managers|join:", " }}
+{% translate "For your information" %}: {{ cc|join:", " }}
+{% for row in contacts %}
+{% if row.customer %}{{ row.customer }}
+{% endif %}{% if row.contact %}{{ row.contact }}
+{% endif %}{{ row.total|currency }}
+{% endfor %}{% endif %}{% endautoescape %}

@@ -29,7 +29,7 @@ from workbench.tools import pdf
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.pdf import PDFDocument
-from workbench.tools.testing import check_code, loaded_form_data, messages
+from workbench.tools.testing import check_code, html_mail, loaded_form_data, messages
 from workbench.tools.validation import in_days
 
 
@@ -3086,6 +3086,7 @@ class InvoicesTest(TestCase):
         CreditEntry.objects.update(value_date=dt.date(2026, 11, 18))
         autodunning()
         self.assertIn("Please update the list", mail.outbox[0].body)
+        self.assertIn("Please update the list", html_mail(mail.outbox[0]))
 
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after
@@ -3105,6 +3106,7 @@ class InvoicesTest(TestCase):
         # Amounts customers owe, like the reminders and the dunning letter
         self.assertIn(currency(invoice.total), mail.outbox[0].body)
         self.assertNotEqual(invoice.total, invoice.total_excl_tax)
+        self.assertIn(currency(invoice.total), html_mail(mail.outbox[0]))
 
     def test_postpone_reminders(self):
         """Postponing reminders removes invoices from the reminders list"""
