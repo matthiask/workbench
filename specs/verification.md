@@ -17,6 +17,49 @@ state.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
 
+Fifteenth round (2026-12-02), waiting for decisions:
+
+- Bug: offers accept a discount larger than their subtotal (invoices
+  refuse it, `invoices/forms.py`), also the API; dragging all services out
+  of a discounted offer (`move_services()`) leaves a negative total. How
+  should dragging behave: refuse, or warn?
+- Bug, low: `Offer.copy_to()` leaves the postal address empty when the
+  target project has no address choices; accepting a deal with such a
+  copy fails with "This field cannot be blank." without naming the field.
+- Changing a person's phone number (API `person_change_phone_number`, and
+  the person form?) accepts the organization's central number and
+  duplicates, adding one rejects them.
+- `/api/me/overview/` returns planned work without `PLANNING`;
+  `?without_deal=true` on offers works without `DEALS`.
+- `wb planning import` rejects the context as is (`external_work`, `id` in
+  planned work): accept and ignore, import, or document in the skill?
+- No limit on hours per entry or per day (75 instead of 7.5); logged costs
+  in past years don't warn like hours; absences aren't re-checked when
+  holidays or employments change afterwards. The comment "Breaks count
+  for the working time" (`logbook/api.py`) doesn't match the AWT.
+- Closing a project restores an offer which was accepted, put back into
+  preparation, sent again as a revision and put back into preparation,
+  with its old acceptance date (before its new `offered_on`).
+- Moving services to another offer needs CONTROLLING by dragging, not in
+  the service form or `PATCH /api/services/{id}/`.
+- Dragging a service onto a budget retainer offer stops logging on it
+  without a warning (also the service form and `in_offer`).
+- Accepted deals can be deleted without warning, also in frozen periods;
+  their offers then count as accepted offers without deal.
+- A final invoice in preparation closes the project at once: its accepted
+  offer, projection and gross margin disappear from cash data and squeeze
+  until the invoice is sent. Close on sending instead, or count invoices
+  in preparation of closed projects?
+- Recurring invoices without `create_project` never count in the accepted
+  deals report. Intended?
+- Projections dated on or before the freeze date can be moved to later
+  dates, which changes the frozen months' "Projected" column. State it
+  explicitly as decided?
+- Untested, verified correct by hand: the key data's accrual change
+  between two stored months (`reporting/key_data.py`), worth a regression
+  test. Cancelling a paid invoice keeps the payment date as `closed_on`,
+  so the key data API counts the cancellation in the payment month.
+
 ## Decided
 
 ### Invoices and payments
