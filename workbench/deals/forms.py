@@ -3,9 +3,10 @@ import datetime as dt
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import BadRequest, ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, BadRequest, ValidationError
 from django.db.models import Q
 from django.utils.html import format_html, format_html_join
+from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
 from workbench.accounts.models import User
@@ -396,6 +397,19 @@ class ContributionSelect(forms.RadioSelect):
     template_name = "deals/contribution_select.html"
 
 
+def _field_errors(instance, exc):
+    """The errors of ``full_clean()`` with the labels of their fields"""
+    if not hasattr(exc, "error_dict"):
+        return " ".join(exc.messages)
+    return " ".join(
+        message
+        if field == NON_FIELD_ERRORS
+        else f"{capfirst(instance._meta.get_field(field).verbose_name)}: {message}"
+        for field, messages in exc.message_dict.items()
+        for message in messages
+    )
+
+
 class SetStatusForm(ModelForm):
     class Meta:
         model = Deal
@@ -594,7 +608,7 @@ class SetStatusForm(ModelForm):
                         % {
                             "offer": offer,
                             "status": offer.get_status_display(),
-                            "error": " ".join(str(e) for e in exc.messages),
+                            "error": _field_errors(offer, exc),
                         },
                     )
         # Possible, e.g. accepted by phone before the offer was sent

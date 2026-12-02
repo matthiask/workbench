@@ -427,6 +427,32 @@ class DealsTest(TestCase):
         offer.refresh_from_db()
         self.assertEqual(offer.status, Offer.ACCEPTED)
 
+    def test_settling_offers_names_their_errors(self):
+        """Offers which can't be settled with the deal name the field, e.g. a
+        copy without postal address"""
+        factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
+        offer = factories.OfferFactory.create(
+            title="Website", postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich"
+        )
+        copy = offer.copy_to(
+            project=factories.ProjectFactory.create(), owned_by=offer.owned_by
+        )
+        self.assertEqual(copy.postal_address, "")
+        deal = factories.DealFactory.create()
+        deal.related_offers.add(copy)
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/",
+            {"status": "accepted", "closing_type": "Won"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(
+            "Postal address: This field cannot be blank.",
+            response.json()["detail"][0]["msg"],
+        )
+
     def test_resaving_accepted_deal_keeps_offers(self):
         """Changing the closing of an accepted deal doesn't preselect offers
         linked to it later, they keep their status"""
