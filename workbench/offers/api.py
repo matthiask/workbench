@@ -23,6 +23,7 @@ from workbench.offers.forms import OfferCopyForm, OfferDeleteForm, OfferForm
 from workbench.offers.models import (
     Offer,
     OfferHeading,
+    item_keys,
     normalize_external_reference,
     place_heading,
     validate_external_reference,
@@ -1099,4 +1100,6 @@ def offer_heading_delete(request, heading_id: int, *, dry_run: DryRun = False):
     offer = _heading_offer(heading.offer)
     with transaction.atomic():
         heading.delete()
+        # Like saving the offer form, the history compares the order
+        Offer.objects.filter(pk=offer.pk).update(item_order=item_keys(offer.items()))
         return _heading_result(offer, request, dry_run=dry_run)

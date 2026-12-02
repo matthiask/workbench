@@ -8,7 +8,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
-from workbench.offers.models import Offer, OfferHeading
+from workbench.offers.models import Offer, OfferHeading, item_keys
 from workbench.projects.models import Service
 from workbench.tools.validation import monday
 
@@ -400,6 +400,9 @@ class OffersAPITest(TestCase):
         response = send("delete", url)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(offer.items(), [first, second, end])
+        # The history compares the order of the items
+        offer.refresh_from_db()
+        self.assertEqual(offer.item_order, item_keys([first, second, end]))
 
         Offer.objects.filter(pk=offer.pk).update(
             status=Offer.OFFERED,
