@@ -1076,9 +1076,9 @@ class ProjectPatch(InputSchema):
     )
     delete_planned_work: bool | None = Field(
         default=None,
-        description="Required when closing a project whose offers in"
-        " preparation (which are discarded) have planned work: delete it or"
-        " keep it. Ignored otherwise.",
+        description="Required when closing a project with planned or external"
+        " work after the current week: delete it or keep it (past weeks stay)."
+        " Ignored otherwise.",
     )
 
 
