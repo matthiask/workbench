@@ -1830,6 +1830,8 @@ def service_delete(request, service_id: int, *, dry_run: DryRun = False):
             "loc": ["path", "service_id"],
             "msg": _("This service has been invoiced already, it cannot be deleted."),
         })
+    if error := service.discount_error():
+        errors.append({"loc": ["path", "service_id"], "msg": error})
     if errors:
         raise ValidationError(errors)
     result = _service_result(service, request)

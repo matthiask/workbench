@@ -759,6 +759,16 @@ class ServiceForm(ModelForm):
             error := self.instance.retainer_error(data.get("offer"))
         ):
             self.add_error("offer", error)
+        # Leaving the offer or costing less
+        if self.instance.pk and self.instance.offer_id:
+            stays = data.get("offer", self.instance.offer) == self.instance.offer
+            cost = data.get("cost") or Z2
+            if data.get("effort_hours") and data.get("effort_rate"):
+                cost += data["effort_hours"] * data["effort_rate"]
+            if error := self.instance.discount_error(
+                remaining=cost if stays and not data.get("is_optional") else Z2
+            ):
+                self.add_error(None, error)
         if (
             "offer" in self.changed_data
             and (offer := data.get("offer"))
@@ -920,6 +930,9 @@ class ServiceMergeForm(Form):
             )
         if warning := logbook_locked_warning(self.instance.project):
             self.add_warning(warning, code="logbook-locked")
+        # The merged service is deleted
+        if error := self.instance.discount_error():
+            self.add_error(None, error)
         keep = data.get("into")
         if (
             keep

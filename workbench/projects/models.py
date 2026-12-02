@@ -1105,6 +1105,9 @@ class Service(ServiceBase):
                 _("This service has been invoiced already, it cannot be deleted."),
             )
             return False
+        if error := instance.discount_error():
+            messages.error(request, error)
+            return False
         return super().allow_delete(instance, request)
 
     @classmethod
@@ -1143,6 +1146,20 @@ class Service(ServiceBase):
     @property
     def is_budget_retainer(self):
         return self.offer.is_budget_retainer if self.offer else False
+
+    def discount_error(self, *, remaining=Z2):
+        """Error when the offer's discount would be larger than its subtotal
+        if the service's cost left the offer, ``remaining`` (the new cost)
+        staying in it, else None"""
+        offer = self.offer
+        if not (self.pk and offer and offer.discount):
+            return None
+        subtotal = offer.subtotal - (Z2 if self.is_optional else self.service_cost)
+        if offer.discount > subtotal + remaining:
+            return _(
+                "The discount of the offer %(offer)s would be larger than its subtotal."
+            ) % {"offer": offer}
+        return None
 
     def retainer_error(self, offer):
         """Error when moving this service into the budget retainer ``offer``

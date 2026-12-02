@@ -802,6 +802,55 @@ class ProjectsAPITest(TestCase):
             [(service.pk, "5.0", "3.0", "2.0")],
         )
 
+    def test_services_keep_offer_discount_covered(self):
+        """Changing, deleting or merging services can't make an offer's
+        discount larger than its subtotal, like the offer form"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, discount=200)
+        self.client.force_login(project.owned_by)
+
+        def service():
+            created = factories.ServiceFactory.create(
+                project=project,
+                offer=offer,
+                effort_type="Design",
+                effort_rate=100,
+                effort_hours=3,
+            )
+            offer.save()
+            return created
+
+        message = "would be larger than its subtotal"
+        for patch in [{"offer": None}, {"is_optional": True}, {"hours": "1"}]:
+            with self.subTest(patch=patch):
+                s = service()
+                response = self.client.patch(
+                    f"/api/services/{s.pk}/", patch, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertIn(message, response.json()["detail"][0]["msg"])
+                s.delete()
+
+        s = service()
+        response = self.client.delete(f"/api/services/{s.pk}/")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        other = factories.ServiceFactory.create(project=project)
+        response = self.client.post(
+            f"/api/services/{s.pk}/merge/",
+            {"into": other.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
+        # Raising the cost is fine
+        response = self.client.patch(
+            f"/api/services/{s.pk}/", {"hours": "4"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_moving_services_requires_controlling(self):
         """Moving services to another offer requires controlling, like
         dragging them"""

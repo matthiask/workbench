@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:17+0100\n"
+"POT-Creation-Date: 2026-12-02 11:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5084,6 +5084,11 @@ msgstr "Optionale Leistungen werden nicht zum Offertentotal hinzugerechnet."
 msgid "The offer must belong to the same project as the service."
 msgstr "Die Offerte muss zum gleichen Projekt gehören wie die Leistung."
 
+#: workbench/projects/models.py workbench/projects/views.py
+#, python-format
+msgid "The discount of the offer %(offer)s would be larger than its subtotal."
+msgstr "Der Rabatt der Offerte %(offer)s wäre grösser als ihr Zwischentotal."
+
 #: workbench/projects/models.py
 #, python-format
 msgid "Hours or costs have been logged on %(service)s. Logging on the service would stop in the budget retainer %(offer)s: retainers hold budget, the work is logged on services without offer."
@@ -5158,11 +5163,6 @@ msgstr "Leistungen lassen sich nur in Offerten ihres Projekts verschieben."
 #: workbench/projects/views.py
 msgid "Services can't be moved to offers which have been sent."
 msgstr "Leistungen lassen sich nicht in versendete Offerten verschieben."
-
-#: workbench/projects/views.py
-#, python-format
-msgid "The discount of the offer %(offer)s would be larger than its subtotal."
-msgstr "Der Rabatt der Offerte %(offer)s wäre grösser als ihr Zwischentotal."
 
 #: workbench/projects/views.py
 #: workbench/templates/projects/project_statistics.html
