@@ -122,8 +122,9 @@ class SplitTimestampForm(Form):
         return [base] * (parts - 1) + [base + remainder]
 
     def save(self, timestamp):
-        """Split the slice of the timestamp, which ends the last part;
-        returns the new timestamps ending the other parts"""
+        """Split the slice of the timestamp, which ends the last part (STOP)
+        or starts the first part (START); returns the new timestamps, which
+        are of the same type, between the parts"""
         accumulated_tenths = 0
         new_timestamps = []
         for part_tenths in self.split_hours()[:-1]:
@@ -131,7 +132,8 @@ class SplitTimestampForm(Form):
             new_timestamps.append(
                 Timestamp(
                     user=timestamp.user,
-                    type=Timestamp.STOP,
+                    # A STOP after a START would end the START's slice
+                    type=Timestamp.START if self.slice["is_start"] else Timestamp.STOP,
                     notes=timestamp.notes,
                     created_at=self.slice["starts_at"]
                     + dt.timedelta(seconds=accumulated_tenths * 360),
@@ -140,7 +142,7 @@ class SplitTimestampForm(Form):
                 )
             )
         new_timestamps = Timestamp.objects.bulk_create(new_timestamps)
-        # The last part is the timestamp itself, keep the slice's project too
+        # One part is the timestamp itself, keep the slice's project too
         if not timestamp.project and self.slice["project"]:
             timestamp.project = self.slice["project"]
             timestamp.service = self.slice["service"]

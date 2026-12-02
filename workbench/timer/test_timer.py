@@ -405,6 +405,33 @@ class TimestampsTest(TestCase):
             ["09:12", "09:24", "09:40"],
         )
 
+    def test_split_start_timestamp(self):
+        """The slice of a START followed by another START splits into parts
+        with the START's notes"""
+        today = localtime(timezone.now()).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        )
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        start = user.timestamp_set.create(
+            type=Timestamp.START, created_at=today, notes="Mails"
+        )
+        user.timestamp_set.create(
+            type=Timestamp.START, created_at=today + dt.timedelta(hours=1)
+        )
+
+        response = self.client.post(
+            reverse("split_timestamp", args=(start.pk,)),
+            {"parts": 2},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+        slices = Timestamp.objects.slices(user)
+        self.assertEqual(
+            [(str(slice["description"]), slice.elapsed_hours) for slice in slices[:2]],
+            [("Mails", Decimal("0.5")), ("Mails", Decimal("0.5"))],
+        )
+
     def test_split_timestamp_keeps_the_project(self):
         """All parts keep the project and the service"""
         today = localtime(timezone.now()).replace(

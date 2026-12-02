@@ -259,7 +259,8 @@ def timestamp_split(
     parts like the web interface, e.g. to log them on different services
 
     New timestamps end all parts but the last one, which the timestamp
-    itself ends; all of them get the timestamp's notes and the slice's
+    itself ends (STOP); a START starts the first part, new STARTs the
+    others. All of them get the timestamp's notes and the slice's
     project and service. Slices whose hours have been logged can't be
     split. Returns the parts' timestamps."""
     timestamp = _timestamp(request, timestamp, day)
