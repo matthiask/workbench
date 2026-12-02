@@ -3,8 +3,6 @@ import math
 import random
 from itertools import chain
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.utils import timezone
 
 from workbench.accounts.features import FEATURES
@@ -16,6 +14,7 @@ from workbench.accounts.models import (
     IdempotencyKey,
     User,
 )
+from workbench.tools.mails import render_mail
 
 
 CANDIDATES = 20
@@ -146,13 +145,12 @@ def coffee_invites():
     for group, pairs in best_pairing:
         for pair in pairs:
             CoffeePairings.objects.create(users=pair)
-        render_to_mail(
+        render_mail(
             "accounts/coffee_mail",
             {
                 "group": group,
                 "names": ", ".join(user.get_full_name() for user in group),
                 "wish": random_wish(),
-                "WORKBENCH": settings.WORKBENCH,
             },
             to=[user.email for user in group],
             reply_to=[user.email for user in group],
@@ -177,12 +175,9 @@ def work_anniversaries_notice():
     ]
 
     if users:
-        render_to_mail(
+        render_mail(
             "accounts/work_anniversaries_notice",
-            {
-                "users": users,
-                "WORKBENCH": settings.WORKBENCH,
-            },
+            {"users": users},
             to=[
                 user.email
                 for user in User.objects.with_feature(FEATURES.PERSONNEL_ADMINISTRATION)

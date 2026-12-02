@@ -13,6 +13,7 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.accounts.tasks import work_anniversaries_notice
 from workbench.management.commands.fairy_tasks import FAIRY_TASKS_LOCK
+from workbench.tools.testing import html_mail
 
 
 PATH = "workbench.management.commands.fairy_tasks"
@@ -76,3 +77,4 @@ class FairyTasksTest(TestCase):
         with travel("2026-12-01 03:00"):
             work_anniversaries_notice()
         self.assertEqual([m.to for m in mail.outbox], [[hr.email]])
+        self.assertIn("15.12.2016", html_mail(mail.outbox[0]))

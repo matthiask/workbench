@@ -13,6 +13,7 @@ from workbench.accounts.tasks import (
     coffee_invites,
     random_wish,
 )
+from workbench.tools.testing import html_mail
 
 
 class CoffeeTest(TestCase):
@@ -38,6 +39,7 @@ class CoffeeTest(TestCase):
         factories.UserFactory.create(_features=[FEATURES.COFFEE])
         coffee_invites()
         self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/accounts/update/", html_mail(mail.outbox[0]))
 
         # One match! (three participants)
         factories.UserFactory.create(_features=[FEATURES.COFFEE])

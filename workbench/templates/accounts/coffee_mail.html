@@ -1,0 +1,21 @@
+{% extends "mails/base.html" %}
+{% load i18n %}
+{% block content %}
+  {% blocktranslate asvar text %}Hello {{ names }}
+
+Here's your invitation for a coffee and donut break.
+
+{{ wish }}
+
+Yours truly,
+Coffee bot
+{% endblocktranslate %}
+  {{ text|linebreaks }}
+  <p style="margin: 20px 0 0; color: #686b70; font-size: 13px">
+    {% translate 'Enough caffeine? You may opt out here:' %}
+    <a
+      href="{{ WORKBENCH.URL }}{% url 'accounts_update' %}"
+      style="color: #686b70"
+    >{{ WORKBENCH.URL|cut:"https://" }}{% url 'accounts_update' %}</a>
+  </p>
+{% endblock content %}

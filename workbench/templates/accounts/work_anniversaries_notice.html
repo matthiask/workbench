@@ -1,0 +1,20 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  <table
+    role="presentation"
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    style="margin: 0 0 8px; border-collapse: collapse; font-size: 14px"
+  >
+    {% for user, years in users %}
+      <tr>
+        <td style="padding: 4px 0; border-top: 1px solid #e1e4e9">{{ user }}</td>
+        <td align="right" style="padding: 4px 0 4px 12px; border-top: 1px solid #e1e4e9; white-space: nowrap">
+          {{ years }} {% translate 'years' %} ({{ user.date_of_employment|local_date_format }})
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock content %}
