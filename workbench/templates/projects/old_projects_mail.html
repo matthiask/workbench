@@ -29,9 +29,8 @@
       {% if row.heads_up %}
         {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY date=row.closes_on|local_date_format %}{{ currency }} {{ amount }} not invoiced: invoice it by {{ date }}, else it's written off.{% endblocktranslate %}
         {% include "mails/_note.html" %}
-      {% else %}
-        {% include "projects/_work_not_invoiced.html" %}
       {% endif %}
+      {% include "projects/_work_not_invoiced.html" %}
     {% endfor %}
     <p style="margin: 12px 0 0; color: #686b70; font-size: 13px">
       {% translate "Keep a project open from its page (“Keep open” in the menu)." %}

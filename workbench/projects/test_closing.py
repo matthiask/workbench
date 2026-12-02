@@ -223,6 +223,22 @@ class OldProjectsTest(TestCase):
         self.assertIn("Invoice it by 16.11.2026", message.body)
         self.assertIn("700.00 not invoiced", html_mail(message))
 
+    def test_heads_up_with_hours_without_rate(self):
+        """Hours without rate are listed next to the heads-up too"""
+        project = old_project()
+        factories.LoggedHoursFactory.create(
+            service=project.services.get(), hours=5, rendered_on=dt.date(2026, 6, 16)
+        )
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            hours=3,
+            rendered_on=dt.date(2026, 6, 16),
+        )
+        close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        self.assertIn("Not invoiced, without rate", message.body)
+        self.assertIn("Not invoiced, without rate", html_mail(message))
+
 
 @travel("2026-11-02 08:00")
 class KeepOpenTest(TestCase):
