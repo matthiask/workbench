@@ -502,6 +502,15 @@ class CLITest(TestCase):
         offer = factories.OfferFactory.create(project=source, status=Offer.ACCEPTED)
         factories.ServiceFactory.create(project=source, offer=offer, cost=10000)
         offer.save()
+        factories.InvoiceFactory.create(
+            project=source,
+            customer=source.customer,
+            contact=source.contact,
+            subtotal=10000,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            due_on=in_days(20),
+        )
         target = factories.ProjectFactory.create(title="Re-Konzeption")
 
         create = ["projects", "budget-transfers", "create", source.code]
@@ -518,7 +527,7 @@ class CLITest(TestCase):
         update = ["projects", "budget-transfers", "update", transfer.pk]
         result = self.wb(*update, "--amount", 20000)
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertIn("budget-transfer-too-large", result.output)
+        self.assertIn("At most 10’000.00 can be transferred", result.output)
         result = self.wb(*update, "--to-project", target.code, "--notes", "Later")
         self.assertEqual(result.exit_code, 0, result.output)
         transfer.refresh_from_db()
