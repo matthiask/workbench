@@ -194,6 +194,20 @@ class OldProjectsTest(TestCase):
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
 
+        # Activity after the period: old after 120 days again
+        down_payment.service_period_until = dt.date(2026, 3, 31)
+        down_payment.save()
+        service = factories.ServiceFactory.create(project=project)
+        hours = factories.LoggedHoursFactory.create(
+            service=service, rendered_on=dt.date(2026, 4, 15)
+        )
+        self.assertEqual(
+            [row["project"] for row in old_projects()["to_close"]], [project]
+        )
+        hours.rendered_on = dt.date(2026, 10, 1)
+        hours.save()
+        self.assertEqual(old_projects()["to_close"], [])
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""

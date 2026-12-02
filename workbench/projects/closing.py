@@ -206,9 +206,11 @@ def old_projects(today=None, *, projects=None):
     )
 
     def is_old(project):
-        if (period := periods.get(project.id)) is None:
-            return (today - activity[project.id]).days >= INACTIVE_DAYS
-        return period < today and activity[project.id] <= period
+        period = periods.get(project.id)
+        if period is not None and activity[project.id] <= period:
+            return period < today
+        # Activity since the period ended: the usual 120 days
+        return (today - activity[project.id]).days >= INACTIVE_DAYS
 
     projects = [project for project in projects if is_old(project)]
     blockers = _blockers(projects, today)
