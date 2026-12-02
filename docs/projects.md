@@ -64,7 +64,8 @@ declined then too. Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the
 closing: log the time you spend on the project (also a short follow-up
 mail or a call), invoice what's left or check the open to-dos.
-Projects with an invoice in preparation, planned work in the future,
+Projects with an invoice in preparation, open deals with their decision
+ahead, planned work in the future,
 projected invoices not invoiced yet (also overdue ones), or accepted offers not fully invoiced are never
 closed automatically; the mail lists them with the reason. "To be closed"
 in the project list shows both. The people with productivity get a list

@@ -24,7 +24,7 @@ from workbench.projects.models import Project
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
-from workbench.tools.formats import Z1, Z2, currency
+from workbench.tools.formats import Z1, Z2, currency, local_date_format
 from workbench.tools.mails import render_mail
 from workbench.tools.validation import monday
 
@@ -154,11 +154,21 @@ def _blockers(projects, today):
     # Sent offers of open deals still pursued with offers elsewhere: the
     # deal decides, not closing the project
     for offer in Offer.objects.filter(
-        project__in=ids, status=Offer.OFFERED
+        project__in=ids, status__in=[Offer.IN_PREPARATION, Offer.OFFERED]
     ).prefetch_related("deals"):
         for deal in offer.deals.all():
-            if (
-                deal.status == Deal.OPEN
+            if deal.status != Deal.OPEN:
+                continue
+            if deal.decision_expected_on and deal.decision_expected_on >= today:
+                reasons[offer.project_id].append(
+                    _("The decision on the deal %(deal)s is expected on %(date)s.")
+                    % {
+                        "deal": deal,
+                        "date": local_date_format(deal.decision_expected_on),
+                    }
+                )
+            elif (
+                offer.status == Offer.OFFERED
                 and deal.related_offers
                 .exclude(project=offer.project_id)
                 .exclude(status__in=Offer.NOT_PURSUED)

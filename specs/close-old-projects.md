@@ -91,8 +91,9 @@ are exactly two weeks.
      else declined if sent before, else discarded),
    - offers sent and not answered (OFFERED) are declined too, unlike
      closing by hand: after 120 days their chance has passed (offers of
-     open deals with offers still pursued on other projects keep the
-     project open instead, the deal decides; decided 2026-12-02),
+     open deals with offers still pursued on other projects or with their
+     decision expected today or later keep the project open instead, the
+     deal decides; decided 2026-12-02),
    - open deals linked to these offers whose offers are now all declined or
      discarded are declined too, closed on the same day, with the automatic
      closing type (see Data),
