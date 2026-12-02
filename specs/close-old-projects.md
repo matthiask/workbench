@@ -5,8 +5,10 @@ as revenue still to be invoiced (cash data), their offers as open, their
 logbook as work not invoiced. Closing them by hand is easily forgotten; the
 start page's "Old projects" (60 days without logged hours) only hints at it
 and stays as it is: 60 days is a hint, 120 days an action.
-A weekly mail proposes closing old projects to their owners, the nightly
-fairy task closes them two weeks later unless the owner keeps them open.
+A weekly mail proposes closing old projects to their owners, the fairy
+tasks close them two weeks later unless the owner keeps them open or
+invoices what's left; people with PRODUCTIVITY get a digest of what has
+been closed.
 
 It replaces "This is the final invoice, close the project" (removed with
 the invoice form's checkbox, which closed projects while their invoice was
@@ -61,28 +63,26 @@ Closing the 21 (simulated in a rolled back transaction):
 
 ## Process
 
-1. **Announcing** (weekly, Monday, with the other mails): every owner gets
-   one mail listing
-   - the projects which will be closed on a date (announcement + 14
-     days), each with its last activity and what closing does (offers
-     declined or discarded, hours and costs not invoiced, valued at the
-     effort rates),
-   - their stale projects with the reason they aren't closed
-     automatically (e.g. "CHF 2,300 of accepted offers not invoiced").
+Everything happens on Mondays in the fairy tasks, closing first, then
+announcing, so that everyone gets at most one mail per week and the 14 days
+are exactly two weeks.
 
-   Announcing sets `close_announced_on` (today) on each project to close
-   which hasn't got a current announcement. No mail without projects.
+1. **Announcing**: `close_announced_on` is set (today) on each project to
+   close which hasn't got a current announcement. An announcement is
+   current when it's later than the project's last activity and
+   `keep_open_until`; otherwise the project is announced again once it's to
+   be closed again.
 2. **The owner** may, from the mail or the project:
    - close the project now (the project form, as today),
    - keep it open: sets `keep_open_until` to today + 120 days (a button on
-     the project and in the mail's link target, also in the API and `wb
-     projects keep-open ID`),
+     the project, also in the API and `wb projects keep-open ID`),
+   - invoice what's left (the project isn't to be closed anymore, the
+     invoice is activity),
    - do nothing.
 
    Any activity (logging, invoicing, an offer) means the project isn't to
-   be closed anymore; the announcement lapses (see below).
-3. **Closing** (nightly fairy task): projects which are still to be closed
-   and whose
+   be closed anymore; the announcement lapses.
+3. **Closing**: projects which are still to be closed and whose
    announcement is current and 14 or more days old are closed:
    - `closed_on` = the day of closing,
    - offers in preparation are settled like when closing by hand
@@ -92,28 +92,53 @@ Closing the 21 (simulated in a rolled back transaction):
      closing by hand: after 120 days their chance has passed,
    - open deals linked to these offers whose offers are now all declined or
      discarded are declined too, closed on the same day (with a closing
-     type representing a loss, e.g. "No answer"; which one is configured
-     per installation, else the deals stay open),
+     type representing a loss, e.g. "No answer"; see open questions),
    - planned work: nothing to delete (future work blocks closing), past
      work stays,
-   - the audit log records the fairy task as the user (`set_user_name`),
-   - the owner gets a mail listing what has been closed, with links to
-     reopen.
-
-   An announcement is current when it's later than the project's last
-   activity and `keep_open_until`; otherwise the project is announced again
-   once it's to be closed again.
+   - the audit log records the fairy task as the user (`set_user_name`).
 
 Logging stays possible for 14 days after closing, with a warning (decided
 gap, `specs/verification.md`), so a project closed by mistake can still be
 reopened in time; reopening is clearing "closed on" as today.
 
+## Work not invoiced
+
+What closing writes off: logged hours not invoiced (not archived) valued
+with `HOURS_FOR_INVOICING` × the service's effort rate, plus logged costs
+not invoiced (`cost`). Hours on services without rate are listed in hours,
+not valued. **CHF 500** or more (a setting next to the other thresholds;
+local copy: 2 of 21 projects, the others have CHF 74–370) gets a heads-up;
+the project is still closed after the 14 days unless it's invoiced or kept
+open.
+
+## Mails
+
+- **Owners** (Monday, one mail, none without content):
+  - closed today: each project with what has been settled (offers
+    declined or discarded, deals declined) and the work written off, with
+    a link to reopen it,
+  - to be closed in 14 days (date): each project with its last activity
+    and what closing will do; work not invoiced of CHF 500 or more stands
+    out: "CHF 2,164 not invoiced: invoice it by <date>, else it's written
+    off",
+  - stale projects with the reason they aren't closed automatically (e.g.
+    "CHF 2,300 of accepted offers not invoiced"); they keep appearing
+    weekly until someone acts. The mail links to the project list filtered
+    by "To be closed".
+- **People with PRODUCTIVITY** (Monday, the closed projects digest, none
+  if nothing was closed): the projects closed that day by owner, with the
+  work written off (total, CHF 500 or more highlighted), offers and deals
+  declined.
+
+Mail rendering follows the existing mails (`render_to_mail()`, the
+recipient's language, like the unsent projected invoices mail).
+
 ## Owners who left
 
-Projects of inactive owners are announced to the people with CONTROLLING
-in the same weekly mail (a section of their own), like the shared needs
-action lists "Old projects of people who left". They're closed after the
-same waiting period.
+The owners' mail of projects whose owner left goes to the people
+responsible (`User.objects.responsible()`, like the unsent projected
+invoices mail: bookkeeping, else the admins), in a section of its own.
+They're closed after the same waiting period.
 
 ## Data
 
@@ -123,8 +148,9 @@ same waiting period.
 - `Project.objects.old_projects()` (60 days without logged hours, the
   start page's hint and the project list filter) stays.
 - A function returning the projects to close and the stale ones with
-  their reasons, for the mail, the task and a project list filter ("To be
-  closed").
+  their reasons and the work not invoiced, for the mails, the task and a
+  project list filter ("To be closed").
+- The heads-up threshold (CHF 500) is a setting.
 
 ## Web, API, CLI
 
@@ -143,13 +169,16 @@ same waiting period.
 - The definition: each activity resets the 120 days; each blocker keeps
   the project from being old (and makes it stale); internal projects are
   never old; `keep_open_until` excludes until the date.
-- Announcing: mails per owner, people who left to CONTROLLING, no mail
-  without projects, no second announcement while current.
+- Announcing: mails per owner, owners who left to the people responsible,
+  no mail without content, no second announcement while current, work not
+  invoiced valued with `HOURS_FOR_INVOICING`, the heads-up from CHF 500.
 - Closing: only after 14 days, not after activity or keep open in between,
   offers settled (in preparation and OFFERED), deals declined only when all
-  their offers are declined or discarded, the mail to the owner.
-- The fairy task runs both steps idempotently (runs on the same day twice
-  change nothing).
+  their offers are declined or discarded, listed in the owner's mail and the
+  PRODUCTIVITY digest.
+- The fairy task runs on Mondays only and idempotently (runs on the same
+  day twice change nothing, send no second mail); a missed Monday catches
+  up the next one.
 
 ## Open questions
 
