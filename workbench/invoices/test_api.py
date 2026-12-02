@@ -1027,6 +1027,17 @@ class InvoicesAPITest(TestCase):
         response = send(credit)
         self.assertEqual(response.status_code, 200, response.content)
 
+        # Sent invoices don't become negative later either
+        sent = invoice(subtotal=100, status=Invoice.SENT, invoiced_on=in_days(-5))
+        response = self.client.patch(
+            f"/api/invoices/{sent.pk}/?ignore_warnings=down-payments-exceed-total"
+            "&ignore_warnings=maybe-unintentional-invoice-change",
+            {"down_payments": [down_payment.pk]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("negative", response.json()["detail"][0]["msg"])
+
     def test_short_postal_address(self):
         """Only new or changed postal addresses are checked"""
         invoice = factories.InvoiceFactory.create(

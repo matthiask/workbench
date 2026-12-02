@@ -808,13 +808,24 @@ class InvoiceForm(PostalAddressSelectionForm):
             if "apply_down_payment" in self.cleaned_data
             else Z2
         )
-        if (
-            "status" in self.changed_data
-            and self.instance._orig_status == Invoice.IN_PREPARATION
-            and self.instance.status in {Invoice.SENT, Invoice.PAID}
-            and negative_total(self.instance, down_payment_total=down_payment_total)
-        ):
+        if self.instance.status not in {
+            Invoice.SENT,
+            Invoice.PAID,
+        } or not negative_total(self.instance, down_payment_total=down_payment_total):
+            return
+        if self.instance._orig_status == Invoice.IN_PREPARATION:
+            # Sending it
             self.add_error("status", NEGATIVE_TOTAL)
+        elif not (
+            self.instance.pk
+            and Invoice.objects
+            .filter(pk=self.instance.pk, total_excl_tax__lt=0)
+            .exclude(type=Invoice.CREDIT)
+            .exists()
+        ):
+            # Sent invoices don't become negative either; those which are
+            # already stay editable
+            self.add_error(None, NEGATIVE_TOTAL)
 
     def clean(self):  # noqa: C901
         data = super().clean()

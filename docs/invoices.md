@@ -66,7 +66,8 @@ and services invoices), down payments are listed separately with the
 part which hasn't been applied yet. A fixed amount invoice can fill in
 the rest: the down payments it applies are deducted from it, not counted
 twice. While the invoice is in preparation its total may be negative, it
-can't be sent then (credits excepted).
+can't be sent then, and sent invoices can't become negative (credits
+excepted).
 
 A percentage fills in that share of the accepted offers or, if their
 services have third party costs, of the accepted offers without third
