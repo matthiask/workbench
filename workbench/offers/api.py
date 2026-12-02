@@ -317,7 +317,8 @@ class OfferFilter(DateRangeFilter):
     without_deal: bool = Field(
         default=False,
         description="Only offers which aren't linked to an open or accepted"
-        " deal; accepted ones count on their own in the accepted deals report.",
+        " deal; accepted ones count on their own in the accepted deals report."
+        " Requires the deals feature.",
     )
 
 
@@ -349,6 +350,13 @@ def offer_list_search(request, filters: Query[OfferFilter]):
             | Q(external_reference__contains=f"\n{url}\n")
         )
     if filters.without_deal:
+        if not request.user.features[FEATURES.DEALS]:
+            raise ValidationError([
+                {
+                    "loc": ["query", "without_deal"],
+                    "msg": _("Requires the deals feature."),
+                }
+            ])
         # Declined deals don't count, like in the accepted deals report
         offers = offers.exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
     if filters.q:

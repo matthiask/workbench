@@ -144,7 +144,7 @@ class PlannedWorkThisWeek(Schema):
 class Overview(Schema):
     week: dt.date
     projects: list[ProjectOut]
-    planned_work: list[PlannedWorkThisWeek]
+    planned_work: list[PlannedWorkThisWeek] | None
     offers: list[OfferOut] | None
     invoices: list[InvoiceOut] | None
     deals: list[DealOut] | None
@@ -154,8 +154,8 @@ class Overview(Schema):
 def overview(request):
     """What's on the authenticated user's plate
 
-    Offers, invoices and deals which may need action are ``null`` if the user
-    hasn't got the feature required to see them."""
+    Planned work, offers, invoices and deals which may need action are
+    ``null`` if the user hasn't got the feature required to see them."""
     user = request.user
     week = monday()
     features = user.features
@@ -180,7 +180,9 @@ def overview(request):
             ).select_related(
                 "project__customer", "project__contact", "project__owned_by"
             )
-        ],
+        ]
+        if features[FEATURES.PLANNING]
+        else None,
         "offers": [
             offer_out(offer, list(offer.services.all()), request)
             for offer in Offer.objects

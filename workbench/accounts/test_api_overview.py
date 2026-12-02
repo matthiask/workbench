@@ -35,6 +35,7 @@ class OverviewAPITest(TestCase):
             data = self.client.get("/api/me/overview/").json()
             self.assertEqual(len(data["offers"]), 1)
             self.assertIsNone(data["deals"])
+            self.assertIsNone(data["planned_work"])
 
     def test_users(self):
         """Users can be searched, active users by default"""

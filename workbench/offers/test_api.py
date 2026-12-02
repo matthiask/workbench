@@ -3,9 +3,11 @@ from decimal import Decimal
 from unittest.mock import ANY, patch
 
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, item_keys
@@ -511,6 +513,13 @@ class OffersAPITest(TestCase):
         deal.closed_on = dt.date.today()
         deal.save()
         self.assertEqual(ids("?without_deal=true"), [other.pk, relaunch.pk])
+        # Deals are a feature of their own
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
+            response = self.client.get("/api/offers/?without_deal=true")
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(
+                response.json()["detail"][0]["loc"], ["query", "without_deal"]
+            )
 
         relaunch.offered_on = dt.date(2026, 9, 10)
         relaunch.save()

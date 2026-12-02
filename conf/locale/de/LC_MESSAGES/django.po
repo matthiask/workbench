@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:56+0100\n"
+"POT-Creation-Date: 2026-12-02 09:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4034,6 +4034,10 @@ msgstr "Du darfst diese Notiz nicht bearbeiten."
 #: workbench/notes/views.py workbench/templates/notes/widget.html
 msgid "Add note"
 msgstr "Notiz hinzufügen"
+
+#: workbench/offers/api.py
+msgid "Requires the deals feature."
+msgstr "Braucht Zugriff auf die Geschäfte."
 
 #: workbench/offers/api.py workbench/projects/forms.py
 #: workbench/projects/views.py

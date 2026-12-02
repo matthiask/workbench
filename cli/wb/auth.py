@@ -199,22 +199,24 @@ def me(as_json):
         )
     console.print(table)
 
-    table = make_table(
-        "Project",
-        "Planned work",
-        "Hours>",
-        "Provisional",
-        title=f"Week of {data['week']}",
-    )
-    for pw in data["planned_work"]:
-        project = pw["project"]
-        table.add_row(
-            link(f"{project['code']} {project['title']}", project["url"]),
-            pw["title"],
-            pw["hours"],
-            "yes" if pw["is_provisional"] else "",
+    # Null without planning
+    if data["planned_work"] is not None:
+        table = make_table(
+            "Project",
+            "Planned work",
+            "Hours>",
+            "Provisional",
+            title=f"Week of {data['week']}",
         )
-    console.print(table)
+        for pw in data["planned_work"]:
+            project = pw["project"]
+            table.add_row(
+                link(f"{project['code']} {project['title']}", project["url"]),
+                pw["title"],
+                pw["hours"],
+                "yes" if pw["is_provisional"] else "",
+            )
+        console.print(table)
 
     if data["offers"] is not None:
         echo_offer_list(data["offers"], title="Offers")
