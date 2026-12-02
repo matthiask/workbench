@@ -1480,8 +1480,9 @@ class CreateProjectInvoiceForm(InvoiceForm):
             return None
         return value if timezone.is_aware(value) else None
 
-    def shown_amounts(self, service, source):
-        """The hours and costs of the source when the form has been loaded"""
+    def shown_amounts(self, service, source, *, logbook_cutoff_date=None):
+        """The hours and costs of the source when the form has been loaded
+        (up to the logbook cutoff date, if given)"""
         if source == Invoice.OFFER:
             return {"hours": service.effort_hours or Z1, "cost": service.cost or Z2}
         hours = service.loggedhours.filter(archived_at__isnull=True)
@@ -1489,6 +1490,9 @@ class CreateProjectInvoiceForm(InvoiceForm):
         if loaded_at := self.loaded_at():
             hours = hours.filter(created_at__lte=loaded_at)
             costs = costs.filter(created_at__lte=loaded_at)
+        if logbook_cutoff_date:
+            hours = hours.filter(rendered_on__lte=logbook_cutoff_date)
+            costs = costs.filter(rendered_on__lte=logbook_cutoff_date)
         return {
             "hours": hours.aggregate(s=Sum(HOURS_FOR_INVOICING))["s"] or Z1,
             "cost": costs.aggregate(s=Sum("cost"))["s"] or Z2,
@@ -1523,27 +1527,36 @@ class CreateProjectInvoiceForm(InvoiceForm):
         return overrides
 
     def services_subtotal(self):
-        """The subtotal of the lines to be created, like the form shows it
-        (without the logbook cutoff date)"""
+        """The subtotal of the lines to be created: unchanged hours and costs
+        are the source's, up to the logbook cutoff date (``line_overrides()``)"""
         if self.request.GET.get("type") != Invoice.SERVICES:
             return super().services_subtotal()
         sources = self.service_sources()
+        cutoff = self.cleaned_data.get("logbook_cutoff_date")
         subtotal = Z2
         for service in self.project.services.filter(id__in=sources):
-            shown = self.shown_amounts(service, sources[service.id])
+            source = sources[service.id]
+            shown = self.shown_amounts(service, source)
+            invoiced = self.shown_amounts(service, source, logbook_cutoff_date=cutoff)
             data = {
                 field: self.cleaned_data.get(f"{field}_{service.id}")
                 for field in ["effort_hours", "effort_rate", "cost"]
             }
             hours = (
-                shown["hours"] if data["effort_hours"] is None else data["effort_hours"]
+                invoiced["hours"]
+                if data["effort_hours"] in {None, shown["hours"]}
+                else data["effort_hours"]
             )
             rate = (
                 data["effort_rate"]
                 if data["effort_rate"] is not None
                 else service.effort_rate
             )
-            cost = shown["cost"] if data["cost"] is None else data["cost"]
+            cost = (
+                invoiced["cost"]
+                if data["cost"] in {None, shown["cost"]}
+                else data["cost"]
+            )
             subtotal += hours * (rate or Z2) + cost
         return subtotal
 

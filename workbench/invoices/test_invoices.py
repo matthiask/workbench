@@ -737,6 +737,31 @@ class InvoicesTest(TestCase):
             ["Nothing"],
         )
 
+    def test_discount_with_logbook_cutoff_date(self):
+        """The discount can't be larger than the lines actually invoiced, the
+        logbook cutoff date applies"""
+        service = factories.ServiceFactory.create(effort_type="Dev", effort_rate=100)
+        project = service.project
+        factories.LoggedHoursFactory.create(
+            service=service, hours=2, rendered_on=in_days(-10)
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, hours=3, rendered_on=in_days(0)
+        )
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            project.urls["createinvoice"] + "?type=services",
+            self.services_invoice_data(
+                project,
+                selected_services=[service.pk],
+                discount="300",
+                logbook_cutoff_date=in_days(-5).isoformat(),
+                **{f"effort_hours_{service.pk}": "5.0", f"cost_{service.pk}": "0.00"},
+            ),
+        )
+        self.assertContains(response, "The discount is larger than the subtotal.")
+        self.assertEqual(Invoice.objects.count(), 0)
+
     def test_unchanged_amounts_follow_the_source(self):
         """The form fills in the source's hours and costs; unless they have
         been changed, the source's are invoiced (the cutoff date applies),
