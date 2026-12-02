@@ -802,6 +802,31 @@ class ProjectsAPITest(TestCase):
             [(service.pk, "5.0", "3.0", "2.0")],
         )
 
+    def test_moving_services_requires_controlling(self):
+        """Moving services to another offer requires controlling, like
+        dragging them"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        service = factories.ServiceFactory.create(project=project)
+        self.client.force_login(project.owned_by)
+        url = f"/api/services/{service.pk}/"
+
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+            response = self.client.patch(
+                url, {"offer": offer.pk}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            # Other fields can be changed
+            response = self.client.patch(
+                url, {"title": "Consulting"}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+
+        response = self.client.patch(
+            url, {"offer": offer.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_service_external_reference(self):
         """The external reference of services can be changed in any state of
         their offer, also of services without offer"""

@@ -1617,6 +1617,22 @@ def _service_result(service, request, *, dry_run=False, created=False):
     return result
 
 
+def _check_offer_changeable(form, fields, current):
+    """The form ignores the offer when it's disabled (without controlling),
+    the API rejects changing it"""
+    if (
+        "offer" in fields
+        and form.fields["offer"].disabled
+        and fields["offer"] != current
+    ):
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "offer"],
+                "msg": _("Moving services to another offer requires controlling."),
+            }
+        ])
+
+
 @router.post("/services/", response=ServiceOut)
 def service_create(
     request,
@@ -1645,8 +1661,9 @@ def service_create(
                 "msg": _("Either the project or the offer is required."),
             }
         ])
-    values = form_data(ServiceForm(project=project, request=request))
-    values = _service_values(values, fields)
+    form = ServiceForm(project=project, request=request)
+    _check_offer_changeable(form, fields, None)
+    values = _service_values(form_data(form), fields)
     form = ServiceForm(values, project=project, request=request)
     validate_form(
         form,
@@ -1721,8 +1738,9 @@ def service_update(
                 }
                 for field in locked
             ])
-    values = form_data(ServiceForm(instance=service, request=request))
-    values = _service_values(values, fields)
+    form = ServiceForm(instance=service, request=request)
+    _check_offer_changeable(form, fields, service.offer_id)
+    values = _service_values(form_data(form), fields)
     form = ServiceForm(values, instance=service, request=request)
     validate_form(
         form,

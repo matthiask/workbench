@@ -696,6 +696,9 @@ class ServiceForm(ModelForm):
             include=include
         )
         self.instance.project = self.project
+        # Like offers and dragging services between them
+        if not self.request.user.features[FEATURES.CONTROLLING]:
+            self.fields["offer"].disabled = True
 
         # New services of an offer (from the offer on the project page)
         if (
