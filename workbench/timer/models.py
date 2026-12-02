@@ -70,17 +70,24 @@ class Slice(UserDict):
         return bool(self.get("logged_hours") or self.get("logged_break"))
 
     @property
-    def elapsed_hours(self):
-        if obj := self.get("logged_hours"):
-            return obj.hours
-        if obj := self.get("logged_break"):
-            seconds = obj.timedelta.total_seconds()
-        elif (
+    def hours_from_notes(self):
+        """The hours the notes start with ("2h Workshop"), if any"""
+        if (
             (d := self["description"])
             and isinstance(d, str)
             and (match := re.match(r"^([0-9]+(\.[0-9])?h) ", d))
         ):
             return Decimal(match.group(1).removesuffix("h"))
+        return None
+
+    @property
+    def elapsed_hours(self):
+        if obj := self.get("logged_hours"):
+            return obj.hours
+        if obj := self.get("logged_break"):
+            seconds = obj.timedelta.total_seconds()
+        elif (hours := self.hours_from_notes) is not None:
+            return hours
         elif (start := self.get("starts_at")) and (end := self.get("ends_at")):
             seconds = (end - start).total_seconds()
         elif not self.get("starts_at") and self.get("ends_at"):
@@ -146,6 +153,8 @@ class Slice(UserDict):
             or not self.get("starts_at")
             or not self.get("ends_at")
             or not self.elapsed_hours
+            # Each part would keep the notes and their hours
+            or self.hours_from_notes is not None
         ):
             return None
         return reverse("split_timestamp", args=(self["timestamp_id"],))

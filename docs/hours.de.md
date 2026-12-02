@@ -104,7 +104,8 @@ Zeitmarke erfassten.
   Zeitmarke, jetzt oder zur eingegebenen Zeit, mit Notizen.
 - **Aufteilen** teilt einen Abschnitt in mehrere Teile (in Zehntelstunden),
   z.B. wenn du ohne Zeitmarke dazwischen an mehreren Projekten gearbeitet
-  hast. Erfasse jeden Teil einzeln.
+  hast. Erfasse jeden Teil einzeln. Abschnitte, deren Notizen mit den
+  Stunden beginnen («2h Workshop»), werden nicht aufgeteilt.
 - Das Kreuz löscht eine Zeitmarke, die du nicht brauchst.
 - Lücken von mehr als zwei Minuten zwischen Abschnitten erscheinen als
   «&lt;entdeckt&gt;» und lassen sich wie die anderen erfassen.

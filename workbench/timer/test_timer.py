@@ -432,6 +432,29 @@ class TimestampsTest(TestCase):
             [("Mails", Decimal("0.5")), ("Mails", Decimal("0.5"))],
         )
 
+    def test_split_timestamp_with_hours_in_notes(self):
+        """Slices whose notes state the hours aren't split"""
+        today = localtime(timezone.now()).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        )
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        user.timestamp_set.create(type=Timestamp.STOP, created_at=today)
+        stop = user.timestamp_set.create(
+            type=Timestamp.STOP,
+            created_at=today + dt.timedelta(minutes=30),
+            notes="2h Workshop",
+        )
+
+        self.assertIsNone(Timestamp.objects.slices(user)[1].split_url)
+        response = self.client.post(
+            reverse("split_timestamp", args=(stop.pk,)),
+            {"parts": 2},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "This timestamp cannot be split.")
+        self.assertEqual(user.timestamp_set.count(), 2)
+
     def test_split_timestamp_keeps_the_project(self):
         """All parts keep the project and the service"""
         today = localtime(timezone.now()).replace(

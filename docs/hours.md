@@ -93,7 +93,8 @@ a timestamp.
   at the time you enter, with notes.
 - **Split** divides a slice into several parts (in tenths of an hour),
   e.g. when you worked on several projects without a timestamp in
-  between. Log each part on its own.
+  between. Log each part on its own. Slices whose notes start with the
+  hours ("2h Workshop") aren't split.
 - The cross deletes a timestamp you don't need.
 - Gaps of more than two minutes between slices appear as
   "&lt;detected&gt;" and can be logged like the others.
