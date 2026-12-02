@@ -31,10 +31,6 @@ from workbench.invoices.models import (
 )
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.offers.models import Offer
-from workbench.projects.forms import (
-    add_delete_planned_work_field,
-    discard_offers_in_preparation,
-)
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.services.models import ServiceType
@@ -1158,19 +1154,6 @@ class CreateProjectInvoiceForm(InvoiceForm):
             for _code, warning in warnings:
                 messages.warning(self.request, warning)
 
-        # Down payments come first, they don't close projects
-        if not self.project.closed_on and invoice_type != Invoice.DOWN_PAYMENT:
-            self.fields["close_project"] = forms.BooleanField(
-                label=_("This is the final invoice, close the project"),
-                help_text=_(
-                    "You'll still be able to log hours for a few days."
-                    " You can always reopen the project later."
-                ),
-                required=False,
-            )
-            if self.is_bound and self.data.get(self.add_prefix("close_project")):
-                add_delete_planned_work_field(self, self.project)
-
     # Fields of each service, named "<field>_<service ID>"
     SERVICE_ROW_FIELDS = [
         "source",
@@ -1600,28 +1583,6 @@ class CreateProjectInvoiceForm(InvoiceForm):
                     % {"services": ", ".join(service.title for service in invoiced)},
                     code="services-invoiced-already",
                 )
-        if data.get("close_project") and (
-            not_applied := Invoice.objects
-            .invoiced()
-            .filter(
-                project=self.project,
-                type=Invoice.DOWN_PAYMENT,
-                down_payment_applied_to__isnull=True,
-            )
-            .exclude(
-                pk__in=[invoice.pk for invoice in data.get("apply_down_payment") or ()]
-            )
-            .order_by("_code")
-        ):
-            self.add_warning(
-                _(
-                    "Down payments of this project haven't been applied to any"
-                    " invoice: %(invoices)s. Are you sure you want to close"
-                    " the project?"
-                )
-                % {"invoices": ", ".join(invoice.code for invoice in not_applied)},
-                code="down-payments-not-applied",
-            )
         return data
 
     def save(self):
@@ -1651,15 +1612,6 @@ class CreateProjectInvoiceForm(InvoiceForm):
 
         else:
             instance = super().save()
-
-        if self.cleaned_data.get("close_project"):
-            self.project.closed_on = dt.date.today()
-            self.project.save()
-            discard_offers_in_preparation(
-                self.project,
-                request=self.request,
-                delete_planned_work=self.cleaned_data.get("delete_planned_work"),
-            )
 
         return instance
 

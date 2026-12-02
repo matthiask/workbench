@@ -43,8 +43,8 @@ eine Warnung zeigt, hält `wb` an und gibt den Code der Warnung aus;
 `update` ändert nur die Felder, die du angibst. Die Formulare der
 Weboberfläche für Projekte, Offerten (mit ihren Leistungen), Rechnungen
 und Geschäfte speichern hingegen alle ihre Felder: Wurde etwas davon
-geändert, seit das Formular geöffnet wurde, z.B. mit `wb` oder ein durch
-die Schlussrechnung geschlossenes Projekt, warnt das Speichern zuerst,
+geändert, seit das Formular geöffnet wurde, z.B. mit `wb` oder ein
+inzwischen geschlossenes Projekt, warnt das Speichern zuerst,
 damit es nicht stillschweigend die alten Werte zurückschreibt.
 
 `wb hours create SERVICE STUNDEN BESCHREIBUNG` und `wb costs create`

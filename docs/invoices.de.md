@@ -16,11 +16,6 @@ schon eine Rechnung in Vorbereitung hat und wenn Fixbetrags- und
 Leistungsrechnungen gemischt werden, was dieselbe Arbeit doppelt
 verrechnen könnte.
 
-«Das ist die Schlussrechnung, schliesse das Projekt» schliesst das
-Projekt beim Speichern. Es warnt vor versandten oder bezahlten
-Anzahlungen, die auf keine Rechnung angewendet sind, auch nicht auf
-diese.
-
 Die Kundschaft ist immer eine Organisation. Für eine Privatperson
 erstellst du eine Organisation und setzt «ist Privatperson»: Ihr Name
 fällt dann in Adressen weg. Rechnungen ohne Projekt (z.B. für den
@@ -113,8 +108,7 @@ zuerst jene Rechnung.
   sie, wenn die Kundschaft sie erhalten hat), bei Rechnungen von
   Stapelrechnungen (ihre Periode wird nicht nochmals erstellt, ein für
   die Rechnung erstelltes Projekt bleibt ohne Rechnungen offen) und bei
-  Rechnungen geschlossener Projekte (das Projekt bleibt geschlossen, auch
-  wenn die Rechnung es geschlossen hat).
+  Rechnungen geschlossener Projekte (das Projekt bleibt geschlossen).
 
 Workbench lässt dich versandte Rechnungen ändern, warnt aber. Die
 Warnungen sind als Hilfe gemeint: Wenn die geänderte Rechnung von Anfang

@@ -133,121 +133,34 @@ class InvoicesTest(TestCase):
         self.assertRedirects(response, invoice.urls["detail"])
         self.assertAlmostEqual(invoice.subtotal, Decimal(2500))
 
-    def test_final_invoice_closes_the_project(self):
-        """Closing the project with its final invoice discards its offers in
-        preparation and asks about their planned work"""
-        project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project)
-        factories.PlannedWorkFactory.create(
-            project=project, offer=offer, weeks=[in_days(7)]
-        )
-        self.client.force_login(project.owned_by)
-
-        url = project.urls["createinvoice"] + "?type=fixed"
-        data = {
-            "contact": project.contact_id,
-            "title": project.title,
-            "owned_by": project.owned_by_id,
-            "discount": 0,
-            "liable_to_vat": "1",
-            "tax_rate": "8.10",
-            "postal_address": "Anything\nStreet\nCity",
-            "subtotal": 2500,
-            "third_party_costs": 0,
-            "close_project": "on",
-        }
-        response = self.client.post(url, data)
-        self.assertContains(
-            response,
-            "Please decide whether the linked planning entries should be deleted.",
-        )
-
-        response = self.client.post(url, {**data, "delete_planned_work": "1"})
-        self.assertRedirects(response, Invoice.objects.get().urls["detail"])
-        project.refresh_from_db()
-        self.assertTrue(project.closed_on)
-        offer.refresh_from_db()
-        self.assertEqual(offer.status, Offer.DISCARDED)
-        self.assertEqual(project.planned_work.count(), 0)
-
     def test_requests_are_atomic(self):
         """A request failing halfway leaves nothing behind (ATOMIC_REQUESTS):
-        no invoice and no closed project"""
-        project = factories.ProjectFactory.create()
+        no invoice without its lines"""
+        service = factories.ServiceFactory.create(
+            effort_type="Design", effort_rate=100, effort_hours=10
+        )
+        project = service.project
         self.client.force_login(project.owned_by)
         data = {
             "contact": project.contact_id,
             "title": project.title,
             "owned_by": project.owned_by_id,
-            "discount": 0,
+            "discount": "0",
             "liable_to_vat": "1",
             "tax_rate": "8.10",
             "postal_address": "Anything\nStreet\nCity",
-            "subtotal": 2500,
-            "third_party_costs": 0,
-            "close_project": "on",
+            "selected_services": [service.pk],
+            f"source_{service.pk}": "logbook",
         }
         with (
             mock.patch(
-                "workbench.invoices.forms.discard_offers_in_preparation",
+                "workbench.invoices.models.Invoice.create_services",
                 side_effect=RuntimeError("boom"),
             ),
             self.assertRaises(RuntimeError),
         ):
-            self.client.post(project.urls["createinvoice"] + "?type=fixed", data)
+            self.client.post(project.urls["createinvoice"] + "?type=services", data)
         self.assertEqual(Invoice.objects.count(), 0)
-        project.refresh_from_db()
-        self.assertIsNone(project.closed_on)
-
-    def test_final_invoice_down_payments_not_applied(self):
-        """Closing the project with its final invoice warns about sent down
-        payments which aren't applied to any invoice"""
-        project = factories.ProjectFactory.create()
-        common = {"project": project, "customer": project.customer}
-        down_payment = factories.InvoiceFactory.create(
-            **common, type=Invoice.DOWN_PAYMENT, subtotal=500, status=Invoice.SENT
-        )
-        # Applied to another invoice already
-        factories.InvoiceFactory.create(
-            **common,
-            type=Invoice.DOWN_PAYMENT,
-            subtotal=300,
-            status=Invoice.PAID,
-            down_payment_applied_to=factories.InvoiceFactory.create(**common),
-        )
-        self.client.force_login(project.owned_by)
-
-        url = project.urls["createinvoice"] + "?type=fixed"
-        data = {
-            "contact": project.contact_id,
-            "title": project.title,
-            "owned_by": project.owned_by_id,
-            "discount": 0,
-            "liable_to_vat": "1",
-            "tax_rate": "8.10",
-            "postal_address": "Anything\nStreet\nCity",
-            "subtotal": 2500,
-            "third_party_costs": 0,
-            "close_project": "on",
-        }
-        response = self.client.post(url, data)
-        self.assertContains(response, 'value="down-payments-not-applied"')
-        self.assertContains(
-            response,
-            "Down payments of this project haven&#x27;t been applied to any"
-            f" invoice: {down_payment.code}",
-        )
-
-        # Not when not closing the project or when applying it
-        for extra in [
-            {"close_project": ""},
-            {"apply_down_payment": [down_payment.pk]},
-        ]:
-            with self.subTest(extra=extra):
-                response = self.client.post(url, {**data, **extra})
-                self.assertEqual(response.status_code, 302)
-        project.refresh_from_db()
-        self.assertTrue(project.closed_on)
 
     def test_accepted_offers_help_text(self):
         """The help text uses the accepted offers like the reports, budget
@@ -547,16 +460,6 @@ class InvoicesTest(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.client.get(url).context["form"]["discount"].value(), 0)
-
-    def test_down_payments_dont_close_projects(self):
-        """Down payments come first, they aren't final invoices"""
-        project = factories.ProjectFactory.create()
-        self.client.force_login(project.owned_by)
-        url = project.urls["createinvoice"] + "?type="
-        self.assertNotContains(
-            self.client.get(url + "down-payment"), 'name="close_project"'
-        )
-        self.assertContains(self.client.get(url + "fixed"), 'name="close_project"')
 
     def test_offer_discount_until_given(self):
         """Invoicing an offer proposes its discount until an invoice of its

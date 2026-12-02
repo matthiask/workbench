@@ -14,10 +14,6 @@ in an offer's menu creates a services invoice for that offer. Workbench warns wh
 in preparation and when mixing fixed amount and services invoices, which
 risks invoicing the same work twice.
 
-"This is the final invoice, close the project" closes the project when
-saving. It warns about sent or paid down payments which haven't been
-applied to any invoice, not even this one.
-
 Customers are always organizations. For a private person, create an
 organization and tick "is private person": its name is then left out of
 addresses. Invoices without a project (e.g. selling old equipment) are
@@ -104,7 +100,7 @@ can't be changed anymore; cancel that invoice first.
   customer has received them), invoices of recurring invoices (their
   period isn't created again, a project created for the invoice stays
   open without invoices) and invoices of closed projects (the project
-  stays closed, also if the invoice closed it).
+  stays closed).
 
 Workbench lets you change sent invoices, but warns. The warnings are
 meant as help: if the changed invoice is what it should have been from

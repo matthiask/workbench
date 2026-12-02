@@ -46,10 +46,6 @@ Fifteenth round (2026-12-02), waiting for decisions:
   without a warning (also the service form and `in_offer`).
 - Accepted deals can be deleted without warning, also in frozen periods;
   their offers then count as accepted offers without deal.
-- A final invoice in preparation closes the project at once: its accepted
-  offer, projection and gross margin disappear from cash data and squeeze
-  until the invoice is sent. Close on sending instead, or count invoices
-  in preparation of closed projects?
 - Recurring invoices without `create_project` never count in the accepted
   deals report. Intended?
 - Projections dated on or before the freeze date can be moved to later
@@ -132,9 +128,9 @@ Fifteenth round (2026-12-02), waiting for decisions:
 - Deleting offers stays as it is: invoiced services lose their offer
   (`SET_NULL`), the services of a deleted declined offer become budgeted,
   and all planned work of the offer is deleted, past weeks too.
-- A final invoice ("close the project") discards offers in preparation, also
-  the one whose services it invoices as offered; their services then count
-  as declined.
+- Creating an invoice doesn't close the project (it did with "This is the
+  final invoice, close the project": the project's figures disappeared
+  until the invoice was sent). Revisit with a task closing old projects.
 - Reopening a project doesn't restore its discarded offers. Closing a
   project restores accepted offers which were put back into preparation
   instead of declining them.

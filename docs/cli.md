@@ -42,7 +42,7 @@ shows a warning, `wb` stops and prints the warning's code;
 `update` changes only the fields you give it. The web forms of projects,
 offers (with their services), invoices and deals save all of their fields
 though: when one of them has been changed since the form has been opened,
-e.g. with `wb` or a project closed by its final invoice, saving the form
+e.g. with `wb` or a project closed in the meantime, saving the form
 warns first, so it doesn't silently put back the old values.
 
 `wb hours create SERVICE HOURS DESCRIPTION` and `wb costs create`

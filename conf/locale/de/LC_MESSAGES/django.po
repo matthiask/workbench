@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 09:41+0100\n"
+"POT-Creation-Date: 2026-12-02 09:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3003,14 +3003,6 @@ msgid "The down payments (%(down_payments)s) exceed this invoice, its total woul
 msgstr "Die Anzahlungen (%(down_payments)s) übersteigen diese Rechnung, ihr Total wäre negativ."
 
 #: workbench/invoices/forms.py
-msgid "This is the final invoice, close the project"
-msgstr "Das ist die Schlussrechnung, schliesse das Projekt"
-
-#: workbench/invoices/forms.py
-msgid "You'll still be able to log hours for a few days. You can always reopen the project later."
-msgstr "Die Stundenerfassung ist während wenigen Tagen immer noch möglich. Das Projekt kannst Du später auch wieder öffnen."
-
-#: workbench/invoices/forms.py
 msgid "Logbook cutoff date"
 msgstr "Logbuch-Abgrenzungstermin"
 
@@ -3077,11 +3069,6 @@ msgstr "Total %(currency)s inkl. MwSt"
 #, python-format
 msgid "Some services have been invoiced already: %(services)s. Make sure the same work isn't invoiced twice."
 msgstr "Einige Leistungen wurden bereits verrechnet: %(services)s. Stelle sicher, dass dieselbe Arbeit nicht doppelt verrechnet wird."
-
-#: workbench/invoices/forms.py workbench/projects/forms.py
-#, python-format
-msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you want to close the project?"
-msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: %(invoices)s. Willst Du das Projekt wirklich schliessen?"
 
 #: workbench/invoices/forms.py
 msgid "Other invoice types must be created directly on a project."
@@ -4773,6 +4760,11 @@ msgstr "Dieses Projekt wurde am oder vor dem {} geschlossen. Wenn Du es wieder �
 #, python-brace-format
 msgid "Cannot close a project with a date of {} or earlier anymore."
 msgstr "Kann Projekte nicht mehr mit einem Datum von {} oder früher schliessen."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you want to close the project?"
+msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: %(invoices)s. Willst Du das Projekt wirklich schliessen?"
 
 #: workbench/projects/forms.py
 #, python-format
@@ -7856,6 +7848,12 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "This is the final invoice, close the project"
+#~ msgstr "Das ist die Schlussrechnung, schliesse das Projekt"
+
+#~ msgid "You'll still be able to log hours for a few days. You can always reopen the project later."
+#~ msgstr "Die Stundenerfassung ist während wenigen Tagen immer noch möglich. Das Projekt kannst Du später auch wieder öffnen."
 
 #~ msgid "accepted"
 #~ msgstr "akzeptiert"
