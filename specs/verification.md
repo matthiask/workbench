@@ -22,10 +22,6 @@ Fifteenth round (2026-12-02), still open:
 - Bug, low: `Offer.copy_to()` leaves the postal address empty when the
   target project has no address choices; accepting a deal with such a
   copy fails with "This field cannot be blank." without naming the field.
-- Phone numbers: adding one through the API rejects the organization's
-  central number and the person's duplicates; changing one (API) and the
-  person form (adding and changing) don't check either. Emails are
-  checked everywhere. Asked.
 - Dragging a service onto a budget retainer offer stops logging on it
   without a warning (also the service form and `in_offer`). Idea: the
   retainment only starts when the offer is accepted. Asked.
@@ -308,6 +304,10 @@ Fifteenth round (2026-12-02), still open:
   find someone written "Mueller". Words with punctuation inside match as a
   sequence ("info@example"). Letters of other scripts need a UTF-8
   database locale.
+- A person has each email address and phone number once, and the central
+  ones of their organization can't be added to them (web and API, adding
+  and changing). Addresses another person or another organization uses
+  are a warning, shared addresses exist.
 
 ### API and CLI
 

@@ -24,6 +24,7 @@ from workbench.contacts.forms import (
     PersonMergeForm,
     PhoneNumberFormset,
     PostalAddressForm,
+    central_detail_error,
     email_in_use_warning,
     last_outage_contact_warning,
     organization_update_warning,
@@ -1086,10 +1087,10 @@ def person_context(request):
     return {"import_schema": PersonIn.model_json_schema()}
 
 
-def _email_errors(data, *, ignore_warnings, person=None):
-    """An address the person has already is an error; one another person
-    or an organization (centrally) uses already is a warning
-    (``email-in-use``) like when changing addresses"""
+def _email_errors(data, *, ignore_warnings, person=None, organization=None):
+    """An address the person has already or the central address of their
+    organization is an error; one another person or organization uses
+    already is a warning (``email-in-use``) like when changing addresses"""
     own = (
         {
             email.strip().casefold()
@@ -1107,6 +1108,8 @@ def _email_errors(data, *, ignore_warnings, person=None):
                 "msg": _("%(person)s has this email address already.")
                 % {"person": person},
             })
+        elif error := central_detail_error(organization, email=item.email):
+            errors.append({"loc": loc, "msg": error})
         elif "email-in-use" not in ignore_warnings and (
             warning := email_in_use_warning(item.email, person=person)
         ):
@@ -1263,7 +1266,15 @@ def person_create(
             "loc": ["body", "data", "new_organization"],
             "msg": _("Either use an existing organization or create a new one."),
         })
-    errors.extend(_email_errors(data, ignore_warnings=ignore_warnings))
+    errors.extend(
+        _email_errors(
+            data,
+            ignore_warnings=ignore_warnings,
+            organization=Organization.objects.filter(pk=data.organization).first()
+            if data.organization
+            else None,
+        )
+    )
     errors.extend(_duplicates(data, allow_duplicates=allow_duplicates))
     primary_contact = request.user
     if data.primary_contact:
@@ -1344,13 +1355,18 @@ def person_add_details(
     """Add email addresses, phone numbers and postal addresses to a person
 
     Never changes or removes existing details. Email addresses and phone
-    numbers the person has already are rejected; email addresses another
-    person or an organization (centrally) uses already are a warning
-    (``email-in-use``)."""
+    numbers the person has already and the central ones of their
+    organization are rejected; email addresses another person or
+    organization uses already are a warning (``email-in-use``)."""
     person = get_object_or_404(
         Person.objects.select_related("organization", "primary_contact"), pk=person_id
     )
-    errors = _email_errors(data, ignore_warnings=ignore_warnings, person=person)
+    errors = _email_errors(
+        data,
+        ignore_warnings=ignore_warnings,
+        person=person,
+        organization=person.organization,
+    )
     details = _details(data, errors)
     errors.extend(_central_phone_errors(details, person.organization_id))
     numbers = set(person.phonenumbers.values_list("phone_number", flat=True))
@@ -1988,6 +2004,12 @@ def person_change_email_address(
                     % {"person": email.person},
                 }
             ])
+        if "email" in form.changed_data and (
+            error := central_detail_error(
+                email.person.organization, email=form.cleaned_data["email"]
+            )
+        ):
+            raise ValidationError([{"loc": ["body", "data", "email"], "msg": error}])
         if (
             "email" in form.changed_data
             and "email-in-use" not in ignore_warnings
@@ -2036,12 +2058,33 @@ def person_change_phone_number(
     *,
     dry_run: DryRun = False,
 ):
-    """Change a phone number of a person, like in the web interface"""
+    """Change a phone number of a person, like in the web interface: another
+    number of the same person or the central number of their organization
+    is an error"""
     phone = get_object_or_404(
-        PhoneNumber.objects.select_related("person"), pk=phone_id, person=person_id
+        PhoneNumber.objects.select_related("person__organization"),
+        pk=phone_id,
+        person=person_id,
     )
+
+    def check(form):
+        if "phone_number" not in form.changed_data:
+            return
+        # Normalized when validating the form
+        number = form.instance.phone_number
+        if phone.person.phonenumbers.exclude(pk=phone.pk).filter(phone_number=number):
+            error = _("%(person)s has this phone number already.") % {
+                "person": phone.person
+            }
+        else:
+            error = central_detail_error(phone.person.organization, phone_number=number)
+        if error:
+            raise ValidationError([
+                {"loc": ["body", "data", "phone_number"], "msg": error}
+            ])
+
     return _change_detail(
-        PhoneNumberFormset.form, phone, data, request, dry_run=dry_run
+        PhoneNumberFormset.form, phone, data, request, dry_run=dry_run, check=check
     )
 
 

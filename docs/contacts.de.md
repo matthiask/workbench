@@ -9,13 +9,15 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
 
 - Die **zentrale Emailadresse** (z.B. info@) und die **Telefonnummer**
   (der Empfang) einer Organisation gehören zur Organisation; ihre
-  Personen zeigen sie ebenfalls an, erfasse sie nicht bei den Personen.
+  Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
+  Personen erfassen.
 - Telefonnummern, Emailadressen und Postadressen einer Person lassen sich
   hinzufügen, sobald die Person gespeichert ist. «Von Kolleg:in
   übernehmen» übernimmt die Adresse einer Kolleg:in. Eine Adresse vom Typ
   «Privat» lässt die Organisation weg. Eine Emailadresse, die schon eine
-  andere Person oder eine Organisation (als zentrale Adresse) verwendet,
-  gibt eine Warnung; eine Person hat jede Adresse nur einmal.
+  andere Person oder eine andere Organisation (als zentrale Adresse)
+  verwendet, gibt eine Warnung; eine Person hat jede Emailadresse und
+  Telefonnummer nur einmal.
 - Die **erste** Telefonnummer, Emailadresse und Postadresse ist die
   primäre: Sie wird für Mailings und Integrationen verwendet. Ziehe die
   Angaben in die gewünschte Reihenfolge (oder verschiebe sie mit den

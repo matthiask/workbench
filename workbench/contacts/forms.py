@@ -713,6 +713,32 @@ def email_in_use_warning(email, *, person):
     return " ".join(str(message) for message in messages) or None
 
 
+def central_detail_error(organization, *, email=None, phone_number=None):
+    """Error when the email address or the (normalized) phone number is the
+    organization's central one: it's shown on its people already"""
+    if not organization:
+        return None
+    if (
+        email
+        and organization.email
+        and email.strip().casefold() == organization.email.strip().casefold()
+    ):
+        return _(
+            "The central address of %(organization)s (ID %(id)s), it's"
+            " shown on its people."
+        ) % {"organization": organization, "id": organization.pk}
+    if (
+        phone_number
+        and organization.phone_number
+        and phone_number == organization.phone_number
+    ):
+        return _(
+            "The central phone number of %(organization)s (ID %(id)s), it's"
+            " shown on its people."
+        ) % {"organization": organization, "id": organization.pk}
+    return None
+
+
 def short_salutation_warning(salutation):
     if salutation and len(salutation.split()) < 2:
         return _("This does not look right. Please add a full salutation.")
@@ -794,6 +820,26 @@ class PersonForm(ModelForm):
             and (warning := last_outage_contact_warning(self.instance))
         ):
             self.add_warning(warning, code="last-outage-contact")
+        # The central details of the organization the person (now) works at
+        organization = data.get("organization", self.instance.organization)
+        for name, field in [
+            ("phonenumbers", "phone_number"),
+            ("emailaddresses", "email"),
+        ]:
+            for form in formset.forms if (formset := self.formsets.get(name)) else ():
+                if (
+                    form.is_valid()
+                    and field in form.changed_data
+                    and not form.cleaned_data.get("DELETE")
+                    and (
+                        error := central_detail_error(
+                            organization,
+                            # Normalized when validating the form
+                            **{field: getattr(form.instance, field)},
+                        )
+                    )
+                ):
+                    form.add_error(field, error)
         if (formset := self.formsets.get("emailaddresses")) and formset.is_valid():
             warnings = [
                 warning
@@ -909,10 +955,42 @@ class PersonDetailForm(forms.ModelForm):
         return self.cleaned_data.get("position") or 0
 
 
+class BasePhoneNumberFormset(BaseInlineFormSet):
+    def clean(self):
+        """A person has each phone number once: changed and new numbers may
+        not repeat another one (existing duplicates are left alone)"""
+        super().clean()
+        # Normalized when validating the forms
+        forms = [
+            (form, form.instance.phone_number)
+            for form in self.forms
+            if form.is_valid()
+            and form.cleaned_data.get("phone_number")
+            and not self._should_delete_form(form)
+        ]
+        unchanged = {
+            number for form, number in forms if "phone_number" not in form.changed_data
+        }
+        seen = set()
+        for form, number in forms:
+            if "phone_number" not in form.changed_data:
+                continue
+            if number in unchanged:
+                form.add_error(
+                    "phone_number",
+                    _("%(person)s has this phone number already.")
+                    % {"person": self.instance},
+                )
+            elif number in seen:
+                form.add_error("phone_number", _("Listed twice."))
+            seen.add(number)
+
+
 PhoneNumberFormset = inlineformset_factory(
     Person,
     PhoneNumber,
     form=PersonDetailForm,
+    formset=BasePhoneNumberFormset,
     fields=("type", "phone_number", "position"),
     extra=0,
     widgets={

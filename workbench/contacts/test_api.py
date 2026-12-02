@@ -545,6 +545,44 @@ class ContactsAPITest(TestCase):
             {("body", "data", "postal_code"), ("body", "data", "country")},
         )
 
+    def test_central_details_and_duplicates(self):
+        """The central phone number and email address of the person's
+        organization and another detail of the same person are errors, when
+        adding and when changing details"""
+        organization = factories.OrganizationFactory.create(
+            email="info@example.com", phone_number="+41441111111"
+        )
+        person = factories.PersonFactory.create(organization=organization)
+        email = person.emailaddresses.create(type="Work", email="hans@example.com")
+        phone = person.phonenumbers.create(type="Work", phone_number="+41441234567")
+        person.phonenumbers.create(type="Mobile", phone_number="+41791234567")
+        self.client.force_login(factories.UserFactory.create())
+        base = f"/api/contacts/people/{person.pk}"
+
+        def errors(response):
+            self.assertEqual(response.status_code, 422, response.content)
+            return [error.get("code") for error in response.json()["detail"]]
+
+        for path, data in [
+            (f"phone-numbers/{phone.pk}", {"phone_number": "044 111 11 11"}),
+            (f"phone-numbers/{phone.pk}", {"phone_number": "079 123 45 67"}),
+            (f"email-addresses/{email.pk}", {"email": "Info@example.com"}),
+        ]:
+            with self.subTest(path=path, data=data):
+                response = self.client.patch(
+                    f"{base}/{path}/?ignore_warnings=email-in-use",
+                    data,
+                    content_type="application/json",
+                )
+                self.assertEqual(errors(response), [None])
+
+        response = self.client.post(
+            f"{base}/details/?ignore_warnings=email-in-use",
+            {"email_addresses": [{"email": "info@example.com"}]},
+            content_type="application/json",
+        )
+        self.assertEqual(errors(response), [None])
+
     def test_change_email_address_and_phone_number(self):
         """Email addresses and phone numbers are changed with the forms of
         the person form's formsets: phone numbers are normalized, types keep

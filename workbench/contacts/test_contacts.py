@@ -262,6 +262,72 @@ class ContactsTest(TestCase):
         )
         self.assertRedirects(response, person.urls["detail"])
 
+    def test_central_details_and_duplicates(self):
+        """The person form refuses the central phone number and email address
+        of the person's organization and phone numbers it has already"""
+        organization = factories.OrganizationFactory.create(
+            email="info@example.com", phone_number="+41441111111"
+        )
+        person = factories.PersonFactory.create(
+            organization=organization, salutation="Dear John"
+        )
+        phone = person.phonenumbers.create(type="Work", phone_number="+41441234567")
+        self.client.force_login(person.primary_contact)
+        existing = {"id": phone.pk, "person": person.pk, "type": "Work"}
+
+        def data(phones=(), emails=()):
+            return person_to_dict(
+                person,
+                **{
+                    "phonenumbers-TOTAL_FORMS": len(phones),
+                    "phonenumbers-INITIAL_FORMS": 1,
+                    "emailaddresses-TOTAL_FORMS": len(emails),
+                },
+                **{
+                    f"phonenumbers-{index}-{field}": value
+                    for index, values in enumerate(phones)
+                    for field, value in values.items()
+                },
+                **{
+                    f"emailaddresses-{index}-{field}": value
+                    for index, values in enumerate(emails)
+                    for field, value in values.items()
+                },
+            )
+
+        for phones, emails, message in [
+            (
+                [existing | {"phone_number": "044 111 11 11"}],
+                [],
+                f"The central phone number of {organization}",
+            ),
+            (
+                [
+                    existing | {"phone_number": "+41441234567"},
+                    {
+                        "person": person.pk,
+                        "type": "Mobile",
+                        "phone_number": "044 123 45 67",
+                    },
+                ],
+                [],
+                f"{person} has this phone number already.",
+            ),
+            (
+                [existing | {"phone_number": "+41441234567"}],
+                [{"person": person.pk, "type": "Work", "email": "INFO@example.com"}],
+                f"The central address of {organization}",
+            ),
+        ]:
+            with self.subTest(message=message):
+                response = self.client.post(
+                    person.urls["update"],
+                    data(phones, emails)
+                    | {WarningsForm.ignore_warnings_id: "email-in-use"},
+                )
+                self.assertContains(response, message)
+                self.assertEqual(response.status_code, 200)
+
     def test_update_email_addresses_twice(self):
         """A person can't have the same email address twice, neither by
         changing an address nor by adding it twice"""
