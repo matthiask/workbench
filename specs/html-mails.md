@@ -1,96 +1,68 @@
 # HTML mails
 
-Workbench only sends plain text mails. Every mail gets an HTML version
-next to the plain text one, like Governance and Biwak do: inline styles,
-a small base template and partials. The plain text stays (clients without
-HTML, quoting, tests, spam scoring of HTML-only mails).
+Mails to the people using Workbench have an HTML version next to the
+plain text one, like Governance and Biwak: inline styles, a small base
+template and partials. The plain text stays (clients without HTML,
+quoting, tests, spam scoring of HTML-only mails).
 
-`render_to_mail()` (authlib) already attaches `<name>.html` when it exists
-next to `<name>.txt`, so most of the work is templates.
+Mails to customers stay plain text (decided 2026-12-02): invoices,
+reminders (dunning letters) and the automatic mails of recurring invoices
+are written by people in a form and read like a personal mail; the PDF
+carries the layout and the branding. An HTML version would make them look
+like notifications, and a logo alone reads like a newsletter footer.
 
 ## Mails
 
-Internal (to people using Workbench, from the fairy tasks and commands):
+To people using Workbench (fairy tasks and commands), all with HTML:
 
 - budget alerts (`projects/budget_alert_mail`),
 - unsent projected invoices (`invoices/unsent_projected_invoices_mail`),
 - planning changes (`planning/changes_mail`),
-- the notes digest,
+- the notes digest (`notes/notes_digest`),
 - annual working time warnings (`awt/awt_warning_mail`,
   `awt/individual_awt_warning_mail`),
 - changes by others (`awt/changes_by_others_mail`),
-- coffee invites, work anniversaries,
-- the recurring invoices notice and autodunning (`invoices/tasks.py`,
-  built in Python: move into templates first),
-- the management commands' report mails (deals, workload, squeeze,
-  employment percentages, internal types; mostly attachments with a short
-  text),
-- the closing old projects mails (`specs/close-old-projects.md`), HTML from
-  the start.
-
-To customers (sent by people, the text typed or edited in a form):
-
-- invoices with their PDF, reminders (dunning letters), the automatic
-  mails of recurring invoices (`invoices/sending.py`, `invoices/forms.py`).
+- coffee invites, work anniversaries (`accounts/…`),
+- the recurring invoices notice and autodunning
+  (`invoices/recurring_invoices_mail`, `invoices/autodunning_mail`),
+- the report commands' spreadsheets and the vCard mail
+  (`mails/attachment`, `xlsx_mail()`, `attachment_mail()`),
+- closing old projects (`projects/old_projects_mail`,
+  `projects/closed_projects_digest`, `specs/close-old-projects.md`).
 
 ## Layout
 
-- `mails/base.html` for internal mails: the subject as heading, the
-  greeting ("Hello Hans,"), the content and a muted footer linking to
-  Workbench. No "why you get this mail": mails aren't configurable, and
-  people know why Workbench mails them; mails sent instead of someone else
-  (owners who left) keep saying so in their text, as today. Max width 600px, system font stack, colors from
-  `main.scss` (links, the muted grey, `.wb-series-*` for good/bad amounts),
-  light only (dark mode clients invert it themselves).
-- `mails/customer.html` for mails to customers: the typed text and
-  nothing added but the installation's logo (`PDF_LOGO_SETTINGS`, as an
-  inline image attachment) or its name. No greeting and no footer of
-  Workbench's: the person sending writes them.
-- Partials:
+- `mails/base.html`: the installation's name, a white card with the
+  subject as heading, the greeting as in the plain text ("Hello {{ user
+  }}", unchanged: mails don't only go to the team), the note for mails
+  sent instead of someone else (owners who left), the content, and a
+  muted footer linking to Workbench. No "why you get this mail": mails
+  aren't configurable, and people know why Workbench mails them. Max
+  width 600px, system font stack, colors from `main.scss`, light only.
+- Partials and tags (`mails/`, `{% load mails %}`):
   - `_title.html`: a linked heading with a muted line (e.g. a project and
     its customer),
-  - `_amounts.html`: label/value rows aligned like `dl.wb-fields`, amounts
-    right-aligned with tabular figures,
-  - `_list.html`: rows like `.wb-row` (title, meta, an amount),
-  - `_button.html`: one primary link per mail at most ("Open in
-    Workbench"),
-  - `_note.html`: a highlighted note (e.g. "CHF 2,164 not invoiced").
-- Tables for layout only where clients need them (rows with amounts);
-  no images except the customer mails' logo, no web fonts, no CSS
-  classes (inlined styles only).
-
-## Text from people
-
-Typed text (invoice mails, notes, closing notices) becomes HTML with
-`linebreaks` and `urlize` after escaping; placeholders (`fill()`) are
-filled before. Markdown isn't interpreted. The plain text version is the
-text as typed, as today.
+  - `{% mail_amounts label value … %}` (`_amounts.html`): label/value rows,
+    values right-aligned with tabular figures,
+  - `_button.html`: one primary link per mail at most,
+  - `_note.html`: a highlighted note (e.g. "CHF 2,164 not invoiced"),
+  - `_change.html`: a changed object of the planning changes,
+  - `plain_list`: objects as plain text separated by commas (offers have
+    an HTML representation).
+- Tables only where rows need aligned values; no images, no web fonts, no
+  CSS classes (inlined styles only).
 
 ## Mechanics
 
-- A helper next to `render_to_mail()` for internal mails, like
-  Governance's `_send()`: the recipient's language (`override()`), the
-  greeting, the context for the base template (`WORKBENCH.URL`, the
-  subject), plain text and HTML from `<name>.txt` / `<name>.html`.
-  Existing callers keep passing `to`, `cc`, `reply_to`.
-- Mails built in Python (`EmailMultiAlternatives(...)` with a string body)
-  move to templates.
-- Customer mails: `invoice_mail()` attaches the HTML rendered from the
-  filled body with `mails/customer.html`; the PDF attachment stays.
+- `render_mail()` (`workbench/tools/mails.py`): `<name>.txt` gives the
+  subject (first line) and the plain text, `<name>.html` extends
+  `mails/base.html` and gets the subject. Callers render in the
+  recipient's language (`override()`) and pass `to`, `cc`, `reply_to`.
+- Mails formerly built in Python are templates now.
+- Typed text in internal mails (notes) is escaped, line breaks kept.
 
 ## Tests
 
-- Every mail has both alternatives (a test sending each kind and checking
-  `mail.alternatives`), the HTML escapes typed text, links are absolute
-  (`WORKBENCH.URL`).
-- The HTML contains no template syntax leftovers and no CSS classes.
-- Customer mails: the typed text and the logo or name, nothing else
-  added; the PDF still attached.
-
-## Order
-
-1. Base, partials, helper; convert one internal mail (budget alerts) as
-   the reference.
-2. The other internal mails, the Python-built ones moved into templates.
-3. The closing old projects mails, in HTML from the start.
-4. Customer mails.
+`html_mail(message)` (`workbench/tools/testing.py`) returns the HTML
+version and fails on template leftovers and CSS classes; each mail's
+tests use it.
