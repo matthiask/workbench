@@ -141,6 +141,15 @@ def _blockers(projects, today):
     )
     for project_id in planned:
         reasons[project_id].append(_("Work or invoices are planned in the future."))
+    # Closing would accept them again without invoicing them
+    for offer in Offer.objects.filter(
+        project__in=ids, status=Offer.IN_PREPARATION
+    ).order_by("pk"):
+        if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
+            reasons[offer.project_id].append(
+                _("The accepted offer %(offer)s has been put back into preparation.")
+                % {"offer": offer}
+            )
     offered = accepted_offers_by_project(ids)
     invoiced = sum_by(Invoice.objects.invoiced().filter(project__in=ids), key="project")
     for project_id, row in offered.items():
@@ -152,7 +161,7 @@ def _blockers(projects, today):
     return reasons
 
 
-def old_projects(today=None):
+def old_projects(today=None, *, projects=None):
     """Open orders and maintenance projects without activity for 120 days,
     not kept open, as two lists of rows: ``to_close`` (nothing is left to do
     which closing would lose) and ``stale`` (with the ``reasons`` keeping
@@ -160,7 +169,7 @@ def old_projects(today=None):
     ``work`` not invoiced and its open ``offers``."""
     today = today or dt.date.today()
     projects = list(
-        Project.objects
+        (Project.objects.all() if projects is None else projects)
         .open()
         .filter(type__in=[Project.ORDER, Project.MAINTENANCE])
         .exclude(keep_open_until__gte=today)

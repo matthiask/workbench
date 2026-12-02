@@ -97,6 +97,42 @@ class OldProjectsTest(TestCase):
         # The work not invoiced, valued at the service's rate
         self.assertEqual(rows["to_close"][0]["work"]["value"], Decimal("200.00"))
 
+    def test_accepted_offer_back_in_preparation(self):
+        """An accepted offer put back into preparation keeps the project
+        open: closing would accept it again without invoicing it"""
+        project = old_project()
+        accepted = offer(
+            project,
+            status=Offer.ACCEPTED,
+            offered_on=dt.date(2026, 3, 1),
+            valid_until=dt.date(2026, 3, 31),
+            closed_on=dt.date(2026, 3, 10),
+        )
+        factories.ServiceFactory.create(project=project, offer=accepted, cost=1000)
+        accepted.status = Offer.IN_PREPARATION
+        accepted.closed_on = None
+        accepted.save()
+
+        rows = old_projects()
+        self.assertEqual(rows["to_close"], [])
+        self.assertEqual([row["project"] for row in rows["stale"]], [project])
+
+    def test_page_only_while_to_be_closed(self):
+        """The project page only announces the closing while the project is
+        still to be closed"""
+        project = old_project()
+        self.client.force_login(project.owned_by)
+        close_old_projects(today=MONDAY)
+        self.assertContains(
+            self.client.get(project.get_absolute_url()), "Will be closed on"
+        )
+        factories.PlannedWorkFactory.create(
+            project=project, weeks=[dt.date(2026, 12, 7)]
+        )
+        self.assertNotContains(
+            self.client.get(project.get_absolute_url()), "Will be closed on"
+        )
+
     def test_announce_and_close(self):
         """Mondays announce old projects, two weeks later they are closed
         with their offers and deals; owners and the people with

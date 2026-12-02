@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:04+0100\n"
+"POT-Creation-Date: 2026-12-02 11:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4712,6 +4712,11 @@ msgstr "Eine Rechnung ist in Vorbereitung."
 #: workbench/projects/closing.py
 msgid "Work or invoices are planned in the future."
 msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."
+
+#: workbench/projects/closing.py
+#, python-format
+msgid "The accepted offer %(offer)s has been put back into preparation."
+msgstr "Die akzeptierte Offerte %(offer)s wurde zurück in Vorbereitung gesetzt."
 
 #: workbench/projects/closing.py
 #, python-format
