@@ -91,8 +91,8 @@ are exactly two weeks.
    - offers sent and not answered (OFFERED) are declined too, unlike
      closing by hand: after 120 days their chance has passed,
    - open deals linked to these offers whose offers are now all declined or
-     discarded are declined too, closed on the same day (with a closing
-     type representing a loss, e.g. "No answer"; see open questions),
+     discarded are declined too, closed on the same day, with the automatic
+     closing type (see Data),
    - planned work: nothing to delete (future work blocks closing), past
      work stays,
    - the audit log records the fairy task as the user (`set_user_name`).
@@ -154,6 +154,12 @@ They're closed after the same waiting period.
   their reasons and the work not invoiced, for the mails, the task and a
   project list filter ("To be closed").
 - The heads-up threshold (CHF 500) is a setting.
+- A closing type for deals declined with their projects, like the
+  discarded status of offers: machine-only. `ClosingType.key` (unique,
+  empty for the others) marks it; a migration creates it (not a win, title
+  "Project closed without answer", editable in the admin, not deletable).
+  The status form and the API leave it out of their choices; deals declined
+  by the task count as declined everywhere, the closing type tells why.
 
 ## Web, API, CLI
 
@@ -182,8 +188,3 @@ They're closed after the same waiting period.
 - The fairy task runs on Mondays only and idempotently (runs on the same
   day twice change nothing, send no second mail); a missed Monday catches
   up the next one.
-
-## Open questions
-
-- The closing type of deals declined with their projects: a setting, or a
-  closing type flagged for it?
