@@ -1,10 +1,11 @@
 import re
 
 from django.contrib import messages
-from django.core.mail import EmailMultiAlternatives
 from django.http import HttpResponse, HttpResponseRedirect
 from django.utils.translation import gettext as _
 from vobject import vCard, vcard
+
+from workbench.tools.mails import attachment_mail
 
 
 def person_to_vcard(person):
@@ -69,14 +70,14 @@ def is_ios(user_agent):
 
 def render_vcard_response(request, vcard, subject=""):
     if is_ios(request.headers.get("User-Agent") or ""):
-        mail = EmailMultiAlternatives(
+        attachment_mail(
             ": ".join(filter(None, ("vCard", subject))),
-            "",
+            filename="vcard.vcf",
+            content=vcard,
+            mimetype="text/x-vCard",
             to=[request.user.email],
             reply_to=[request.user.email],
-        )
-        mail.attach("vcard.vcf", vcard, "text/x-vCard")
-        mail.send(fail_silently=True)
+        ).send(fail_silently=True)
         messages.success(
             request,
             _(

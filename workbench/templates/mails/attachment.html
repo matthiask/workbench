@@ -1,0 +1,6 @@
+{% extends "mails/base.html" %}
+{% load i18n %}
+{% block content %}
+  {% if text %}<p style="margin: 0 0 8px">{{ text }}</p>{% endif %}
+  <p style="margin: 0; color: #686b70">{% translate "Attachment" %}: {{ filename }}</p>
+{% endblock content %}

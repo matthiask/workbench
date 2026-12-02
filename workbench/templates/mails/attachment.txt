@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{{ title }}
+
+{% if text %}{{ text }}
+
+{% endif %}{% translate "Attachment" %}: {{ filename }}
+{% endautoescape %}

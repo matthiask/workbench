@@ -45,7 +45,7 @@ from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import Project
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import messages
+from workbench.tools.testing import html_mail, messages
 from workbench.tools.validation import monday
 from workbench.tools.vcard import person_to_vcard
 
@@ -2101,6 +2101,8 @@ class ContactsTest(TestCase):
         )
         self.assertRedirects(response, person.urls["detail"])
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].attachments[0][0], "vcard.vcf")
+        self.assertIn("vcard.vcf", html_mail(mail.outbox[0]))
 
     def test_vcard(self):
         """Test aspects of the generated vCard export"""

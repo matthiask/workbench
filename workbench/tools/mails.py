@@ -1,3 +1,5 @@
+import io
+
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
@@ -24,3 +26,34 @@ def render_mail(template, context, **kwargs):
         "text/html",
     )
     return message
+
+
+def attachment_mail(subject, *, filename, content, mimetype, text="", **kwargs):
+    """A mail carrying a file, e.g. the spreadsheet of a report command"""
+    message = render_mail(
+        "mails/attachment",
+        {"title": subject, "text": text, "filename": filename},
+        **kwargs,
+    )
+    message.attach(filename, content, mimetype)
+    return message
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def xlsx_mail(subject, *, xlsx, filename, text="", to):
+    """The spreadsheet of a report command to ``to`` (replies to all of
+    them)"""
+    with io.BytesIO() as f:
+        xlsx.workbook.save(f)
+        content = f.getvalue()
+    return attachment_mail(
+        subject,
+        filename=filename,
+        content=content,
+        mimetype=XLSX,
+        text=text,
+        to=to,
+        reply_to=to,
+    )

@@ -1,9 +1,7 @@
 import datetime as dt
-import io
 from collections import defaultdict
 from itertools import chain, takewhile
 
-from django.core.mail import EmailMultiAlternatives
 from django.core.management import BaseCommand
 from django.utils.translation import gettext as _
 
@@ -13,6 +11,7 @@ from workbench.awt.reporting import employment_percentages
 from workbench.invoices.utils import recurring
 from workbench.planning.models import PlannedWork
 from workbench.tools.formats import Z1
+from workbench.tools.mails import xlsx_mail
 from workbench.tools.validation import monday
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -228,20 +227,11 @@ class Command(BaseCommand):
         filename = f"workload-{start}--{end}.xlsx"
 
         if options["mailto"]:
-            mail = EmailMultiAlternatives(
+            xlsx_mail(
                 "Workload",
-                "",
+                xlsx=xlsx,
+                filename=filename,
                 to=options["mailto"].split(","),
-                reply_to=options["mailto"].split(","),
-            )
-            with io.BytesIO() as f:
-                xlsx.workbook.save(f)
-                f.seek(0)
-                mail.attach(
-                    filename,
-                    f.getvalue(),
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                )
-            mail.send()
+            ).send()
         else:
             xlsx.workbook.save(filename)

@@ -1,14 +1,13 @@
 import argparse
 import datetime as dt
-import io
 import re
 
-from django.core.mail import EmailMultiAlternatives
 from django.core.management import BaseCommand
 from django.utils.translation import activate
 
 from workbench.reporting.squeeze import build_xlsx, squeeze_data
 from workbench.tools.formats import local_date_format
+from workbench.tools.mails import xlsx_mail
 from workbench.tools.validation import last_month_range
 
 
@@ -73,20 +72,12 @@ class Command(BaseCommand):
         body = f"Squeeze {local_date_format(date_range[0])} - {local_date_format(date_range[1])}"
 
         if options["mailto"]:
-            mail = EmailMultiAlternatives(
+            xlsx_mail(
                 "Squeeze",
-                body,
+                xlsx=xlsx,
+                filename=filename,
+                text=body,
                 to=options["mailto"].split(","),
-                reply_to=options["mailto"].split(","),
-            )
-            with io.BytesIO() as f:
-                xlsx.workbook.save(f)
-                f.seek(0)
-                mail.attach(
-                    filename,
-                    f.getvalue(),
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                )
-            mail.send()
+            ).send()
         else:
             xlsx.workbook.save(filename)

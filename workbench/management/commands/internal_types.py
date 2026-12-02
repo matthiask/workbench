@@ -1,12 +1,11 @@
-import io
 from itertools import chain, takewhile
 
-from django.core.mail import EmailMultiAlternatives
 from django.core.management import BaseCommand
 from django.utils.translation import gettext as _
 
 from workbench.invoices.utils import recurring
 from workbench.projects.reporting import hours_per_type_distribution
+from workbench.tools.mails import xlsx_mail
 from workbench.tools.validation import monday
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -54,20 +53,11 @@ class Command(BaseCommand):
         filename = f"internal-types-{year}.xlsx"
 
         if mailto:
-            mail = EmailMultiAlternatives(
+            xlsx_mail(
                 _("internal types"),
-                "",
+                xlsx=xlsx,
+                filename=filename,
                 to=mailto.split(","),
-                reply_to=mailto.split(","),
-            )
-            with io.BytesIO() as f:
-                xlsx.workbook.save(f)
-                f.seek(0)
-                mail.attach(
-                    filename,
-                    f.getvalue(),
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                )
-            mail.send()
+            ).send()
         else:
             xlsx.workbook.save(filename)

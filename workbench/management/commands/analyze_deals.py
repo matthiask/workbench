@@ -1,9 +1,7 @@
 import datetime as dt
-import io
 from collections import defaultdict
 from pprint import pprint
 
-from django.core.mail import EmailMultiAlternatives
 from django.core.management import BaseCommand
 from django.db.models import Sum
 
@@ -12,6 +10,7 @@ from workbench.logbook.models import LoggedHours
 from workbench.projects.models import Project
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.tools.formats import Z1, Z2
+from workbench.tools.mails import xlsx_mail
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
 
@@ -170,20 +169,11 @@ class Command(BaseCommand):
         filename = f"analyze-deals-{date_range[0]}-{date_range[1]}.xlsx"
 
         if options["mailto"]:
-            mail = EmailMultiAlternatives(
+            xlsx_mail(
                 "Geschäfte und Werttypen",
-                "",
+                xlsx=xlsx,
+                filename=filename,
                 to=options["mailto"].split(","),
-                reply_to=options["mailto"].split(","),
-            )
-            with io.BytesIO() as f:
-                xlsx.workbook.save(f)
-                f.seek(0)
-                mail.attach(
-                    filename,
-                    f.getvalue(),
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                )
-            mail.send()
+            ).send()
         else:
             xlsx.workbook.save(filename)
