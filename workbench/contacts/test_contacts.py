@@ -1177,6 +1177,21 @@ class ContactsTest(TestCase):
         keep.refresh_from_db()
         self.assertEqual(keep.job_title, "Head of Communications")
 
+    def test_merge_organization_groups(self):
+        """Groups which apply to organizations move to the organization of
+        the person kept, all its people are in them then"""
+        group = Group.objects.create(title="Industry", applies_to_organizations=True)
+        organization = factories.OrganizationFactory.create()
+        keep = factories.PersonFactory.create(organization=organization)
+        colleague = factories.PersonFactory.create(organization=organization)
+        duplicate = factories.PersonFactory.create(organization=None)
+        duplicate.groups.add(group)
+
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(list(organization.groups.all()), [group])
+        self.assertEqual(list(keep.groups.all()), [])
+        self.assertEqual(set(Person.objects.in_group(group)), {keep, colleague})
+
     def test_merge_primary_contact(self):
         """The primary contact of the duplicate replaces an inactive primary
         contact of the contact kept, an active one stays"""
