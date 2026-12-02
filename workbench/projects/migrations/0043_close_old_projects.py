@@ -19,11 +19,4 @@ class Migration(migrations.Migration):
                 verbose_name="closing announced on",
             ),
         ),
-        migrations.AddField(
-            model_name="project",
-            name="keep_open_until",
-            field=models.DateField(
-                blank=True, editable=False, null=True, verbose_name="keep open until"
-            ),
-        ),
     ]
