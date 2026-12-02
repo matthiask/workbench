@@ -128,6 +128,12 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
 - Charts are server-side SVG (`bar_chart()` in `workbench/tools/charts.py`,
   `charts/bar_chart.html`), colors `.wb-series-1`…`-8`, `-muted`,
   `-neutral` (good green/blue, bad orange, neutral grey).
+- Mails to people using Workbench are `<name>.txt` (subject in the first
+  line) plus `<name>.html` extending `mails/base.html`, sent with
+  `render_mail()` (`workbench/tools/mails.py`) in the recipient's
+  language; inline styles only, partials and `{% mail_amounts %}` in
+  `mails/`. Tests check the HTML with `html_mail()`. Mails to customers
+  (invoices, reminders) stay plain text (`specs/html-mails.md`).
 
 ## API
 
