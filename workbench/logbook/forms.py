@@ -403,6 +403,10 @@ def hours_for_invoicing_much_higher(hours, hours_for_invoicing):
     return extra > 8 or (extra > 2 and hours_for_invoicing > 3 * hours)
 
 
+# More hours on a day warn
+MANY_HOURS = 20
+
+
 @add_prefix("modal")
 class LoggedHoursForm(ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
@@ -696,6 +700,31 @@ class LoggedHoursForm(ModelForm):
             )
             if msg:
                 self.add_warning(msg, code="take-a-break")
+
+        if all(data.get(f) for f in ["rendered_by", "rendered_on", "hours"]) and (
+            not self.instance.pk
+            or {"rendered_by", "rendered_on", "hours"} & set(self.changed_data)
+        ):
+            # E.g. 75 instead of 7.5; forgotten hours logged at once may
+            # add up to a lot, so only implausible days warn
+            day = (
+                data["hours"]
+                + LoggedHours.objects
+                .filter(
+                    rendered_by=data["rendered_by"], rendered_on=data["rendered_on"]
+                )
+                .exclude(pk=self.instance.pk)
+                .aggregate(hours=Sum("hours", default=Z1))["hours"]
+            )
+            if day > MANY_HOURS:
+                self.add_warning(
+                    _("That's %(hours)s on %(day)s, are you sure?")
+                    % {
+                        "hours": hours(day),
+                        "day": local_date_format(data["rendered_on"]),
+                    },
+                    code="many-hours",
+                )
 
         try:
             # The latest entry of the person the hours are logged for, also

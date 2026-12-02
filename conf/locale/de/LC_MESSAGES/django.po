@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:18+0100\n"
+"POT-Creation-Date: 2026-12-02 09:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3737,6 +3737,11 @@ msgstr "Die Stunden für Verrechnung sind tiefer als die Stunden. Verrechne wenn
 #: workbench/logbook/forms.py
 msgid "The hours for invoicing are much higher than the hours. Are you sure?"
 msgstr "Die Stunden für Verrechnung sind viel höher als die Stunden. Bist du sicher?"
+
+#: workbench/logbook/forms.py
+#, python-format
+msgid "That's %(hours)s on %(day)s, are you sure?"
+msgstr "Das sind %(hours)s am %(day)s. Bist du sicher?"
 
 #: workbench/logbook/forms.py
 msgid "This seems to be a duplicate. Is it?"

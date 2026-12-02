@@ -209,6 +209,23 @@ class LogbookChangesAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(LoggedHours.objects.count(), 2)
 
+    def test_many_hours_on_a_day(self):
+        """More than 20 hours on a day warn, e.g. 75 instead of 7.5"""
+        service = factories.ServiceFactory.create()
+        user = service.project.owned_by
+        factories.LoggedHoursFactory.create(service=service, rendered_by=user, hours=12)
+        self.client.force_login(user)
+        data = {"service": service.pk, "hours": 9, "description": "Workshop"}
+
+        url = "/api/logbook/hours/?dry_run=1"
+        response = self.post(url, data, ignore=["take-a-break"])
+        self.assertEqual(
+            [error.get("code") for error in response.json()["detail"]],
+            ["many-hours"],
+        )
+        response = self.post(url, data | {"hours": 8}, ignore=["take-a-break"])
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_users_who_left(self):
         """Hours and costs aren't logged for users who left, like in the web
         forms"""

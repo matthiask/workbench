@@ -129,7 +129,7 @@ class CelebrationsTest(TestCase):
                     "modal-service": service.id,
                     "modal-hours": hours,
                     "modal-description": f"Test {hours} {rendered_on}",
-                    WarningsForm.ignore_warnings_id: "take-a-break",
+                    WarningsForm.ignore_warnings_id: "take-a-break many-hours",
                 },
                 headers={"x-requested-with": "XMLHttpRequest"},
             )

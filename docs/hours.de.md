@@ -50,7 +50,8 @@ lassen sich ihre Einträge weder ändern noch löschen.
 Das Formular warnt vor Einträgen, die falsch aussehen: ein Duplikat
 des vorherigen Eintrags derselben Person (auch beim Erfassen für jemand anderen), ein kürzlich geschlossenes Projekt, ein schon
 verrechneter Eintrag, Stunden für Verrechnung tiefer oder viel höher als
-die gearbeiteten Stunden und, wo eingeschaltet, spätes Erfassen und zu
+die gearbeiteten Stunden, mehr als 20 Stunden an einem Tag (z.B. 75
+statt 7.5) und, wo eingeschaltet, spätes Erfassen und zu
 wenig Pausen. Prüfe den Eintrag und wähle «Warnungen ignorieren», wenn er
 stimmt.
 
