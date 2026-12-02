@@ -17,17 +17,6 @@ from workbench.tools.formats import Z2, currency, local_date_format
 from workbench.tools.mails import render_mail
 
 
-TEMPLATE = """\
-{base_url}{recurring_url} ==>
-{customer}
-{invoiced_on}
-{invoice}
-{total}
-{base_url}{invoice_url}
-{sending}
-"""
-
-
 def create_recurring_invoices_and_notify():
     by_owner = defaultdict(list)
     via_admins = set()
@@ -40,27 +29,26 @@ def create_recurring_invoices_and_notify():
                     via_admins.add(user)
 
     for owner, invoices in by_owner.items():
-        body = "\n".join(
-            TEMPLATE.format(
-                invoice=invoice,
-                customer=invoice.contact.name_with_organization
-                if invoice.contact
-                else invoice.customer,
-                total=currency(invoice.total),
-                invoiced_on=local_date_format(invoice.invoiced_on),
-                base_url=settings.WORKBENCH.URL,
-                invoice_url=invoice.get_absolute_url(),
-                recurring_url=ri.get_absolute_url(),
-                # Only set for recurring invoices which send automatically
-                sending=getattr(invoice, "sending", ""),
-            )
-            for (ri, invoice) in invoices
-        )
-        if owner in via_admins:
-            body = f"{ADMIN_FALLBACK_NOTE}\n\n{body}"
-        mail = EmailMultiAlternatives(
-            _("recurring invoices"),
-            body,
+        render_mail(
+            "invoices/recurring_invoices_mail",
+            {
+                "rows": [
+                    {
+                        "recurring_invoice": ri,
+                        "invoice": invoice,
+                        "customer": invoice.contact.name_with_organization
+                        if invoice.contact
+                        else invoice.customer,
+                        # Only set for recurring invoices which send
+                        # automatically
+                        "sending": getattr(invoice, "sending", ""),
+                    }
+                    for (ri, invoice) in invoices
+                ],
+                "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                if owner in via_admins
+                else "",
+            },
             to=[owner.email],
             cc=settings.RECURRING_INVOICES_CC,
             reply_to=[
@@ -71,8 +59,7 @@ def create_recurring_invoices_and_notify():
                     if email != owner.email
                 ),
             ],
-        )
-        mail.send()
+        ).send()
 
 
 def send_unsent_projected_invoices_reminders():

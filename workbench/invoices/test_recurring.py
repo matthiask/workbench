@@ -17,7 +17,7 @@ from workbench.reporting.models import FreezeDate
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.models import default_tax_rate
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import check_code, html_mail, messages
 from workbench.tools.validation import in_days
 
 
@@ -597,6 +597,9 @@ class RecurringTest(TestCase):
         self.assertEqual(
             mail.outbox[0].reply_to, [r.owned_by.email, "hosting@example.com"]
         )
+        invoice = r.invoices.get()
+        self.assertIn(invoice.get_absolute_url(), mail.outbox[0].body)
+        self.assertIn(invoice.get_absolute_url(), html_mail(mail.outbox[0]))
 
         create_recurring_invoices_and_notify()
         self.assertEqual(len(mail.outbox), 1)

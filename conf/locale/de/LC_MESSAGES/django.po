@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:51+0100\n"
+"POT-Creation-Date: 2026-12-02 10:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -811,6 +811,7 @@ msgid "working time per day"
 msgstr "Arbeitszeit pro Tag"
 
 #: workbench/awt/models.py
+#: workbench/templates/accounts/work_anniversaries_notice.html
 #: workbench/templates/accounts/work_anniversaries_notice.txt
 #: workbench/templates/reporting/key_data.html
 msgid "years"
@@ -942,6 +943,7 @@ msgstr "bestätigt von"
 #: workbench/awt/models.py workbench/planning/reporting.py
 #: workbench/templates/awt/absence_calendar.html
 #: workbench/templates/awt/absence_detail.html
+#: workbench/templates/awt/changes_by_others_mail.html
 #: workbench/templates/planning/_new_dropdown.html
 msgid "absence"
 msgstr "Abwesenheit"
@@ -1758,6 +1760,7 @@ msgstr "Die hochgeladene Liste enthält nur neue Zahlungen. Das ist zumindest un
 #: workbench/credit_control/forms.py workbench/credit_control/reporting.py
 #: workbench/invoices/models.py
 #: workbench/templates/invoices/invoice_detail.html
+#: workbench/templates/invoices/recurring_invoices_mail.html
 #: workbench/templates/invoices/reminders.html
 #: workbench/templates/reporting/key_data_gross_profit.html
 #: workbench/templates/reporting/open_items_list.html
@@ -1832,6 +1835,7 @@ msgstr "Valuta"
 #: workbench/templates/awt/year_detail.html
 #: workbench/templates/credit_control/creditentry_list.html
 #: workbench/templates/invoices/invoice_detail.html
+#: workbench/templates/invoices/recurring_invoices_mail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/invoices/reminders.html
 #: workbench/templates/projects/project_detail.html
@@ -3488,10 +3492,10 @@ msgstr "Vorgeschlagen: die Kreditorenadresse der Organisation, der Kontakt oder 
 msgid "{code}, {total}, {due_on} and {service_period} are replaced with the values of each invoice."
 msgstr "{code}, {total}, {due_on} und {service_period} werden durch die Werte der jeweiligen Rechnung ersetzt."
 
-#: workbench/invoices/models.py workbench/invoices/tasks.py
-#: workbench/templates/base.html
+#: workbench/invoices/models.py workbench/templates/base.html
 #: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/hosting/site_detail.html
+#: workbench/templates/invoices/recurring_invoices_mail.txt
 msgid "recurring invoices"
 msgstr "Stapelrechnungen"
 
@@ -5608,10 +5612,7 @@ msgstr "Zugriff wird an wb übergeben…"
 msgid "Continue"
 msgstr "Weiter"
 
-#: workbench/templates/accounts/coffee_mail.txt
-msgid "Coffee and donut break"
-msgstr "Kaffee- und Donut-Pause"
-
+#: workbench/templates/accounts/coffee_mail.html
 #: workbench/templates/accounts/coffee_mail.txt
 #, python-format
 msgid ""
@@ -5633,9 +5634,14 @@ msgstr ""
 "Herzliche Grüsse,\n"
 "Kaffee-Bot\n"
 
+#: workbench/templates/accounts/coffee_mail.html
 #: workbench/templates/accounts/coffee_mail.txt
 msgid "Enough caffeine? You may opt out here:"
 msgstr "Genug Kaffee? Du kannst dich hier abmelden:"
+
+#: workbench/templates/accounts/coffee_mail.txt
+msgid "Coffee and donut break"
+msgstr "Kaffee- und Donut-Pause"
 
 #: workbench/templates/accounts/login.html
 msgid "Sign in"

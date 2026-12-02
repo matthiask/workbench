@@ -1,0 +1,17 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  {% for row in rows %}
+    {% include "mails/_title.html" with title=row.invoice url=WORKBENCH.URL|add:row.invoice.get_absolute_url meta=row.customer %}
+    {% translate "total"|capfirst as total_label %}
+    {% translate "invoiced on"|capfirst as invoiced_label %}
+    {% mail_amounts invoiced_label row.invoice.invoiced_on|local_date_format total_label row.invoice.total|currency %}
+    <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+      <a
+        href="{{ WORKBENCH.URL }}{{ row.recurring_invoice.get_absolute_url }}"
+        style="color: #686b70"
+      >{{ row.recurring_invoice }}</a>{% if row.sending %}
+        · {{ row.sending }}{% endif %}
+    </div>
+  {% endfor %}
+{% endblock content %}

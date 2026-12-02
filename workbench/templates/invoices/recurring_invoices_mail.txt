@@ -1,0 +1,12 @@
+{% load i18n workbench %}{% autoescape off %}{% translate "recurring invoices" %}
+{% if admin_fallback_note %}
+{{ admin_fallback_note }}
+{% endif %}{% for row in rows %}
+{{ WORKBENCH.URL }}{{ row.recurring_invoice.get_absolute_url }} ==>
+{{ row.customer }}
+{{ row.invoice.invoiced_on|local_date_format }}
+{{ row.invoice }}
+{{ row.invoice.total|currency }}
+{{ WORKBENCH.URL }}{{ row.invoice.get_absolute_url }}
+{{ row.sending }}
+{% endfor %}{% endautoescape %}
