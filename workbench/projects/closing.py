@@ -20,7 +20,7 @@ from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.forms import discard_offers_in_preparation
-from workbench.projects.models import BudgetTransfer, Project
+from workbench.projects.models import Project
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
@@ -170,16 +170,8 @@ def _blockers(projects, today):
                 )
     offered = accepted_offers_by_project(ids)
     invoiced = sum_by(Invoice.objects.invoiced().filter(project__in=ids), key="project")
-    # Budget transferred to the project has been invoiced elsewhere for it
-    transferred = sum_by(
-        BudgetTransfer.objects.filter(to_project__in=ids),
-        key="to_project",
-        field="amount",
-    )
     for project_id, row in offered.items():
-        if (
-            missing := row["total"] - invoiced[project_id] - transferred[project_id]
-        ) > 0:
+        if (missing := row["total"] - invoiced[project_id]) > 0:
             reasons[project_id].append(
                 _("%(amount)s of accepted offers haven't been invoiced.")
                 % {"amount": f"{settings.WORKBENCH.CURRENCY} {currency(missing)}"}

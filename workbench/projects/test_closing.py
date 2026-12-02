@@ -17,7 +17,7 @@ from workbench.projects.closing import (
     close_old_projects,
     old_projects,
 )
-from workbench.projects.models import BudgetTransfer, Project
+from workbench.projects.models import Project
 from workbench.tools.testing import html_mail
 
 
@@ -190,33 +190,6 @@ class OldProjectsTest(TestCase):
         # Ended a week ago, nothing happened since
         down_payment.service_period_until = dt.date(2026, 10, 26)
         down_payment.save()
-        self.assertEqual(
-            [row["project"] for row in old_projects()["to_close"]], [project]
-        )
-
-    def test_budget_transferred_in(self):
-        """Budget transferred into a project counts as invoiced there: its
-        accepted offers don't need another invoice"""
-        project = old_project()
-        accepted = offer(
-            project,
-            status=Offer.ACCEPTED,
-            offered_on=dt.date(2026, 3, 1),
-            valid_until=dt.date(2026, 3, 31),
-            closed_on=dt.date(2026, 3, 10),
-        )
-        factories.ServiceFactory.create(project=project, offer=accepted, cost=1000)
-        accepted.save()
-        self.assertEqual([row["project"] for row in old_projects()["stale"]], [project])
-
-        BudgetTransfer.objects.create(
-            from_project=factories.ProjectFactory.create(),
-            to_project=project,
-            title="Phase 2",
-            amount=1000,
-            created_by=project.owned_by,
-            created_at=LONG_AGO,
-        )
         self.assertEqual(
             [row["project"] for row in old_projects()["to_close"]], [project]
         )

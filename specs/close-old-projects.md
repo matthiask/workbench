@@ -38,8 +38,7 @@ An open project is to be closed when all of these hold:
     invoice not used up by invoices (`invoiced_on` today or later),
   - the accepted offers have been invoiced: Σ accepted offers'
     `total_excl_tax` ≤ Σ invoiced `total_excl_tax` (SENT/PAID, all
-    types) + budget transferred to the project (invoiced elsewhere for
-    it; decided 2026-12-02).
+    types), like the cash data's `accepted_offers_not_invoiced`.
 
 Projects which are inactive for 120 days but blocked by one of the
 pending things above are *stale*: they are listed in the mail with the
