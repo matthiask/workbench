@@ -6,8 +6,7 @@ logbook as work not invoiced. Closing them by hand is easily forgotten; the
 start page's "Old projects" (60 days without logged hours) only hints at it
 and stays as it is: 60 days is a hint, 120 days an action.
 A weekly mail proposes closing old projects to their owners, the fairy
-tasks close them two weeks later unless the owner keeps them open or
-invoices what's left; people with PRODUCTIVITY get a digest of what has
+tasks close them two weeks later unless something happens on them; people with PRODUCTIVITY get a digest of what has
 been closed.
 
 It replaces "This is the final invoice, close the project" (removed with
@@ -37,7 +36,6 @@ An open project is to be closed when all of these hold:
   - the accepted offers have been invoiced: Σ accepted offers'
     `total_excl_tax` ≤ Σ invoiced `total_excl_tax` (SENT/PAID, all
     types), like the cash data's `accepted_offers_not_invoiced`.
-- Its owner hasn't kept it open: `keep_open_until` is empty or in the past.
 
 Projects which are inactive for 120 days but blocked by one of the
 pending things above are *stale*: they are listed in the mail with the
@@ -69,16 +67,16 @@ are exactly two weeks.
 
 1. **Announcing**: `close_announced_on` is set (today) on each project to
    close which hasn't got a current announcement. An announcement is
-   current when it's later than the project's last activity and
-   `keep_open_until`; otherwise the project is announced again once it's to
-   be closed again.
+   current when it's later than the project's last activity, otherwise the
+   project is announced again once it's to be closed again.
 2. **The owner** may, from the mail or the project:
    - close the project now (the project form, as today),
-   - keep it open: sets `keep_open_until` to today + 120 days (a button on
-     the project, also in the API and `wb projects keep-open ID`),
-   - invoice what's left (the project isn't to be closed anymore, the
-     invoice is activity),
+   - work on it: log the time spent (also a short follow-up mail or a
+     call), invoice what's left, check the open to-dos (the mail says so),
    - do nothing.
+
+   There's no "keep open" (decided 2026-12-02): people should do some work
+   on the project instead.
 
    Any activity (logging, invoicing, an offer) means the project isn't to
    be closed anymore; the announcement lapses.
@@ -145,9 +143,8 @@ They're closed after the same waiting period.
 
 ## Data
 
-- `Project.close_announced_on` (date, null) and `Project.keep_open_until`
-  (date, null). Projects are audited: both show in the history; no data
-  migration.
+- `Project.close_announced_on` (date, null). Projects are audited, it shows
+  in the history; no data migration.
 - `Project.objects.old_projects()` (60 days without logged hours, the
   start page's hint and the project list filter) stays.
 - A function returning the projects to close and the stale ones with
@@ -164,12 +161,9 @@ They're closed after the same waiting period.
 
 ## Web, API, CLI
 
-- The project page shows "Will be closed on <date>" (`.wb-meta`) when
-  announced, with "Keep open" in the kebab menu; "Kept open until <date>"
-  when kept open.
-- `POST /api/projects/{id}/keep-open/` (dry run like other changes),
-  `wb projects keep-open ID`. Project output gets `close_announced_on` and
-  `keep_open_until`.
+- The project page shows "Will be closed on <date>" (`.wb-meta`) while the
+  project is announced and still to be closed. Project output in the API
+  gets `close_announced_on`.
 - The help (`docs/projects.md`, `.de.md`) explains the rule in "Closing a
   project"; `docs/metrics.md` notes that closed projects' figures are
   ground truth (no change in the computations).
@@ -178,11 +172,11 @@ They're closed after the same waiting period.
 
 - The definition: each activity resets the 120 days; each blocker keeps
   the project from being old (and makes it stale); internal projects are
-  never old; `keep_open_until` excludes until the date.
+  never old.
 - Announcing: mails per owner, owners who left to the people responsible,
   no mail without content, no second announcement while current, work not
   invoiced valued with `HOURS_FOR_INVOICING`, the heads-up from CHF 500.
-- Closing: only after 14 days, not after activity or keep open in between,
+- Closing: only after 14 days, not after activity in between,
   offers settled (in preparation and OFFERED), deals declined only when all
   their offers are declined or discarded, listed in the owner's mail and the
   PRODUCTIVITY digest.

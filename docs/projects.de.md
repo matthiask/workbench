@@ -69,9 +69,10 @@ geschlossen. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
 abgelehnt und Geschäfte, deren Offerten dann alle abgelehnt sind, auch.
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
-rechtzeitig, sonst wird sie abgeschrieben. «Offen lassen» im Menü des
-Projekts überspringt es für 120 Tage; jede Aktivität hält das Schliessen
-ebenfalls auf. Projekte mit einer Rechnung in Vorbereitung, geplanter
+rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
+Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch
+ein kurzes Nachfass-Mail oder einen Anruf), verrechne, was noch offen ist,
+oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, geplanter
 Arbeit oder geplanten Rechnungen in der Zukunft oder nicht ganz
 verrechneten akzeptierten Offerten werden nie automatisch geschlossen;
 das Mail führt sie mit dem Grund auf. «Zu schliessen» in der

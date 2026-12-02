@@ -575,19 +575,3 @@ def logbook_batch_update(request, pk, *, model):
         "projects/logbook_batch_update.html",
         {"form": form, "project": project, "title": _("Logbook batch update")},
     )
-
-
-def keep_project_open(request, pk):
-    """Keeps an old project open for another 120 days (POST)"""
-    from workbench.projects.closing import keep_open
-
-    project = get_object_or_404(Project, pk=pk)
-    if request.method != "POST" or project.closed_on:
-        return redirect(project)
-    keep_open(project)
-    messages.success(
-        request,
-        _("The project is kept open until %(date)s.")
-        % {"date": local_date_format(project.keep_open_until)},
-    )
-    return redirect(project)

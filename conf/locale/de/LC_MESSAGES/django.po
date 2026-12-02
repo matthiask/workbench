@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:21+0100\n"
+"POT-Creation-Date: 2026-12-02 11:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4055,7 +4055,7 @@ msgid "There are only %s services."
 msgstr "Es gibt nur %s Leistungen."
 
 #: workbench/offers/api.py workbench/offers/forms.py workbench/planning/api.py
-#: workbench/planning/forms.py workbench/projects/api.py
+#: workbench/planning/forms.py
 msgid "The project is closed."
 msgstr "Das Projekt ist geschlossen."
 
@@ -5024,10 +5024,6 @@ msgid "closing announced on"
 msgstr "Schliessung angekündigt am"
 
 #: workbench/projects/models.py
-msgid "keep open until"
-msgstr "offen lassen bis"
-
-#: workbench/projects/models.py
 msgid "Leave this empty if you do not want to close the project yet."
 msgstr "Bitte leer lassen, falls Du das Projekt noch nicht schliessen willst."
 
@@ -5194,11 +5190,6 @@ msgstr "Statistik"
 #: workbench/projects/views.py workbench/templates/projects/project_detail.html
 msgid "Logbook batch update"
 msgstr "Logbuch-Batch-Bearbeitung"
-
-#: workbench/projects/views.py
-#, python-format
-msgid "The project is kept open until %(date)s."
-msgstr "Das Projekt bleibt bis am %(date)s offen."
 
 #: workbench/reporting/api.py
 msgid "Expected a month like 2026-09."
@@ -6932,8 +6923,8 @@ msgstr "Öffne ein Projekt wieder, indem du sein Abschlussdatum löschst; Erfass
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
-msgid "These projects have had no activity for 120 days and will be closed unless something happens on them or you keep them open:"
-msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert. Sie werden geschlossen, ausser es passiert etwas darauf oder du lässt sie offen:"
+msgid "These projects have had no activity for 120 days and will be closed unless something happens on them:"
+msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert. Sie werden geschlossen, ausser es passiert etwas darauf:"
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
@@ -6956,8 +6947,9 @@ msgid "%(currency)s %(amount)s not invoiced: invoice it by %(date)s, else it's w
 msgstr "%(currency)s %(amount)s nicht verrechnet: Verrechne es bis am %(date)s, sonst wird es abgeschrieben."
 
 #: workbench/templates/projects/old_projects_mail.html
-msgid "Keep a project open from its page (“Keep open” in the menu)."
-msgstr "Lass ein Projekt auf seiner Seite offen («Offen lassen» im Menü)."
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "To keep a project open, work on it: log the time you spend (also a short follow-up mail or a call), invoice what’s left or check the open to-dos."
+msgstr "Damit ein Projekt offen bleibt, arbeite daran: Erfasse die Zeit, die du darauf verbringst (auch ein kurzes Nachfass-Mail oder einen Anruf), verrechne, was noch offen ist, oder prüfe die offenen Todos."
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
@@ -6977,11 +6969,6 @@ msgstr "Verrechne es bis am %(date)s, sonst wird es abgeschrieben."
 #, python-format
 msgid "Will be closed on %(date)s"
 msgstr "Wird am %(date)s geschlossen"
-
-#: workbench/templates/projects/project_detail.html
-#, python-format
-msgid "Kept open until %(date)s"
-msgstr "Bleibt offen bis am %(date)s"
 
 #: workbench/templates/projects/project_detail.html
 msgid "Cost"
@@ -7009,10 +6996,6 @@ msgstr "Offerten neu nummerieren"
 #: workbench/templates/projects/project_offer_history.html
 msgid "Offer history"
 msgstr "Geschichte der Offerten"
-
-#: workbench/templates/projects/project_detail.html
-msgid "Keep open"
-msgstr "Offen lassen"
 
 #: workbench/templates/projects/project_detail.html
 #, python-format
@@ -8115,6 +8098,23 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "keep open until"
+#~ msgstr "offen lassen bis"
+
+#, python-format
+#~ msgid "The project is kept open until %(date)s."
+#~ msgstr "Das Projekt bleibt bis am %(date)s offen."
+
+#~ msgid "Keep a project open from its page (“Keep open” in the menu)."
+#~ msgstr "Lass ein Projekt auf seiner Seite offen («Offen lassen» im Menü)."
+
+#, python-format
+#~ msgid "Kept open until %(date)s"
+#~ msgstr "Bleibt offen bis am %(date)s"
+
+#~ msgid "Keep open"
+#~ msgstr "Offen lassen"
 
 #~ msgid "This is the final invoice, close the project"
 #~ msgstr "Das ist die Schlussrechnung, schliesse das Projekt"

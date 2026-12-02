@@ -413,9 +413,6 @@ class Project(Model):
     close_announced_on = models.DateField(
         _("closing announced on"), blank=True, null=True, editable=False
     )
-    keep_open_until = models.DateField(
-        _("keep open until"), blank=True, null=True, editable=False
-    )
 
     objects = ProjectQuerySet.as_manager()
 
@@ -468,15 +465,6 @@ class Project(Model):
         if not (rows and is_announced(rows[0])):
             return None
         return self.close_announced_on + dt.timedelta(days=WAIT_DAYS)
-
-    @property
-    def is_kept_open(self):
-        """The owner keeps the project open, closing old projects skips it"""
-        return bool(
-            not self.closed_on
-            and self.keep_open_until
-            and self.keep_open_until >= dt.date.today()
-        )
 
     def fts_text(self):
         return " ".join(

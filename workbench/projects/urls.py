@@ -48,7 +48,6 @@ from workbench.projects.views import (
     ProjectProjectedInvoicesView,
     assign_service_type,
     cost_by_month_and_service_xlsx,
-    keep_project_open,
     logbook_batch_update,
     projects,
     select,
@@ -273,11 +272,6 @@ urlpatterns = [
         "<int:pk>/update/",
         generic.UpdateView.as_view(form_class=ProjectForm, model=Project),
         name="projects_project_update",
-    ),
-    path(
-        "<int:pk>/keep-open/",
-        keep_project_open,
-        name="projects_project_keep_open",
     ),
     path(
         "<int:pk>/projected-gross-margin/",

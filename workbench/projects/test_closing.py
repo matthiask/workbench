@@ -15,7 +15,6 @@ from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.closing import (
     close_old_projects,
-    keep_open,
     old_projects,
 )
 from workbench.projects.models import Project
@@ -60,8 +59,6 @@ class OldProjectsTest(TestCase):
         factories.LoggedCostFactory.create(
             service=recent.services.get(), cost=10, rendered_on=dt.date(2026, 8, 1)
         )
-        kept = old_project()
-        keep_open(kept)
 
         in_preparation = old_project()
         factories.InvoiceFactory.create(
@@ -191,9 +188,9 @@ class OldProjectsTest(TestCase):
                 self.assertIn(str(sent), message.body)
                 self.assertIn("200.00", html_mail(message))
 
-    def test_activity_and_keeping_open(self):
-        """Activity after the announcement or keeping the project open stops
-        the closing, it's announced again once it's old again"""
+    def test_activity(self):
+        """Activity after the announcement stops the closing, the project is
+        announced again once it's old again"""
         project = old_project()
         close_old_projects(today=MONDAY)
         factories.LoggedHoursFactory.create(
@@ -202,15 +199,7 @@ class OldProjectsTest(TestCase):
         close_old_projects(today=TWO_WEEKS_LATER)
         project.refresh_from_db()
         self.assertIsNone(project.closed_on)
-
-        other = old_project()
-        close_old_projects(today=MONDAY)
-        with travel("2026-11-05 12:00"):
-            keep_open(other)
-        close_old_projects(today=TWO_WEEKS_LATER)
-        other.refresh_from_db()
-        self.assertIsNone(other.closed_on)
-        self.assertEqual(other.keep_open_until, dt.date(2027, 3, 5))
+        self.assertIsNone(project.close_announced_on)
 
     def test_heads_up(self):
         """Work not invoiced from CHF 500 stands out"""
@@ -241,47 +230,18 @@ class OldProjectsTest(TestCase):
 
 
 @travel("2026-11-02 08:00")
-class KeepOpenTest(TestCase):
+class ProjectPageTest(TestCase):
     def setUp(self):
         deactivate_all()
 
     def test_project_page(self):
-        """The project page shows the announced closing and keeps the project
-        open"""
+        """The project page shows the announced closing, the project list
+        filters projects to be closed"""
         project = old_project()
         self.client.force_login(project.owned_by)
         close_old_projects(today=MONDAY)
 
         response = self.client.get(project.get_absolute_url())
         self.assertContains(response, "Will be closed on 16.11.2026")
-        self.assertContains(response, project.urls["keep_open"])
         response = self.client.get(Project.urls["list"] + "?s=to-be-closed")
         self.assertContains(response, project.get_absolute_url())
-
-        response = self.client.post(project.urls["keep_open"])
-        self.assertRedirects(response, project.get_absolute_url())
-        project.refresh_from_db()
-        self.assertEqual(project.keep_open_until, dt.date(2027, 3, 2))
-        response = self.client.get(project.get_absolute_url())
-        self.assertNotContains(response, "Will be closed on")
-        self.assertContains(response, "Kept open until 02.03.2027")
-
-    def test_api(self):
-        """The API keeps projects open too, not closed ones"""
-        project = old_project()
-        self.client.force_login(project.owned_by)
-        url = f"/api/projects/{project.code}/keep-open/"
-
-        response = self.client.post(url + "?dry_run=true")
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["keep_open_until"], "2027-03-02")
-        project.refresh_from_db()
-        self.assertIsNone(project.keep_open_until)
-
-        response = self.client.post(url)
-        self.assertEqual(response.status_code, 200, response.content)
-        project.refresh_from_db()
-        self.assertEqual(project.keep_open_until, dt.date(2027, 3, 2))
-
-        Project.objects.filter(pk=project.pk).update(closed_on=MONDAY)
-        self.assertEqual(self.client.post(url).status_code, 422)

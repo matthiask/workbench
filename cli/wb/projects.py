@@ -132,7 +132,6 @@ def show_project(project_id, as_json):
             ),
             ("Closed on", project["closed_on"]),
             ("Closing announced on", project.get("close_announced_on")),
-            ("Kept open until", project.get("keep_open_until")),
             ("Deals", deal_links(project.get("deals"))),
             # Net budget transfers, part of sold and gross margin
             (
@@ -469,26 +468,6 @@ def delete_project(project_id, dry_run, as_json):
         what=data["code"],
         dry_run=dry_run,
         as_json=as_json,
-    )
-
-
-@projects.command("keep-open")
-@click.argument("project_id")
-@change_options(warnings=False)
-def keep_project_open(project_id, dry_run, as_json):
-    """Keep an old project open for another 120 days, by ID or code
-
-    Projects without activity for 120 days are announced to their owners
-    and closed two weeks later; kept open, they're skipped until then."""
-    data = request(
-        "POST", f"projects/{project_id}/keep-open/", params=change_params(dry_run)
-    )
-    if as_json:
-        echo_json(data)
-        return
-    console.print(
-        f"{'Would keep' if dry_run else 'Kept'} {data['code']} {data['title']}"
-        f" open until {data['keep_open_until']}."
     )
 
 

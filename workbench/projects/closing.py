@@ -32,8 +32,6 @@ from workbench.tools.validation import monday
 INACTIVE_DAYS = 120
 # Announced projects are closed after two weeks (on the Monday)
 WAIT_DAYS = 14
-# Owners keep projects open for as long as they'd be old again
-KEEP_OPEN_DAYS = INACTIVE_DAYS
 
 
 def _latest(queryset, key, field):
@@ -163,7 +161,7 @@ def _blockers(projects, today):
 
 def old_projects(today=None, *, projects=None):
     """Open orders and maintenance projects without activity for 120 days,
-    not kept open, as two lists of rows: ``to_close`` (nothing is left to do
+    as two lists of rows: ``to_close`` (nothing is left to do
     which closing would lose) and ``stale`` (with the ``reasons`` keeping
     them open). Rows have the ``project``, its ``last_activity``, the
     ``work`` not invoiced and its open ``offers``."""
@@ -172,7 +170,6 @@ def old_projects(today=None, *, projects=None):
         (Project.objects.all() if projects is None else projects)
         .open()
         .filter(type__in=[Project.ORDER, Project.MAINTENANCE])
-        .exclude(keep_open_until__gte=today)
         .select_related("owned_by", "customer")
     )
     activity = last_activity(projects)
@@ -204,15 +201,9 @@ def old_projects(today=None, *, projects=None):
 
 
 def is_announced(row):
-    """Whether the closing has been announced since the last activity (and
-    since the project was kept open)"""
+    """Whether the closing has been announced since the last activity"""
     announced = row["project"].close_announced_on
-    kept_open = row["project"].keep_open_until
-    return bool(
-        announced
-        and announced > row["last_activity"]
-        and not (kept_open and announced <= kept_open)
-    )
+    return bool(announced and announced > row["last_activity"])
 
 
 def close(project, today):
@@ -266,7 +257,7 @@ def close_old_projects(*, today=None):
             closed.append(row)
 
     rows = old_projects(today)
-    # Announcements lapse with activity (or when the project is kept open)
+    # Announcements lapse with activity
     Project.objects.filter(close_announced_on__isnull=False).exclude(
         id__in=[row["project"].id for row in rows["to_close"] if is_announced(row)]
     ).update(close_announced_on=None)
@@ -331,11 +322,3 @@ def _mail_productivity(closed):
                 },
                 to=[user.email],
             ).send()
-
-
-def keep_open(project, today=None):
-    """The owner keeps the project open for another 120 days"""
-    today = today or dt.date.today()
-    project.keep_open_until = today + dt.timedelta(days=KEEP_OPEN_DAYS)
-    project.save(update_fields=["keep_open_until"])
-    return project
