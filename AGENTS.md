@@ -212,7 +212,7 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   Keep figures per person low-key in texts: they're volatile and need
   interpretation. Company-wide totals are fine.
 - Third party costs are deducted once: the larger of invoiced and logged
-  (`third_party_costs()`), since logged costs can't be linked to fixed
+  (`third_party_costs_components()`, `gross_margin_components()`), since logged costs can't be linked to fixed
   amount invoices. Offered gross margin: the larger of offered and logged.
 - Projected invoices are gross margin without third party costs; not on
   closed projects nor on or before the freeze date. Invoicing uses up the

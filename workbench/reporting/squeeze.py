@@ -92,24 +92,6 @@ def third_party_costs_components(projects, *, until=None):
     return invoiced, logged
 
 
-def third_party_costs(projects, *, until=None):
-    """Third party costs per project as ``{project_id: amount}``.
-
-    Logged costs are the actual costs, invoices know what has been passed on
-    to the customer. Logged costs can't be linked to fixed amount invoices, and
-    may be logged after a services invoice has been created from the offer, so
-    adding up both would count many costs twice. Using the larger of the two
-    still subtracts logged costs which haven't been invoiced yet."""
-    invoiced, logged = third_party_costs_components(projects, until=until)
-    return defaultdict(
-        lambda: Z2,
-        {
-            project: max(invoiced[project], logged[project])
-            for project in {*invoiced, *logged}
-        },
-    )
-
-
 def gross_margin_components(projects, *, invoiced_until=None):
     """Offered, projected and invoiced gross margin per project as
     ``{project_id: {"offered": ..., "projected": ..., "invoiced": ...}}``.
@@ -136,6 +118,12 @@ def gross_margin_components(projects, *, invoiced_until=None):
     invoiced_tpc, logged_tpc = third_party_costs_components(
         projects, until=invoiced_until
     )
+    # Logged costs are the actual costs, invoices know what has been passed
+    # on to the customer. Logged costs can't be linked to fixed amount
+    # invoices, and may be logged after a services invoice has been created
+    # from the offer, so adding up both would count many costs twice. Using
+    # the larger of the two still subtracts logged costs which haven't been
+    # invoiced yet.
     invoiced_costs = {
         project: max(invoiced_tpc[project], logged_tpc[project])
         for project in {*invoiced_tpc, *logged_tpc}

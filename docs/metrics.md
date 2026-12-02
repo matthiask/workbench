@@ -97,8 +97,8 @@ third party costs instead, `workbench/reporting/squeeze.py`:
 
 | Helper | Computes |
 |---|---|
-| `third_party_costs(projects)` | per project max(invoiced, Σ `LoggedCost.third_party_costs`), all time, with invoiced = max(Σ `Invoice.third_party_costs` of invoiced down payment invoices, Σ of the other invoiced invoices). Logged costs can't be linked to fixed amount invoices, so adding both would count them twice; final invoices repeat the third party costs of down payments, which may also be the only invoices (recurring invoices). `third_party_costs_components()` returns invoiced and logged separately. |
-| `gross_margin_components(projects, invoiced_until=None)` | `offered` = total − max(third party costs of the non-optional services of the accepted offers, logged third party costs) per project (see `accepted_offers_by_project()`; 0 without accepted offers), so costs logged beyond the offered ones are deducted too; `projected` = Σ `ProjectedInvoice.gross_margin` (open projects only); `invoiced` = max(Σ `total_excl_tax` of invoiced invoices − `third_party_costs()`, 0), so third party costs logged before anything has been invoiced don't inflate the remaining gross margin (cash data's `not_in_planned_invoicing_excl_tax`, the projected gross margin's delta). All time, or invoices and third party costs up to `invoiced_until` (the budget statistics' cutoff date). |
+| Third party costs deducted (`third_party_costs_components(projects)`, the max in `gross_margin_components()`) | per project max(invoiced, Σ `LoggedCost.third_party_costs`), all time, with invoiced = max(Σ `Invoice.third_party_costs` of invoiced down payment invoices, Σ of the other invoiced invoices). Logged costs can't be linked to fixed amount invoices, so adding both would count them twice; final invoices repeat the third party costs of down payments, which may also be the only invoices (recurring invoices). `third_party_costs_components()` returns invoiced and logged separately. |
+| `gross_margin_components(projects, invoiced_until=None)` | `offered` = total − max(third party costs of the non-optional services of the accepted offers, logged third party costs) per project (see `accepted_offers_by_project()`; 0 without accepted offers), so costs logged beyond the offered ones are deducted too; `projected` = Σ `ProjectedInvoice.gross_margin` (open projects only); `invoiced` = max(Σ `total_excl_tax` of invoiced invoices − the larger of invoiced and logged third party costs, 0), so third party costs logged before anything has been invoiced don't inflate the remaining gross margin (cash data's `not_in_planned_invoicing_excl_tax`, the projected gross margin's delta). All time, or invoices and third party costs up to `invoiced_until` (the budget statistics' cutoff date). |
 | `hours_components(projects)` | `hours_offered` = Σ `service_hours` of budgeted services; `hours_logged` = Σ `hours`; `hours_logged_budgeted` = Σ `hours` on budgeted services. |
 | `relevant_hours(offered, logged, logged_budgeted)` | max(offered, logged_budgeted) + (logged − logged_budgeted): hours on unbudgeted services are added on top, so rates rather underestimate. |
 | `BudgetTransfer.objects.adjustments(projects)` | per project Σ transfers in − Σ transfers out. A transfer without target project leaves the source immediately and arrives nowhere. Only money moves, hours stay. The budget statistics' delta uses it on the transfers with a target project created on or before the cutoff date only (`transferred`). |
@@ -169,7 +169,7 @@ One row per month (`key_data.py:gross_margin_by_month`); a month is **left out**
 | Column | Computation |
 |---|---|
 | Gross profit | Σ Invoice.total_excl_tax of invoiced invoices (SENT/PAID) with `invoiced_on` in the month. All types (incl. down payments, credits), all projects incl. internal and invoices without project. `key_data.py:gross_profit_by_month`. Modal lists these invoices. |
-| Third party costs | Negative. Per project, the deduction up to a month is max(Σ third party costs of invoiced down payment invoices, Σ of the other invoiced invoices, Σ `LoggedCost.third_party_costs`), each sum over `invoiced_on` / `rendered_on` up to the month, all time; each month gets the increase. Same rule as `third_party_costs()` in squeeze. `key_data.py:third_party_costs_by_month`. The modal lists the logged costs and invoices of the month. |
+| Third party costs | Negative. Per project, the deduction up to a month is max(Σ third party costs of invoiced down payment invoices, Σ of the other invoiced invoices, Σ `LoggedCost.third_party_costs`), each sum over `invoiced_on` / `rendered_on` up to the month, all time; each month gets the increase. Same rule as `gross_margin_components()` in squeeze. `key_data.py:third_party_costs_by_month`. The modal lists the logged costs and invoices of the month. |
 | Accruals (muted value) | Accruals at month end: stored `Accruals.accruals` whose `cutoff_date` falls in the month; for the current month computed live with cutoff today. Value = `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()`. `key_data.py:accruals_by_month`, `reporting/models.py:AccrualsQuerySet.accruals` |
 | (delta column, unlabelled) | Accrual of this month − accrual of the previous existing record (any earlier month; the first record has no change). Months without a record: delta 0. |
 | Gross margin | Gross profit + third party costs (negative) + accrual delta. |
@@ -516,7 +516,7 @@ Anna: `4'000 / 7'000 × 6'000 = 3'428.57` (171.43/h); Ben: `3'000 / 7'000 ×
 | Project | project |
 | Offered | `offered` (accepted offers per project − the larger of their service third party costs and the logged ones, see `accepted_offers_by_project()`); 0 for closed projects |
 | Projected *open* | `projected` = Σ `ProjectedInvoice.gross_margin`, open projects only |
-| Invoiced | `invoiced` = SENT/PAID invoices `total_excl_tax` − `third_party_costs()` (max of invoice vs. logged third party costs) |
+| Invoiced | `invoiced` = SENT/PAID invoices `total_excl_tax` − the larger of invoiced and logged third party costs (`gross_margin_components()`) |
 | Gross margin *estimated* | `gross_margin` (formula above; incl. budget transfers, floored at 0) |
 | Relevant hours | `hours` = `relevant_hours(...)` (offered hours only for open projects) |
 | Rate | `gross_margin / hours`; red if < 150 |
@@ -640,7 +640,7 @@ and counting accepted offers only.
 | **Gross margin** section | |
 | Accepted offers | `offered` (accepted offers − the larger of their service third party costs and the logged ones); shown also for closed projects with "(not used for closed projects)" |
 | Projected invoices | `projected` (0 for closed projects) |
-| Invoiced | `invoiced` (SENT/PAID − `third_party_costs()`) |
+| Invoiced | `invoiced` (SENT/PAID − the larger of invoiced and logged third party costs) |
 | Budget transfers | `budget_adjustment` (only shown if ≠ 0) |
 | Gross margin | `max(max(offered if open else 0, projected, invoiced) + budget_adjustment, 0)` |
 | **Hours** section | |

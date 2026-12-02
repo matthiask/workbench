@@ -27,7 +27,7 @@ def gross_profit_by_month(date_range):
 def third_party_costs_by_month(date_range):
     """Third party costs as negative amounts per month
 
-    Like ``third_party_costs()`` in squeeze a project's third party costs are
+    Like ``gross_margin_components()`` in squeeze a project's third party costs are
     deducted once: the larger of those on invoices and the logged ones.
     Logged costs can't be linked to fixed amount invoices, so adding up both
     would count them twice. Final invoices contain the third party costs of
