@@ -200,10 +200,13 @@ NEGATIVE_TOTAL = _(
 )
 
 
-def negative_total(invoice):
+def negative_total(invoice, *, down_payment_total=None):
     """Invoices in preparation may be negative (work in progress), sent
-    ones not, except credits"""
+    ones not, except credits; ``down_payment_total`` replaces the stored one
+    (down payments selected in the same request)"""
     invoice = copy.copy(invoice)
+    if down_payment_total is not None:
+        invoice.down_payment_total = down_payment_total
     invoice._calculate_total()
     return invoice.type != Invoice.CREDIT and invoice.total_excl_tax < 0
 
@@ -793,11 +796,23 @@ class InvoiceForm(PostalAddressSelectionForm):
     def _post_clean(self):
         super()._post_clean()
         # Sending needs the instance with the form's values (the total)
+        # Down payments are applied when saving, like save() does
+        down_payment_total = (
+            sum(
+                (
+                    invoice.total_excl_tax
+                    for invoice in self.cleaned_data.get("apply_down_payment") or ()
+                ),
+                Z2,
+            )
+            if "apply_down_payment" in self.cleaned_data
+            else Z2
+        )
         if (
             "status" in self.changed_data
             and self.instance._orig_status == Invoice.IN_PREPARATION
             and self.instance.status in {Invoice.SENT, Invoice.PAID}
-            and negative_total(self.instance)
+            and negative_total(self.instance, down_payment_total=down_payment_total)
         ):
             self.add_error("status", NEGATIVE_TOTAL)
 

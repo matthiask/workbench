@@ -975,37 +975,56 @@ class InvoicesAPITest(TestCase):
     def test_negative_totals_are_not_sent(self):
         """Invoices in preparation may have a negative total (work in
         progress), they can't be sent; credits are negative on purpose"""
-        invoice = factories.InvoiceFactory.create(
-            due_on=in_days(15),
-            postal_address=ADDRESS,
-            subtotal=100,
-            down_payment_total=300,
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        def invoice(**kwargs):
+            return factories.InvoiceFactory.create(
+                project=project,
+                customer=project.customer,
+                contact=project.contact,
+                due_on=in_days(15),
+                postal_address=ADDRESS,
+                **kwargs,
+            )
+
+        def send(invoice, data=None, query=""):
+            return self.client.patch(
+                f"/api/invoices/{invoice.pk}/{query}",
+                {"status": "sent"} | (data or {}),
+                content_type="application/json",
+            )
+
+        down_payment = invoice(
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=1000,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-30),
         )
-        self.assertLess(invoice.total, 0)
-        self.client.force_login(invoice.owned_by)
-        response = self.client.patch(
-            f"/api/invoices/{invoice.pk}/",
-            {"status": "sent"},
-            content_type="application/json",
+        final = invoice(subtotal=100)
+        down_payment.down_payment_applied_to = final
+        down_payment.save()
+        final.down_payment_total = down_payment.total_excl_tax
+        final.save()
+        self.assertLess(final.total, 0)
+        response = send(final)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("negative", response.json()["detail"][0]["msg"])
+
+        # Also with down payments selected when sending
+        down_payment.down_payment_applied_to = None
+        down_payment.save()
+        other = invoice(subtotal=100)
+        response = send(
+            other,
+            {"down_payments": [down_payment.pk]},
+            "?ignore_warnings=down-payments-exceed-total",
         )
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn("negative", response.json()["detail"][0]["msg"])
 
-        project = factories.ProjectFactory.create(owned_by=invoice.owned_by)
-        credit = factories.InvoiceFactory.create(
-            project=project,
-            customer=project.customer,
-            contact=project.contact,
-            type=Invoice.CREDIT,
-            due_on=in_days(15),
-            postal_address=ADDRESS,
-            subtotal=-100,
-        )
-        response = self.client.patch(
-            f"/api/invoices/{credit.pk}/",
-            {"status": "sent"},
-            content_type="application/json",
-        )
+        credit = invoice(type=Invoice.CREDIT, subtotal=-100)
+        response = send(credit)
         self.assertEqual(response.status_code, 200, response.content)
 
     def test_short_postal_address(self):
