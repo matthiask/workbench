@@ -241,12 +241,10 @@ class ProjectSearchForm(Form):
         elif data.get("s") == "old-projects":
             queryset = queryset.old_projects()
         elif data.get("s") == "to-be-closed":
-            from workbench.projects.closing import old_projects
+            from workbench.projects.closing import old_project_ids
 
-            rows = old_projects()
-            queryset = queryset.filter(
-                id__in=[row["project"].id for row in rows["to_close"] + rows["stale"]]
-            )
+            ids = old_project_ids()
+            queryset = queryset.filter(id__in=ids["to_close"] | ids["stale"])
         elif data.get("s") == "empty-logbook":
             queryset = queryset.empty_logbook()
         elif data.get("s") == "invalid-customer-contact-combination":

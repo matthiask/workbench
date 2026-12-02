@@ -456,13 +456,20 @@ class Project(Model):
     def announced_closing(self):
         """The day the project will be closed if it stays old, else None
         (``workbench.projects.closing``)"""
-        from workbench.projects.closing import WAIT_DAYS, is_announced, old_projects
+        from workbench.projects.closing import (
+            WAIT_DAYS,
+            is_announced,
+            last_activity,
+            old_project_ids,
+        )
 
         if self.closed_on or not self.close_announced_on:
             return None
-        # Still to be closed, like the task decides
-        rows = old_projects(projects=Project.objects.filter(pk=self.pk))["to_close"]
-        if not (rows and is_announced(rows[0])):
+        # Still to be closed (cached), without activity since (live)
+        if self.id not in old_project_ids()["to_close"] or not is_announced({
+            "project": self,
+            "last_activity": last_activity([self])[self.id],
+        }):
             return None
         return self.close_announced_on + dt.timedelta(days=WAIT_DAYS)
 

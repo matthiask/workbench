@@ -1,7 +1,9 @@
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -47,6 +49,7 @@ def offer(project, **kwargs):
 class OldProjectsTest(TestCase):
     def setUp(self):
         deactivate_all()
+        cache.clear()
 
     def test_old_projects(self):
         """Orders and maintenance projects without activity for 120 days are
@@ -370,6 +373,7 @@ class OldProjectsTest(TestCase):
 class ClosingMailsTest(TestCase):
     def setUp(self):
         deactivate_all()
+        cache.clear()
 
     def test_no_mail_without_content(self):
         """Owners without old projects get no mail"""
@@ -459,6 +463,26 @@ class ClosingMailsTest(TestCase):
 class ProjectPageTest(TestCase):
     def setUp(self):
         deactivate_all()
+        cache.clear()
+
+    def test_cached(self):
+        """The project page uses the cached old projects, logged hours count
+        live"""
+        project = old_project()
+        self.client.force_login(project.owned_by)
+        close_old_projects(today=MONDAY)
+        with mock.patch(
+            "workbench.projects.closing.old_projects",
+            side_effect=AssertionError("Not cached"),
+        ):
+            for _ in range(2):
+                self.assertContains(
+                    self.client.get(project.get_absolute_url()), "Will be closed on"
+                )
+            factories.LoggedHoursFactory.create(service=project.services.get())
+            self.assertNotContains(
+                self.client.get(project.get_absolute_url()), "Will be closed on"
+            )
 
     def test_project_page(self):
         """The project page shows the announced closing, the project list

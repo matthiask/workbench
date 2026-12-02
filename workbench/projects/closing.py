@@ -8,14 +8,16 @@ import datetime as dt
 from collections import defaultdict
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Max
+from django.db.models.signals import post_delete, post_save
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.deals.models import ClosingType, Deal
-from workbench.invoices.models import Invoice
+from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
@@ -245,6 +247,51 @@ def old_projects(today=None, *, projects=None):
     return result
 
 
+# The projects to close and the stale ones (IDs) are cached: the project page
+# and the project list's filter don't compute them each time
+CACHE_TIMEOUT = 3600
+
+
+def _cache_key(today):
+    return f"old-projects:{today.isoformat()}"
+
+
+def _summary(rows):
+    return {
+        "to_close": {row["project"].id for row in rows["to_close"]},
+        "stale": {row["project"].id for row in rows["stale"]},
+    }
+
+
+def old_project_ids(today=None):
+    """The IDs of ``old_projects()``, cached; activity on a project doesn't
+    clear them (check ``is_announced()`` for it), changes to what keeps
+    projects open do"""
+    today = today or dt.date.today()
+    return cache.get_or_set(
+        _cache_key(today), lambda: _summary(old_projects(today)), CACHE_TIMEOUT
+    )
+
+
+def forget_old_projects(**kwargs):
+    cache.delete(_cache_key(dt.date.today()))
+
+
+def connect_signals():
+    """Changes to what keeps projects open clear the cached IDs"""
+    for model in [
+        Invoice,
+        Offer,
+        Deal,
+        PlannedWork,
+        ExternalWork,
+        ProjectedInvoice,
+        Project,
+    ]:
+        post_save.connect(forget_old_projects, sender=model)
+        post_delete.connect(forget_old_projects, sender=model)
+
+
 def is_announced(row):
     """Whether the closing has been announced since the last activity"""
     announced = row["project"].close_announced_on
@@ -316,6 +363,7 @@ def close_old_projects(*, today=None):
         row["closes_on"] = row["project"].close_announced_on + dt.timedelta(
             days=WAIT_DAYS
         )
+    cache.set(_cache_key(today), _summary(rows), CACHE_TIMEOUT)
 
     _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"])
     _mail_productivity(closed)
