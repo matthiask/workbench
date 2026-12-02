@@ -1767,6 +1767,26 @@ class ProjectsTest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.offer, offer)
 
+    def test_new_services_in_offers_require_controlling(self):
+        """Without controlling, new services aren't created in an offer, also
+        not with the offer in the URL"""
+        offer = factories.OfferFactory.create()
+        project = offer.project
+        self.client.force_login(project.owned_by)
+        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+            response = self.client.post(
+                project.urls["createservice"] + f"?offer={offer.pk}",
+                {
+                    "title": "Consulting service",
+                    "effort_type": "Consulting",
+                    "effort_rate": "180",
+                    "allow_logging": True,
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(project.services.get().offer)
+
     def test_logged_services_stay_out_of_retainers(self):
         """Services with logged hours or costs aren't moved into budget
         retainers, logging on them would stop; by dragging, the service form
