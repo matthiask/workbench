@@ -367,6 +367,95 @@ class OldProjectsTest(TestCase):
 
 
 @travel("2026-11-02 08:00")
+class ClosingMailsTest(TestCase):
+    def setUp(self):
+        deactivate_all()
+
+    def test_no_mail_without_content(self):
+        """Owners without old projects get no mail"""
+        factories.LoggedHoursFactory.create()
+        close_old_projects(today=MONDAY)
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_owners_who_left(self):
+        """Old projects of owners who left go to the people with bookkeeping,
+        else to the admins, who are told why"""
+        project = old_project(owned_by=factories.UserFactory.create(is_active=False))
+        admin = factories.UserFactory.create(is_admin=True)
+        close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        self.assertEqual(message.to, [admin.email])
+        self.assertIn("nobody has the feature bookkeeping", message.body)
+        self.assertIn(str(project), message.body)
+
+        mail.outbox.clear()
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        close_old_projects(today=MONDAY + dt.timedelta(days=7))
+        (message,) = mail.outbox
+        self.assertEqual(message.to, [bookkeeping.email])
+        self.assertNotIn("nobody has the feature bookkeeping", message.body)
+
+    def test_runs_twice_and_missed_mondays(self):
+        """A second run on the same Monday neither announces nor closes again;
+        a missed Monday is caught up on the next one"""
+        project = old_project()
+        close_old_projects(today=MONDAY)
+        close_old_projects(today=MONDAY)
+        project.refresh_from_db()
+        self.assertEqual(project.close_announced_on, MONDAY)
+
+        # Not run two weeks later, the Monday after closes it
+        close_old_projects(today=TWO_WEEKS_LATER + dt.timedelta(days=7))
+        project.refresh_from_db()
+        self.assertEqual(project.closed_on, TWO_WEEKS_LATER + dt.timedelta(days=7))
+        closed_on = project.closed_on
+        close_old_projects(today=TWO_WEEKS_LATER + dt.timedelta(days=7))
+        project.refresh_from_db()
+        self.assertEqual(project.closed_on, closed_on)
+
+    def test_offers_sent_before_are_declined(self):
+        """Offers in preparation which have been sent before are declined,
+        not discarded, like when closing by hand"""
+        project = old_project()
+        revised = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 4, 1),
+            valid_until=dt.date(2026, 4, 30),
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        revised.status = Offer.IN_PREPARATION
+        revised.save()
+        Offer.objects.filter(pk=revised.pk).update(created_at=LONG_AGO)
+        close_old_projects(today=MONDAY)
+        close_old_projects(today=TWO_WEEKS_LATER)
+        revised.refresh_from_db()
+        self.assertEqual(revised.status, Offer.DECLINED)
+
+    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    def test_digest_only_lists_closed_projects(self):
+        """The digest lists what has been closed, not the stale projects"""
+        closed = old_project()
+        stale = old_project()
+        factories.InvoiceFactory.create(
+            project=stale,
+            customer=stale.customer,
+            contact=stale.contact,
+            invoiced_on=dt.date(2026, 5, 1),
+            status=Invoice.IN_PREPARATION,
+        )
+        manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        close_old_projects(today=MONDAY)
+        mail.outbox.clear()
+        close_old_projects(today=TWO_WEEKS_LATER)
+        (digest,) = [m for m in mail.outbox if m.to == [manager.email]]
+        self.assertIn(str(closed), digest.body)
+        self.assertNotIn(str(stale), digest.body)
+        self.assertNotIn(str(stale), html_mail(digest))
+
+
+@travel("2026-11-02 08:00")
 class ProjectPageTest(TestCase):
     def setUp(self):
         deactivate_all()
