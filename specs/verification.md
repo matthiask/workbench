@@ -17,38 +17,12 @@ state.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
 
-Fifteenth round (2026-12-02), still open (risks verified with tests):
+Fifteenth round (2026-12-02), still open:
 
-- Bug, low: `Offer.copy_to()` leaves the postal address empty when the
-  target project has no address choices; accepting a deal with such a
-  copy fails with "This field cannot be blank." without naming the field.
-- `/api/me/overview/` returns planned work without `PLANNING`;
-  `?without_deal=true` on offers works without `DEALS`.
-- `wb planning import` rejects the top-level keys of the context
-  (`project`, `offers`, `users`, `external_work`, ...); `milestones` and
-  `planned_work` (with their IDs) round-trip. Accept and ignore the rest,
-  or document it in the skill?
-- Logged costs in past years don't warn like hours (`past-years-hours`);
-  they change past years' third party costs and gross margin.
-- Absences keep their days when holidays or employments change later:
-  sickness and other non-vacation absences then credit hours in the AWT
-  (a holiday added in a week of sickness: +8h), capacity drops. Vacation
-  evens out through the vacation days. Warn when saving holidays or
-  employments overlapping absences?
 - Cancelling a paid invoice keeps the payment date as `closed_on`, the key
-  data API counts the cancellation in the payment month (maybe a month
-  reported already).
-- Declining an accepted deal leaves its accepted offers accepted, they
-  silently count as accepted offers without deal; offers linked later are
-  declined. Warn?
-- Non-URL external references from before the URL validator (services had
-  free text since May 2026) block saving and accepting deals until fixed;
-  the messages are clear. Check the installations' data.
-- The logging statistics show insufficient breaks also where `BREAKS_NAG`
-  is off.
-- `third_party_costs()` in `reporting/squeeze.py` is unused, the docs and
-  AGENTS.md still name it as the rule (`gross_margin_components()` repeats
-  its max).
+  data API counts the cancellation in the payment month. Probably never
+  happens; checking production with the audit log (status 40 → 50) and
+  payments assigned to cancelled invoices.
 
 ## Decided
 
@@ -175,6 +149,12 @@ Fifteenth round (2026-12-02), still open (risks verified with tests):
 - Services with logged hours or costs can't be moved into budget retainers
   (dragging, the service form, the offer form, the API), logging on them
   would stop. Retainers in preparation already don't count anywhere.
+- Declining a deal warns about accepted offers staying accepted
+  (`accepted-offers-stay`). Copies into another customer's project without
+  address choices get no postal address (not another customer's); settling
+  them with a deal names the field.
+- Non-URL external references from before the validator: none in the data
+  (checked 2026-12-02).
 
 ### Reports and key figures
 
@@ -278,6 +258,12 @@ Fifteenth round (2026-12-02), still open (risks verified with tests):
 - More than 20 hours on a day warn (`many-hours`, e.g. 75 instead of 7.5);
   forgotten hours logged at once may add up to a lot, logging them late is
   their problem.
+- Absences keep the days entered; saving holidays or employments (admin)
+  warns about overlapping absences the target counts differently now
+  (sickness doesn't count as a holiday). Costs in past years warn
+  (`past-years-costs`, probably an editing error).
+- Insufficient breaks in the logging statistics only for users with
+  `BREAKS_NAG`.
 
 ### Planning
 
@@ -338,6 +324,8 @@ Fifteenth round (2026-12-02), still open (risks verified with tests):
   by itself) are done once for 24 hours; a new `wb` command gets a new key,
   so skills check what was saved before running a failed change again.
   Keys belong to the user, not the token.
+- The planning import stays strict: only milestones and planned work (and
+  the IDs to delete), the skill says so.
 
 ### Nightly tasks and mails
 
