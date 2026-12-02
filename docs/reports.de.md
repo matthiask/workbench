@@ -43,10 +43,10 @@ Daten.
   fehlt, werden nicht bewertet und separat aufgeführt.
   Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die
   Arbeit leistet, sobald ihr Zielprojekt angegeben ist. Verschieben lässt
-  sich nur Budget, das auf einem Projekt verrechnet (oder dorthin
-  verschoben) wurde; Rechnungen stornieren, gutschreiben oder kürzen und
-  Verschiebungen weiter oben ändern wird abgelehnt, solange dieses Budget
-  verschoben ist.
+  sich nur Budget, das auf einem Projekt verrechnet wurde, und nur einmal:
+  Verschiebungen lassen sich nicht verketten. Rechnungen stornieren,
+  gutschreiben oder kürzen wird abgelehnt, solange ihr Budget verschoben
+  ist; reduziere oder lösche zuerst die Verschiebung.
 - **Geplanter Umsatz**: die geplante Verrechnung offener Projekte, die
   noch nicht verrechnet ist, pro Monat, ohne Fremdkosten. Rechnungen
   brauchen die ältesten Planungen zuerst auf; nicht rechtzeitig

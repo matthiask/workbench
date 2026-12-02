@@ -16,7 +16,6 @@ from workbench.contacts.models import Organization, Person
 from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.projects.merge import merge_services
 from workbench.projects.models import (
-    BUDGET_TRANSFERRED,
     BudgetTransfer,
     Campaign,
     Project,
@@ -1282,25 +1281,30 @@ class BudgetTransferForm(ModelForm):
                 "amount",
                 _(
                     "At most %(amount)s can be transferred: what has been"
-                    " invoiced on %(project)s and transferred to it, less its"
-                    " other transfers."
+                    " invoiced on %(project)s, less its other transfers."
                 )
                 % {"amount": currency(max(invoiced, Z2)), "project": self.project},
             )
-        # The previous target may pass the budget on
-        if self.instance.pk and (
-            old := BudgetTransfer.objects
-            .filter(pk=self.instance.pk)
-            .select_related("to_project")
-            .first()
-        ):
-            staying = (amount or Z2) if data.get("to_project") == old.to_project else Z2
-            if (
-                old.to_project
-                and budget_available(old.to_project, without_transfer=old.pk) + staying
-                < 0
-            ):
-                self.add_error(None, BUDGET_TRANSFERRED % {"project": old.to_project})
+        # No chains: budget moves once, from where it has been invoiced
+        others = BudgetTransfer.objects.exclude(pk=self.instance.pk)
+        if others.filter(to_project=self.project).exists():
+            self.add_error(
+                None,
+                _(
+                    "Budget has been transferred to %(project)s, transfers"
+                    " can't be chained."
+                )
+                % {"project": self.project},
+            )
+        if to_project and others.filter(from_project=to_project).exists():
+            self.add_error(
+                "to_project",
+                _(
+                    "%(project)s transfers budget away itself, transfers"
+                    " can't be chained."
+                )
+                % {"project": to_project},
+            )
         if amount and amount > self.available_amount() and not self.has_error("amount"):
             self.add_warning(
                 _(
@@ -1331,8 +1335,7 @@ class BudgetTransferForm(ModelForm):
         return data
 
     def invoiced_amount(self):
-        """What has been invoiced on this project and transferred to it,
-        without its other transfers"""
+        """What has been invoiced on this project less its other transfers"""
         return budget_available(self.project, without_transfer=self.instance.pk)
 
     def sold_amount(self):

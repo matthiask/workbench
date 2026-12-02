@@ -1172,8 +1172,8 @@ class Service(ServiceBase):
 
 
 def budget_available(project, *, without_invoice=None, without_transfer=None):
-    """What has been invoiced on the project and transferred to it less its
-    transfers away; never below zero (only invoiced budget moves)"""
+    """What has been invoiced on the project (and transferred to it) less its
+    transfers away; transfers aren't chained, only invoiced budget moves"""
     from workbench.invoices.models import Invoice
 
     invoiced = (
@@ -1197,7 +1197,7 @@ def budget_available(project, *, without_invoice=None, without_transfer=None):
 
 BUDGET_TRANSFERRED = _(
     "Budget of %(project)s has been transferred to other projects, this would"
-    " leave less than has been transferred. Lower or delete those transfers"
+    " leave less than has been transferred. Lower or delete the transfers"
     " first."
 )
 
@@ -1298,19 +1298,6 @@ class BudgetTransfer(Model):
     @property
     def is_reserved(self):
         return self.to_project_id is None
-
-    @classmethod
-    def allow_delete(cls, instance, request):
-        # The target may pass the budget on
-        if (
-            instance.to_project_id
-            and budget_available(instance.to_project, without_transfer=instance.pk) < 0
-        ):
-            messages.error(
-                request, BUDGET_TRANSFERRED % {"project": instance.to_project}
-            )
-            return False
-        return super().allow_delete(instance, request)
 
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)

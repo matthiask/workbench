@@ -408,8 +408,8 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(response.status_code, 201)
 
     def test_only_invoiced_budget_moves(self):
-        """Only what has been invoiced (and transferred to the project) can be
-        transferred, else projects could transfer budget they never had"""
+        """Only what has been invoiced can be transferred, else projects
+        could transfer budget they never had"""
         user = factories.UserFactory.create()
         source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
         self.client.force_login(user)
@@ -433,17 +433,6 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(transfer(600).status_code, 201)
         self.assertContains(transfer(500), message)
 
-        # Budget transferred to the project counts too
-        other = self.campaign_project(user=user, invoiced=Decimal(5000), hours=4)
-        BudgetTransfer.objects.create(
-            from_project=other,
-            to_project=source,
-            title="In",
-            amount=300,
-            created_by=user,
-        )
-        self.assertEqual(transfer(500).status_code, 201)
-
     def test_positive_amounts(self):
         """Transfers move positive amounts"""
         user = factories.UserFactory.create()
@@ -459,62 +448,76 @@ class BudgetTransferTest(TestCase):
                 self.assertEqual(response.status_code, 200)
         self.assertFalse(BudgetTransfer.objects.exists())
 
-    def test_transferred_budget_stays_covered(self):
-        """Budget transferred away stays covered: cancelling the invoice of
-        the source and changing transfers further up a chain are refused"""
+    def test_no_chains(self):
+        """Budget transferred to a project isn't transferred further, and
+        projects transferring budget away don't receive any"""
         user = factories.UserFactory.create()
         source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
-        middle = factories.ProjectFactory.create(owned_by=user)
+        middle = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
         target = factories.ProjectFactory.create(owned_by=user)
-        first = BudgetTransfer.objects.create(
+        BudgetTransfer.objects.create(
             from_project=source,
             to_project=middle,
+            title="First",
+            amount=500,
+            created_by=user,
+        )
+        self.client.force_login(user)
+        message = "can't be chained"
+
+        def transfer(project, **data):
+            return self.client.post(
+                f"/api/projects/{project.pk}/budget-transfers/"
+                "?ignore_warnings=budget-transfer-beyond-offers",
+                {"title": "Next", "amount": 100} | data,
+                content_type="application/json",
+            )
+
+        response = transfer(middle, to_project=target.pk)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+        giver = factories.ProjectFactory.create(owned_by=user)
+        BudgetTransfer.objects.create(
+            from_project=giver, title="Reserved", amount=100, created_by=user
+        )
+        response = transfer(target, to_project=giver.pk)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn(message, response.json()["detail"][-1]["msg"])
+
+    def test_transferred_budget_stays_covered(self):
+        """Cancelling the invoice of a project whose budget has been
+        transferred away is refused, lower or delete the transfer first"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=factories.ProjectFactory.create(owned_by=user),
             title="First",
             amount=1000,
             created_by=user,
         )
-        BudgetTransfer.objects.create(
-            from_project=middle,
-            to_project=target,
-            title="Second",
-            amount=1000,
-            created_by=user,
-        )
         self.client.force_login(user)
-        message = "has been transferred"
-
-        # Cancelling the source's invoice
         invoice = source.invoices.get()
-        response = self.client.patch(
-            f"/api/invoices/{invoice.pk}/"
-            "?ignore_warnings=maybe-unintentional-invoice-change"
-            "&ignore_warnings=status-unexpected"
-            "&ignore_warnings=status-change-but-already-closed",
-            {
-                "status": "canceled",
-                "payment_notice": "Wrong customer",
-                "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
-            },
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertIn(message, response.json()["detail"][0]["msg"])
 
-        # Changing the transfer the middle passes on
-        url = f"/api/budget-transfers/{first.pk}/"
-        for patch in [{"amount": "100"}, {"to_project": target.pk}]:
-            with self.subTest(patch=patch):
-                response = self.client.patch(
-                    url + "?ignore_warnings=budget-transfer-beyond-offers",
-                    patch,
-                    content_type="application/json",
-                )
-                self.assertEqual(response.status_code, 422, response.content)
-                self.assertIn(message, response.json()["detail"][0]["msg"])
-        response = self.client.delete(url)
+        def cancel():
+            return self.client.patch(
+                f"/api/invoices/{invoice.pk}/"
+                "?ignore_warnings=maybe-unintentional-invoice-change"
+                "&ignore_warnings=status-unexpected"
+                "&ignore_warnings=status-change-but-already-closed",
+                {
+                    "status": "canceled",
+                    "payment_notice": "Wrong customer",
+                    "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
+                },
+                content_type="application/json",
+            )
+
+        response = cancel()
         self.assertEqual(response.status_code, 422, response.content)
-        self.assertIn(message, response.json()["detail"][0]["msg"])
-        self.assertTrue(BudgetTransfer.objects.filter(pk=first.pk).exists())
+        self.assertIn("has been transferred", response.json()["detail"][0]["msg"])
+        transfer.delete()
+        self.assertEqual(cancel().status_code, 200)
 
     def test_no_transfers_to_closed_projects(self):
         """Budget doesn't move to closed projects, transfers to projects
