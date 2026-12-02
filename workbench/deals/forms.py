@@ -416,6 +416,12 @@ class SetStatusForm(ModelForm):
             except (TypeError, ValueError) as exc:
                 raise BadRequest from exc
         was_open = instance.closed_on is None
+        # The API sets the new status on the instance already
+        status_changes = (
+            not instance.pk
+            or Deal.objects.filter(pk=instance.pk).values_list("status", flat=True)[0]
+            != status
+        )
         instance.status = status
         if instance.status in {Deal.ACCEPTED, Deal.DECLINED}:
             # Closed deals keep their date when changing the closing
@@ -489,12 +495,16 @@ class SetStatusForm(ModelForm):
                     # Customers may have received drafts of offers in
                     # preparation; service groups are never sent. Settled
                     # offers (by another deal, the offer form or before
-                    # reopening this deal) are only changed when selected.
+                    # reopening this deal) are only changed when selected,
+                    # so are offers linked to the deal after closing it when
+                    # only its closing changes.
                     initial=[
                         offer.id
                         for offer in related_offers
                         if offer.status in {offer.IN_PREPARATION, offer.OFFERED}
-                    ],
+                    ]
+                    if status_changes
+                    else [],
                 )
                 self.fields["related_offers"].choices = [
                     (

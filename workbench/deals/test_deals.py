@@ -392,6 +392,23 @@ class DealsTest(TestCase):
         copy.refresh_from_db()
         self.assertEqual(copy.status, Offer.ACCEPTED)
 
+    def test_resaving_accepted_deal_keeps_offers(self):
+        """Changing the closing of an accepted deal doesn't preselect offers
+        linked to it later, they keep their status"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-40),
+            closing_type=factories.ClosingTypeFactory.create(represents_a_win=True),
+        )
+        offer = factories.OfferFactory.create(
+            status=Offer.OFFERED, offered_on=in_days(-10), valid_until=in_days(20)
+        )
+        deal.related_offers.add(offer)
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.get(deal.urls["set_status"] + f"?status={Deal.ACCEPTED}")
+        self.assertEqual(response.context["form"]["related_offers"].value(), [])
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()
