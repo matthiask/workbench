@@ -6,6 +6,7 @@ from django.utils.translation import deactivate_all
 
 from workbench import factories
 from workbench.offers.models import Offer
+from workbench.planning.models import ExternalWork
 from workbench.tools.validation import in_days, monday
 
 
@@ -1280,3 +1281,32 @@ class PlanningAPITest(TestCase):
         self.assertTrue(project.external_work.exists())
         self.client.delete(url)
         self.assertFalse(project.external_work.exists())
+
+    def test_unchanged_dates_dont_warn(self):
+        """Work planned after its milestone only warns when the milestone's
+        date or the work's weeks or milestone change"""
+        project = factories.ProjectFactory.create()
+        milestone = factories.MilestoneFactory.create(project=project, date=in_days(14))
+        late = [monday(in_days(28))]
+        factories.PlannedWorkFactory.create(
+            project=project, milestone=milestone, weeks=late
+        )
+        ew = ExternalWork.objects.create(
+            project=project,
+            milestone=milestone,
+            provided_by=factories.OrganizationFactory.create(),
+            created_by=project.owned_by,
+            title="Printing",
+            weeks=late,
+        )
+        self.client.force_login(project.owned_by)
+
+        for url, patch in [
+            (f"/api/planning/milestones/{milestone.pk}/", {"title": "Renamed"}),
+            (f"/api/planning/external-work/{ew.pk}/", {"notes": "Changed"}),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.patch(
+                    url, patch, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 200, response.content)

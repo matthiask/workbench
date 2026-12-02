@@ -93,8 +93,10 @@ class MilestoneForm(ModelForm):
         if not self.instance.pk and self.project.closed_on:
             raise forms.ValidationError(_("The project is closed."))
 
+        # Only when the date changes, so that saving it unchanged isn't blocked
         if (
             self.instance.pk
+            and "date" in self.changed_data
             and (date := data.get("date"))
             and (
                 after := [
@@ -297,7 +299,15 @@ class PlannedWorkForm(ModelForm):
         ):
             self.add_error("weeks", _("The project is closed."))
 
-        if (weeks := data.get("weeks")) and (milestone := data.get("milestone")):
+        # Only when new or when the weeks or the milestone change, so that
+        # saving the work unchanged isn't blocked
+        if (
+            (weeks := data.get("weeks"))
+            and (milestone := data.get("milestone"))
+            and (
+                not self.instance.pk or {"weeks", "milestone"} & set(self.changed_data)
+            )
+        ):
             if after := [week for week in weeks if week >= monday(milestone.date)]:
                 self.add_warning(
                     _(
@@ -484,7 +494,15 @@ class ExternalWorkForm(ModelForm):
         ):
             self.add_error("weeks", _("The project is closed."))
 
-        if (weeks := data.get("weeks")) and (milestone := data.get("milestone")):
+        # Only when new or when the weeks or the milestone change, so that
+        # saving the work unchanged isn't blocked
+        if (
+            (weeks := data.get("weeks"))
+            and (milestone := data.get("milestone"))
+            and (
+                not self.instance.pk or {"weeks", "milestone"} & set(self.changed_data)
+            )
+        ):
             if after := [week for week in weeks if week >= monday(milestone.date)]:
                 self.add_warning(
                     _(
