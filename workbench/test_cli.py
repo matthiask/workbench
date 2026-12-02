@@ -663,6 +663,22 @@ class CLITest(TestCase):
         self.assertEqual(result.exit_code, 2)
         self.assertIn("1:hours", result.output)
 
+        # Lines differing from their service or source
+        factories.LoggedHoursFactory.create(service=maintenance, hours=3)
+        result = self.wb(
+            "invoices",
+            "create",
+            "--project",
+            project.pk,
+            "--service",
+            f"{maintenance.pk}:logbook",
+            "--lines",
+            self.file(f"{maintenance.pk}: {{title: Workshop, hours: 2}}\n"),
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        line = Invoice.objects.latest("pk").services.get()
+        self.assertEqual((line.title, line.effort_hours), ("Workshop", 2))
+
     def test_invoices_create(self):
         """Invoices in preparation are created from offers or with amounts"""
         project = factories.ProjectFactory.create(owned_by=self.user)

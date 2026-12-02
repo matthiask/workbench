@@ -11,11 +11,6 @@ state.
 
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
-- Postponed: the API and `wb invoices create` can't override the lines
-  (title, description, effort type, hours, rate, cost) when creating
-  invoices; creating invoices through the API is special, revisit later.
-  The lines of invoices in preparation can be changed afterwards
-  (`/api/invoices/services/`). Closing projects through it isn't needed.
 
 ## Decided
 
@@ -323,6 +318,10 @@ state.
   Keys belong to the user, not the token.
 - The planning import stays strict: only milestones and planned work (and
   the IDs to delete), the skill says so.
+- Creating services invoices overrides lines like the web form (`lines`
+  by service ID, `wb invoices create --lines FILE`); hours and costs left
+  out come from the source. Closing projects through invoice creation
+  isn't needed (the checkbox is gone).
 
 ### Nightly tasks and mails
 

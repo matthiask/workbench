@@ -377,6 +377,32 @@ TYPES = {
 }
 
 
+class InvoiceLineIn(InputSchema):
+    """The line of a service differing from the service or its source"""
+
+    title: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    effort_type: str | None = Field(default=None, max_length=50)
+    hours: Decimal | None = Field(
+        default=None, ge=0, description="Defaults to the source's hours."
+    )
+    hourly_rate: Decimal | None = Field(default=None, ge=0)
+    cost: Decimal | None = Field(
+        default=None, description="Defaults to the source's costs."
+    )
+
+
+# Names in the API and the per service fields of the invoice creation form
+INVOICE_LINE_FIELDS = {
+    "title": "title",
+    "description": "description",
+    "effort_type": "effort_type",
+    "hours": "effort_hours",
+    "hourly_rate": "effort_rate",
+    "cost": "cost",
+}
+
+
 class InvoiceIn(InputSchema):
     project: int | None = Field(
         default=None,
@@ -415,6 +441,13 @@ class InvoiceIn(InputSchema):
         default_factory=list,
         description="Services invoices: IDs of the services on which logging"
         " is disabled after invoicing them.",
+    )
+    lines: dict[int, InvoiceLineIn] = Field(
+        default_factory=dict,
+        description="Services invoices: lines (by service ID) differing from"
+        " the service or its source, like in the web form; fields left out"
+        " come from the service, hours and costs from the source (the offer,"
+        " or the logbook up to the cutoff date).",
     )
     logbook_cutoff_date: dt.date | None = Field(
         default=None,
@@ -586,6 +619,13 @@ def _invoice_form(request, data, error):  # noqa: C901
             values[f"source_{id}"] = source
         else:
             error(["sources", str(id)], not_selected % id)
+    for id, line in data.lines.items():
+        if f"title_{id}" not in form.fields or id not in selected:
+            error(["lines", str(id)], not_selected % id)
+            continue
+        for field, form_field in INVOICE_LINE_FIELDS.items():
+            if (value := getattr(line, field)) is not None:
+                values[f"{form_field}_{id}"] = value
     for index, id in enumerate(data.disable_logging):
         if f"disable_logging_{id}" in form.fields and id in selected:
             values[f"disable_logging_{id}"] = True
@@ -617,7 +657,8 @@ def invoice_create(
     ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Create an invoice in preparation (a draft), validated like in the web
-    interface
+    interface; the lines of services invoices may differ from their
+    services and sources (``lines``)
 
     Warnings of the web interface are errors here unless ignored by their
     code; nothing is saved if anything is invalid or with ``dry_run``."""
@@ -639,6 +680,11 @@ def invoice_create(
             field: ["sources", field.removeprefix("source_")]
             for field in form.fields
             if field.startswith("source_")
+        }
+        | {
+            f"{form_field}_{id}": ["lines", str(id), field]
+            for id in data.lines
+            for field, form_field in INVOICE_LINE_FIELDS.items()
         },
         ignore_warnings=ignore_warnings,
     )

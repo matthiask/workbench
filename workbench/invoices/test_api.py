@@ -779,6 +779,57 @@ class InvoicesAPITest(TestCase):
         self.assertIn("attachment", response["content-disposition"])
         self.assertTrue(b"".join(response).startswith(b"%PDF"))
 
+    def test_create_draft_with_lines(self):
+        """The lines of services invoices can differ from their services and
+        sources, like in the web form; hours and costs left out come from
+        the source"""
+        project = factories.ProjectFactory.create(title="Relaunch")
+        factories.PostalAddressFactory.create(person=project.contact)
+        consulting = factories.ServiceFactory.create(
+            project=project,
+            title="Consulting",
+            effort_type="Consulting",
+            effort_rate=200,
+        )
+        factories.LoggedHoursFactory.create(service=consulting, hours=3)
+        hosting = factories.ServiceFactory.create(project=project, cost=500)
+        self.client.force_login(project.owned_by)
+
+        def create(data, query=""):
+            return self.client.post(
+                f"/api/invoices/{query}", data, content_type="application/json"
+            )
+
+        response = create({
+            "project": project.pk,
+            "services": [consulting.pk, hosting.pk],
+            "lines": {
+                consulting.pk: {
+                    "title": "Workshop",
+                    "description": "Kick-off workshop",
+                    "hours": "2.5",
+                },
+                hosting.pk: {"cost": "450.00"},
+            },
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        lines = {line["title"]: line for line in response.json()["services"]}
+        self.assertEqual(lines["Workshop"]["description"], "Kick-off workshop")
+        self.assertEqual(response.json()["total_excl_tax"], "950.00")
+
+        # Only services which are invoiced
+        other = factories.ServiceFactory.create(project=project)
+        response = create({
+            "project": project.pk,
+            "services": [consulting.pk],
+            "lines": {other.pk: {"title": "Other"}},
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"],
+            ["body", "data", "lines", str(other.pk)],
+        )
+
     def test_create_draft_with_down_payments(self):
         """Final invoices deduct the down payments given"""
         project = factories.ProjectFactory.create()

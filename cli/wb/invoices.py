@@ -23,6 +23,7 @@ from wb.core import (
     format_bool,
     ignore_warnings_option,
     link,
+    load,
     make_table,
     page_options,
     page_params,
@@ -262,6 +263,13 @@ def _parse_services(_ctx, _param, values):
     help="Only logged work up to this date.",
 )
 @click.option(
+    "--lines",
+    type=click.File("r"),
+    help="YAML or JSON file of lines differing from their service or source,"
+    " by service ID: title, description, effort_type, hours, hourly_rate,"
+    " cost (e.g. 42: {title: Workshop, hours: 2.5}).",
+)
+@click.option(
     "--down-payment",
     "down_payments",
     type=int,
@@ -302,6 +310,7 @@ def create_invoice(
     disable_logging,
     down_payments,
     logbook_cutoff_date,
+    lines,
     title,
     description,
     subtotal,
@@ -349,6 +358,10 @@ def create_invoice(
             data["sources"] = sources
     if disable_logging:
         data["disable_logging"] = list(disable_logging)
+    if lines:
+        if not isinstance(content := load(lines), dict):
+            terminate("The lines have to map service IDs to their fields.")
+        data["lines"] = content
     if down_payments:
         data["down_payments"] = list(down_payments)
     for key, value in [
