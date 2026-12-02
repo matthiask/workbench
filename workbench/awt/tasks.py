@@ -1,8 +1,6 @@
 import datetime as dt
 from decimal import Decimal
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.utils.translation import override
 
 from workbench.accounts.features import FEATURES
@@ -15,6 +13,7 @@ from workbench.awt.holidays import (
 )
 from workbench.awt.models import Absence, Holiday, WorkingTimeModel, Year
 from workbench.awt.reporting import annual_working_time_warnings
+from workbench.tools.mails import render_mail
 from workbench.tools.validation import in_days, logbook_lock
 
 
@@ -84,9 +83,9 @@ def annual_working_time_warnings_mails():
     ]
 
     if warning_all:
-        render_to_mail(
+        render_mail(
             "awt/awt_warning_mail",
-            {"stats": stats, "WORKBENCH": settings.WORKBENCH},
+            {"stats": stats},
             to=[user.email for user in warning_all],
             reply_to=[user.email for user in warning_all],
         ).send()
@@ -95,13 +94,9 @@ def annual_working_time_warnings_mails():
         if row["user"] in warning_individual:
             # In the recipient's language, like the notes digest
             with override(row["user"].language):
-                render_to_mail(
+                render_mail(
                     "awt/individual_awt_warning_mail",
-                    row
-                    | {
-                        "month": stats["month"],
-                        "WORKBENCH": settings.WORKBENCH,
-                    },
+                    row | {"month": stats["month"]},
                     to=[row["user"].email],
                     reply_to=[user.email for user in warning_all],
                 ).send()

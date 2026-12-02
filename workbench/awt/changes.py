@@ -8,8 +8,6 @@ forms warn beforehand.
 import datetime as dt
 from decimal import Decimal
 
-from authlib.email import render_to_mail
-from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy, override
 
@@ -20,6 +18,7 @@ from workbench.awt.models import Absence
 from workbench.logbook.models import LoggedHours
 from workbench.projects.models import Service
 from workbench.tools.formats import days, hours, local_date_format
+from workbench.tools.mails import render_mail
 from workbench.tools.validation import monday
 
 
@@ -267,12 +266,8 @@ def changes_by_others_mails(*, today=None):
             changes = changes_by_others(start, end)
             if not changes["hours"] and not changes["absences"]:
                 return
-            render_to_mail(
+            render_mail(
                 "awt/changes_by_others_mail",
-                changes
-                | {
-                    "week_start": start.date(),
-                    "WORKBENCH": settings.WORKBENCH,
-                },
+                changes | {"week_start": start.date()},
                 to=[user.email],
             ).send()

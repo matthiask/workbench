@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:58+0100\n"
+"POT-Creation-Date: 2026-12-02 10:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -175,6 +175,7 @@ msgstr "Mitarbeiter:innen nerven wenn sie ihre Stunden spät eintragen."
 #: workbench/templates/accounts/team_detail.html
 #: workbench/templates/planning/campaign_planning.html
 #: workbench/templates/planning/campaign_planning_external.html
+#: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/planning_import.html
 #: workbench/templates/planning/project_planning.html
 #: workbench/templates/planning/project_planning_external.html
@@ -587,6 +588,7 @@ msgid "No annual working time defined for user %(user)s with working time model 
 msgstr "Keine Jahresarbeitszeit definiert für Mitarbeiter:in %(user)s mit Arbeitszeitmodell %(working_time_model)s."
 
 #: workbench/awt/apps.py workbench/awt/pdf.py
+#: workbench/templates/awt/individual_awt_warning_mail.html
 #: workbench/templates/awt/year_detail.html workbench/templates/base.html
 msgid "annual working time"
 msgstr "Jahresarbeitszeit"
@@ -1772,6 +1774,7 @@ msgstr "NOCH KEIN DATUM"
 #: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #: workbench/templates/logbook/loggedcost_detail.html
 #: workbench/templates/logbook/loggedcost_list.html
@@ -5302,6 +5305,7 @@ msgid "Target value: gross margin"
 msgstr "Erwartung Umsatz"
 
 #: workbench/reporting/squeeze.py
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #: workbench/templates/reporting/projected_gross_margin.html
 #: workbench/templates/reporting/squeeze.html workbench/tools/xlsx.py
@@ -5701,46 +5705,72 @@ msgstr "bestätigt"
 msgid "Confirm"
 msgstr "Bestätigen"
 
+#: workbench/templates/awt/awt_warning_mail.html
+#: workbench/templates/awt/awt_warning_mail.txt
+msgid "net work hours"
+msgstr "Stundensaldo"
+
+#: workbench/templates/awt/awt_warning_mail.html
+msgid "Last month"
+msgstr "Letzter Monat"
+
 #: workbench/templates/awt/awt_warning_mail.txt
 msgid "Annual working time warnings"
 msgstr "Arbeitszeit-Warnungen"
 
-#: workbench/templates/awt/awt_warning_mail.txt
-msgid "net work hours"
-msgstr "Stundensaldo"
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "These logged hours and absences were entered, deleted or changed by someone else than the person they belong to. The changes affect the annual working time."
+msgstr "Diese Stunden und Abwesenheiten wurden von jemand anderem als der Person, der sie gehören, erfasst, gelöscht oder geändert. Die Änderungen wirken sich auf die Jahresarbeitszeit aus."
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+#: workbench/templates/projects/project_profitability.html
+msgid "Logged hours"
+msgstr "Erfasste Stunden"
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+#: workbench/templates/invoices/invoice_detail.html
+#: workbench/templates/invoices/invoice_form.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "logged"
+msgstr "erfasst"
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "deleted"
+msgstr "gelöscht"
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "Absences"
+msgstr "Abwesenheiten"
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "entered"
+msgstr "erfasst"
 
 #: workbench/templates/awt/changes_by_others_mail.txt
 #, python-format
 msgid "Changes by others (week of %(day)s)"
 msgstr "Änderungen durch andere (Woche vom %(day)s)"
 
-#: workbench/templates/awt/changes_by_others_mail.txt
-msgid "These logged hours and absences were entered, deleted or changed by someone else than the person they belong to. The changes affect the annual working time."
-msgstr "Diese Stunden und Abwesenheiten wurden von jemand anderem als der Person, der sie gehören, erfasst, gelöscht oder geändert. Die Änderungen wirken sich auf die Jahresarbeitszeit aus."
+#: workbench/templates/awt/individual_awt_warning_mail.html
+#, python-format
+msgid "Your net work hours balance up to and including %(month)s is %(running_sum)s."
+msgstr "Dein Stundensaldo bis und mit %(month)s beträgt %(running_sum)s."
 
-#: workbench/templates/awt/changes_by_others_mail.txt
-#: workbench/templates/projects/project_profitability.html
-msgid "Logged hours"
-msgstr "Erfasste Stunden"
+#: workbench/templates/awt/individual_awt_warning_mail.html
+msgid "This is outside the range of +/- 40h."
+msgstr "Dies ist ausserhalb des Bereichs von +/- 40h."
 
-#: workbench/templates/awt/changes_by_others_mail.txt
-#: workbench/templates/invoices/invoice_detail.html
-#: workbench/templates/invoices/invoice_form.html
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-msgid "logged"
-msgstr "erfasst"
-
-#: workbench/templates/awt/changes_by_others_mail.txt
-msgid "deleted"
-msgstr "gelöscht"
-
-#: workbench/templates/awt/changes_by_others_mail.txt
-msgid "Absences"
-msgstr "Abwesenheiten"
-
-#: workbench/templates/awt/changes_by_others_mail.txt
-msgid "entered"
-msgstr "erfasst"
+#: workbench/templates/awt/individual_awt_warning_mail.html
+#, python-format
+msgid "The monthly balance of last month was %(monthly_sum)s."
+msgstr "Der Saldo des letzten Monats war %(monthly_sum)s."
 
 #: workbench/templates/awt/individual_awt_warning_mail.txt
 msgid "Annual working time warning"
@@ -6493,50 +6523,59 @@ msgstr "Kontakt fehlt"
 msgid "effort"
 msgstr "Aufwand"
 
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-msgid "Unsent projected invoices"
-msgstr "Nicht verschickte geplante Rechnungen"
-
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-#: workbench/templates/planning/changes_mail.txt
-#: workbench/templates/projects/budget_alert_mail.txt
-#, python-format
-msgid "Hello %(user)s"
-msgstr "Hallo %(user)s"
-
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #, python-format
 msgid "The projected gross margin up to %(eom)s hasn't been reached on the following projects:"
 msgstr "Der geplante bereinigte Umsatz per %(eom)s wurde bei folgenden Projekten noch nicht erreicht:"
 
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-msgid "Projected gross margin in total"
-msgstr "Geplanter bereinigter Umsatz gesamt"
-
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 #, python-format
 msgid "Projected gross margin up to %(eom)s"
 msgstr "Geplanter bereinigter Umsatz bis %(eom)s"
 
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Projected gross margin in total"
+msgstr "Geplanter bereinigter Umsatz gesamt"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "Invoiced excl. tax"
 msgstr "Verrechnet exkl. MwSt."
 
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-msgid "on invoices"
-msgstr "auf Rechnungen"
-
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "Invoiced gross margin"
 msgstr "Verrechneter bereinigter Umsatz"
 
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "on invoices"
+msgstr "auf Rechnungen"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged. Logged third party costs which haven't been invoiced yet therefore lower the invoiced gross margin."
 msgstr "Der bereinigte Umsatz ist das Rechnungstotal exkl. MwSt. abzüglich der Fremdkosten. Als Fremdkosten zählt der grössere Betrag: die Fremdkosten auf den Rechnungen oder die erfassten Fremdkosten. Erfasste Fremdkosten, welche noch nicht weiterverrechnet wurden, verringern deshalb den verrechneten bereinigten Umsatz."
 
+#: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "If you can't send the invoices, please update the projected invoices or close the project."
 msgstr "Wenn Du die Rechnungen nicht stellen kannst, aktualisiere bitte die geplanten Rechnungen oder schliesse das Projekt."
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+msgid "Unsent projected invoices"
+msgstr "Nicht verschickte geplante Rechnungen"
+
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+#: workbench/templates/mails/base.html
+#: workbench/templates/planning/changes_mail.txt
+#: workbench/templates/projects/budget_alert_mail.txt
+#, python-format
+msgid "Hello %(user)s"
+msgstr "Hallo %(user)s"
 
 #: workbench/templates/logbook/_loggedhours_row.html workbench/timer/models.py
 msgid "timestamp"
@@ -6584,6 +6623,12 @@ msgstr "Neue Leistung"
 msgid "The hours for invoicing take precedence when creating invoices."
 msgstr "Die Stunden für Verrechnung haben beim Erstellen von Rechnungen Vorrang."
 
+#: workbench/templates/mails/_change.html
+#: workbench/templates/planning/changes_mail.html
+#: workbench/templates/planning/changes_mail.txt
+msgid "Changed by"
+msgstr "Geändert von"
+
 #: workbench/templates/needs_action.html
 msgid "needs action"
 msgstr "Benötigt eine Aktion"
@@ -6591,6 +6636,11 @@ msgstr "Benötigt eine Aktion"
 #: workbench/templates/needs_action.html
 msgid "Shared"
 msgstr "Gemeinsam"
+
+#: workbench/templates/notes/notes_digest.html
+#: workbench/templates/notes/notes_digest.txt
+msgid "Others have added or edited these notes on your deals, invoices and projects. Read them in Workbench:"
+msgstr "Andere haben diese Notizen bei Deinen Geschäften, Rechnungen und Projekten hinzugefügt oder bearbeitet. Lies sie in Workbench:"
 
 #: workbench/templates/notes/notes_digest.txt
 #, python-format
@@ -6601,10 +6651,6 @@ msgstr "Neue Notizen bei Deinen Objekten (%(day)s)"
 #, python-format
 msgid "Hello %(owner)s"
 msgstr "Hallo %(owner)s"
-
-#: workbench/templates/notes/notes_digest.txt
-msgid "Others have added or edited these notes on your deals, invoices and projects. Read them in Workbench:"
-msgstr "Andere haben diese Notizen bei Deinen Geschäften, Rechnungen und Projekten hinzugefügt oder bearbeitet. Lies sie in Workbench:"
 
 #: workbench/templates/offers/offer_form.html
 msgid "New service"
@@ -6638,26 +6684,25 @@ msgstr "Externe Planungsansicht"
 msgid "back to campaign planning"
 msgstr "Zurück zur Kampagnenplanung"
 
-#: workbench/templates/planning/changes_mail.txt
-#, python-format
-msgid "Planning updates of %(today)s"
-msgstr "Planungsupdates vom %(today)s"
-
+#: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/changes_mail.txt
 msgid "This mail sums up the planning updates since last Monday."
 msgstr "In diesem Mail werden die Planungsupdates seit letztem Montag zusammengefasst."
 
+#: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/changes_mail.txt
 msgid "Thank you for taking a moment to check the changes."
 msgstr "Merci, dass Du dir einen Moment Zeit nimmst, die Änderungen zu überprüfen."
 
-#: workbench/templates/planning/changes_mail.txt
-msgid "Changed by"
-msgstr "Geändert von"
-
+#: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/changes_mail.txt
 msgid "Absences of people in your projects"
 msgstr "Absenzen von Personen in Deinen Projekten"
+
+#: workbench/templates/planning/changes_mail.txt
+#, python-format
+msgid "Planning updates of %(today)s"
+msgstr "Planungsupdates vom %(today)s"
 
 #: workbench/templates/planning/externalwork_detail.html
 #: workbench/templates/planning/plannedwork_detail.html
@@ -6730,33 +6775,39 @@ msgstr "Erfasst"
 msgid "undefined rate"
 msgstr "Stundensatz fehlt"
 
-#: workbench/templates/projects/budget_alert_mail.txt
-msgid "Budget alert"
-msgstr "Budgetwarnung"
-
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "The amount set on the following projects has been reached:"
 msgstr "Bei folgenden Projekten wurde der hinterlegte Betrag erreicht:"
 
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt workbench/tools/xlsx.py
 msgid "Logbook"
 msgstr "Logbuch"
 
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "Alert at"
 msgstr "Warnen ab"
 
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "Sold"
 msgstr "Verkauft"
 
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "Please check whether the cost cap has to be raised or whether you want to contact the customer."
 msgstr "Bitte prüfe, ob das Kostendach erhöht werden muss oder ob Du mit der Kundschaft Kontakt aufnehmen möchtest."
 
+#: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "This message appears once per amount. Set a new amount to be warned again."
 msgstr "Diese Meldung erscheint einmal pro hinterlegtem Betrag. Wenn Du erneut gewarnt werden möchtest, hinterlege einen neuen Betrag."
+
+#: workbench/templates/projects/budget_alert_mail.txt
+msgid "Budget alert"
+msgstr "Budgetwarnung"
 
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"

@@ -32,7 +32,7 @@ from workbench.awt.tasks import (
 from workbench.awt.utils import monthly_days
 from workbench.tools.formats import Z1
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, messages, weekday
+from workbench.tools.testing import check_code, html_mail, messages, weekday
 from workbench.tools.validation import in_days
 
 
@@ -1080,6 +1080,8 @@ class AWTTest(TestCase):
                 "Annual working time warning - August 2021",
             ],
         )
+        for msg in mail.outbox:
+            self.assertIn(f"?user={user.pk}", html_mail(msg))
 
         # The individual warning is in the recipient's language
         mail.outbox = []
@@ -1695,6 +1697,9 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertIn("Paid leave", body)
         self.assertNotIn("03.08.2026", body)  # Working time correction
         self.assertNotIn("Secret", body)
+        html = html_mail(message)
+        self.assertIn("1.00d → 2.00d", html)
+        self.assertNotIn("Secret", html)
 
     def test_warning_changing_absences_of_others(self):
         """Changing someone else's absence warns that personnel administration

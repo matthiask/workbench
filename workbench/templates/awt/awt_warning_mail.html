@@ -1,0 +1,12 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  {% for row in stats.warnings %}
+    {% url "awt_year_report" as report %}
+    {% with user_id=row.user.pk|stringformat:"s" %}
+      {% include "mails/_title.html" with title=row.user url=WORKBENCH.URL|add:report|add:"?user="|add:user_id %}
+    {% endwith %}
+    {% translate "net work hours" as label %}
+    {% mail_amounts label|capfirst row.running_sum|hours _("Last month") row.monthly_sum|hours:True %}
+  {% endfor %}
+{% endblock content %}
