@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:55+0100\n"
+"POT-Creation-Date: 2026-12-02 11:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -469,7 +469,7 @@ msgstr "API-Token"
 msgid "API tokens"
 msgstr "API-Tokens"
 
-#: workbench/accounts/models.py
+#: workbench/accounts/models.py workbench/deals/models.py
 msgid "key"
 msgstr "Schlüssel"
 
@@ -2249,6 +2249,10 @@ msgstr "Attribut"
 #: workbench/deals/models.py
 msgid "attributes"
 msgstr "Attribute"
+
+#: workbench/deals/models.py
+msgid "Project closed without answer"
+msgstr "Projekt ohne Antwort geschlossen"
 
 #: workbench/deals/models.py
 msgid "represents a win"
@@ -4051,7 +4055,7 @@ msgid "There are only %s services."
 msgstr "Es gibt nur %s Leistungen."
 
 #: workbench/offers/api.py workbench/offers/forms.py workbench/planning/api.py
-#: workbench/planning/forms.py
+#: workbench/planning/forms.py workbench/projects/api.py
 msgid "The project is closed."
 msgstr "Das Projekt ist geschlossen."
 
@@ -4701,6 +4705,19 @@ msgstr "Verrechnet"
 msgid "accepted offers"
 msgstr "akzeptierte Offerten"
 
+#: workbench/projects/closing.py
+msgid "An invoice is in preparation."
+msgstr "Eine Rechnung ist in Vorbereitung."
+
+#: workbench/projects/closing.py
+msgid "Work or invoices are planned in the future."
+msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."
+
+#: workbench/projects/closing.py
+#, python-format
+msgid "%(amount)s of accepted offers haven't been invoiced."
+msgstr "%(amount)s akzeptierter Offerten wurden nicht verrechnet."
+
 #: workbench/projects/forms.py
 msgid "Projects are linked with this campaign. They will be released when deleting this campaign."
 msgstr "Projekte sind mit dieser Kampagne verbunden. Die Verbindung wird aufgelöst, wenn diese Kampagne gelöscht wird."
@@ -4725,6 +4742,10 @@ msgstr "Ausschliesslich abgelehnte Offerten"
 #: workbench/projects/forms.py workbench/reporting/views.py
 msgid "Old projects (60 days inactivity)"
 msgstr "Alte Projekte (60 Tage Inaktivität)"
+
+#: workbench/projects/forms.py
+msgid "To be closed (120 days inactivity)"
+msgstr "Zu schliessen (120 Tage Inaktivität)"
 
 #: workbench/projects/forms.py
 msgid "Empty logbook"
@@ -4994,6 +5015,14 @@ msgid "budget alert sent at"
 msgstr "Budgetwarnung versendet am"
 
 #: workbench/projects/models.py
+msgid "closing announced on"
+msgstr "Schliessung angekündigt am"
+
+#: workbench/projects/models.py
+msgid "keep open until"
+msgstr "offen lassen bis"
+
+#: workbench/projects/models.py
 msgid "Leave this empty if you do not want to close the project yet."
 msgstr "Bitte leer lassen, falls Du das Projekt noch nicht schliessen willst."
 
@@ -5160,6 +5189,11 @@ msgstr "Statistik"
 #: workbench/projects/views.py workbench/templates/projects/project_detail.html
 msgid "Logbook batch update"
 msgstr "Logbuch-Batch-Bearbeitung"
+
+#: workbench/projects/views.py
+#, python-format
+msgid "The project is kept open until %(date)s."
+msgstr "Das Projekt bleibt bis am %(date)s offen."
 
 #: workbench/reporting/api.py
 msgid "Expected a month like 2026-09."
@@ -6585,6 +6619,8 @@ msgstr "Nicht verschickte geplante Rechnungen"
 #: workbench/templates/mails/base.html
 #: workbench/templates/planning/changes_mail.txt
 #: workbench/templates/projects/budget_alert_mail.txt
+#: workbench/templates/projects/closed_projects_digest.txt
+#: workbench/templates/projects/old_projects_mail.txt
 #, python-format
 msgid "Hello %(user)s"
 msgstr "Hallo %(user)s"
@@ -6792,6 +6828,36 @@ msgstr "Erfasst"
 msgid "undefined rate"
 msgstr "Stundensatz fehlt"
 
+#: workbench/templates/projects/_settled.html
+#: workbench/templates/projects/_settled.txt
+msgid "Offers declined"
+msgstr "Abgelehnte Offerten"
+
+#: workbench/templates/projects/_settled.html
+#: workbench/templates/projects/_settled.txt
+msgid "Offers discarded"
+msgstr "Verworfene Offerten"
+
+#: workbench/templates/projects/_settled.html
+#: workbench/templates/projects/_settled.txt
+msgid "Offers accepted again"
+msgstr "Wieder akzeptierte Offerten"
+
+#: workbench/templates/projects/_settled.html
+#: workbench/templates/projects/_settled.txt
+msgid "Deals declined"
+msgstr "Abgelehnte Geschäfte"
+
+#: workbench/templates/projects/_work_not_invoiced.html
+#: workbench/templates/projects/_work_not_invoiced.txt
+msgid "Not invoiced"
+msgstr "Nicht verrechnet"
+
+#: workbench/templates/projects/_work_not_invoiced.html
+#: workbench/templates/projects/_work_not_invoiced.txt
+msgid "Not invoiced, without rate"
+msgstr "Nicht verrechnet, ohne Stundenansatz"
+
 #: workbench/templates/projects/budget_alert_mail.html
 #: workbench/templates/projects/budget_alert_mail.txt
 msgid "The amount set on the following projects has been reached:"
@@ -6826,9 +6892,91 @@ msgstr "Diese Meldung erscheint einmal pro hinterlegtem Betrag. Wenn Du erneut g
 msgid "Budget alert"
 msgstr "Budgetwarnung"
 
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "These old projects have been closed today:"
+msgstr "Diese alten Projekte wurden heute geschlossen:"
+
+#: workbench/templates/projects/closed_projects_digest.html
+#, python-format
+msgid "%(currency)s %(amount)s not invoiced, written off."
+msgstr "%(currency)s %(amount)s nicht verrechnet, abgeschrieben."
+
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Written off in total"
+msgstr "Insgesamt abgeschrieben"
+
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Closed projects"
+msgstr "Geschlossene Projekte"
+
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"
 msgstr "Ausgewählte Einträge"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "These projects have been closed today:"
+msgstr "Diese Projekte wurden heute geschlossen:"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "Reopen a project by clearing its closed on date; logging stays possible for 14 days."
+msgstr "Öffne ein Projekt wieder, indem du sein Abschlussdatum löschst; Erfassen bleibt während 14 Tagen möglich."
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "These projects have had no activity for 120 days and will be closed unless something happens on them or you keep them open:"
+msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert. Sie werden geschlossen, ausser es passiert etwas darauf oder du lässt sie offen:"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "Closes on"
+msgstr "Wird geschlossen am"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "last activity"
+msgstr "letzte Aktivität"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "Offers which will be declined or discarded"
+msgstr "Offerten, die abgelehnt oder verworfen werden"
+
+#: workbench/templates/projects/old_projects_mail.html
+#, python-format
+msgid "%(currency)s %(amount)s not invoiced: invoice it by %(date)s, else it's written off."
+msgstr "%(currency)s %(amount)s nicht verrechnet: Verrechne es bis am %(date)s, sonst wird es abgeschrieben."
+
+#: workbench/templates/projects/old_projects_mail.html
+msgid "Keep a project open from its page (“Keep open” in the menu)."
+msgstr "Lass ein Projekt auf seiner Seite offen («Offen lassen» im Menü)."
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "These projects have had no activity for 120 days but aren't closed automatically:"
+msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert, sie werden aber nicht automatisch geschlossen:"
+
+#: workbench/templates/projects/old_projects_mail.txt workbench/views.py
+msgid "Old projects"
+msgstr "Alte Projekte"
+
+#: workbench/templates/projects/old_projects_mail.txt
+#, python-format
+msgid "Invoice it by %(date)s, else it's written off."
+msgstr "Verrechne es bis am %(date)s, sonst wird es abgeschrieben."
+
+#: workbench/templates/projects/project_detail.html
+#, python-format
+msgid "Will be closed on %(date)s"
+msgstr "Wird am %(date)s geschlossen"
+
+#: workbench/templates/projects/project_detail.html
+#, python-format
+msgid "Kept open until %(date)s"
+msgstr "Bleibt offen bis am %(date)s"
 
 #: workbench/templates/projects/project_detail.html
 msgid "Cost"
@@ -6856,6 +7004,10 @@ msgstr "Offerten neu nummerieren"
 #: workbench/templates/projects/project_offer_history.html
 msgid "Offer history"
 msgstr "Geschichte der Offerten"
+
+#: workbench/templates/projects/project_detail.html
+msgid "Keep open"
+msgstr "Offen lassen"
 
 #: workbench/templates/projects/project_detail.html
 #, python-format
@@ -7931,10 +8083,6 @@ msgid "Provisional planned work in the near future"
 msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 
 #: workbench/views.py
-msgid "Old projects"
-msgstr "Alte Projekte"
-
-#: workbench/views.py
 msgid "Deals of people who left"
 msgstr "Geschäfte von Mitarbeiter:innen, die gegangen sind"
 
@@ -7971,9 +8119,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #~ msgid "accepted"
 #~ msgstr "akzeptiert"
-
-#~ msgid "declined"
-#~ msgstr "abgelehnt"
 
 #, python-format
 #~ msgid "Unknown or declined offer %r."

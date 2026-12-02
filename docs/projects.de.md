@@ -61,3 +61,19 @@ Leere das Datum, um das Projekt wieder zu öffnen. Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
 Aktivität seit 60 Tagen auf, deren Schliessen auch die Startseite
 vorschlägt.
+
+Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
+ohne Aktivität (Stunden, Kosten, Rechnungen, Offerten) seit 120 Tagen
+werden ihrem Owner montags angekündigt und zwei Wochen später
+geschlossen. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
+Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
+abgelehnt und Geschäfte, deren Offerten dann alle abgelehnt sind, auch.
+Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
+rechtzeitig, sonst wird sie abgeschrieben. «Offen lassen» im Menü des
+Projekts überspringt es für 120 Tage; jede Aktivität hält das Schliessen
+ebenfalls auf. Projekte mit einer Rechnung in Vorbereitung, geplanter
+Arbeit oder geplanten Rechnungen in der Zukunft oder nicht ganz
+verrechneten akzeptierten Offerten werden nie automatisch geschlossen;
+das Mail führt sie mit dem Grund auf. «Zu schliessen» in der
+Projektliste zeigt beide. Die Personen mit Produktivität erhalten eine
+Liste dessen, was geschlossen wurde.

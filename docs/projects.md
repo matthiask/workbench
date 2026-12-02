@@ -52,3 +52,17 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
 Clear the date to reopen the project. The project list shows open
 projects by default; "Old projects" lists those without activity for 60
 days, which the start page also suggests closing.
+
+Workbench closes old orders and maintenance projects itself: projects
+without activity (hours, costs, invoices, offers) for 120 days are
+announced to their owner on Mondays and closed two weeks later. The mail
+lists what closing does: offers in preparation are settled like above,
+sent offers nobody answered are declined, and deals whose offers are all
+declined then too. Work not invoiced of CHF 500 or more stands out:
+invoice it in time, else it's written off. "Keep open" in the project's
+menu skips the project for 120 days; any activity stops the closing too.
+Projects with an invoice in preparation, planned work or projected
+invoices in the future, or accepted offers not fully invoiced are never
+closed automatically; the mail lists them with the reason. "To be closed"
+in the project list shows both. The people with productivity get a list
+of what has been closed.

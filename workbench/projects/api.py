@@ -171,6 +171,13 @@ class ProjectOut(Schema):
     internal_type: str | None
     created_at: dt.datetime
     closed_on: dt.date | None
+    close_announced_on: dt.date | None = Field(
+        description="Closing old projects announced closing the project on"
+        " this day, it's closed two weeks later unless something happens."
+    )
+    keep_open_until: dt.date | None = Field(
+        description="Closing old projects skips the project until this day."
+    )
 
 
 def project_out(project, request):
@@ -204,6 +211,8 @@ def project_out(project, request):
         "suppress_planning_update_mails": project.suppress_planning_update_mails,
         "created_at": project.created_at,
         "closed_on": project.closed_on,
+        "close_announced_on": project.close_announced_on,
+        "keep_open_until": project.keep_open_until,
     }
 
 
@@ -1126,6 +1135,27 @@ def settled_offer_out(offer, request):
         "status": key("offer_status", offer.status),
         "status_label": offer.get_status_display(),
     }
+
+
+@router.post("/projects/{project_id}/keep-open/", response=ProjectOut)
+def project_keep_open(request, project_id: str, *, dry_run: DryRun = False):
+    """Keep an old project open for another 120 days (by ID or code), like
+    "Keep open" on the project: closing old projects skips it until then"""
+    from workbench.projects.closing import keep_open
+
+    project = by_id_or_code(
+        Project.objects.select_related("customer", "contact", "owned_by"), project_id
+    )
+    if project.closed_on:
+        raise ValidationError([
+            {"loc": ["path", "project_id"], "msg": _("The project is closed.")}
+        ])
+    with transaction.atomic():
+        keep_open(project)
+        result = project_out(project, request)
+        if dry_run:
+            transaction.set_rollback(True)
+    return result
 
 
 @router.patch("/projects/{project_id}/", response=ProjectUpdateOut)

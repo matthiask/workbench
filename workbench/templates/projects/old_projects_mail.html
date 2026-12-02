@@ -1,0 +1,51 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  {% if closed %}
+    <h2 style="margin: 0 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
+      {% translate "These projects have been closed today:" %}
+    </h2>
+    {% for row in closed %}
+      {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.customer %}
+      {% include "projects/_settled.html" %}
+      {% include "projects/_work_not_invoiced.html" %}
+    {% endfor %}
+    <p style="margin: 12px 0 0; color: #686b70; font-size: 13px">
+      {% translate "Reopen a project by clearing its closed on date; logging stays possible for 14 days." %}
+    </p>
+  {% endif %}
+  {% if to_close %}
+    <h2 style="margin: {% if closed %}28px{% else %}0{% endif %} 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
+      {% translate "These projects have had no activity for 120 days and will be closed unless something happens on them or you keep them open:" %}
+    </h2>
+    {% for row in to_close %}
+      {% translate "Closes on" as closes_on %}
+      {% translate "last activity" as last_activity %}
+      {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.customer %}
+      {% mail_amounts closes_on row.closes_on|local_date_format last_activity|capfirst row.last_activity|local_date_format %}
+      {% if row.offers %}<div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+          {% translate "Offers which will be declined or discarded" %}: {{ row.offers|plain_list }}
+        </div>{% endif %}
+      {% if row.heads_up %}
+        {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY date=row.closes_on|local_date_format %}{{ currency }} {{ amount }} not invoiced: invoice it by {{ date }}, else it's written off.{% endblocktranslate %}
+        {% include "mails/_note.html" %}
+      {% else %}
+        {% include "projects/_work_not_invoiced.html" %}
+      {% endif %}
+    {% endfor %}
+    <p style="margin: 12px 0 0; color: #686b70; font-size: 13px">
+      {% translate "Keep a project open from its page (“Keep open” in the menu)." %}
+    </p>
+  {% endif %}
+  {% if stale %}
+    <h2 style="margin: {% if closed or to_close %}28px{% else %}0{% endif %} 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
+      {% translate "These projects have had no activity for 120 days but aren't closed automatically:" %}
+    </h2>
+    {% for row in stale %}
+      {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.customer %}
+      <ul style="margin: 0 0 8px; padding-left: 20px; color: #686b70; font-size: 13px">
+        {% for reason in row.reasons %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+    {% endfor %}
+  {% endif %}
+{% endblock content %}

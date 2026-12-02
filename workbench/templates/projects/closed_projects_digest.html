@@ -1,0 +1,19 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  <p style="margin: 0 0 8px">{% translate "These old projects have been closed today:" %}</p>
+  {% for row in closed %}
+    {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.owned_by %}
+    {% include "projects/_settled.html" %}
+    {% if row.heads_up %}
+      {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY %}{{ currency }} {{ amount }} not invoiced, written off.{% endblocktranslate %}
+      {% include "mails/_note.html" %}
+    {% else %}
+      {% include "projects/_work_not_invoiced.html" %}
+    {% endif %}
+  {% endfor %}
+  {% translate "Written off in total" as label %}
+  {% with total_text=total|currency %}
+    {% mail_amounts label WORKBENCH.CURRENCY|add:" "|add:total_text %}
+  {% endwith %}
+{% endblock content %}

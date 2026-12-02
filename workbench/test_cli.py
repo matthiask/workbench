@@ -2922,6 +2922,16 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Phase 1", result.output)
 
+    def test_projects_keep_open(self):
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        result = self.wb("projects", "keep-open", project.code, "--dry-run")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Would keep", result.output)
+        result = self.wb("projects", "keep-open", project.code)
+        self.assertEqual(result.exit_code, 0, result.output)
+        project.refresh_from_db()
+        self.assertIsNotNone(project.keep_open_until)
+
     def test_deals_delete(self):
         deal = factories.DealFactory.create(title="Duplicate")
         result = self.wb("deals", "delete", deal.code, "--dry-run")

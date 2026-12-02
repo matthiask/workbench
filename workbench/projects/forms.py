@@ -172,6 +172,7 @@ class ProjectSearchForm(Form):
                     ),
                     ("solely-declined-offers", _("Solely declined offers")),
                     ("old-projects", _("Old projects (60 days inactivity)")),
+                    ("to-be-closed", _("To be closed (120 days inactivity)")),
                     ("empty-logbook", _("Empty logbook")),
                     (
                         "invalid-customer-contact-combination",
@@ -230,6 +231,13 @@ class ProjectSearchForm(Form):
             queryset = queryset.solely_declined_offers()
         elif data.get("s") == "old-projects":
             queryset = queryset.old_projects()
+        elif data.get("s") == "to-be-closed":
+            from workbench.projects.closing import old_projects
+
+            rows = old_projects()
+            queryset = queryset.filter(
+                id__in=[row["project"].id for row in rows["to_close"] + rows["stale"]]
+            )
         elif data.get("s") == "empty-logbook":
             queryset = queryset.empty_logbook()
         elif data.get("s") == "invalid-customer-contact-combination":
@@ -598,7 +606,8 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
     closed. Those which have never been sent are discarded, those which
     have been accepted before (and put back into preparation for editing)
     are accepted again, other ones which have been sent before are
-    declined."""
+    declined. Returns them; the web interface (``request``) gets messages
+    too."""
     from workbench.offers.models import Offer
 
     if delete_planned_work:
@@ -622,6 +631,9 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
             discarded.append(offer)
         offer.closed_on = project.closed_on
         offer.save()
+    # Closing old projects lists them in its mails instead
+    if request is None:
+        return {"discarded": discarded, "declined": declined, "accepted": accepted}
     if discarded:
         messages.info(
             request,
@@ -646,6 +658,7 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
             )
             % {"offers": ", ".join(str(offer) for offer in accepted)},
         )
+    return {"discarded": discarded, "declined": declined, "accepted": accepted}
 
 
 class ServiceForm(ModelForm):

@@ -26,6 +26,7 @@ from workbench.invoices.tasks import (
 )
 from workbench.notes.tasks import send_notes_digest
 from workbench.planning.updates import changes_mails
+from workbench.projects.closing import close_old_projects
 from workbench.projects.tasks import send_budget_alerts
 from workbench.reporting.tasks import create_accruals_for_last_month
 
@@ -52,6 +53,7 @@ TASKS = [
     work_anniversaries_notice,
     send_notes_digest,
     changes_by_others_mails,
+    close_old_projects,
 ]
 
 

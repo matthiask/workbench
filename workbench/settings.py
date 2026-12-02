@@ -2,6 +2,7 @@ import os
 import sys
 import types
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
@@ -26,6 +27,9 @@ DEFAULT_FROM_EMAIL = SERVER_EMAIL = "workbench@feinheit.ch"
 # notice and replies to it shouldn't expose who is responsible.
 RECURRING_INVOICES_CC = env("RECURRING_INVOICES_CC", default=[])
 KEY_DATA_API_TOKEN = env("KEY_DATA_API_TOKEN", default="")
+# Work not invoiced from which closing old projects warns the owner
+# explicitly (specs/close-old-projects.md)
+CLOSING_HEADS_UP = Decimal(env("CLOSING_HEADS_UP", default="500"))
 
 DEBUG_TOOLBAR = DEBUG and not TESTING
 

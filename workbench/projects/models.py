@@ -409,6 +409,13 @@ class Project(Model):
     budget_alert_sent_at = models.DateTimeField(
         _("budget alert sent at"), blank=True, null=True, editable=False
     )
+    # Closing old projects (workbench/projects/closing.py)
+    close_announced_on = models.DateField(
+        _("closing announced on"), blank=True, null=True, editable=False
+    )
+    keep_open_until = models.DateField(
+        _("keep open until"), blank=True, null=True, editable=False
+    )
 
     objects = ProjectQuerySet.as_manager()
 
@@ -447,6 +454,28 @@ class Project(Model):
     @property
     def code(self):
         return "%s-%04d%s" % (self.created_at.year, self._code, self._code_suffix)
+
+    @cached_property
+    def announced_closing(self):
+        """The day the project will be closed if it stays old, else None
+        (``workbench.projects.closing``)"""
+        from workbench.projects.closing import WAIT_DAYS, is_announced, last_activity
+
+        if self.closed_on or not self.close_announced_on:
+            return None
+        row = {"project": self, "last_activity": last_activity([self])[self.id]}
+        if not is_announced(row):
+            return None
+        return self.close_announced_on + dt.timedelta(days=WAIT_DAYS)
+
+    @property
+    def is_kept_open(self):
+        """The owner keeps the project open, closing old projects skips it"""
+        return bool(
+            not self.closed_on
+            and self.keep_open_until
+            and self.keep_open_until >= dt.date.today()
+        )
 
     def fts_text(self):
         return " ".join(

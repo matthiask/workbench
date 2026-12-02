@@ -507,10 +507,11 @@ class ClosingTypeOut(Schema):
 
 @router.get("/deals/closing-types/", response=list[ClosingTypeOut])
 def closing_type_list(request):
-    """The closing types of deals; closing a deal takes their titles"""
+    """The closing types of deals; closing a deal takes their titles. The
+    one Workbench sets itself when closing old projects isn't listed."""
     return [
         {"id": ct.id, "title": ct.title, "represents_a_win": ct.represents_a_win}
-        for ct in ClosingType.objects.all()
+        for ct in ClosingType.objects.selectable()
     ]
 
 

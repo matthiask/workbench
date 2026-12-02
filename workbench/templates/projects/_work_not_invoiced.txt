@@ -1,0 +1,3 @@
+{% load i18n workbench %}{% if row.work.value %}  {% translate "Not invoiced" %}: {{ WORKBENCH.CURRENCY }} {{ row.work.value|currency }}
+{% endif %}{% if row.work.hours_without_rate %}  {% translate "Not invoiced, without rate" %}: {{ row.work.hours_without_rate|hours }}
+{% endif %}

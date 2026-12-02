@@ -1,0 +1,27 @@
+{% load i18n mails workbench %}{% autoescape off %}{% translate "Old projects" %}
+
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+{% if admin_fallback_note %}
+{{ admin_fallback_note }}
+{% endif %}{% if closed %}
+{% translate "These projects have been closed today:" %}
+{% for row in closed %}
+{{ row.project }}
+{{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
+{% include "projects/_settled.txt" %}{% if row.work.value or row.work.hours_without_rate %}{% include "projects/_work_not_invoiced.txt" %}{% endif %}{% endfor %}
+{% translate "Reopen a project by clearing its closed on date; logging stays possible for 14 days." %}
+{% endif %}{% if to_close %}
+{% translate "These projects have had no activity for 120 days and will be closed unless something happens on them or you keep them open:" %}
+{% for row in to_close %}
+{{ row.project }}
+{{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
+  {% translate "Closes on" %} {{ row.closes_on|local_date_format }}, {% translate "last activity" %} {{ row.last_activity|local_date_format }}
+{% if row.offers %}  {% translate "Offers which will be declined or discarded" %}: {{ row.offers|plain_list }}
+{% endif %}{% include "projects/_work_not_invoiced.txt" %}{% if row.heads_up %}  {% blocktranslate with date=row.closes_on|local_date_format %}Invoice it by {{ date }}, else it's written off.{% endblocktranslate %}
+{% endif %}{% endfor %}{% endif %}{% if stale %}
+{% translate "These projects have had no activity for 120 days but aren't closed automatically:" %}
+{% for row in stale %}
+{{ row.project }}
+{{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
+{% for reason in row.reasons %}  {{ reason }}
+{% endfor %}{% endfor %}{% endif %}{% endautoescape %}

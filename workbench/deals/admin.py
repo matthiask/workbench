@@ -54,6 +54,17 @@ class AttributeGroupAdmin(OrderableAdmin, admin.ReadWriteModelAdmin):
 
 @admin.register(models.ClosingType)
 class ClosingType(OrderableAdmin, admin.ReadWriteModelAdmin):
-    list_display = ["title", "represents_a_win", "position"]
+    list_display = ["title", "represents_a_win", "key", "position"]
     list_editable = ["position"]
     ordering_field = "position"
+    readonly_fields = ["key"]
+
+    def has_delete_permission(self, request, obj=None):
+        # Workbench sets those with a key itself
+        return not (obj and obj.key) and super().has_delete_permission(request, obj)
+
+    def get_readonly_fields(self, request, obj=None):
+        # Closing types set by Workbench keep their meaning
+        if obj and obj.key:
+            return ["key", "represents_a_win"]
+        return super().get_readonly_fields(request, obj)

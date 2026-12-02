@@ -1,0 +1,15 @@
+{% load i18n mails %}
+{% if row.settled.declined or row.settled.discarded or row.settled.accepted or row.settled.deals %}
+  <ul style="margin: 0 0 8px; padding-left: 20px; color: #686b70; font-size: 13px">
+    {% if row.settled.declined %}<li>
+        {% translate "Offers declined" %}: {{ row.settled.declined|plain_list }}
+      </li>{% endif %}
+    {% if row.settled.discarded %}<li>
+        {% translate "Offers discarded" %}: {{ row.settled.discarded|plain_list }}
+      </li>{% endif %}
+    {% if row.settled.accepted %}<li>
+        {% translate "Offers accepted again" %}: {{ row.settled.accepted|plain_list }}
+      </li>{% endif %}
+    {% if row.settled.deals %}<li>{% translate "Deals declined" %}: {{ row.settled.deals|plain_list }}</li>{% endif %}
+  </ul>
+{% endif %}

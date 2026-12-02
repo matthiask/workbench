@@ -1,0 +1,11 @@
+{% load i18n workbench %}{% autoescape off %}{% translate "Closed projects" %}
+
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+
+{% translate "These old projects have been closed today:" %}
+{% for row in closed %}
+{{ row.project }} ({{ row.project.owned_by }})
+{{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
+{% include "projects/_settled.txt" %}{% include "projects/_work_not_invoiced.txt" %}{% endfor %}
+{% translate "Written off in total" %}: {{ WORKBENCH.CURRENCY }} {{ total|currency }}
+{% endautoescape %}

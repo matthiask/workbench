@@ -156,8 +156,9 @@ They're closed after the same waiting period.
 - The heads-up threshold (CHF 500) is a setting.
 - A closing type for deals declined with their projects, like the
   discarded status of offers: machine-only. `ClosingType.key` (unique,
-  empty for the others) marks it; a migration creates it (not a win, title
-  "Project closed without answer", editable in the admin, not deletable).
+  empty for the others) marks it; it's created when it's needed the first
+  time (not a win, title "Project closed without answer" in the
+  installation's language, editable in the admin, not deletable).
   The status form and the API leave it out of their choices; deals declined
   by the task count as declined everywhere, the closing type tells why.
 
@@ -185,6 +186,6 @@ They're closed after the same waiting period.
   offers settled (in preparation and OFFERED), deals declined only when all
   their offers are declined or discarded, listed in the owner's mail and the
   PRODUCTIVITY digest.
-- The fairy task runs on Mondays only and idempotently (runs on the same
-  day twice change nothing, send no second mail); a missed Monday catches
-  up the next one.
+- The fairy task runs on Mondays only; a second run on the same day
+  announces and closes nothing more (it mails again, like the other Monday
+  mails); a missed Monday catches up the next one.

@@ -1,0 +1,10 @@
+{% load i18n mails workbench %}
+{% if row.work.value or row.work.hours_without_rate %}
+  {% translate "Not invoiced" as label %}
+  {% translate "Not invoiced, without rate" as without_rate %}
+  {% if row.work.hours_without_rate %}
+    {% mail_amounts label row.work.value|currency without_rate row.work.hours_without_rate|hours %}
+  {% else %}
+    {% mail_amounts label row.work.value|currency %}
+  {% endif %}
+{% endif %}

@@ -5,7 +5,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.html import format_html
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
@@ -58,10 +58,37 @@ class Attribute(models.Model):
         return self.title
 
 
+class ClosingTypeQuerySet(models.QuerySet):
+    def selectable(self):
+        """Closing types people choose, not those Workbench sets itself"""
+        return self.filter(key__isnull=True)
+
+    def project_closed(self):
+        """Deals declined with their project's old offers, when Workbench
+        closes old projects; created when it's needed the first time"""
+        instance, _created = self.get_or_create(
+            key=ClosingType.PROJECT_CLOSED,
+            defaults={
+                "title": gettext("Project closed without answer"),
+                "represents_a_win": False,
+                "position": 1000,
+            },
+        )
+        return instance
+
+
 class ClosingType(models.Model):
+    # Closing types set by Workbench itself, not offered to people
+    PROJECT_CLOSED = "project-closed"
+
     title = models.CharField(_("title"), max_length=200)
     represents_a_win = models.BooleanField(_("represents a win"), default=False)
     position = models.PositiveIntegerField(_("position"), default=0)
+    key = models.CharField(
+        _("key"), max_length=20, unique=True, null=True, blank=True, editable=False
+    )
+
+    objects = ClosingTypeQuerySet.as_manager()
 
     class Meta:
         ordering = ("position", "id")
