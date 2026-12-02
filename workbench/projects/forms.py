@@ -934,6 +934,9 @@ class ServiceMergeForm(Form):
         if error := self.instance.discount_error():
             self.add_error(None, error)
         keep = data.get("into")
+        # The logged work moves to the service kept
+        if keep and (error := self.instance.retainer_error(keep.offer)):
+            self.add_error("into", error)
         if (
             keep
             and (keep.effort_type, keep.effort_rate)

@@ -1812,6 +1812,16 @@ class ProjectsTest(TestCase):
         self.assertIsNone(service.offer)
         self.assertFalse(offer.is_budget_retainer)
 
+        # Merging moves the logged work too
+        kept = factories.ServiceFactory.create(project=project, offer=retainer)
+        response = self.client.post(
+            f"/api/services/{service.pk}/merge/",
+            {"into": kept.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn(message, response.json()["detail"][0]["msg"])
+
     def test_move_services_only_between_changeable_offers(self):
         """Services of offers which have been sent stay, services don't move
         into them nor to another project, and moving needs controlling"""
