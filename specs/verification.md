@@ -17,13 +17,6 @@ state.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
 
-Fifteenth round (2026-12-02), still open:
-
-- Cancelling a paid invoice keeps the payment date as `closed_on`, the key
-  data API counts the cancellation in the payment month. Probably never
-  happens; checking production with the audit log (status 40 → 50) and
-  payments assigned to cancelled invoices.
-
 ## Decided
 
 ### Invoices and payments
@@ -93,6 +86,10 @@ Fifteenth round (2026-12-02), still open:
 - Recurring invoices aren't deals: without `create_project` they never
   count in the accepted deals report (mostly hosting with little margin;
   exceptional cases create maintenance projects, which count).
+- Cancelling a paid invoice keeps the payment date as `closed_on` (the key
+  data API would count the cancellation in the payment month): it never
+  happened on production (checked 2026-12-02, audit log and payments), left
+  alone.
 
 ### Offers, deals, projects and services
 
