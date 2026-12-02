@@ -392,6 +392,41 @@ class DealsTest(TestCase):
         copy.refresh_from_db()
         self.assertEqual(copy.status, Offer.ACCEPTED)
 
+    def test_declining_keeps_accepted_offers(self):
+        """Declining a deal whose accepted offers stay accepted warns, they
+        count as accepted offers without deal afterwards"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-40),
+            closing_type=factories.ClosingTypeFactory.create(represents_a_win=True),
+        )
+        offer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED,
+            offered_on=in_days(-50),
+            valid_until=in_days(-20),
+            closed_on=in_days(-40),
+        )
+        deal.related_offers.add(offer)
+        self.client.force_login(deal.owned_by)
+
+        url = deal.urls["set_status"] + f"?status={Deal.DECLINED}"
+        data = {
+            "closed_on": dt.date.today().isoformat(),
+            "closing_type": factories.ClosingTypeFactory.create(
+                represents_a_win=False
+            ).pk,
+        }
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="accepted-offers-stay"')
+        self.assertContains(response, str(offer))
+
+        response = self.client.post(
+            url, data | {WarningsForm.ignore_warnings_id: "accepted-offers-stay"}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.ACCEPTED)
+
     def test_resaving_accepted_deal_keeps_offers(self):
         """Changing the closing of an accepted deal doesn't preselect offers
         linked to it later, they keep their status"""
@@ -531,7 +566,8 @@ class DealsTest(TestCase):
 
         def close(status, closing_type, **kwargs):
             response = self.client.post(
-                f"/api/deals/{deal.pk}/status/",
+                # Declining warns about the accepted offers staying accepted
+                f"/api/deals/{deal.pk}/status/?ignore_warnings=accepted-offers-stay",
                 {"status": status, "closing_type": closing_type} | kwargs,
                 content_type="application/json",
             )

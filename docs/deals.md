@@ -63,7 +63,8 @@ with the same title in the same project warns: a revised copy keeps the
 title of its original and joins its open deals, accept only the offer
 which has been sold. When declining,
 Workbench asks whether to delete the planned work of the offers after
-the current week.
+the current week, and warns about accepted offers staying accepted: they
+count as accepted offers without deal afterwards.
 
 On closed deals, the button of their status changes the date, type and
 notice without reopening, **Open** reopens them. Reopening a deal clears its closing date, type and notice, but leaves the

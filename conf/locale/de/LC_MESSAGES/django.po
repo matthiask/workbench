@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:55+0100\n"
+"POT-Creation-Date: 2026-12-02 09:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2147,6 +2147,11 @@ msgstr "Offerten wurden nach dem %(closed_on)s versandt: %(offers)s. Bist Du sic
 #, python-format
 msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
 msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "These offers stay accepted and count as accepted offers without deal afterwards: %(offers)s. Select them to decline them too."
+msgstr "Diese Offerten bleiben akzeptiert und zählen danach als akzeptierte Offerten ohne Geschäft: %(offers)s. Wähle sie aus, um sie auch abzulehnen."
 
 #: workbench/deals/forms.py
 msgid "Attention! The closed on date is more than tree months in the future!"

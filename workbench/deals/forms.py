@@ -629,6 +629,20 @@ class SetStatusForm(ModelForm):
                 % {"offers": ", ".join(str(offer) for offer in copies)},
                 code="offer-and-copy",
             )
+        if data.get("status") == Deal.DECLINED and (
+            staying := self.instance.related_offers.filter(
+                status=Offer.ACCEPTED
+            ).exclude(pk__in=[offer.pk for offer in data.get("related_offers", ())])
+        ):
+            self.add_warning(
+                _(
+                    "These offers stay accepted and count as accepted offers"
+                    " without deal afterwards: %(offers)s. Select them to"
+                    " decline them too."
+                )
+                % {"offers": ", ".join(str(offer) for offer in staying)},
+                code="accepted-offers-stay",
+            )
         if (closed_on := data.get("closed_on")) and closed_on > in_days(90):
             self.add_warning(
                 _(

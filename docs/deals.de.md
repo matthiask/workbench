@@ -76,7 +76,8 @@ behält den Titel ihres Originals und wird mit seinen offenen Geschäften
 verbunden, akzeptiere nur die verkaufte Offerte. Beim Ablehnen fragt
 Workbench, ob die
 geplante Arbeit der Offerten nach der laufenden Woche gelöscht werden
-soll.
+soll, und warnt vor akzeptierten Offerten, die akzeptiert bleiben: Sie
+zählen danach als akzeptierte Offerten ohne Geschäft.
 
 Bei abgeschlossenen Geschäften ändert der Knopf ihres Status Datum, Typ
 und Notiz, ohne das Geschäft wieder zu öffnen, **Offen** öffnet sie
