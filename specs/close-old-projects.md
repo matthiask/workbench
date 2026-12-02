@@ -101,10 +101,12 @@ reopened in time; reopening is clearing "closed on" as today.
 
 ## Work not invoiced
 
-What closing writes off: logged hours not invoiced (not archived) valued
-with `HOURS_FOR_INVOICING` × the service's effort rate, plus logged costs
-not invoiced (`cost`). Hours on services without rate are listed in hours,
-not valued. **CHF 500** or more (a setting next to the other thresholds;
+What closing writes off, like the cash data's work not invoiced: the
+logbook (hours with `HOURS_FOR_INVOICING` × the service's effort rate,
+plus logged costs) minus everything invoiced on the project, not below
+zero (decided 2026-12-02: fixed amount invoices and down payments don't
+link logged work, counting unlinked hours asked to invoice work paid
+already). Hours on services without rate are listed in hours, not valued. **CHF 500** or more (a setting next to the other thresholds;
 local copy: 2 of 21 projects, the others have CHF 74–370) gets a heads-up;
 the project is still closed after the 14 days unless it's invoiced or kept
 open.

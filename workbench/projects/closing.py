@@ -9,19 +9,20 @@ from collections import defaultdict
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import Max
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice
-from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
+from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.forms import discard_offers_in_preparation
 from workbench.projects.models import Project
 from workbench.reporting.key_data import projected_gross_margin
+from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z1, Z2, currency
 from workbench.tools.mails import render_mail
@@ -81,36 +82,33 @@ def last_activity(projects):
 
 
 def work_not_invoiced(projects):
-    """Logged hours and costs not invoiced per project ID: ``value`` (hours
-    for invoicing at the service's rate plus costs) and ``hours_without_rate``
-    (not valued)"""
+    """Work not invoiced per project ID, like the cash data: ``value`` is the
+    logbook (hours at their rates plus costs) minus everything invoiced, not
+    below zero (fixed amounts and down payments don't link logged work);
+    ``hours_without_rate`` aren't valued"""
     ids = [project.id for project in projects]
-    hours = LoggedHours.objects.filter(
-        service__project__in=ids, invoice_service__isnull=True, archived_at__isnull=True
-    )
-    valued = sum_by(
-        hours.filter(service__effort_rate__isnull=False),
-        key="service__project",
-        field=HOURS_FOR_INVOICING * F("service__effort_rate"),
-    )
+    statistics = {
+        row["project"].id: row
+        for row in project_budget_statistics(Project.objects.filter(id__in=ids))[
+            "statistics"
+        ]
+    }
     without_rate = sum_by(
-        hours.filter(service__effort_rate__isnull=True),
-        key="service__project",
-        field="hours",
-        default=Z1,
-    )
-    costs = sum_by(
-        LoggedCost.objects.filter(
+        LoggedHours.objects.filter(
             service__project__in=ids,
+            service__effort_rate__isnull=True,
             invoice_service__isnull=True,
             archived_at__isnull=True,
         ),
         key="service__project",
-        field="cost",
+        field="hours",
+        default=Z1,
     )
     return {
         project_id: {
-            "value": (valued[project_id] + costs[project_id]).quantize(Z2),
+            "value": max(statistics[project_id]["delta"], Z2).quantize(Z2)
+            if project_id in statistics
+            else Z2,
             "hours_without_rate": without_rate[project_id],
         }
         for project_id in ids

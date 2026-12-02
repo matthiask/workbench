@@ -118,6 +118,22 @@ class OldProjectsTest(TestCase):
         self.assertEqual([row["project"] for row in rows["stale"]], [overdue])
         self.assertEqual([row["project"] for row in rows["to_close"]], [invoiced])
 
+    def test_work_not_invoiced_after_fixed_amounts(self):
+        """Work not invoiced is the logbook minus what has been invoiced, like
+        the cash data: invoices of a fixed amount cover logged work"""
+        project = old_project()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=150,
+            invoiced_on=dt.date(2026, 6, 20),
+            due_on=dt.date(2026, 7, 20),
+            status=Invoice.SENT,
+        )
+        (row,) = old_projects()["to_close"]
+        self.assertEqual(row["work"]["value"], Decimal("50.00"))
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""
