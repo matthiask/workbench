@@ -2546,16 +2546,11 @@ kbd {
   display: none;
 }
 
-// The pill hangs below the card while the other entries are hidden
-.card:has(> .list-group > .wb-show-more) {
-  margin-bottom: 1.75rem !important;
-}
-
 // Search: the jump links shouldn't scroll the results below the navbar;
-// all types are as far apart as those with the pill hanging below
+// the gap leaves room for the pill hanging below
 .wb-search-results {
   scroll-margin-top: 5rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
 }
 
 // Anchors (e.g. links to notes) shouldn't scroll below the sticky navbar

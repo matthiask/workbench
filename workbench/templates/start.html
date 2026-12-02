@@ -15,9 +15,9 @@
     </div>
   </div>
 
-  <div class="row gx-3">
+  <div class="row gx-4">
     <div class="col-lg-6">
-      <section class="card mb-3">
+      <section class="card mb-4">
         <div class="card-header">
           <a href="{% url 'projects_project_list' %}" class="text-reset">{% translate 'active projects'|capfirst %}</a>
         </div>
@@ -45,7 +45,7 @@
         {% endif %}
       </section>
 
-      <section class="card mb-3">
+      <section class="card mb-4">
         <div class="card-header">
           <a
             href="{% url 'logbook_loggedhours_list' %}?rendered_by={{ request.user.pk }}"
@@ -67,7 +67,7 @@
       {% if needs_action %}{% include '_needs_action.html' %}{% endif %}
 
       {% if others_hours %}
-        <section class="card mb-3 wb-feed">
+        <section class="card mb-4 wb-feed">
           <div class="card-header">
             <a
               href="{% url 'logbook_loggedhours_list' %}"
@@ -88,7 +88,7 @@
       {% endif %}
 
       {% if birthdays %}
-        <section class="card mb-3 d-none d-md-block">
+        <section class="card mb-4 d-none d-md-block">
           <div class="card-header">{% translate "Birthdays" %}</div>
           <div class="list-group list-group-flush">
             {% for birthday in birthdays %}
