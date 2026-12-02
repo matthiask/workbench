@@ -17,23 +17,38 @@ state.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
 
-Fifteenth round (2026-12-02), still open:
+Fifteenth round (2026-12-02), still open (risks verified with tests):
 
 - Bug, low: `Offer.copy_to()` leaves the postal address empty when the
   target project has no address choices; accepting a deal with such a
   copy fails with "This field cannot be blank." without naming the field.
 - `/api/me/overview/` returns planned work without `PLANNING`;
   `?without_deal=true` on offers works without `DEALS`.
-- `wb planning import` rejects the context as is (`external_work`, `id` in
-  planned work): accept and ignore, import, or document in the skill?
-- Logged costs in past years don't warn like hours; absences aren't
-  re-checked when holidays or employments change afterwards. The comment
-  "Breaks count for the working time" (`logbook/api.py`) doesn't match
-  the AWT.
-- Untested, verified correct by hand: the key data's accrual change
-  between two stored months (`reporting/key_data.py`), worth a regression
-  test. Cancelling a paid invoice keeps the payment date as `closed_on`,
-  so the key data API counts the cancellation in the payment month.
+- `wb planning import` rejects the top-level keys of the context
+  (`project`, `offers`, `users`, `external_work`, ...); `milestones` and
+  `planned_work` (with their IDs) round-trip. Accept and ignore the rest,
+  or document it in the skill?
+- Logged costs in past years don't warn like hours (`past-years-hours`);
+  they change past years' third party costs and gross margin.
+- Absences keep their days when holidays or employments change later:
+  sickness and other non-vacation absences then credit hours in the AWT
+  (a holiday added in a week of sickness: +8h), capacity drops. Vacation
+  evens out through the vacation days. Warn when saving holidays or
+  employments overlapping absences?
+- Cancelling a paid invoice keeps the payment date as `closed_on`, the key
+  data API counts the cancellation in the payment month (maybe a month
+  reported already).
+- Declining an accepted deal leaves its accepted offers accepted, they
+  silently count as accepted offers without deal; offers linked later are
+  declined. Warn?
+- Non-URL external references from before the URL validator (services had
+  free text since May 2026) block saving and accepting deals until fixed;
+  the messages are clear. Check the installations' data.
+- The logging statistics show insufficient breaks also where `BREAKS_NAG`
+  is off.
+- `third_party_costs()` in `reporting/squeeze.py` is unused, the docs and
+  AGENTS.md still name it as the rule (`gross_margin_components()` repeats
+  its max).
 
 ## Decided
 
