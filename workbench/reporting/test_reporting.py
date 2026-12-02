@@ -10,6 +10,7 @@ from workbench.projects.models import Project
 from workbench.reporting import key_data
 from workbench.reporting.labor_costs import labor_costs_by_cost_center
 from workbench.reporting.models import Accruals
+from workbench.reporting.tasks import create_accruals_for_last_month
 from workbench.reporting.third_party_costs import playing_bank
 from workbench.reporting.views import DateRangeAndTeamFilterForm
 
@@ -53,6 +54,65 @@ class ReportingTest(TestCase):
             status=Invoice.SENT,
         )
         self.assertEqual(Accruals.objects.accruals(dt.date(2026, 11, 30)), -100)
+
+    @travel("2026-11-15 12:00")
+    def test_accruals_change_between_months(self):
+        """The gross margin of a month adds the change of the stored accruals:
+        work invoiced before it's logged counts when it's logged, closing a
+        project releases its accruals"""
+        work = factories.ProjectFactory.create()
+        service = factories.ServiceFactory.create(project=work, effort_rate=100)
+        factories.InvoiceFactory.create(
+            project=work,
+            customer=work.customer,
+            contact=work.contact,
+            type=Invoice.FIXED,
+            subtotal=10000,
+            liable_to_vat=False,
+            invoiced_on=dt.date(2026, 8, 15),
+            due_on=dt.date(2026, 9, 15),
+            status=Invoice.SENT,
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, hours=100, rendered_on=dt.date(2026, 9, 10)
+        )
+        closed = factories.ProjectFactory.create(closed_on=dt.date(2026, 10, 15))
+        factories.InvoiceFactory.create(
+            project=closed,
+            customer=closed.customer,
+            contact=closed.contact,
+            type=Invoice.FIXED,
+            subtotal=5000,
+            liable_to_vat=False,
+            invoiced_on=dt.date(2026, 9, 20),
+            due_on=dt.date(2026, 10, 20),
+            status=Invoice.SENT,
+        )
+
+        create_accruals_for_last_month()
+        self.assertEqual(
+            {
+                obj.cutoff_date: obj.accruals
+                for obj in Accruals.objects.filter(
+                    cutoff_date__range=[dt.date(2026, 8, 1), dt.date(2026, 10, 31)]
+                )
+            },
+            {
+                dt.date(2026, 8, 31): -10000,
+                dt.date(2026, 9, 30): -5000,
+                dt.date(2026, 10, 31): 0,
+            },
+        )
+        months = {
+            row["month"]: (row["accruals"]["delta"], row["gross_margin"])
+            for row in key_data.gross_margin_by_month([
+                dt.date(2026, 8, 1),
+                dt.date(2026, 11, 30),
+            ])
+        }
+        self.assertEqual(months[2026, 8], (-10000, 0))
+        self.assertEqual(months[2026, 9], (5000, 10000))
+        self.assertEqual(months[2026, 10], (5000, 5000))
 
     def test_key_data_without_data(self):
         """The key data view doesn't crash without any data"""
