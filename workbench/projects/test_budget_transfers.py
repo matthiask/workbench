@@ -444,6 +444,21 @@ class BudgetTransferTest(TestCase):
         )
         self.assertEqual(transfer(500).status_code, 201)
 
+    def test_positive_amounts(self):
+        """Transfers move positive amounts"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        self.client.force_login(user)
+        for amount in ["-500", "0"]:
+            with self.subTest(amount=amount):
+                response = self.client.post(
+                    source.urls["createbudgettransfer"],
+                    {"modal-title": "Back", "modal-amount": amount, "modal-notes": ""},
+                    headers={"x-requested-with": "XMLHttpRequest"},
+                )
+                self.assertEqual(response.status_code, 200)
+        self.assertFalse(BudgetTransfer.objects.exists())
+
     def test_no_transfers_to_closed_projects(self):
         """Budget doesn't move to closed projects, transfers to projects
         closed later stay changeable"""

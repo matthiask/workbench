@@ -1209,12 +1209,19 @@ class BudgetTransferForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.instance.from_project = self.project
 
+        self.fields["amount"].widget.attrs["min"] = "0.01"
         self.fields["amount"].help_text = format_html(
             "{} {}",
             _("Part of the total invoiced on %(project)s.") % {"project": self.project},
             _("Available: %(available)s.")
             % {"available": currency(self.available_amount())},
         )
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get("amount")
+        if amount is not None and amount <= 0:
+            raise forms.ValidationError(_("Transfers move positive amounts."))
+        return amount
 
     def available_amount(self):
         """What is left of this project's budget for this transfer: the gross
