@@ -38,7 +38,8 @@ computed: which records count, which fields and dates.
   difference: work not invoiced yet, or invoiced ahead (accruals). Hours
   on services whose rate is undefined aren't valued and are listed separately.
   Budget transfers count as invoiced on the project which does the work
-  as soon as their target project is named.
+  as soon as their target project is named. Only budget which has been
+  invoiced on a project (or transferred to it) can be transferred away.
 - **Projected gross margin**: the planned invoicing of open projects
   which hasn't been invoiced yet, per month, as gross margin. Invoicing
   uses up the oldest projections first; those not invoiced in time stay

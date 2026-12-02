@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:52+0100\n"
+"POT-Creation-Date: 2026-12-02 11:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4950,6 +4950,11 @@ msgstr "Ein Teil des auf %(project)s verrechneten Totals."
 #, python-format
 msgid "Available: %(available)s."
 msgstr "Verfügbar: %(available)s."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "At most %(amount)s can be transferred: what has been invoiced on %(project)s and transferred to it, less its other transfers."
+msgstr "Höchstens %(amount)s lassen sich verschieben: was auf %(project)s verrechnet und dorthin verschoben wurde, abzüglich seiner anderen Verschiebungen."
 
 #: workbench/projects/forms.py
 #, python-format

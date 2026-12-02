@@ -372,16 +372,20 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(BudgetTransfer.objects.count(), 0)
 
     def test_warns_when_moving_more_than_the_project_has(self):
-        """Emptying a project's budget past zero has to be confirmed"""
+        """Emptying a project's budget (its gross margin) past zero has to be
+        confirmed"""
         user = factories.UserFactory.create()
         source = self.campaign_project(user=user, invoiced=Decimal(12000), hours=40)
+        factories.LoggedCostFactory.create(
+            service=source.services.get(), cost=8000, third_party_costs=8000
+        )
         self.client.force_login(user)
 
         response = self.client.post(
             source.urls["createbudgettransfer"],
             {
                 "modal-title": "Too much",
-                "modal-amount": "20000",
+                "modal-amount": "10000",
                 "modal-notes": "",
             },
             headers={"x-requested-with": "XMLHttpRequest"},
@@ -393,7 +397,7 @@ class BudgetTransferTest(TestCase):
             source.urls["createbudgettransfer"],
             {
                 "modal-title": "Too much",
-                "modal-amount": "20000",
+                "modal-amount": "10000",
                 "modal-notes": "",
                 WarningsForm.ignore_warnings_id: (
                     "budget-transfer-too-large budget-transfer-beyond-offers"
@@ -402,6 +406,43 @@ class BudgetTransferTest(TestCase):
             headers={"x-requested-with": "XMLHttpRequest"},
         )
         self.assertEqual(response.status_code, 201)
+
+    def test_only_invoiced_budget_moves(self):
+        """Only what has been invoiced (and transferred to the project) can be
+        transferred, else projects could transfer budget they never had"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        self.client.force_login(user)
+
+        def transfer(amount):
+            return self.client.post(
+                source.urls["createbudgettransfer"],
+                {
+                    "modal-title": "Later",
+                    "modal-amount": str(amount),
+                    "modal-notes": "",
+                    WarningsForm.ignore_warnings_id: (
+                        "budget-transfer-too-large budget-transfer-beyond-offers"
+                    ),
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+
+        message = "has been invoiced on"
+        self.assertContains(transfer(1200), message)
+        self.assertEqual(transfer(600).status_code, 201)
+        self.assertContains(transfer(500), message)
+
+        # Budget transferred to the project counts too
+        other = self.campaign_project(user=user, invoiced=Decimal(5000), hours=4)
+        BudgetTransfer.objects.create(
+            from_project=other,
+            to_project=source,
+            title="In",
+            amount=300,
+            created_by=user,
+        )
+        self.assertEqual(transfer(500).status_code, 201)
 
     def test_no_transfers_to_closed_projects(self):
         """Budget doesn't move to closed projects, transfers to projects
@@ -445,14 +486,17 @@ class BudgetTransferTest(TestCase):
         compares with the budget without the transfer, not with zero"""
         user = factories.UserFactory.create()
         source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        factories.LoggedCostFactory.create(
+            service=source.services.get(), cost=600, third_party_costs=600
+        )
         transfer = BudgetTransfer.objects.create(
-            from_project=source, title="Too much", amount=1500, created_by=user
+            from_project=source, title="Too much", amount=900, created_by=user
         )
         self.client.force_login(user)
 
         response = self.client.post(
             transfer.urls["update"],
-            {"modal-title": "Too much", "modal-amount": "1200", "modal-notes": ""},
+            {"modal-title": "Too much", "modal-amount": "800", "modal-notes": ""},
             headers={"x-requested-with": "XMLHttpRequest"},
         )
         self.assertContains(response, "budget-transfer-too-large")
@@ -466,6 +510,15 @@ class BudgetTransferTest(TestCase):
         offer = factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
         factories.ServiceFactory.create(project=project, offer=offer, cost=5000)
         offer.save()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=8000,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            due_on=in_days(20),
+        )
         self.client.force_login(user)
 
         def transfer(amount):
@@ -579,7 +632,8 @@ class BudgetTransferAPITest(TestCase):
 
         # The form's rules
         for patch, loc, code in [
-            ({"amount": 20000}, ["body", "data"], "budget-transfer-too-large"),
+            # More than has been invoiced
+            ({"amount": 20000}, ["body", "data", "amount"], None),
             ({"to_project": source.pk}, ["body", "data", "to_project"], None),
             ({"to_project": 0}, ["body", "data", "to_project"], None),
             ({"title": None}, ["body", "data", "title"], None),

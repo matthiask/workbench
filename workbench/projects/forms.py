@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.forms.models import inlineformset_factory
 from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
@@ -1235,7 +1235,21 @@ class BudgetTransferForm(ModelForm):
         ):
             self.add_error("to_project", _("This project is already closed."))
 
-        if (amount := data.get("amount")) and amount > self.available_amount():
+        # Budget which never was on the project can't be transferred, else a
+        # project could be used to silence warnings elsewhere forever
+        if (amount := data.get("amount")) and amount > (
+            invoiced := self.invoiced_amount()
+        ):
+            self.add_error(
+                "amount",
+                _(
+                    "At most %(amount)s can be transferred: what has been"
+                    " invoiced on %(project)s and transferred to it, less its"
+                    " other transfers."
+                )
+                % {"amount": currency(max(invoiced, Z2)), "project": self.project},
+            )
+        elif amount and amount > self.available_amount():
             self.add_warning(
                 _(
                     "Moving %(amount)s away leaves %(project)s with a negative"
@@ -1263,6 +1277,26 @@ class BudgetTransferForm(ModelForm):
             )
 
         return data
+
+    def invoiced_amount(self):
+        """What has been invoiced on this project and transferred to it,
+        without its other transfers"""
+        invoiced = (
+            Invoice.objects
+            .invoiced()
+            .filter(project=self.project)
+            .aggregate(total=Sum("total_excl_tax", default=Z2))["total"]
+        )
+        transfers = BudgetTransfer.objects.exclude(pk=self.instance.pk)
+        return (
+            invoiced
+            + transfers.filter(to_project=self.project).aggregate(
+                total=Sum("amount", default=Z2)
+            )["total"]
+            - transfers.filter(from_project=self.project).aggregate(
+                total=Sum("amount", default=Z2)
+            )["total"]
+        )
 
     def sold_amount(self):
         """The accepted offers and the net transfers of this project, without
