@@ -123,7 +123,7 @@
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
+  <div class="row g-4 mb-4">
     <div class="{% if request.user.features.PROJECTED_GROSS_MARGIN %}col-xl-8{% else %}col-12{% endif %}">
       {% if object.description %}
         <p class="wb-description">{{ object.description|linebreaksbr|urlizetrunc:60 }}</p>
@@ -264,7 +264,7 @@
         </div>
       {% endif %}
       {% if budget_chart %}
-        <section class="card mt-3">
+        <section class="card mt-4">
           <div class="card-header">{% translate 'Logbook, invoiced and accepted offers' %}</div>
           <div class="card-body">
             {% translate 'Logbook, invoiced and accepted offers' as label %}
@@ -367,7 +367,7 @@
     <section
       {% if offer %}id="offer{{ offer.pk }}"{% endif %}
       class="
-        card wb-offer mb-3
+        card wb-offer mb-4
         {% if offer and offer.is_declined %}wb-offer-declined{% endif %}
         {% if offer and offer.work_completed_on %}wb-offer-completed{% endif %}
         {% if offer and offer.is_budget_retainer %}wb-offer-retainer{% endif %}
@@ -704,7 +704,7 @@
 
   {% with transfers_out=object.budget_transfers_out.all transfers_in=object.budget_transfers_in.all %}
     {% if transfers_out or transfers_in %}
-      <section class="card mb-3">
+      <section class="card mb-4">
         <div class="card-header">{% translate 'budget transfers'|capfirst %}</div>
         <div class="list-group list-group-flush">
           {% for transfer in transfers_out %}
@@ -758,7 +758,7 @@
   {% endwith %}
 
   {% if request.user.features.CONTROLLING %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-header d-flex justify-content-between align-items-center">
         {% translate 'invoices'|capfirst %}
         <span class="dropdown">

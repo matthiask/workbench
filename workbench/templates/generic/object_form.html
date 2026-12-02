@@ -28,7 +28,7 @@
     </div>
     {% if form and form.pre_form %}
       <form method="GET" action="{{ request.get_full_path }}">
-        <section class="card mb-3">
+        <section class="card mb-4">
           <div class="card-body">{% ff_fields form %}</div>
         </section>
         <div class="wb-form-actions">
@@ -47,7 +47,7 @@
         {% include 'fineforms/warnings.html' %}
         {% ff_errors form %}
         {% block fields %}
-          <section class="card mb-3">
+          <section class="card mb-4">
             <div class="card-body">
               {% ff_fields form %}
               {% for formset in form.formsets.values %}{{ formset }}{% endfor %}

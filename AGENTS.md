@@ -105,7 +105,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   `.wb-meta`, `.wb-page-actions` (one primary action, `btn-quiet` buttons, a
   "New" dropdown, a kebab menu for rare or destructive actions, no button
   bars at the bottom), `.wb-stats` tiles, `dl.wb-fields`, related lists as
-  `list-group-flush` in cards. List pages override the `rows` block of
+  `list-group-flush` in cards. Cards are 1.5rem apart (`mb-4`, grids
+  `row g-4`), which leaves room for the show more pill hanging below. List pages override the `rows` block of
   `generic/object_list.html` with `.wb-row` items. Reports extend
   `reporting/report.html`, tables in `section.card.wb-table-card` without
   zebra stripes, totals rows `.wb-total-row`. Styles in

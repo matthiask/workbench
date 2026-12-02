@@ -116,7 +116,7 @@
     </div>
   </div>
 
-  <div class="row g-3">
+  <div class="row g-4">
     <div class="col-lg-7">
       <section class="card h-100">
         <div class="card-header">{% translate 'Details' %}</div>
@@ -175,7 +175,7 @@
   </div>
 
   {% if object.type == object.SERVICES %}
-    <section class="card mt-3">
+    <section class="card mt-4">
       <div class="card-header">{% translate 'services'|capfirst %}</div>
       <div class="list-group list-group-flush">
         {% for service in object.services.all %}

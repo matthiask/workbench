@@ -1,12 +1,12 @@
 {% extends "generic/object_form.html" %}
 {% load fineforms i18n %}
 {% block fields %}
-  <section class="card mb-3">
+  <section class="card mb-4">
     <div class="card-body">
       {% ff_fields form exclude=form.contribution_select_fields %}
     </div>
   </section>
-  <section class="card mb-3">
+  <section class="card mb-4">
     <div class="card-header">{% translate 'driving force'|capfirst %}</div>
     <div class="card-body contribution-selects">
       {% ff_fields form fields=form.contribution_select_fields %}

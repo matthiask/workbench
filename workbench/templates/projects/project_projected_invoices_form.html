@@ -24,12 +24,12 @@
 
 {% block fields %}
   {% if form.fields %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-body">{% ff_fields form %}</div>
     </section>
   {% endif %}
   {% if form.formsets %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-body">
         {% formset form.formsets.projected_invoices "projected_invoices" %}
         <div id="{{ form_id }}" class="wb-subform">

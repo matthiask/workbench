@@ -30,7 +30,7 @@
   {% endif %}
 
   {% with contacts=object.outage_contacts %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-header">{% translate 'Contacts for outages and maintenance' %}</div>
       {% if contacts %}
         <div class="card-body">
@@ -69,7 +69,7 @@
     </section>
   {% endwith %}
 
-  <section class="card mb-3">
+  <section class="card mb-4">
     <div class="card-header">{% translate 'sites'|capfirst %}</div>
     <div class="list-group list-group-flush">
       {% for site in object.active_sites %}

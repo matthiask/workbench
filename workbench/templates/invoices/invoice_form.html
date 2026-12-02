@@ -17,7 +17,7 @@
   {% if form.offer_filter %}
     <form method="get" data-autosubmit>
       <input type="hidden" name="type" value="{{ request.GET.type }}">
-      <section class="card mb-3">
+      <section class="card mb-4">
         <div class="card-body">
           <div class="form-group">
             <label
@@ -45,10 +45,10 @@
 
 {% block fields %}
   {% if form.service_fields_exclude %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-body">{% ff_fields form exclude=form.service_fields_exclude %}</div>
     </section>
-    <section class="card mb-3 wb-table-card wb-form-breakout">
+    <section class="card mb-4 wb-table-card wb-form-breakout">
       <div class="card-header">
         {% translate 'services'|capfirst %}
         <small class="form-text text-muted d-block">

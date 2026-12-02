@@ -13,11 +13,11 @@
 {% endblock heading %}
 
 {% block fields %}
-  <section class="card mb-3">
+  <section class="card mb-4">
     <div class="card-body">{% ff_fields form %}</div>
   </section>
   {% if form.formsets %}
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-header">{% translate 'phone numbers'|capfirst %}</div>
       <div class="card-body">
         <p class="form-text mt-0 mb-3">
@@ -44,7 +44,7 @@
         >{% include 'svg/plus.svg' %} {% translate 'phone number' %}</a>
       </div>
     </section>
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-header">{% translate 'email addresses'|capfirst %}</div>
       <div class="card-body">
         <p class="form-text mt-0 mb-3">
@@ -71,7 +71,7 @@
         >{% include 'svg/plus.svg' %} {% translate 'email address' %}</a>
       </div>
     </section>
-    <section class="card mb-3">
+    <section class="card mb-4">
       <div class="card-header">{% translate 'postal addresses'|capfirst %}</div>
       <div class="card-body">
         <p class="form-text mt-0 mb-3">

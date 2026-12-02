@@ -9,7 +9,7 @@
 {% endblock search-form-buttons %}
 
 {% block objects %}
-  <div class="row g-3">
+  <div class="row g-4">
     {% for group in object_list|load_overview_attributes|group_deals_by_probability:view.search_form.should_group_deals %}
       <div class="col-lg-6 col-xl-4">
         <section class="card">

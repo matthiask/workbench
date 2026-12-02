@@ -46,7 +46,7 @@
     <div class="alert alert-warning py-2">{{ problem }}</div>
   {% endfor %}
 
-  <div class="row g-3">
+  <div class="row g-4">
     <div class="col-lg-7">
       <section class="card h-100">
         <div class="card-header">{% translate 'contacts'|capfirst %}</div>
@@ -103,7 +103,7 @@
   </div>
 
   {% if request.user.features.CONTROLLING %}
-    <section class="card my-3">
+    <section class="card my-4">
       <div class="card-header d-flex align-items-center">
         {% translate 'recurring invoices'|capfirst %}
         <a
