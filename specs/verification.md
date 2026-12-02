@@ -155,9 +155,11 @@ state.
   (checked 2026-12-02).
 - Closing old projects: reopening isn't activity, people log some work
   (also 0.1h) to keep a project open; there's no "keep open". Budget
-  transfers stay out of "accepted offers not invoiced" (offered and
-  invoiced are on the same project), unapplied down payments don't keep
-  projects open (paid in advance). Deals declined by the task need
+  transfers stay out of "accepted offers not invoiced" (an accepted offer
+  is an accepted offer), they only change the delta of logged and
+  invoiced (work not invoiced). Only invoiced budget (or budget
+  transferred to a project) can be transferred away. Unapplied down
+  payments don't keep projects open (paid in advance). Deals declined by the task need
   another closing type when their closing is changed.
 
 ### Reports and key figures
