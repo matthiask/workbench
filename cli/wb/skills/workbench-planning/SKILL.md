@@ -52,6 +52,11 @@ Ask the user for what isn't in the offers: the timeline, fixed dates and who
 does what. Then write the plan as YAML to the scratchpad, e.g.
 `<scratchpad>/plan.yaml`, following `import_schema`:
 
+- The import only takes `milestones`, `planned_work`, `delete_milestones`
+  and `delete_planned_work` and rejects anything else: don't send the
+  context back as it is (`project`, `offers`, `users`, `external_work`
+  etc. are rejected). External work is changed with `wb planning
+  external-work`.
 - Weeks are given by their Monday (YYYY-MM-DD) and don't have to be
   consecutive.
 - `planned_hours` is the total over all weeks of an entry, not per week.
