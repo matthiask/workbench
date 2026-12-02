@@ -1733,3 +1733,47 @@ class AbsenceChangesByOthersTest(TestCase):
         self.client.force_login(absence.user)
         response = self.client.get(absence.urls["delete"], headers=headers)
         self.assertNotContains(response, "alert-warning")
+
+    def test_holidays_and_employments_check_absences(self):
+        """Holidays and employments saved afterwards warn about absences
+        whose days the target counts differently now"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        absence = factories.AbsenceFactory.create(
+            user=user,
+            reason=Absence.SICKNESS,
+            starts_on=dt.date(2026, 11, 2),
+            ends_on=dt.date(2026, 11, 6),
+            days=5,
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            "/admin/awt/holiday/add/",
+            {
+                "working_time_model": user.working_time_model_id,
+                "date": "2026-11-04",
+                "name": "Bridge day",
+                "fraction": "1",
+                "kind": "company",
+            },
+            follow=True,
+        )
+        self.assertContains(response, str(absence))
+        self.assertContains(response, "5.00 days, the target counts 4.00")
+
+        employment = user.employments.get()
+        response = self.client.post(
+            f"/admin/awt/employment/{employment.pk}/change/",
+            {
+                "user": user.pk,
+                "date_from": "2026-01-01",
+                "date_until": dt.date.max.isoformat(),
+                "percentage": "50",
+                "vacation_weeks": "5",
+                "notes": "",
+            },
+            follow=True,
+        )
+        self.assertContains(response, "5.00 days, the target counts 2.00")

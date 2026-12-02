@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:40+0100\n"
+"POT-Creation-Date: 2026-12-02 09:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1122,6 +1122,16 @@ msgstr "Ferientage"
 #, python-format
 msgid "Generated on %(day)s"
 msgstr "Generiert am %(day)s"
+
+#: workbench/awt/reporting.py
+#, python-format
+msgid "These absences may need other days, their days are fixed when they are entered: %s"
+msgstr "Diese Abwesenheiten brauchen vielleicht andere Tage, ihre Tage stehen fest, sobald sie erfasst sind: %s"
+
+#: workbench/awt/reporting.py
+#, python-format
+msgid "%(absence)s: %(days)s days, the target counts %(suggested)s"
+msgstr "%(absence)s: %(days)s Tage, das Soll zählt %(suggested)s"
 
 #: workbench/awt/views.py
 msgid "Filter invalid, no absences available."

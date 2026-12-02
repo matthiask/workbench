@@ -72,7 +72,11 @@ negativ.
 «Aktive Mitarbeiter:innen» zeigt die Ferientage aller; die Details anderer und
 ihre Krankheitstage sieht nur die Personaladministration.
 Arbeitszeitmodelle, Anstellungen und Feiertage richten die
-Administrator:innen ein.
+Administrator:innen ein. Die Tage von Abwesenheiten stehen fest, sobald
+sie erfasst sind: Das Speichern eines Feiertags oder einer Anstellung
+warnt vor Abwesenheiten, die das Soll jetzt anders zählen würde; passe
+ihre Tage an (ein Krankheitstag an einem neuen Feiertag würde sonst
+Stunden gutschreiben).
 
 Die Personaladministration erhält montags ein Mail mit den Stunden und
 Abwesenheiten, die in der Vorwoche jemand anders als die Person, der sie

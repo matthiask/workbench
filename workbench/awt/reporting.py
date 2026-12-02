@@ -5,6 +5,7 @@ from decimal import ROUND_UP, Decimal
 from django.db.models import Q, Sum
 from django.db.models.functions import ExtractMonth
 from django.utils.datastructures import OrderedSet
+from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
@@ -721,3 +722,34 @@ def test():  # pragma: no cover
 
     # pprint(vacation_planning_required())
     pprint(annual_working_time(2024, users=active_users(2024).filter(is_active=True)))
+
+
+def absences_with_other_days(absences):
+    """Absences whose days the target counts differently now, e.g. after
+    adding a holiday or changing an employment: their days are fixed when
+    they are entered (sickness would credit hours)"""
+    return [
+        (absence, suggested)
+        for absence in absences.select_related("user")
+        if (
+            suggested := suggested_absence_days(
+                absence.user, absence.starts_on, absence.ends_on or absence.starts_on
+            )
+        )
+        is not None
+        and suggested != absence.days
+    ]
+
+
+def absences_with_other_days_message(absences):
+    """The warning about ``absences_with_other_days()``, or None"""
+    if not (rows := absences_with_other_days(absences)):
+        return None
+    return _(
+        "These absences may need other days, their days are fixed when they"
+        " are entered: %s"
+    ) % "; ".join(
+        _("%(absence)s: %(days)s days, the target counts %(suggested)s")
+        % {"absence": absence, "days": absence.days, "suggested": suggested}
+        for absence, suggested in rows
+    )
