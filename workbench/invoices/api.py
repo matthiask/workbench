@@ -619,6 +619,7 @@ def _invoice_form(request, data, error):  # noqa: C901
             values[f"source_{id}"] = source
         else:
             error(["sources", str(id)], not_selected % id)
+    explicit = set()
     for id, line in data.lines.items():
         if f"title_{id}" not in form.fields or id not in selected:
             error(["lines", str(id)], not_selected % id)
@@ -626,6 +627,7 @@ def _invoice_form(request, data, error):  # noqa: C901
         for field, form_field in INVOICE_LINE_FIELDS.items():
             if (value := getattr(line, field)) is not None:
                 values[f"{form_field}_{id}"] = value
+                explicit.add(f"{form_field}_{id}")
     for index, id in enumerate(data.disable_logging):
         if f"disable_logging_{id}" in form.fields and id in selected:
             values[f"disable_logging_{id}"] = True
@@ -639,7 +641,10 @@ def _invoice_form(request, data, error):  # noqa: C901
                 ["services"],
                 _("Select the services to invoice, or invoice an offer."),
             )
-    return make_form(values)
+    form = make_form(values)
+    # Given values override the source, also when they equal its amounts
+    form.explicit_lines = frozenset(explicit)
+    return form
 
 
 class InvoiceCreated(InvoiceDetailOut):

@@ -817,6 +817,21 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(lines["Workshop"]["description"], "Kick-off workshop")
         self.assertEqual(response.json()["total_excl_tax"], "950.00")
 
+        # Given values count, also when they equal the source's total; the
+        # cutoff date applies to the values left out
+        factories.LoggedHoursFactory.create(
+            service=consulting, hours=2, rendered_on=in_days(-10)
+        )
+        factories.LoggedHoursFactory.create(service=consulting, hours=3)
+        response = create({
+            "project": project.pk,
+            "services": [consulting.pk],
+            "logbook_cutoff_date": in_days(-5).isoformat(),
+            "lines": {consulting.pk: {"hours": "5.0"}},
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["total_excl_tax"], "1000.00")
+
         # Only services which are invoiced
         other = factories.ServiceFactory.create(project=project)
         response = create({

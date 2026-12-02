@@ -1480,6 +1480,10 @@ class CreateProjectInvoiceForm(InvoiceForm):
             return None
         return value if timezone.is_aware(value) else None
 
+    # Per service fields given explicitly (the API), they override the
+    # source also when they equal its amounts
+    explicit_lines = frozenset()
+
     def shown_amounts(self, service, source, *, logbook_cutoff_date=None):
         """The hours and costs of the source when the form has been loaded
         (up to the logbook cutoff date, if given)"""
@@ -1519,8 +1523,9 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 isinstance(value, str) and not value and field != "description"
             ):
                 continue
-            if (field == "effort_hours" and value == shown["hours"]) or (
-                field == "cost" and value == shown["cost"]
+            if f"{field}_{service.id}" not in self.explicit_lines and (
+                (field == "effort_hours" and value == shown["hours"])
+                or (field == "cost" and value == shown["cost"])
             ):
                 continue
             overrides[field] = value
@@ -1545,6 +1550,7 @@ class CreateProjectInvoiceForm(InvoiceForm):
             hours = (
                 invoiced["hours"]
                 if data["effort_hours"] in {None, shown["hours"]}
+                and f"effort_hours_{service.id}" not in self.explicit_lines
                 else data["effort_hours"]
             )
             rate = (
@@ -1555,6 +1561,7 @@ class CreateProjectInvoiceForm(InvoiceForm):
             cost = (
                 invoiced["cost"]
                 if data["cost"] in {None, shown["cost"]}
+                and f"cost_{service.id}" not in self.explicit_lines
                 else data["cost"]
             )
             subtotal += hours * (rate or Z2) + cost
