@@ -10,7 +10,7 @@
     {% include "mails/_title.html" with title=note.title url=WORKBENCH.URL|add:note.get_absolute_url meta=note.content_object %}
     <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">{{ authors|join:", " }}</div>
     {% if note.description %}<p style="margin: 0 0 8px">
-        {{ note.description|truncatewords:40|linebreaksbr }}
+        {{ note.description|linebreaksbr|truncatewords_html:40 }}
       </p>{% endif %}
   {% endfor %}
 {% endblock content %}

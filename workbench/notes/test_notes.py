@@ -236,7 +236,10 @@ class NotesTest(TestCase):
 
         set_user_name(colleague)
         on_project = Note.objects.create(
-            content_object=project, created_by=colleague, title="Debriefing"
+            content_object=project,
+            created_by=colleague,
+            title="Debriefing",
+            description="First line\nSecond <line>",
         )
         # Notes on objects the author owns and notes of the owner don't count
         set_user_name(own_project.owned_by)
@@ -257,6 +260,8 @@ class NotesTest(TestCase):
         self.assertIn("Debriefing", message.body)
         self.assertIn(f"{on_project.get_absolute_url()}", message.body)
         self.assertIn(on_project.get_absolute_url(), html_mail(message))
+        # Line breaks are kept, the text is escaped
+        self.assertIn("First line<br>Second &lt;line&gt;", html_mail(message))
         # The description is truncated
         self.assertIn("Details word word", message.body)
         self.assertNotIn("hidden", message.body)
