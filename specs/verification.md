@@ -12,33 +12,6 @@ state.
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
 
-Sixteenth round (2026-12-02), waiting for decisions:
-
-- Closing old projects: reopening isn't activity, a reopened project is
-  announced again the next Monday. Should reopening keep it open?
-- Recurring invoices creating maintenance projects (down payments for a
-  service period) are closed while the period still runs.
-- Work not invoiced counts logged hours not linked to invoices, also on
-  projects invoiced with fixed amounts: the heads-up asks to invoice work
-  paid already. Use logbook − invoiced like the cash data?
-- Budget transfers aren't part of "accepted offers not invoiced" (like the
-  cash data); unapplied down payments and overdue projections don't keep
-  projects open.
-- Sent offers declined by the task stay linked to open deals with other
-  offers still pursued.
-- Deals declined by the task: changing their closing requires another
-  closing type (the reserved one can't be chosen).
-- Anyone can keep any project open, also stale ones (API), which silences
-  their weekly mail.
-- Costs of December receipts logged in early January warn
-  (`past-years-costs`): grace period?
-- Moving a person to another organization doesn't check their unchanged
-  details against its central ones (the address book skill catches them).
-- Changing or deleting invoice lines can make final invoices with down
-  payments negative (the invoice form only warns).
-- The API rejects negative hours and rates on invoice lines, the web form
-  allows corrections.
-
 ## Decided
 
 ### Invoices and payments
@@ -113,6 +86,11 @@ Sixteenth round (2026-12-02), waiting for decisions:
   data API would count the cancellation in the payment month): it never
   happened on production (checked 2026-12-02, audit log and payments), left
   alone.
+- Invoices in preparation may have a negative total (work in progress,
+  e.g. lines below the down payments), they can't be sent (credits
+  excepted).
+- The API rejects negative hours and rates on invoice lines; there are
+  none in the data, discounts cover reductions.
 
 ### Offers, deals, projects and services
 
@@ -175,6 +153,12 @@ Sixteenth round (2026-12-02), waiting for decisions:
   them with a deal names the field.
 - Non-URL external references from before the validator: none in the data
   (checked 2026-12-02).
+- Closing old projects: reopening isn't activity, people log some work
+  (also 0.1h) to keep a project open; there's no "keep open". Budget
+  transfers stay out of "accepted offers not invoiced" (offered and
+  invoiced are on the same project), unapplied down payments don't keep
+  projects open (paid in advance). Deals declined by the task need
+  another closing type when their closing is changed.
 
 ### Reports and key figures
 
@@ -284,6 +268,8 @@ Sixteenth round (2026-12-02), waiting for decisions:
   (`past-years-costs`, probably an editing error).
 - Insufficient breaks in the logging statistics only for users with
   `BREAKS_NAG`.
+- Costs of the previous year only warn from February on (December
+  receipts).
 
 ### Planning
 
@@ -329,6 +315,8 @@ Sixteenth round (2026-12-02), waiting for decisions:
   ones of their organization can't be added to them (web and API, adding
   and changing). Addresses another person or another organization uses
   are a warning, shared addresses exist.
+- Moving a person to another organization doesn't check their unchanged
+  details against its central ones, the address book clean-up does.
 
 ### API and CLI
 
