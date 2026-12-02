@@ -8,6 +8,7 @@ from authlib.email import render_to_mail
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.validators import MinValueValidator
 from django.db.models import Q, Sum
 from django.http import HttpResponseRedirect
 from django.utils import timezone
@@ -1401,7 +1402,16 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 ]:
                     self.fields[f"{field}_{service.id}"] = Service._meta.get_field(
                         field
-                    ).formfield(required=False, initial=initial)
+                    ).formfield(
+                        required=False,
+                        initial=initial,
+                        # Discounts reduce totals, not negative lines
+                        **(
+                            {"min_value": 0}
+                            if field in {"effort_hours", "effort_rate", "cost"}
+                            else {}
+                        ),
+                    )
                 # Logged work of another kind than offered isn't invoiced as
                 # offered, which may be intentional (e.g. a freelancer
                 # instead of own work, or the other way round)
@@ -1865,6 +1875,10 @@ class ServiceForm(ModelForm):
         self.invoice = kwargs.pop("invoice", None) or kwargs["instance"].invoice
         super().__init__(*args, **kwargs)
         self.instance.invoice = self.invoice
+        # Discounts reduce totals, not negative lines
+        for field in ["effort_hours", "effort_rate", "cost", "third_party_costs"]:
+            self.fields[field].validators.append(MinValueValidator(0))
+            self.fields[field].widget.attrs["min"] = 0
 
     def clean(self):
         data = super().clean()

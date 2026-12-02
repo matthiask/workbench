@@ -762,6 +762,42 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "The discount is larger than the subtotal.")
         self.assertEqual(Invoice.objects.count(), 0)
 
+    def test_lines_without_negative_values(self):
+        """The lines of a new services invoice have no negative values"""
+        service = factories.ServiceFactory.create(effort_type="Dev", effort_rate=100)
+        project = service.project
+        factories.LoggedHoursFactory.create(service=service, hours=2)
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            project.urls["createinvoice"] + "?type=services",
+            self.services_invoice_data(
+                project,
+                selected_services=[service.pk],
+                **{f"effort_hours_{service.pk}": "-2", f"cost_{service.pk}": "0.00"},
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Invoice.objects.count(), 0)
+
+    def test_line_form_without_negative_values(self):
+        """Invoice lines have no negative values in the web form either"""
+        invoice = factories.InvoiceFactory.create(type=Invoice.SERVICES)
+        invoice.services.create(title="Design", cost=1000)
+        invoice.save()
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["createservice"],
+            {
+                "title": "Correction",
+                "effort_type": "Design",
+                "effort_hours": "-1",
+                "effort_rate": "100",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "greater than or equal to 0")
+        self.assertEqual(invoice.services.count(), 1)
+
     def test_unchanged_amounts_follow_the_source(self):
         """The form fills in the source's hours and costs; unless they have
         been changed, the source's are invoiced (the cutoff date applies),

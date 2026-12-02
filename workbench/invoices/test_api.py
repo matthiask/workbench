@@ -1393,6 +1393,20 @@ class InvoicesAPITest(TestCase):
         )
         self.assertFalse(invoice.services.exists())
 
+    def test_services_without_negative_values(self):
+        """Invoice lines have no negative hours, rates or costs, discounts
+        reduce totals"""
+        invoice = factories.InvoiceFactory.create(type=Invoice.SERVICES)
+        self.client.force_login(invoice.owned_by)
+        for data in [{"hours": "-1"}, {"hourly_rate": "-100"}, {"cost": "-50"}]:
+            with self.subTest(data=data):
+                response = self.client.post(
+                    f"/api/invoices/{invoice.pk}/services/",
+                    {"title": "Correction"} | data,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+
     def test_services_keep_discount_covered(self):
         """Changing or deleting lines can't make the discount larger than the
         subtotal, like in the web interface"""

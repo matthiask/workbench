@@ -89,8 +89,8 @@ state.
 - Invoices in preparation may have a negative total (work in progress,
   e.g. lines below the down payments), they can't be sent (credits
   excepted).
-- The API rejects negative hours and rates on invoice lines; there are
-  none in the data, discounts cover reductions.
+- Invoice lines have no negative hours, rates or costs (web and API);
+  there are none in the data, discounts cover reductions.
 
 ### Offers, deals, projects and services
 
