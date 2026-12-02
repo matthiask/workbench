@@ -226,6 +226,11 @@ def create_service(
 @click.option("--clear-offer", is_flag=True, help="Remove it from its offer.")
 @_service_options
 @click.option("--optional/--no-optional", default=None, help="Part of the total?")
+@click.option(
+    "--logging/--no-logging",
+    default=None,
+    help="Allow logging on the service, also on services of sent offers.",
+)
 @click.option("--clear-hours", is_flag=True, help="Remove the hours.")
 @click.option("--clear-cost", is_flag=True, help="Remove the cost.")
 @ignore_warnings_option
@@ -237,6 +242,7 @@ def update_service(
     offer,
     clear_offer,
     optional,
+    logging,
     clear_hours,
     clear_cost,
     ignore_warnings,
@@ -247,7 +253,8 @@ def update_service(
     """Change a service or move it to another offer, only the given fields
 
     Like in the web interface, services of offers which have been sent or
-    accepted can't be changed anymore, only their external reference can.
+    accepted can't be changed anymore, only their external reference and
+    whether logging is allowed can.
     Logged hours don't prevent changes. The fields can also be read from a
     YAML or JSON file, the options override it."""
     if offer and clear_offer:
@@ -255,6 +262,8 @@ def update_service(
     data = _service_data(file, **values, is_optional=optional)
     if offer or clear_offer:
         data["offer"] = offer
+    if logging is not None:
+        data["allow_logging"] = logging
     for flag, field in [(clear_hours, "hours"), (clear_cost, "cost")]:
         if flag and data.get(field) is not None:
             terminate(f"--clear-{field} and --{field} contradict each other.")

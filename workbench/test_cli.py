@@ -1032,6 +1032,10 @@ headings:
         self.assertEqual(result.exit_code, 0, result.output)
         hosting.refresh_from_db()
         self.assertEqual((hosting.cost, hosting.is_optional), (600, True))
+        result = self.wb("services", "update", hosting.pk, "--no-logging")
+        self.assertEqual(result.exit_code, 0, result.output)
+        hosting.refresh_from_db()
+        self.assertFalse(hosting.allow_logging)
 
         result = self.wb("services", "reorder", hosting.pk, design.pk, concept.pk)
         self.assertEqual(result.exit_code, 0, result.output)

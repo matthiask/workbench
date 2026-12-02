@@ -1395,6 +1395,10 @@ class ServiceOut(Schema):
     cost: Decimal | None
     logged_cost: Decimal
     is_optional: bool
+    allow_logging: bool = Field(
+        description="Set by hand; is_logging_allowed also leaves out declined"
+        " offers, completed work and budget retainers."
+    )
     is_logging_allowed: bool
 
 
@@ -1461,6 +1465,7 @@ def _service_out(service, request, *, controlling):
         "cost": service.cost,
         "logged_cost": service.logged_cost or Z2,
         "is_optional": service.is_optional,
+        "allow_logging": service.allow_logging,
         "is_logging_allowed": service.is_logging_allowed(),
     }
 
@@ -1531,13 +1536,19 @@ class ServiceFields(InputSchema):
         description="Total incl. tax for third parties contained in the cost.",
     )
     is_optional: bool | None = Field(default=None, description="Not part of the total.")
+    allow_logging: bool | None = Field(
+        default=None,
+        description="False closes the service for logging, also on services of"
+        " sent or accepted offers.",
+    )
 
 
 class ServicePatch(ServiceFields):
     """Fields which aren't given are left alone, ``null`` clears values
 
     Services of offers which have been sent or accepted can't be changed
-    anymore, only their external reference can."""
+    anymore, only their external reference and whether logging is allowed
+    can."""
 
     offer: int | None = Field(
         default=None,
@@ -1574,6 +1585,7 @@ SERVICE_FORM_FIELDS = {
     "hourly_rate": "effort_rate",
     "cost": "cost",
     "third_party_costs": "third_party_costs",
+    "allow_logging": "allow_logging",
     "is_optional": "is_optional",
 }
 
@@ -1597,7 +1609,7 @@ def _service_values(values, fields):
         if field not in fields:
             continue
         value = fields[field]
-        if field == "is_optional":
+        if field in {"is_optional", "allow_logging"}:
             values[form_field] = bool(value)
         elif isinstance(value, str):
             values[form_field] = value if field == "description" else value.strip()
@@ -1721,13 +1733,16 @@ def service_update(
     of the web interface
 
     Services of offers which have been sent or accepted can't be changed
-    anymore, only their external reference can. Warnings of the web
+    anymore, only their external reference and whether logging is allowed
+    can. Warnings of the web
     interface about the changed fields (e.g. ``unspecific-service``) are
     errors unless they are ignored."""
     service = get_object_or_404(Service.objects.select_related("offer"), pk=service_id)
     fields = data.model_dump(exclude_unset=True)
     if service.offer and service.offer.status > Offer.SERVICE_GROUP:
-        if locked := [f for f in fields if f != "external_reference"]:
+        if locked := [
+            f for f in fields if f not in {"external_reference", "allow_logging"}
+        ]:
             raise ValidationError([
                 {
                     "loc": ["body", "data", field],

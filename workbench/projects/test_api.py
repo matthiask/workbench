@@ -827,6 +827,34 @@ class ProjectsAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_service_allow_logging(self):
+        """Logging can be disallowed and allowed again like in the web
+        interface, also on services of sent offers"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        service = factories.ServiceFactory.create(project=project, offer=offer)
+        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED)
+        self.client.force_login(project.owned_by)
+        url = f"/api/services/{service.pk}/"
+
+        response = self.client.patch(
+            url, {"allow_logging": False}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            (response.json()["allow_logging"], response.json()["is_logging_allowed"]),
+            (False, False),
+        )
+        service.refresh_from_db()
+        self.assertFalse(service.allow_logging)
+
+        response = self.client.patch(
+            url, {"allow_logging": True}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        service.refresh_from_db()
+        self.assertTrue(service.allow_logging)
+
     def test_service_external_reference(self):
         """The external reference of services can be changed in any state of
         their offer, also of services without offer"""
