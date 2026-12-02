@@ -138,16 +138,23 @@ class UserAdmin(UserAdmin):
     filter_horizontal = ()
     inlines = [EmploymentInline, VacationDaysOverrideInline, InternalTypeUserInline]
 
-    def save_formset(self, request, form, formset, change):
-        if formset.model is not Employment:
-            return super().save_formset(request, form, formset, change)
+    # The working time model (holidays) and the employments change the
+    # days the target counts for absences: compare before and after saving
+    # the user and the inlines
+    def save_model(self, request, obj, form, change):
         from workbench.awt.admin import AbsencesCheck
         from workbench.awt.models import Absence
 
-        check = AbsencesCheck(lambda: Absence.objects.filter(user=form.instance))
-        super().save_formset(request, form, formset, change)
-        check.warn(request)
-        return None
+        if obj.pk:
+            request._absences_check = AbsencesCheck(
+                lambda: Absence.objects.filter(user=obj.pk)
+            )
+        super().save_model(request, obj, form, change)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if check := getattr(request, "_absences_check", None):
+            check.warn(request)
 
 
 admin.site.unregister(Group)  # We are not using stock users or groups.

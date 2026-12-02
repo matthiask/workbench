@@ -15,7 +15,13 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.awt.changes import changes_by_others_mails
-from workbench.awt.models import Absence, Employment, Holiday, Year
+from workbench.awt.models import (
+    Absence,
+    Employment,
+    Holiday,
+    WorkingTimeModel,
+    Year,
+)
 from workbench.awt.reporting import (
     active_users,
     annual_working_time,
@@ -1782,6 +1788,50 @@ class AbsenceChangesByOthersTest(TestCase):
             follow=True,
         )
         self.assertContains(response, "5.00 days, the target counts 2.00")
+
+    def test_working_time_model_change_checks_absences(self):
+        """Changing a user's working time model (other holidays) warns about
+        their absences too"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        other = WorkingTimeModel.objects.create(name="Other")
+        Holiday.objects.create(
+            working_time_model=other, date=dt.date(2026, 11, 4), name="Bridge day"
+        )
+        absence = factories.AbsenceFactory.create(
+            user=user,
+            reason=Absence.SICKNESS,
+            starts_on=dt.date(2026, 11, 2),
+            ends_on=dt.date(2026, 11, 6),
+            days=5,
+        )
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        data = {
+            key: value
+            for key, value in self.client
+            .get(url)
+            .context["adminform"]
+            .form.initial.items()
+            if value is not None and not isinstance(value, (list, tuple))
+        }
+        response = self.client.get(url)
+        formsets = response.context["inline_admin_formsets"]
+        for inline in formsets:
+            formset = inline.formset
+            data[f"{formset.prefix}-TOTAL_FORMS"] = formset.total_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+            for form in formset.initial_forms:
+                for name in form.fields:
+                    value = form[name].value()
+                    if value is not None:
+                        data[form.add_prefix(name)] = value
+        data["working_time_model"] = other.pk
+        response = self.client.post(url, data, follow=True)
+        user.refresh_from_db()
+        self.assertEqual(user.working_time_model, other)
+        self.assertContains(response, str(absence))
+        self.assertContains(response, "5.00 days, the target counts 4.00")
 
     def test_absence_warnings_only_about_changes(self):
         """Only absences the change affected are listed, not deliberate
