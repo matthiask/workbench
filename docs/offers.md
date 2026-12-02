@@ -46,7 +46,8 @@ are set in the service's own form on the project.
   services excl. third party costs (the non-optional services, what we pay
   others doesn't count), rounded to five cents. The percentage shows what
   the amount amounts to and follows the services; the amount doesn't
-  change when the services change.
+  change when the services change. It can't be larger than the
+  services, also not by moving services out of the offer.
 - On projects with a flat rate, new services get the flat rate.
 
 ## Statuses

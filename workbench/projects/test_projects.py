@@ -1748,6 +1748,25 @@ class ProjectsTest(TestCase):
         moved.refresh_from_db()
         self.assertIsNone(moved.offer)
 
+    def test_move_services_keeps_discount_covered(self):
+        """Services aren't moved out of an offer whose discount would then be
+        larger than its subtotal"""
+        offer = factories.OfferFactory.create(discount=200)
+        service = factories.ServiceFactory.create(
+            project=offer.project,
+            offer=offer,
+            effort_type="Design",
+            effort_rate=200,
+            effort_hours=10,
+        )
+        self.client.force_login(offer.owned_by)
+        response = self.client.post(
+            Service.urls["set_order"], {"ids": [service.pk], "offer": ""}
+        )
+        self.assertEqual(response.status_code, 403)
+        service.refresh_from_db()
+        self.assertEqual(service.offer, offer)
+
     def test_move_services_only_between_changeable_offers(self):
         """Services of offers which have been sent stay, services don't move
         into them nor to another project, and moving needs controlling"""

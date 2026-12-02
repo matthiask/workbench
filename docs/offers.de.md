@@ -51,7 +51,9 @@ Projekt ein.
   ohne Fremdkosten eingegeben werden (der nicht optionalen Leistungen, was
   wir anderen bezahlen, zählt nicht), gerundet auf fünf Rappen. Der
   Prozentsatz zeigt, was der Betrag ausmacht, und folgt den Leistungen;
-  der Betrag ändert sich nicht, wenn sich die Leistungen ändern.
+  der Betrag ändert sich nicht, wenn sich die Leistungen ändern. Er kann
+  nicht grösser sein als die Leistungen, auch nicht durch das
+  Verschieben von Leistungen aus der Offerte.
 - Auf Projekten mit Pauschalsatz erhalten neue Leistungen den
   Pauschalsatz.
 

@@ -448,14 +448,44 @@ class OfferForm(PostalAddressSelectionForm):
         )
 
     def is_valid(self, *, ignore_warnings=False):
-        return all([
+        if not all([
             super().is_valid(ignore_warnings=ignore_warnings),
             *(
                 formset.is_valid()
                 for formset in self.formsets.values()
                 if self.services_changeable and self.with_items
             ),
-        ])
+        ]):
+            return False
+        # Needs the services' forms, which are validated after the offer's
+        if (discount := self.cleaned_data.get("discount")) and (
+            discount > self.services_subtotal()
+        ):
+            self.add_error("discount", _("The discount is larger than the subtotal."))
+            return False
+        return True
+
+    def services_subtotal(self):
+        """The subtotal of the services as they would be saved"""
+        if not (self.services_changeable and self.with_items):
+            return self.instance.subtotal
+        subtotal = Z2
+        for form in self.formsets["services"]:
+            changed = form.has_changed()
+            if not (form.instance.pk or changed):
+                continue  # Empty new row
+            in_offer = (
+                form.cleaned_data.get("in_offer")
+                if changed
+                else form.initial.get("in_offer")
+            )
+            service = form.instance  # Updated with the changes when cleaning
+            if not in_offer or service.is_optional:
+                continue
+            subtotal += service.cost or Z2
+            if service.effort_hours and service.effort_rate:
+                subtotal += service.effort_hours * service.effort_rate
+        return subtotal
 
     def save(self):
         instance = super().save(commit=False)

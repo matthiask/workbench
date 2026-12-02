@@ -1386,7 +1386,7 @@ class OffersTest(TestCase):
                 "title": "Stuff",
                 "owned_by": offer.owned_by_id,
                 **services_formset(),
-                "discount": "10",
+                "discount": "0",
                 "liable_to_vat": "1",
                 "tax_rate": "7.70",
                 "postal_address": "Anything\nStreet\nCity",
@@ -1406,7 +1406,7 @@ class OffersTest(TestCase):
                 "title": "Stuff",
                 "owned_by": offer.owned_by_id,
                 **services_formset(),
-                "discount": "10",
+                "discount": "0",
                 "liable_to_vat": "1",
                 "tax_rate": "7.70",
                 "postal_address": "Anything\nStreet\nCity",
@@ -1496,6 +1496,39 @@ class OffersTest(TestCase):
         )
         self.assertEqual(response.status_code, 302)
 
+    def test_discount_larger_than_subtotal(self):
+        """The discount can't be larger than the subtotal, also when the
+        services change in the same request"""
+        service = factories.ServiceFactory.create(
+            effort_type="Design", effort_rate=100, effort_hours=2
+        )
+        offer = factories.OfferFactory.create(project=service.project)
+        service.offer = offer
+        service.save()
+        self.client.force_login(offer.owned_by)
+
+        url = offer.urls["update"]
+        response = self.client.post(
+            url, offer_form_data(offer, service_data(service), discount="300")
+        )
+        self.assertContains(response, "The discount is larger than the subtotal.")
+
+        response = self.client.post(
+            url,
+            offer_form_data(
+                offer, service_data(service, effort_hours=4), discount="300"
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        offer.refresh_from_db()
+        self.assertEqual(offer.total_excl_tax, 100)
+
+        response = self.client.post(
+            url,
+            offer_form_data(offer, service_data(service, in_offer=""), discount="300"),
+        )
+        self.assertContains(response, "The discount is larger than the subtotal.")
+
     def test_decline_offer_with_planned_work(self):
         """Declining an offer with linked planning entries forces a decision"""
         offer = factories.OfferFactory.create()
@@ -1508,7 +1541,7 @@ class OffersTest(TestCase):
             "title": "Stuff",
             "owned_by": offer.owned_by_id,
             **services_formset(),
-            "discount": "10",
+            "discount": "0",
             "liable_to_vat": "1",
             "tax_rate": "7.70",
             "postal_address": "Anything\nStreet\nCity",
@@ -1558,7 +1591,7 @@ class OffersTest(TestCase):
             "title": "Stuff",
             "owned_by": offer.owned_by_id,
             **services_formset(),
-            "discount": "10",
+            "discount": "0",
             "liable_to_vat": "1",
             "tax_rate": "7.70",
             "postal_address": "Anything\nStreet\nCity",
@@ -1599,7 +1632,7 @@ class OffersTest(TestCase):
             "title": "Stuff",
             "owned_by": offer.owned_by_id,
             **services_formset(),
-            "discount": "10",
+            "discount": "0",
             "liable_to_vat": "1",
             "tax_rate": "7.70",
             "postal_address": "Anything\nStreet\nCity",

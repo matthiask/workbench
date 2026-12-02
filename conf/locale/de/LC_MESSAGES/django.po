@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:04+0100\n"
+"POT-Creation-Date: 2026-12-02 09:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2945,7 +2945,7 @@ msgstr "Diese Rechnung ist eingefroren, nur wenige Felder sind bearbeitbar."
 msgid "A negative subtotal is almost certainly an error. Did you want to create a credit?"
 msgstr "Ein negatives Zwischentotal ist fast sicher ein Fehler. Wolltest Du eine Gutschrift erstellen?"
 
-#: workbench/invoices/forms.py
+#: workbench/invoices/forms.py workbench/offers/forms.py
 msgid "The discount is larger than the subtotal."
 msgstr "Der Rabatt ist grösser als das Zwischentotal."
 
@@ -5085,6 +5085,11 @@ msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Co
 #: workbench/projects/views.py
 msgid "Services can't be moved to offers which have been sent."
 msgstr "Leistungen lassen sich nicht in versendete Offerten verschieben."
+
+#: workbench/projects/views.py
+#, python-format
+msgid "The discount of the offer %(offer)s would be larger than its subtotal."
+msgstr "Der Rabatt der Offerte %(offer)s wäre grösser als ihr Zwischentotal."
 
 #: workbench/projects/views.py
 #: workbench/templates/projects/project_statistics.html

@@ -370,6 +370,20 @@ def move_services(request, items, *, offer):
             "The work of the offer %(offer)s has been completed on"
             " %(date)s, its services can't be logged on anymore."
         ) % {"offer": target, "date": local_date_format(target.work_completed_on)}
+    # Offers' discounts can't be larger than their subtotal
+    for source in {service.offer for service in moved if service.offer}:
+        remaining = source.subtotal - sum(
+            (
+                service.service_cost
+                for service in moved
+                if service.offer == source and not service.is_optional
+            ),
+            Z2,
+        )
+        if source.discount > remaining:
+            return _(
+                "The discount of the offer %(offer)s would be larger than its subtotal."
+            ) % {"offer": source}
     for service in moved:
         service.offer = target
         service.save()
