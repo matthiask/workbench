@@ -17,40 +17,26 @@ state.
   The lines of invoices in preparation can be changed afterwards
   (`/api/invoices/services/`). Closing projects through it isn't needed.
 
-Fifteenth round (2026-12-02), waiting for decisions:
+Fifteenth round (2026-12-02), still open:
 
-- Bug: offers accept a discount larger than their subtotal (invoices
-  refuse it, `invoices/forms.py`), also the API; dragging all services out
-  of a discounted offer (`move_services()`) leaves a negative total. How
-  should dragging behave: refuse, or warn?
 - Bug, low: `Offer.copy_to()` leaves the postal address empty when the
   target project has no address choices; accepting a deal with such a
   copy fails with "This field cannot be blank." without naming the field.
-- Changing a person's phone number (API `person_change_phone_number`, and
-  the person form?) accepts the organization's central number and
-  duplicates, adding one rejects them.
+- Phone numbers: adding one through the API rejects the organization's
+  central number and the person's duplicates; changing one (API) and the
+  person form (adding and changing) don't check either. Emails are
+  checked everywhere. Asked.
+- Dragging a service onto a budget retainer offer stops logging on it
+  without a warning (also the service form and `in_offer`). Idea: the
+  retainment only starts when the offer is accepted. Asked.
 - `/api/me/overview/` returns planned work without `PLANNING`;
   `?without_deal=true` on offers works without `DEALS`.
 - `wb planning import` rejects the context as is (`external_work`, `id` in
   planned work): accept and ignore, import, or document in the skill?
-- No limit on hours per entry or per day (75 instead of 7.5); logged costs
-  in past years don't warn like hours; absences aren't re-checked when
-  holidays or employments change afterwards. The comment "Breaks count
-  for the working time" (`logbook/api.py`) doesn't match the AWT.
-- Closing a project restores an offer which was accepted, put back into
-  preparation, sent again as a revision and put back into preparation,
-  with its old acceptance date (before its new `offered_on`).
-- Moving services to another offer needs CONTROLLING by dragging, not in
-  the service form or `PATCH /api/services/{id}/`.
-- Dragging a service onto a budget retainer offer stops logging on it
-  without a warning (also the service form and `in_offer`).
-- Accepted deals can be deleted without warning, also in frozen periods;
-  their offers then count as accepted offers without deal.
-- Recurring invoices without `create_project` never count in the accepted
-  deals report. Intended?
-- Projections dated on or before the freeze date can be moved to later
-  dates, which changes the frozen months' "Projected" column. State it
-  explicitly as decided?
+- Logged costs in past years don't warn like hours; absences aren't
+  re-checked when holidays or employments change afterwards. The comment
+  "Breaks count for the working time" (`logbook/api.py`) doesn't match
+  the AWT.
 - Untested, verified correct by hand: the key data's accrual change
   between two stored months (`reporting/key_data.py`), worth a regression
   test. Cancelling a paid invoice keeps the payment date as `closed_on`,
@@ -122,6 +108,9 @@ Fifteenth round (2026-12-02), waiting for decisions:
 - Web requests are atomic (`ATOMIC_REQUESTS`); mails sent before a later
   error aren't taken back. "Create invoices" of recurring invoices runs
   outside the request transaction, each period committed before its mail.
+- Recurring invoices aren't deals: without `create_project` they never
+  count in the accepted deals report (mostly hosting with little margin;
+  exceptional cases create maintenance projects, which count).
 
 ### Offers, deals, projects and services
 
@@ -170,6 +159,11 @@ Fifteenth round (2026-12-02), waiting for decisions:
 - Copies in the same project take over the original's open deal links;
   closing a deal warns when offers with the same title in one project are
   accepted together (`offer-and-copy`): copies aren't marked otherwise.
+- Closing a project restores an offer which was accepted, revised, sent
+  again and put back into preparation with its old acceptance date (before
+  its new `offered_on`): not a problem.
+- Assigning services to offers needs CONTROLLING everywhere (dragging, the
+  service form, the API), like offers.
 
 ### Reports and key figures
 
@@ -214,6 +208,10 @@ Fifteenth round (2026-12-02), waiting for decisions:
 - Team filters use the current membership, also for past periods.
 - Archived value types with a weekly target count in the targets
   (documented: remove the target when archiving).
+- Projected invoices aren't frozen: also those dated on or before the
+  freeze date can be moved to later dates (changing the frozen months'
+  "Projected" column); they try to be as accurate as possible for
+  forecasting.
 
 ### Time: logbook, timer, absences, working time
 
@@ -266,6 +264,9 @@ Fifteenth round (2026-12-02), waiting for decisions:
 - Employments: saving cuts the previous one off, the edited one stays as it
   is; overlapping a later one is a validation error.
 - Only the owner and `BOOKKEEPING` change or close expense reports.
+- More than 20 hours on a day warn (`many-hours`, e.g. 75 instead of 7.5);
+  forgotten hours logged at once may add up to a lot, logging them late is
+  their problem.
 
 ### Planning
 
