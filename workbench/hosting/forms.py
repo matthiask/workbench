@@ -81,6 +81,21 @@ class ServerForm(ModelForm):
         fields = ["title", "notes", "is_archived"]
         widgets = {"notes": Textarea}
 
+    def clean(self):
+        data = super().clean()
+        if (
+            self.instance.pk
+            and "is_archived" in self.changed_data
+            and data.get("is_archived")
+            and (sites := list(self.instance.sites.filter(is_archived=False)))
+        ):
+            self.add_warning(
+                _("The server still has active sites: %s.")
+                % ", ".join(site.title for site in sites),
+                code="server-has-active-sites",
+            )
+        return data
+
 
 class SiteForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
@@ -148,6 +163,24 @@ class SiteForm(ModelForm):
             ]
             if warnings:
                 self.add_warning(" ".join(warnings), code="duplicate-site")
+        # Archived sites have no problems and the recurring invoices keep
+        # billing the customer
+        if (
+            self.instance.pk
+            and (
+                ("is_archived" in self.changed_data and data.get("is_archived"))
+                or "customer" in self.changed_data
+            )
+            and (running := self.instance.running_invoices())
+        ):
+            self.add_warning(
+                _(
+                    "The site has running recurring invoices: %s. End them or"
+                    " change them too."
+                )
+                % ", ".join(str(invoice) for invoice in running),
+                code="site-has-recurring-invoices",
+            )
         return data
 
     def clean_domains(self):

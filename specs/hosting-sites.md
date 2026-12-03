@@ -60,7 +60,10 @@ RecurringInvoice.site → Site (SET_NULL, optional)
 - `no_invoice_reason`: free text ("maintenance contract", "internal",
   "included in the mandate").
 - Archiving a site keeps its history; archived sites have no problems and
-  don't count for their server's contacts.
+  don't count for their server's contacts. Archiving a site with running
+  recurring invoices or changing its customer warns
+  (`site-has-recurring-invoices`), archiving a server with active sites
+  too (`server-has-active-sites`).
 - Contacts: merging people (`workbench/contacts/merge.py`) moves their site
   contacts; site contacts count as use for `archive_unused_contacts()`
   (`_recent()`).

@@ -3233,7 +3233,18 @@ planned_work:
 
         result = self.wb("sites", "contacts", "remove", "www.beispiel.ch", person.pk)
         self.assertEqual(result.exit_code, 0, result.output)
+        # The recurring invoice keeps running
         result = self.wb("sites", "update", "www.beispiel.ch", "--archived")
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("site-has-recurring-invoices", result.output)
+        result = self.wb(
+            "sites",
+            "update",
+            "www.beispiel.ch",
+            "--archived",
+            "--ignore-warning",
+            "site-has-recurring-invoices",
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         result = self.wb("sites", "search")
         self.assertNotIn("www.beispiel.ch", result.output)

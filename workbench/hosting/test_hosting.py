@@ -377,6 +377,61 @@ class ViewsTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Site.objects.filter(title="www.example.com").count(), 2)
 
+    def test_running_recurring_invoices_warn(self):
+        """Archiving a site with running recurring invoices or moving it to
+        another customer warns: the invoices keep running for the customer"""
+        site = factories.SiteFactory.create()
+        recurring = factories.RecurringInvoiceFactory.create(
+            customer=site.customer, site=site
+        )
+        data = {
+            "title": site.title,
+            "server": site.server.pk,
+            "customer": site.customer.pk,
+            "owned_by": site.owned_by.pk,
+        }
+        response = self.client.post(site.urls["update"], data | {"is_archived": "1"})
+        self.assertContains(response, "site-has-recurring-invoices")
+        self.assertContains(response, str(recurring))
+        other = factories.OrganizationFactory.create()
+        response = self.client.post(site.urls["update"], data | {"customer": other.pk})
+        self.assertContains(response, "site-has-recurring-invoices")
+
+        response = self.client.post(
+            site.urls["update"],
+            data
+            | {
+                "is_archived": "1",
+                WarningsForm.ignore_warnings_id: "site-has-recurring-invoices",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+        # Ended recurring invoices don't matter
+        site.is_archived = False
+        site.save()
+        recurring.ends_on = dt.date.today() - dt.timedelta(days=1)
+        recurring.save()
+        response = self.client.post(site.urls["update"], data | {"is_archived": "1"})
+        self.assertEqual(response.status_code, 302)
+
+    def test_archiving_servers_with_active_sites_warns(self):
+        """Archiving a server with active sites warns"""
+        site = factories.SiteFactory.create()
+        server = site.server
+        headers = {"x-requested-with": "XMLHttpRequest"}
+        data = {"modal-title": server.title, "modal-is_archived": "1"}
+        response = self.client.post(server.urls["update"], data, headers=headers)
+        self.assertContains(response, "server-has-active-sites")
+        self.assertContains(response, site.title)
+
+        site.is_archived = True
+        site.save()
+        response = self.client.post(server.urls["update"], data, headers=headers)
+        self.assertEqual(response.status_code, 202)
+        server.refresh_from_db()
+        self.assertTrue(server.is_archived)
+
     @override_settings(FEATURES={FEATURES.HOSTING: F.NEVER})
     def test_without_feature(self):
         site = factories.SiteFactory.create()

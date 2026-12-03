@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 09:48+0100\n"
+"POT-Creation-Date: 2026-12-03 10:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2606,6 +2606,11 @@ msgstr "Alle Server"
 
 #: workbench/hosting/forms.py
 #, python-format
+msgid "The server still has active sites: %s."
+msgstr "Der Server hat noch aktive Sites: %s."
+
+#: workbench/hosting/forms.py
+#, python-format
 msgid "An archived site on %(server)s (ID %(id)s) has this title already."
 msgstr "Eine archivierte Site auf %(server)s (ID %(id)s) hat diesen Titel bereits."
 
@@ -2613,6 +2618,11 @@ msgstr "Eine archivierte Site auf %(server)s (ID %(id)s) hat diesen Titel bereit
 #, python-format
 msgid "Another site on %(server)s (ID %(id)s) has this title already."
 msgstr "Eine andere Site auf %(server)s (ID %(id)s) hat diesen Titel bereits."
+
+#: workbench/hosting/forms.py
+#, python-format
+msgid "The site has running recurring invoices: %s. End them or change them too."
+msgstr "Die Site hat laufende Stapelrechnungen: %s. Beende oder ändere sie auch."
 
 #: workbench/hosting/forms.py
 msgid "This person is already a contact of the site with this role."
