@@ -375,6 +375,14 @@ class LogbookChangesAPITest(TestCase):
         )
         response = patch({"description": "Later"})
         self.assertEqual(response.status_code, 200, response.content)
+        # Unchanged values of fields which can't be changed anymore are fine
+        response = patch({
+            "description": "Even later",
+            "hours": "1.0",
+            "rendered_on": in_days(-30).isoformat(),
+            "rendered_by": entry.rendered_by.get_short_name(),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_delete_hours(self):
         """Hours are deleted like in the web interface, the reasons why not

@@ -41,6 +41,7 @@ from workbench.tools.api import (
     filter_date_range,
     form_data,
     patch_with_form,
+    unchanged_value,
     user_by_short_name,
     validate_form,
     without_query,
@@ -271,10 +272,16 @@ def _check_fields(form, fields, message):
     """Fields which can't be changed anymore are errors, the form would
     silently keep their values; so are fields of features the user doesn't
     have"""
+    current = form_data(form)
     errors = [
         {"loc": ["body", "data", field], "msg": message}
-        for field in fields
-        if field in form.fields and form.fields[field].disabled
+        for field, value in fields.items()
+        if field in form.fields
+        and form.fields[field].disabled
+        # Unchanged values are fine
+        and not unchanged_value(
+            form.fields[field], current.get(field), _values({}, {field: value})[field]
+        )
     ] + [
         {
             "loc": ["body", "data", field],

@@ -271,7 +271,7 @@ def unchangeable_errors(form, values, *, names, current, instance=None):
         if (
             (field := form.fields.get(name := names.get(api_field, api_field)))
             and field.disabled
-            and not _unchanged(field, current.get(name), value)
+            and not unchanged_value(field, current.get(name), value)
         )
         or (
             not field
@@ -296,7 +296,7 @@ def _unchanged_attribute(instance, name, value):
         return False
 
 
-def _unchanged(field, current, value):
+def unchanged_value(field, current, value):
     """Whether the value given for a disabled field is its current value"""
     try:
         return field.to_python(value) == field.to_python(current)
