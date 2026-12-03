@@ -162,6 +162,23 @@ class WorkingTimeAPITest(TestCase):
         self.assertEqual(summary["cd"]["as_of"], "2026-10-31")
         self.assertNotIn("months", summary["cd"])
 
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+    def test_summary_of_older_years(self):
+        """The summary of everyone goes back one year, like in the web
+        interface; personnel administration gets all years"""
+        this_year = dt.date.today().year
+        self.client.force_login(factories.UserFactory.create())
+        url = "/api/reports/working-time/"
+        response = self.client.get(url, {"all": True, "year": this_year - 1})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(url, {"all": True, "year": this_year - 2})
+        self.assertEqual(response.status_code, 403)
+
+        hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        self.client.force_login(hr)
+        response = self.client.get(url, {"all": True, "year": this_year - 2})
+        self.assertEqual(response.status_code, 200)
+
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS})
     def test_permissions_personnel_administration(self):
         """Personnel administration sees everyone's annual working time"""

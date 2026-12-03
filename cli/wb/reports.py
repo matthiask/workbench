@@ -327,7 +327,8 @@ def _working_time_summary(data, *, as_csv):
     "all_",
     is_flag=True,
     help="Summary of everyone employed during the year: Balance, vacation and"
-    " planned absences.",
+    " planned absences. Years before the previous one need the personnel"
+    " administration feature.",
 )
 @click.option("--weekly", is_flag=True, help="Show the hours per week.")
 @click.option("--csv", "as_csv", is_flag=True, help="The rows of the main table.")

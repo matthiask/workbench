@@ -360,8 +360,9 @@ def working_time(request, filters: Query[WorkingTimeFilter]):
     """Annual working time of the authenticated user, of the user with the
     given short name, or of ``all`` users employed during the year. Everyone
     gets the ``summary`` of ``all`` (balance, vacation and planned absences,
-    for planning), the details of others (``users``) require the personnel
-    administration feature like in the web interface.
+    for planning) of the current and the previous year, older years and the
+    details of others (``users``) require the personnel administration
+    feature like in the web interface.
 
     Hours are per month: The target, logged hours, absences and their sum
     (working time) and the balance. ``balance_as_of`` is the running balance
@@ -372,6 +373,8 @@ def working_time(request, filters: Query[WorkingTimeFilter]):
     year = filters.year or dt.date.today().year
     details = request.user.features[FEATURES.PERSONNEL_ADMINISTRATION]
     if filters.all:
+        if year < dt.date.today().year - 1:
+            check_feature(request.user, FEATURES.PERSONNEL_ADMINISTRATION)
         users = list(active_users(year))
     elif (
         filters.user and filters.user.casefold() != request.user._short_name.casefold()
