@@ -259,6 +259,8 @@ class SendInvoiceForm(ModelForm):
             raise forms.ValidationError(_("Only invoices in preparation can be sent."))
         if negative_total(self.instance):
             raise forms.ValidationError(NEGATIVE_TOTAL)
+        if error := budget_transferred_error(self.instance, status=Invoice.SENT):
+            raise forms.ValidationError(error)
         if (
             (invoiced_on := data.get("invoiced_on"))
             and (freeze := FreezeDate.objects.up_to())
@@ -298,6 +300,31 @@ class SendInvoiceForm(ModelForm):
         return self.instance
 
 
+def budget_transferred_error(invoice, *, status=None, down_payment_total=None):
+    """Budget transferred away from the project stays covered by what has
+    been invoiced (cancelling, credits, lower amounts); ``status`` and
+    ``down_payment_total`` are the values the invoice is going to have"""
+    project = invoice.project
+    if not (
+        project
+        and invoice.pk
+        and BudgetTransfer.objects.filter(from_project=project).exists()
+    ):
+        return None
+    invoice = copy.copy(invoice)
+    if status is not None:
+        invoice.status = status
+    if down_payment_total is not None:
+        invoice.down_payment_total = down_payment_total
+    invoice._calculate_total()
+    after = budget_available(project, without_invoice=invoice.pk) + (
+        invoice.total_excl_tax if invoice.status in Invoice.INVOICED_STATUSES else Z2
+    )
+    if after < 0 and after < budget_available(project):
+        return BUDGET_TRANSFERRED % {"project": project}
+    return None
+
+
 @add_prefix("modal")
 class SettleInvoiceForm(ModelForm):
     """Marks a sent invoice as paid or cancelled with only the fields which
@@ -330,6 +357,10 @@ class SettleInvoiceForm(ModelForm):
             raise forms.ValidationError(_("Only sent invoices can be settled here."))
         if not data.get("closed_on"):
             data["closed_on"] = dt.date.today()
+        if (status := data.get("status")) and (
+            error := budget_transferred_error(self.instance, status=status)
+        ):
+            self.add_error("status", error)
         if data.get("status") == Invoice.PAID and data["closed_on"] < in_days(-180):
             self.add_warning(
                 _(
@@ -813,7 +844,10 @@ class InvoiceForm(PostalAddressSelectionForm):
             if "apply_down_payment" in self.cleaned_data
             else Z2
         )
-        self._check_budget_transferred(down_payment_total)
+        if error := budget_transferred_error(
+            self.instance, down_payment_total=down_payment_total
+        ):
+            self.add_error(None, error)
         if self.instance.status not in {
             Invoice.SENT,
             Invoice.PAID,
@@ -832,27 +866,6 @@ class InvoiceForm(PostalAddressSelectionForm):
             # Sent invoices don't become negative either; those which are
             # already stay editable
             self.add_error(None, NEGATIVE_TOTAL)
-
-    def _check_budget_transferred(self, down_payment_total):
-        """Budget transferred away from the project stays covered by what has
-        been invoiced (cancelling, credits, lower amounts)"""
-        project = self.instance.project
-        if not (
-            project
-            and self.instance.pk
-            and BudgetTransfer.objects.filter(from_project=project).exists()
-        ):
-            return
-        invoice = copy.copy(self.instance)
-        invoice.down_payment_total = down_payment_total
-        invoice._calculate_total()
-        after = budget_available(project, without_invoice=invoice.pk) + (
-            invoice.total_excl_tax
-            if invoice.status in Invoice.INVOICED_STATUSES
-            else Z2
-        )
-        if after < 0 and after < budget_available(project):
-            self.add_error(None, BUDGET_TRANSFERRED % {"project": project})
 
     def clean(self):  # noqa: C901
         data = super().clean()

@@ -516,6 +516,44 @@ class BudgetTransferTest(TestCase):
         response = cancel()
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn("has been transferred", response.json()["detail"][0]["msg"])
+
+        # The settle and send modals check it too
+        headers = {"x-requested-with": "XMLHttpRequest"}
+        Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.SENT)
+        response = self.client.post(
+            invoice.urls["settle"],
+            {"modal-status": Invoice.CANCELED, "modal-payment_notice": "Wrong"},
+            headers=headers,
+        )
+        self.assertContains(response, "has been transferred")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+
+        credit = factories.InvoiceFactory.create(
+            project=source,
+            customer=source.customer,
+            contact=source.contact,
+            owned_by=user,
+            type=Invoice.CREDIT,
+            subtotal=-400,
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        response = self.client.post(
+            credit.urls["send"],
+            {
+                "modal-email": "contact@example.com",
+                "modal-invoiced_on": dt.date.today().isoformat(),
+                "modal-due_on": in_days(15).isoformat(),
+                "modal-subject": "Gutschrift",
+                "modal-body": "Anbei die Gutschrift.",
+            },
+            headers=headers,
+        )
+        self.assertContains(response, "has been transferred")
+        credit.refresh_from_db()
+        self.assertEqual(credit.status, Invoice.IN_PREPARATION)
+        credit.delete()
+
         transfer.delete()
         self.assertEqual(cancel().status_code, 200)
 
