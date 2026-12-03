@@ -178,6 +178,11 @@ Decided 2026-12-03:
   sick days as overtime, and the stats only sum absences, so counting
   their employments would only lower the sickness days per full time
   equivalent.
+- **Incomplete years hide their sums:** in a year where an anonymized user
+  has an employment (they stay, so it's known), the stats at the top and
+  the totals row of the summary would count only the others. They're
+  hidden, and a note says that the year leaves out anonymized users,
+  with how many. The rows of the others stay.
 - **Key data and squeeze keep counting them:** their employments stay,
   so the full time equivalents of old months don't change; squeeze and
   other reports of old periods show the placeholder.
@@ -254,7 +259,8 @@ backfill, deactivating and reactivating, the notice
 (listed once, reactivating stops it), reactivating anonymized users
 refused (model and admin), what's deleted, what's kept (logged hours,
 invoices, project figures and FTE unchanged), selects, the annual
-working time and `/api/users/` without them, the audit rows, running
+working time (without them, sums hidden in incomplete years) and
+`/api/users/` without them, the audit rows, running
 twice, PDFs and the history showing the placeholder.
 
 **Docs:** `docs/absences(.de).md`, which covers employments and the
