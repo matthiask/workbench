@@ -550,7 +550,7 @@ Everyone who logged hours in the period (also only on internal projects).
 | Rate | `gross_margin / hours_in_range`: the overall rate of the person, internal hours included on purpose (not only the rate on profitable projects) |
 | Gross margin | Σ the person's attributed period margins over all projects; links to the per-project modal (per project Hours, Hours for invoicing, Undefined rate, Gross margin, Rate) |
 | External % | `100 × external_hours / total_hours` (external = hours on non-internal projects, `workbench/projects/reporting.py:hours_per_type`) |
-| Target ext. % | `profitable_percentage = 100 − Σ InternalTypeUser.percentage` (per-user override, else the internal type's default percentage) |
+| Target ext. % | `profitable_percentage = 100 − Σ InternalTypeUser.percentage` over the internal types the user is assigned to (`InternalTypeUser`; its percentage, else the internal type's default). Users assigned to none count as 100 % external. |
 | Δ ext. % | `External % − Target ext. %`, red if < 0 |
 | Expected rate | `specialist_field.expected_hourly_rate`, else 150 |
 | Expected margin | `expected_rate × 8 × max(0, working_days × employment% / 100 − absence_days) × profitable% / 100`, with `working_days = (date_until − date_from + 1) × 250 / 365.24`. Absence days are full days, also for part-time employments (like the annual working time and planning). |
