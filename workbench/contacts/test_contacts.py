@@ -430,6 +430,20 @@ class ContactsTest(TestCase):
         )
 
         Deal.objects.all().delete()
+        # Recurring invoices too, their invoices would go to the person
+        recurring = factories.RecurringInvoiceFactory.create(
+            customer=person.organization, contact=person
+        )
+        response = self.client.post(
+            person.urls["update"], person_to_dict(person, organization="")
+        )
+        self.assertContains(
+            response,
+            "This person is the contact of the following related objects:"
+            " 1 recurring invoice.",
+        )
+
+        recurring.delete()
         response = self.client.post(
             person.urls["update"], person_to_dict(person, organization="")
         )

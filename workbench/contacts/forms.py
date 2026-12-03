@@ -671,12 +671,12 @@ def organization_update_warning(person):
     """Warning (``organization-update``) when moving a person who is the
     contact of related objects to another organization, or None"""
     from workbench.deals.models import Deal
-    from workbench.invoices.models import Invoice
+    from workbench.invoices.models import Invoice, RecurringInvoice
     from workbench.projects.models import Project
 
     related = [
         f"{count} {ngettext(model._meta.verbose_name, model._meta.verbose_name_plural, count)}"
-        for model in [Invoice, Project, Deal]
+        for model in [Invoice, RecurringInvoice, Project, Deal]
         if (count := model.objects.filter(contact=person).count())
     ]
     if not related:
