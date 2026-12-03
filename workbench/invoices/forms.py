@@ -2291,7 +2291,13 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             and discount > subtotal
         ):
             self.add_error("discount", _("The discount is larger than the subtotal."))
-        if (site := data.get("site")) and site.customer != data.get("customer"):
+        # Like contacts: existing recurring invoices stay editable when their
+        # site moved to another organization
+        if (
+            (site := data.get("site"))
+            and site.customer != data.get("customer")
+            and (not self.instance.pk or {"site", "customer"} & set(self.changed_data))
+        ):
             self.add_error("site", _("The site belongs to a different organization."))
         if (
             "starts_on" in self.changed_data

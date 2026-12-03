@@ -584,6 +584,16 @@ class RecurringTest(TestCase):
         ri.refresh_from_db()
         self.assertEqual((ri.customer, ri.site), (new_site.customer, new_site))
 
+        # Sites moved to another organization later don't block changes, e.g.
+        # ending the recurring invoice
+        new_site.customer = old_site.customer
+        new_site.save()
+        response = self.client.post(
+            ri.urls["update"],
+            data | {"site": new_site.pk, "ends_on": dt.date.today().isoformat()},
+        )
+        self.assertRedirects(response, ri.urls["detail"])
+
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])
     def test_create_and_notify(self):
         """The recurring invoices task notifies owners, replies reach the
