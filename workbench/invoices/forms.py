@@ -278,6 +278,13 @@ class SendInvoiceForm(ModelForm):
                 % local_date_format(invoiced_on),
                 code="invoiced-in-past",
             )
+        elif invoiced_on and invoiced_on > in_days(90):
+            self.add_warning(
+                _(
+                    "Attention! The invoice date is more than three months in the future!"
+                ),
+                code="invoiced-in-future",
+            )
         if invoiced_on and (due_on := data.get("due_on")) and due_on < invoiced_on:
             self.add_error("due_on", _("Due date has to be after invoice date."))
         return data

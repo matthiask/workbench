@@ -3452,6 +3452,23 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Cannot create an invoice with a date of")
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_send_warns_about_future_dates(self):
+        """Sending warns about invoice dates more than three months ahead,
+        like the invoice form"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(
+                invoiced_on=in_days(100).isoformat(), due_on=in_days(115).isoformat()
+            ),
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "invoiced-in-future")
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_send_concurrently(self):
         """An invoice sent from two tabs at the same moment is mailed once:
         the second request waits for the first one's lock and re-reads the
