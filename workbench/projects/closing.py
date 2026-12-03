@@ -11,7 +11,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Max
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
@@ -22,7 +22,7 @@ from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.forms import discard_offers_in_preparation
-from workbench.projects.models import Project
+from workbench.projects.models import BudgetTransfer, Project
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
@@ -274,7 +274,11 @@ def old_project_ids(today=None):
 
 
 def forget_old_projects(**kwargs):
-    cache.delete(_cache_key(dt.date.today()))
+    """Now and after the commit again: requests running meanwhile may have
+    cached what has been committed before"""
+    key = _cache_key(dt.date.today())
+    cache.delete(key)
+    transaction.on_commit(lambda: cache.delete(key))
 
 
 def connect_signals():
@@ -287,9 +291,12 @@ def connect_signals():
         ExternalWork,
         ProjectedInvoice,
         Project,
+        BudgetTransfer,
+        LoggedCost,
     ]:
         post_save.connect(forget_old_projects, sender=model)
         post_delete.connect(forget_old_projects, sender=model)
+    m2m_changed.connect(forget_old_projects, sender=Deal.related_offers.through)
 
 
 def is_announced(row):

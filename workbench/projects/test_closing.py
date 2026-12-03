@@ -17,6 +17,7 @@ from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.closing import (
     close_old_projects,
+    old_project_ids,
     old_projects,
 )
 from workbench.projects.models import Project
@@ -483,6 +484,23 @@ class ProjectPageTest(TestCase):
             self.assertNotContains(
                 self.client.get(project.get_absolute_url()), "Will be closed on"
             )
+
+    def test_cache_cleared_by_deal_offers(self):
+        """Linking offers to deals and unlinking them clears the cached old
+        projects"""
+        project = old_project()
+        sent = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 5, 31),
+        )
+        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
+        self.assertEqual(old_project_ids(MONDAY)["to_close"], {project.id})
+        deal.related_offers.add(sent)
+        self.assertEqual(old_project_ids(MONDAY)["stale"], {project.id})
+        deal.related_offers.remove(sent)
+        self.assertEqual(old_project_ids(MONDAY)["to_close"], {project.id})
 
     def test_project_page(self):
         """The project page shows the announced closing, the project list
