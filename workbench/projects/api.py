@@ -86,6 +86,7 @@ from workbench.tools.api import (
     form_data,
     object_pk,
     patch_with_form,
+    unchangeable_errors,
     user_by_short_name,
     validate_form,
     without_query,
@@ -1650,6 +1651,20 @@ def _check_offer_changeable(form, fields, current):
         ])
 
 
+def _check_unchangeable(form, fields):
+    """E.g. the effort type and rate of projects with a flat rate: the form
+    keeps them, the API rejects other values"""
+    checked = {
+        field: value
+        for field, value in fields.items()
+        if field in SERVICE_FORM_FIELDS.keys() - {"offer"} | {"service_type"}
+    }
+    if errors := unchangeable_errors(
+        form, checked, names=SERVICE_FORM_FIELDS, current=form_data(form)
+    ):
+        raise ValidationError(errors)
+
+
 @router.post("/services/", response=ServiceOut)
 def service_create(
     request,
@@ -1680,6 +1695,7 @@ def service_create(
         ])
     form = ServiceForm(project=project, request=request)
     _check_offer_changeable(form, fields, None)
+    _check_unchangeable(form, fields)
     values = _service_values(form_data(form), fields)
     form = ServiceForm(values, project=project, request=request)
     validate_form(
@@ -1760,6 +1776,7 @@ def service_update(
             ])
     form = ServiceForm(instance=service, request=request)
     _check_offer_changeable(form, fields, service.offer_id)
+    _check_unchangeable(form, fields)
     values = _service_values(form_data(form), fields)
     form = ServiceForm(values, instance=service, request=request)
     validate_form(

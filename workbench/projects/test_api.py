@@ -766,6 +766,40 @@ class ProjectsAPITest(TestCase):
         data = self.client.get("/api/services/?q=hosting").json()["items"]
         self.assertEqual([s["id"] for s in data], [hosting.pk])
 
+    def test_services_of_flat_rate_projects(self):
+        """Projects with a flat rate fix the effort type and rate of their
+        services like the form: other values are errors, unchanged ones fine"""
+        project = factories.ProjectFactory.create(flat_rate=100)
+        self.client.force_login(project.owned_by)
+
+        def post(data):
+            return self.client.post(
+                "/api/services/",
+                {"project": project.pk, "title": "Design"} | data,
+                content_type="application/json",
+            )
+
+        def locs(response):
+            self.assertEqual(response.status_code, 422, response.content)
+            return [error["loc"][-1] for error in response.json()["detail"]]
+
+        self.assertEqual(locs(post({"hourly_rate": "999"})), ["hourly_rate"])
+        self.assertEqual(locs(post({"effort_type": "Dev"})), ["effort_type"])
+        self.assertEqual(locs(post({"service_type": "Dev"})), ["service_type"])
+        response = post({"hours": "2", "hourly_rate": "100"})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["effort_rate"], "100.00")
+        service_id = response.json()["id"]
+
+        def patch(data):
+            return self.client.patch(
+                f"/api/services/{service_id}/", data, content_type="application/json"
+            )
+
+        self.assertEqual(locs(patch({"hourly_rate": "999"})), ["hourly_rate"])
+        response = patch({"hourly_rate": "100.00", "title": "Konzept"})
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_services_invoiced_hours(self):
         """Services split their logged hours into invoiced and not invoiced ones"""
         project = factories.ProjectFactory.create()

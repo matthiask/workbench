@@ -240,19 +240,7 @@ def patch_with_form(
         if api_field not in SOMETIMES_ASKED
         or names.get(api_field, api_field) in form.fields
     }
-    # The web interface doesn't offer fields which the form disables or
-    # leaves out, don't ignore them silently (empty and unchanged values are
-    # fine)
-    if errors := [
-        {"loc": ["body", "data", api_field], "msg": _("This field cannot be changed.")}
-        for api_field, value in converted.items()
-        if (
-            (field := form.fields.get(name := names.get(api_field, api_field)))
-            and field.disabled
-            and not _unchanged(field, current.get(name), value)
-        )
-        or (not field and value not in ("", [], ()))
-    ]:
+    if errors := unchangeable_errors(form, converted, names=names, current=current):
         raise NinjaValidationError(errors)
     validate_form(
         form,
@@ -264,6 +252,26 @@ def patch_with_form(
         if dry_run:
             transaction.set_rollback(True)
     return result
+
+
+def unchangeable_errors(form, values, *, names, current):
+    """The web interface doesn't offer fields which the form disables or
+    leaves out, don't ignore them silently (empty and unchanged values are
+    fine)
+
+    ``values`` are the API's values by API field, ``names`` maps API fields
+    to form fields (if they differ), ``current`` are the form fields'
+    current values (``form_data()``)."""
+    return [
+        {"loc": ["body", "data", api_field], "msg": _("This field cannot be changed.")}
+        for api_field, value in values.items()
+        if (
+            (field := form.fields.get(name := names.get(api_field, api_field)))
+            and field.disabled
+            and not _unchanged(field, current.get(name), value)
+        )
+        or (not field and value not in ("", [], ()))
+    ]
 
 
 def _unchanged(field, current, value):
