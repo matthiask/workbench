@@ -50,6 +50,10 @@ def annual_working_time_view(request):
     overview_requested = False
     # Sickness days and descriptions, monthly figures, the PDF
     details = request.user.features[FEATURES.PERSONNEL_ADMINISTRATION]
+    # The summary helps with planning, older years are nobody else's business
+    summary_allowed = details or year >= this_year - 1
+    if user == "active" and not summary_allowed:
+        return redirect(f".?year={year}")
     if user == "active":
         # Everyone sees the summary, it helps with planning
         overview_requested = True
@@ -118,6 +122,7 @@ def annual_working_time_view(request):
             "has_public_holidays": statistics["has_public_holidays"],
             "has_company_holidays": statistics["has_company_holidays"],
             "details": details,
+            "summary_allowed": summary_allowed,
         },
     )
 

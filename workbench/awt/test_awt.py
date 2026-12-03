@@ -1408,6 +1408,32 @@ class AWTTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+    def test_summary_of_older_years(self):
+        """The summary of everyone goes back one year, it helps with
+        planning; personnel administration sees all years"""
+        this_year = dt.date.today().year
+        colleague = factories.UserFactory.create()
+        hr = factories.UserFactory.create()
+        hr._features.append(FEATURES.PERSONNEL_ADMINISTRATION)
+        hr.save()
+
+        overview = "/report/annual-working-time/?user=active&year={}"
+        self.client.force_login(colleague)
+        response = self.client.get(overview.format(this_year - 1))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "active users")
+        response = self.client.get(overview.format(this_year - 2))
+        self.assertRedirects(
+            response, f"/report/annual-working-time/?year={this_year - 2}"
+        )
+        response = self.client.get(f"/report/annual-working-time/?year={this_year - 2}")
+        self.assertNotContains(response, "user=active")
+
+        self.client.force_login(hr)
+        response = self.client.get(overview.format(this_year - 2))
+        self.assertEqual(response.status_code, 200)
+
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
     def test_sickness_description_when_changing_the_reason(self):
         """Changing the reason of a sickness absence with a description is an
         error: the description would become visible to everyone. A new

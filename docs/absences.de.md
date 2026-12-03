@@ -69,8 +69,9 @@ können sich also unterscheiden. Künftige Monate zählen schon ihre vollen
 Sollstunden, deshalb sind die Totale des ganzen Jahres unter dem Jahr
 negativ.
 
-«Aktive Mitarbeiter:innen» zeigt die Ferientage aller; die Details anderer und
-ihre Krankheitstage sieht nur die Personaladministration.
+«Aktive Mitarbeiter:innen» zeigt die Ferientage aller im laufenden und im
+vergangenen Jahr, das hilft bei der Planung; ältere Jahre, die Details
+anderer und ihre Krankheitstage sieht nur die Personaladministration.
 Arbeitszeitmodelle, Anstellungen und Feiertage richten die
 Administrator:innen ein. Die Tage von Abwesenheiten stehen fest, sobald
 sie erfasst sind: Das Ändern oder Löschen von Feiertagen und

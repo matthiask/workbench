@@ -33,10 +33,12 @@
       {% endfor %}
     </div>
   </span>
-  <a
-    class="btn btn-quiet {% if request.GET.user == 'active' %}active{% endif %}"
-    href="{% querystring user='active' %}"
-  >{% translate 'active users' %}</a>
+  {% if summary_allowed %}
+    <a
+      class="btn btn-quiet {% if request.GET.user == 'active' %}active{% endif %}"
+      href="{% querystring user='active' %}"
+    >{% translate 'active users' %}</a>
+  {% endif %}
   {% if details or not overview %}
     <a class="btn btn-quiet" href="{% querystring export='pdf' %}">
       {% include 'svg/file-pdf.svg' %}

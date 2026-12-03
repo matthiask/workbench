@@ -64,8 +64,9 @@ balance includes all twelve months and the vacation days left, so the
 three may differ. Future months already count their full target time,
 so the totals of the whole year are negative during the year.
 
-"Active users" lists everybody's vacation days; other people's details
-and sickness days are only visible to personnel administration. Working
+"Active users" lists everybody's vacation days of the current and the
+previous year, it helps with planning; older years, other people's
+details and sickness days are only visible to personnel administration. Working
 time models, employments and holidays are set up by the administrators.
 The days of absences are fixed when they are entered: changing or
 deleting holidays and employments warns about the absences whose days the
