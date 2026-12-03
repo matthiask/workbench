@@ -433,17 +433,28 @@ def amount_help_text(invoice):
     total = accepted["total"]
     excl_third_party_costs = total - accepted["third_party_costs"]
 
-    invoices = project.invoices.exclude(status=Invoice.CANCELED)
+    # Invoices in preparation haven't been invoiced yet, they're listed
+    # separately
+    others = project.invoices.exclude(status=Invoice.CANCELED)
     if invoice.pk:
-        invoices = invoices.exclude(pk=invoice.pk)
-    invoiced = sum(
-        (
-            row.subtotal - row.discount
-            for row in invoices.filter(type__in=[Invoice.FIXED, Invoice.SERVICES])
-        ),
-        Z2,
-    )
+        others = others.exclude(pk=invoice.pk)
+
+    def amount(invoices):
+        return sum(
+            (
+                row.subtotal - row.discount
+                for row in invoices.filter(type__in=[Invoice.FIXED, Invoice.SERVICES])
+            ),
+            Z2,
+        ) + sum(
+            (row.total_excl_tax for row in invoices.filter(type=Invoice.DOWN_PAYMENT)),
+            Z2,
+        )
+
+    invoices = others.filter(status__in=Invoice.INVOICED_STATUSES)
+    invoiced = amount(invoices.exclude(type=Invoice.DOWN_PAYMENT))
     down_payments = list(invoices.filter(type=Invoice.DOWN_PAYMENT))
+    in_preparation = amount(others.filter(status=Invoice.IN_PREPARATION))
 
     facts = [
         format_html(
@@ -470,9 +481,7 @@ def amount_help_text(invoice):
                         (
                             row.total_excl_tax
                             for row in down_payments
-                            # Only sent down payments can be applied
-                            if row.status in Invoice.INVOICED_STATUSES
-                            and not row.down_payment_applied_to_id
+                            if not row.down_payment_applied_to_id
                         ),
                         Z2,
                     )
@@ -482,6 +491,13 @@ def amount_help_text(invoice):
     else:
         facts.append(
             format_html(_("Invoiced so far: {invoiced}."), invoiced=currency(invoiced))
+        )
+    if in_preparation:
+        facts.append(
+            format_html(
+                _("Invoices in preparation: {amount}."),
+                amount=currency(in_preparation),
+            )
         )
     if invoice.type == Invoice.FIXED and (rest := total - invoiced) > 0:
         facts.append(
@@ -578,9 +594,27 @@ def discount_help(invoice):
     )
     if invoice.pk:
         invoices = invoices.exclude(pk=invoice.pk)
-    given = invoices.aggregate(s=Sum("discount", default=Z2))["s"]
+    # Invoices in preparation haven't been sent yet, they're listed
+    # separately
+    given = invoices.filter(status__in=Invoice.INVOICED_STATUSES).aggregate(
+        s=Sum("discount", default=Z2)
+    )["s"]
+    in_preparation = invoices.filter(status=Invoice.IN_PREPARATION).aggregate(
+        s=Sum("discount", default=Z2)
+    )["s"]
     facts.append(
         format_html(
+            _(
+                "The accepted offers granted discounts of {granted}, the"
+                " invoices so far gave {given}, invoices in preparation"
+                " {in_preparation}."
+            ),
+            granted=currency(granted),
+            given=currency(given),
+            in_preparation=currency(in_preparation),
+        )
+        if in_preparation
+        else format_html(
             _(
                 "The accepted offers granted discounts of {granted}, the"
                 " invoices so far gave {given}."

@@ -56,7 +56,8 @@ Die Positionen zeigen ihre Fremdkosten, die Totale die Leistungen ohne
 Fremdkosten. Haben Offerten des Projekts einen Rabatt, führt die Hilfe
 zum Rabatt sie auf (mit ihrem Prozentsatz der Leistungen ohne
 Fremdkosten; Offerten in Vorbereitung zur Information), vergleicht, was die akzeptierten Offerten gewähren, mit den
-Rabatten der bisherigen Rechnungen und setzt den verbleibenden Rabatt,
+Rabatten der bisher versandten Rechnungen (Rechnungen in Vorbereitung
+separat) und setzt den verbleibenden Rabatt,
 die Prozentsätze der Offerten auf die Leistungen ohne Fremdkosten dieser
 Rechnung oder einen beliebigen Prozentsatz ein. Entscheidend ist, dass
 die Kundschaft die Rabatte insgesamt einmal erhält, nicht welche Rechnung
@@ -68,8 +69,10 @@ Rabatt richtig sein.
 Die Hilfe zum Betrag zeigt das Total exkl. MwSt der akzeptierten
 Offerten (nach ihren Rabatten) und was bisher verrechnet wurde. «Bisher
 verrechnet» ist die verrechnete Arbeit (Zwischentotal minus Rabatt der
-Fixbetrags- und Leistungsrechnungen), Anzahlungen stehen separat, mit dem
-Teil, der noch nicht angewendet wurde. Eine Fixbetragsrechnung kann den
+versandten oder bezahlten Fixbetrags- und Leistungsrechnungen),
+Anzahlungen stehen separat, mit dem Teil, der noch nicht angewendet
+wurde, ebenso Rechnungen in Vorbereitung: Sie sind noch nicht
+verrechnet. Eine Fixbetragsrechnung kann den
 Rest einsetzen: Die Anzahlungen, die sie anwendet, werden davon
 abgezogen, nicht doppelt gezählt. In Vorbereitung darf ihr Total negativ
 sein, versenden lässt sie sich dann nicht, und versandte Rechnungen

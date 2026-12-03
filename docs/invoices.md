@@ -51,7 +51,7 @@ Lines show their third party costs, the totals the services excl. third
 party costs. If offers of the project have a discount, the discount's
 help lists them (with their percentage of the services excl. third party
 costs; offers in preparation as an information), compares what the accepted offers granted with the discounts of
-the invoices so far and fills in the remaining discount, the offers'
+the invoices sent so far (invoices in preparation listed separately) and fills in the remaining discount, the offers'
 percentages of this invoice's services excl. third party costs, or any
 other percentage. What matters is that the customer gets the discounts
 once in total, not which invoice carries them; if less was delivered
@@ -62,8 +62,9 @@ than offered, a smaller discount may be right.
 The amount's help shows the total excl. tax of the accepted offers
 (after their discounts) and what has been invoiced so far. "Invoiced so
 far" is the work invoiced (subtotal minus discount of the fixed amount
-and services invoices), down payments are listed separately with the
-part which hasn't been applied yet. A fixed amount invoice can fill in
+and services invoices sent or paid), down payments are listed separately
+with the part which hasn't been applied yet, invoices in preparation
+too: they haven't been invoiced yet. A fixed amount invoice can fill in
 the rest: the down payments it applies are deducted from it, not counted
 twice. While the invoice is in preparation its total may be negative, it
 can't be sent then, and sent invoices can't become negative (credits

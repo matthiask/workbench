@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:40+0100\n"
+"POT-Creation-Date: 2026-12-03 09:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2851,6 +2851,10 @@ msgstr "Kann Rechnungen mit einem Datum von {} oder früher nicht mehr erstellen
 msgid "The invoice date is in the past (%s). Are you sure?"
 msgstr "Das Rechnungsdatum liegt in der Vergangenheit (%s). Bist du sicher?"
 
+#: workbench/invoices/forms.py
+msgid "Attention! The invoice date is more than three months in the future!"
+msgstr "Achtung! Das Rechnungsdatum liegt mehr als drei Monate in der Zukunft!"
+
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "Due date has to be after invoice date."
 msgstr "Fälligkeitsdatum muss später als Rechnungsdatum sein."
@@ -2889,6 +2893,11 @@ msgstr "Bisher verrechnet: {invoiced}."
 
 #: workbench/invoices/forms.py
 #, python-brace-format
+msgid "Invoices in preparation: {amount}."
+msgstr "Rechnungen in Vorbereitung: {amount}."
+
+#: workbench/invoices/forms.py
+#, python-brace-format
 msgid "Fill in the rest: {rest}"
 msgstr "Den Rest einsetzen: {rest}"
 
@@ -2924,6 +2933,11 @@ msgstr "in Vorbereitung"
 #, python-brace-format
 msgid "{percentage}% of the services excl. third party costs"
 msgstr "{percentage}% der Leistungen ohne Fremdkosten"
+
+#: workbench/invoices/forms.py
+#, python-brace-format
+msgid "The accepted offers granted discounts of {granted}, the invoices so far gave {given}, invoices in preparation {in_preparation}."
+msgstr "Die akzeptierten Offerten gewähren Rabatte von {granted}, die bisherigen Rechnungen gaben {given}, Rechnungen in Vorbereitung {in_preparation}."
 
 #: workbench/invoices/forms.py
 #, python-brace-format
@@ -2999,10 +3013,6 @@ msgstr "Status von '%(from)s' zu '%(to)s' ändern. Bist Du sicher?"
 #, python-format
 msgid "Moving status from '%(from)s' to '%(to)s' with an invoice date in the past (%(date)s). This may be correct but maybe it's not what you want."
 msgstr "Du änderst den Status von '%(from)s' zu '%(to)s' mit einem Rechnungsdatum in der Vergangenheit (%(date)s). Dies kann korrekt sein, aber ist möglicherweise nicht das, was Du willst."
-
-#: workbench/invoices/forms.py
-msgid "Attention! The invoice date is more than three months in the future!"
-msgstr "Achtung! Das Rechnungsdatum liegt mehr als drei Monate in der Zukunft!"
 
 #: workbench/invoices/forms.py
 #, python-format

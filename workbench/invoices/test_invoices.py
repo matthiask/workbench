@@ -246,9 +246,14 @@ class InvoicesTest(TestCase):
             subtotal=1000,
         )
         response = self.client.get(project.urls["createinvoice"] + "?type=fixed")
+        # Invoices in preparation are listed separately, they haven't been
+        # invoiced yet
         self.assertContains(
-            response, "down payments: 4’000.00 (not applied yet: 3’000.00)."
+            response,
+            "Invoiced so far: 5’000.00, down payments: 3’000.00"
+            " (not applied yet: 3’000.00). Invoices in preparation: 5’000.00.",
         )
+        self.assertContains(response, 'data-field-value="15000.00"')
 
         # Percentages are rounded to 5 cents
         factories.ServiceFactory.create(
@@ -586,6 +591,14 @@ class InvoicesTest(TestCase):
         response = self.client.get(invoice.urls["update"])
         self.assertContains(response, "the invoices so far gave 500.00.")
         self.assertContains(response, 'data-percentage-base="20000.00"')
+
+        # Invoices in preparation are listed separately
+        response = self.client.get(project.urls["createinvoice"] + "?type=services")
+        self.assertContains(
+            response,
+            "the invoices so far gave 500.00, invoices in preparation 300.00.",
+        )
+        self.assertContains(response, 'data-field-value="1500.00"')
 
         # Without discounted offers there's nothing to show
         concept.discount = build.discount = draft.discount = 0
