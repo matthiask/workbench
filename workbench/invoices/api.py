@@ -754,7 +754,8 @@ class InvoicePatch(InputSchema):
     )
     discount: Decimal | None = None
     liable_to_vat: bool | None = None
-    tax_rate: Decimal | None = None
+    # Bounded: the conversion before the form validates it
+    tax_rate: Decimal | None = Field(default=None, ge=0, lt=100)
     show_service_details: bool | None = Field(
         default=None, description="Services invoices."
     )

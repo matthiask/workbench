@@ -1197,6 +1197,7 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
 
         for data, field in [
+            ({"tax_rate": 1e30}, "tax_rate"),
             ({"customer": factories.OrganizationFactory.create().pk}, "customer"),
             ({"status": "maybe"}, "status"),
             ({"type": "credit"}, "type"),
