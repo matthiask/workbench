@@ -407,6 +407,9 @@ class AbsenceChangeAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"][0]["loc"], ["body", "data", "user"])
         self.assertIn("cannot be changed", response.content.decode())
+        # Sending the unchanged value is fine
+        response = self.patch(absence, {"user": "AB", "days": "0.5"})
+        self.assertEqual(response.status_code, 200, response.content)
 
         # Warnings are errors with a code
         far = weekday(dt.date.today() + dt.timedelta(days=400)).isoformat()

@@ -227,6 +227,7 @@ def patch_with_form(
 
     form_kwargs = {"instance": instance, "request": request} | (form_kwargs or {})
     values = form_data(form_class(**form_kwargs))
+    current = dict(values)
     for api_field, value in converted.items():
         values[names.get(api_field, api_field)] = value
     # Forms may act on ignored warnings, like when the checkbox has been
@@ -240,13 +241,15 @@ def patch_with_form(
         or names.get(api_field, api_field) in form.fields
     }
     # The web interface doesn't offer fields which the form disables or
-    # leaves out, don't ignore them silently (empty values are fine)
+    # leaves out, don't ignore them silently (empty and unchanged values are
+    # fine)
     if errors := [
         {"loc": ["body", "data", api_field], "msg": _("This field cannot be changed.")}
         for api_field, value in converted.items()
         if (
-            (field := form.fields.get(names.get(api_field, api_field)))
+            (field := form.fields.get(name := names.get(api_field, api_field)))
             and field.disabled
+            and not _unchanged(field, current.get(name), value)
         )
         or (not field and value not in ("", [], ()))
     ]:
@@ -261,6 +264,14 @@ def patch_with_form(
         if dry_run:
             transaction.set_rollback(True)
     return result
+
+
+def _unchanged(field, current, value):
+    """Whether the value given for a disabled field is its current value"""
+    try:
+        return field.to_python(value) == field.to_python(current)
+    except ValidationError:
+        return False
 
 
 def active_user(short_name):
