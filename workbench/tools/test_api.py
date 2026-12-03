@@ -17,6 +17,7 @@ from workbench.reporting.models import FreezeDate
 from workbench.tools.api import (
     active_user,
     api_key,
+    check_allow_delete,
     delete_with_form,
     object_pk,
     patch_with_form,
@@ -65,6 +66,15 @@ class DeleteWithFormTest(TestCase):
             ],
         )
         self.assertTrue(Offer.objects.filter(pk=offer.pk).exists())
+
+    def test_refused_without_reason(self):
+        """allow_delete() refusing without saying why is a programming error,
+        not an empty list of errors"""
+        offer = factories.OfferFactory.create()
+        request = _request(offer.owned_by)
+        offer.allow_delete = lambda instance, request: False
+        with self.assertRaisesMessage(RuntimeError, "without a message"):
+            check_allow_delete(offer, request, ["path", "offer_id"])
 
     def test_delete_form_questions(self):
         """The questions of the delete form are its fields, required ones are

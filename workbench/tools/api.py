@@ -112,9 +112,14 @@ def check_allow_delete(instance, request, loc, *, update=False):
     check = instance.allow_update if update else instance.allow_delete
     allow = check(instance, request)
     if allow is False:
+        if not (messages := storage._queued_messages[before:]):
+            # The API couldn't say why, allow_delete() has to add a message
+            raise RuntimeError(
+                f"{type(instance).__name__}.{check.__name__}() refused"
+                " without a message."
+            )
         raise NinjaValidationError([
-            {"loc": loc, "msg": str(message)}
-            for message in storage._queued_messages[before:]
+            {"loc": loc, "msg": str(message)} for message in messages
         ])
     del storage._queued_messages[before:]
     return allow
