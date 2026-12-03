@@ -108,8 +108,8 @@ or more years ago (decided 2026-12-03). Accounts are deactivated when
 people leave; board members who log nothing but keep their account stay
 active and are never anonymized.
 
-`last_login` then means the last time someone used Workbench, which
-needs two changes:
+`last_login` then means the last login or the deactivation, whichever
+is later, which needs two changes:
 
 - **Backfill:** logins are recorded since August 2019 only (the local
   copy's earliest `last_login` is 2019-08-30); 108 of the 153 inactive
@@ -118,17 +118,14 @@ needs two changes:
   costs (`rendered_on`) and the end of the last employment (ignoring open
   ones) where that's later than the recorded login or there is none. A
   small table, quick despite the audit trigger.
-- **Sessions count as logins:** sessions slide (`SESSION_SAVE_EVERY_REQUEST`,
-  three days), so someone using Workbench every few days logs in once
-  and keeps `last_login` at that date for as long as they stay. In the
-  local copy logged hours come at most 36 days after the last login, but
-  nothing limits it. Authenticated requests set `last_login` to now at
-  most once a day, then it's the last day someone used Workbench.
-- **Tokens count as logins:** API tokens (`wb`) and the timestamp
-  controller (`User.token`) don't log in, so someone using only them
-  would have a `last_login` years older than their last day. Token
-  authentication sets `last_login` too, at most once a day.
-  (`APIToken.last_used_at` doesn't do: expired tokens are deleted.)
+- **Deactivating counts as a login:** sessions slide
+  (`SESSION_SAVE_EVERY_REQUEST`, three days) and API tokens (`wb`) and
+  the timestamp controller (`User.token`) don't log in, so `last_login`
+  can be much older than someone's last day. Only inactive users are
+  anonymized and accounts are deactivated when people leave, so
+  `User.save()` sets `last_login` to now when `is_active` turns false.
+  Before that the date doesn't matter; deactivating late only delays the
+  anonymization.
 
 Users without `last_login` after the backfill (no login, hours or
 employment at all) are due right away.
@@ -152,7 +149,8 @@ a month ahead, also on the first run after deploying (the 96 above).
 
 To stop it, reactivate the user: only inactive users are anonymized, and
 reactivating clears the announcement. Someone kept that way is announced
-again once deactivated, unless they logged in since.
+again 10 years after being deactivated again (deactivating sets
+`last_login`).
 
 ## Implementation
 
@@ -209,7 +207,7 @@ reactivation is refused.
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
 (active users, no `last_login`, the 10 year boundary), the backfill,
-sessions and tokens updating `last_login` once a day, the notice
+deactivating setting `last_login`, the notice
 (listed once, reactivating stops it), what's deleted, what's kept (logged
 hours, invoices, project figures unchanged), the audit rows, running
 twice, PDFs and the history showing the placeholder.
