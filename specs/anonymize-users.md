@@ -118,6 +118,12 @@ needs two changes:
   costs (`rendered_on`) and the end of the last employment (ignoring open
   ones) where that's later than the recorded login or there is none. A
   small table, quick despite the audit trigger.
+- **Sessions count as logins:** sessions slide (`SESSION_SAVE_EVERY_REQUEST`,
+  three days), so someone using Workbench every few days logs in once
+  and keeps `last_login` at that date for as long as they stay. In the
+  local copy logged hours come at most 36 days after the last login, but
+  nothing limits it. Authenticated requests set `last_login` to now at
+  most once a day, then it's the last day someone used Workbench.
 - **Tokens count as logins:** API tokens (`wb`) and the timestamp
   controller (`User.token`) don't log in, so someone using only them
   would have a `last_login` years older than their last day. Token
@@ -203,7 +209,7 @@ reactivation is refused.
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
 (active users, no `last_login`, the 10 year boundary), the backfill,
-tokens updating `last_login` once a day, the notice
+sessions and tokens updating `last_login` once a day, the notice
 (listed once, reactivating stops it), what's deleted, what's kept (logged
 hours, invoices, project figures unchanged), the audit rows, running
 twice, PDFs and the history showing the placeholder.
