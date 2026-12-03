@@ -126,13 +126,18 @@ def merge_organizations(*, duplicate, keep):
             changed = True
         if changed:
             keep.save()
+        moved = list(duplicate.people.values_list("pk", flat=True))
         substitute_with(to_delete=duplicate, keep=keep)
-        # Central details taken over belong to the organization now
-        if central:
-            for model in [EmailAddress, PhoneNumber]:
-                for detail in model.objects.filter(person__organization=keep):
-                    if _is_central(detail, keep):
-                        detail.delete()
+        # Central details belong to the organization: the people moved in
+        # don't keep the central details of the organization kept, and its
+        # people don't keep the ones taken over
+        people = Person.objects.filter(organization=keep)
+        if not central:
+            people = people.filter(pk__in=moved)
+        for model in [EmailAddress, PhoneNumber]:
+            for detail in model.objects.filter(person__in=people):
+                if _is_central(detail, keep):
+                    detail.delete()
         keep.refresh_related_fts()
 
 

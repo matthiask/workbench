@@ -1210,6 +1210,16 @@ class ContactsTest(TestCase):
             [e.email for e in person.emailaddresses.all()], ["anna@example.org"]
         )
 
+        # People moving to an organization lose its central details
+        duplicate = factories.OrganizationFactory.create()
+        moved = factories.PersonFactory.create(organization=duplicate)
+        moved.emailaddresses.create(email="office@example.org")
+        moved.emailaddresses.create(email="beat@example.org")
+        merge_organizations(duplicate=duplicate, keep=other)
+        self.assertEqual(
+            [e.email for e in moved.emailaddresses.all()], ["beat@example.org"]
+        )
+
     def test_merge_organization_groups(self):
         """Groups which apply to organizations move to the organization of
         the person kept, all its people are in them then"""
