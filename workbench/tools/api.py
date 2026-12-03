@@ -4,7 +4,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, QueryDict
@@ -240,7 +240,9 @@ def patch_with_form(
         if api_field not in SOMETIMES_ASKED
         or names.get(api_field, api_field) in form.fields
     }
-    if errors := unchangeable_errors(form, converted, names=names, current=current):
+    if errors := unchangeable_errors(
+        form, converted, names=names, current=current, instance=instance
+    ):
         raise NinjaValidationError(errors)
     validate_form(
         form,
@@ -254,14 +256,15 @@ def patch_with_form(
     return result
 
 
-def unchangeable_errors(form, values, *, names, current):
+def unchangeable_errors(form, values, *, names, current, instance=None):
     """The web interface doesn't offer fields which the form disables or
     leaves out, don't ignore them silently (empty and unchanged values are
     fine)
 
     ``values`` are the API's values by API field, ``names`` maps API fields
     to form fields (if they differ), ``current`` are the form fields'
-    current values (``form_data()``)."""
+    current values (``form_data()``), the ``instance``'s attributes those
+    of fields which the form leaves out."""
     return [
         {"loc": ["body", "data", api_field], "msg": _("This field cannot be changed.")}
         for api_field, value in values.items()
@@ -270,8 +273,27 @@ def unchangeable_errors(form, values, *, names, current):
             and field.disabled
             and not _unchanged(field, current.get(name), value)
         )
-        or (not field and value not in ("", [], ()))
+        or (
+            not field
+            and value not in ("", [], ())
+            and not _unchanged_attribute(instance, name, value)
+        )
     ]
+
+
+def _unchanged_attribute(instance, name, value):
+    """Whether the value given for a model field which the form leaves out
+    is the instance's current value"""
+    try:
+        field = instance._meta.get_field(name)
+    except AttributeError, FieldDoesNotExist:
+        return False
+    if not field.concrete or field.many_to_many:
+        return False
+    try:
+        return field.to_python(value) == getattr(instance, field.attname)
+    except ValidationError:
+        return False
 
 
 def _unchanged(field, current, value):

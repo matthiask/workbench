@@ -251,6 +251,23 @@ class PatchWithFormTest(TestCase):
         )
         # Empty values of fields which aren't in the form are fine
         self.assertEqual(patch({"title": "Ok", "down_payments": []}), "Ok")
+        # Unchanged values of disabled fields and of fields which aren't in
+        # the form too
+        self.assertEqual(
+            patch({
+                "subtotal": invoice.subtotal,
+                "status": Invoice.PAID,
+                "closed_on": invoice.closed_on,
+                "payment_notice": "Paid",
+                "title": "Fine",
+            }),
+            "Fine",
+        )
+        with self.assertRaises(NinjaValidationError) as cm:
+            patch({"closed_on": in_days(-14), "payment_notice": "Other"})
+        self.assertEqual(
+            [error["loc"][-1] for error in _errors(cm)], ["closed_on", "payment_notice"]
+        )
 
     def test_ignored_warnings_reach_the_form(self):
         """Forms which act on ignored warnings get them like in the web
