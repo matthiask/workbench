@@ -172,7 +172,11 @@ def _changes_by_others(model, *, owner, changes, start, end, users):
             if not (entry_changes := changes(old, new, users)):
                 continue
         editor = audit_user_id(last.user_name or "")
-        if {int(old[owner]), int(new[owner])} == {editor}:
+        # Entries entered (and changed) since only belong to their last owner
+        owners = (
+            {int(new[owner])} if kind == "I" else {int(old[owner]), int(new[owner])}
+        )
+        if owners == {editor}:
             continue
         yield {
             "kind": kind,

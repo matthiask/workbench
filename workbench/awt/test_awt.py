@@ -1689,6 +1689,12 @@ class AbsenceChangesByOthersTest(TestCase):
         factories.AbsenceFactory.create(
             user=person, starts_on=dt.date(2026, 8, 3), reason=Absence.CORRECTION
         )
+        # Entered for someone else by mistake and taken over right away
+        mistake = factories.AbsenceFactory.create(
+            user=person, starts_on=dt.date(2026, 9, 7)
+        )
+        mistake.user = colleague
+        mistake.save()
 
         changes_by_others_mails(today=next_monday)
         [message] = mail.outbox
@@ -1702,6 +1708,7 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertIn("06.07.2026", body)
         self.assertIn("Paid leave", body)
         self.assertNotIn("03.08.2026", body)  # Working time correction
+        self.assertNotIn("07.09.2026", body)  # The colleague's own absence
         self.assertNotIn("Secret", body)
         html = html_mail(message)
         self.assertIn("1.00d → 2.00d", html)
