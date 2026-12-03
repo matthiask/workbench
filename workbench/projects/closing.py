@@ -153,10 +153,12 @@ def _blockers(projects, today):
                 _("The accepted offer %(offer)s has been put back into preparation.")
                 % {"offer": offer}
             )
-    # Sent offers of open deals still pursued with offers elsewhere: the
+    # Offers (also service groups) of open deals with their decision ahead,
+    # sent offers of open deals still pursued with offers elsewhere: the
     # deal decides, not closing the project
     for offer in Offer.objects.filter(
-        project__in=ids, status__in=[Offer.IN_PREPARATION, Offer.OFFERED]
+        project__in=ids,
+        status__in=[Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP],
     ).prefetch_related("deals"):
         for deal in offer.deals.all():
             if deal.status != Deal.OPEN:

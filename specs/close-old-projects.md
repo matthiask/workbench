@@ -93,7 +93,8 @@ are exactly two weeks.
      closing by hand: after 120 days their chance has passed (offers of
      open deals with offers still pursued on other projects or with their
      decision expected today or later keep the project open instead, the
-     deal decides; decided 2026-12-02),
+     deal decides; decided 2026-12-02; service groups linked to open deals
+     with their decision ahead too, decided 2026-12-03),
    - open deals linked to these offers whose offers are now all declined or
      discarded are declined too, closed on the same day, with the automatic
      closing type (see Data),

@@ -235,6 +235,18 @@ class OldProjectsTest(TestCase):
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
 
+    def test_service_groups_of_deals_decided_later(self):
+        """Service groups linked to an open deal with its decision ahead keep
+        the project open too"""
+        project = old_project()
+        group = offer(project, status=Offer.SERVICE_GROUP)
+        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
+        deal.related_offers.add(group)
+        rows = old_projects()
+        self.assertEqual(rows["to_close"], [])
+        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        self.assertIn(str(deal), reason)
+
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
         open: closing would accept it again without invoicing it"""
