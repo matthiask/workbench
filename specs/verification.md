@@ -9,8 +9,8 @@ state.
 
 ## Open
 
-- Idea: revisit anonymizing users after about ten years, there may be no
-  reason to keep their data after that.
+- Anonymizing users ten years after they left: proposal in
+  `specs/anonymize-users.md`, decisions open.
 
 ## Decided
 
