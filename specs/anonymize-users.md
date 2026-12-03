@@ -37,10 +37,10 @@ User names aren't in any search document.
 
 ### Done
 
-- **Timer timestamps of everyone are deleted after four weeks**
-  (`prune_timestamps()`, decided 2026-12-03): hours are logged in the
-  current week, people allowed to log late may go back further, nothing
-  reads older timestamps. The local copy had 200,969, 168,596 of them
+- **Timer timestamps of everyone are deleted after a year**
+  (`prune_timestamps()`, decided 2026-12-03, first four weeks): hours are
+  logged in the current week, people allowed to log late may go back
+  further, a year leaves room to look something up. The local copy had 200,969, 168,596 of them
   older than a year.
 
 ### Required, or very likely required
@@ -66,7 +66,7 @@ stricter about it, but needs the same minimum.
 So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymized)):
 
 1. **Delete their working time data:** absences, vacation day overrides
-   and breaks (timestamps are gone after four weeks already). Its purpose
+   and breaks (timestamps are gone after a year already). Its purpose
    ended after 5 years at the latest. Employments stay with their dates
    and percentages, their notes are emptied (decided 2026-12-03): the
    full time equivalents of key data and squeeze's employment percentages
@@ -202,7 +202,7 @@ Decided 2026-12-03:
 ## Implementation
 
 **Logbook:** only breaks are deleted (start, end, description), and
-timestamps, which are gone after four weeks anyway. Logged hours and
+timestamps, which are gone after a year anyway. Logged hours and
 costs stay as they are, with date, hours, description, service and rate;
 `rendered_by` and `created_by` point to the placeholder. Breaks are
 newer than the users due now: the first run deletes none.

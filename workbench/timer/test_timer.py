@@ -969,19 +969,19 @@ class TimestampsTest(TestCase):
 
 class PruneTimestampsTest(TestCase):
     def test_prune_timestamps(self):
-        """Timestamps are deleted after four weeks, also those of logged hours"""
+        """Timestamps are deleted after a year, also those of logged hours"""
         hours = factories.LoggedHoursFactory.create()
         now = timezone.now()
         old = Timestamp.objects.create(
             user=hours.rendered_by,
             type=Timestamp.STOP,
-            created_at=now - dt.timedelta(days=29),
+            created_at=now - dt.timedelta(days=367),
             logged_hours=hours,
         )
         recent = Timestamp.objects.create(
             user=hours.rendered_by,
             type=Timestamp.STOP,
-            created_at=now - dt.timedelta(days=27),
+            created_at=now - dt.timedelta(days=365),
         )
 
         prune_timestamps()

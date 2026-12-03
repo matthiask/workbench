@@ -6,8 +6,8 @@ from workbench.timer.models import Timestamp
 
 
 # Hours are logged in the current week, people allowed to log late may go
-# back further; timestamps serve nothing after that
-TIMESTAMP_LIFETIME = dt.timedelta(weeks=4)
+# back further; a year leaves room to look something up
+TIMESTAMP_LIFETIME = dt.timedelta(days=366)
 
 
 def prune_timestamps():
