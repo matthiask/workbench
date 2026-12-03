@@ -97,6 +97,34 @@ class ChangesTest(TestCase):
             self.assertIn("Updated:", html_mail(message))
 
     @travel("2021-10-18")
+    def test_changes_back(self):
+        """Values changed back to what they were aren't changes, work
+        changed back entirely isn't listed"""
+        self.set_current_user()
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(0)], planned_hours=20)
+        other = factories.PlannedWorkFactory.create(
+            project=pw.project, weeks=[in_days(0)], planned_hours=10
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+
+        pw.planned_hours = 50
+        pw.save()
+        pw.planned_hours = 20
+        pw.weeks = [in_days(7)]
+        pw.save()
+        other.planned_hours = 15
+        other.save()
+        other.planned_hours = 10
+        other.save()
+
+        c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
+        [work] = c[pw.user][pw.project]["objects"]
+        self.assertEqual([row["field"] for row in work["changes"]], ["weeks"])
+        self.assertNotIn(other.user, c)
+
+    @travel("2021-10-18")
     def test_moved_work(self):
         """Work moved to another project is reported there, the owners of both
         projects are told"""

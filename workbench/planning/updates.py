@@ -52,6 +52,26 @@ def change_type(actions):
     raise NotImplementedError
 
 
+def updated_fields(actions):
+    return reduce(operator.or_, (a.changed_fields for a in actions), {})
+
+
+def changed_back(actions):
+    """Whether updates changed all values back to what they were"""
+    return all(
+        actions[0].row_data[field] == updated
+        for field, updated in updated_fields(actions).items()
+    )
+
+
+def without_changed_back(actions_by_object):
+    """The objects and their actions, except for updates changing all values
+    back to what they were"""
+    for key, actions in actions_by_object.items():
+        if change_type(actions) != UPDATE or not changed_back(actions):
+            yield key, actions
+
+
 def change_obj(
     type,
     actions,
@@ -82,17 +102,15 @@ def change_obj(
         } | aux
 
     if type == UPDATE:
-        updates = reduce(
-            operator.or_,
-            (a.changed_fields for a in actions),
-            {},
-        )
+        updates = updated_fields(actions)
         return {
             "type": type,
             "pretty_type": _("Updated"),
             "changes": pretty_changes([
                 {"field": field, "old": actions[0].row_data[field], "new": updated}
                 for field, updated in updates.items()
+                # Changed back to what it was
+                if actions[0].row_data[field] != updated
             ]),
         } | aux
 
@@ -252,7 +270,7 @@ def changes(*, since, until=None):
         m.id: m for m in Milestone.objects.filter(project__in=projects.keys())
     }
 
-    for key, actions in actions_by_object.items():
+    for key, actions in without_changed_back(actions_by_object):
         type = change_type(actions)
         # Work moved to another project is reported there
         project = project_for_action(actions[-1], current=True)
