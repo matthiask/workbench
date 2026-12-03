@@ -11,17 +11,14 @@ state.
 
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
-- Round 19, untested risks: projects created by recurring invoices
-  (`create_project`) take the recurring invoice's owner and contact
-  without checking them (an owner who left); `dry_run` only rolls back the
-  database, nothing keeps future forms from mailing or caching while
-  saving; `check_allow_delete()` raises an empty error list if an
-  `allow_delete()` returns False without a message (no such case now).
 
 ## Decided
 
 ### Invoices and payments
 
+- Projects created by recurring invoices (`create_project`) take the
+  recurring invoice's owner and contact as they are, also an owner who
+  left: there's no better way to decide.
 - Recurring invoices with `create_project` aren't closed automatically,
   their projects stay accruals while they're open. Closing old projects
   closes them once the service period of their down payment has ended
@@ -367,6 +364,10 @@ state.
 
 ### API and CLI
 
+- `dry_run` only rolls back the database; the rule for side effects while
+  saving is in `AGENTS.md`, fixed when a form needs it.
+  `allow_delete()` refusing without a message is a `RuntimeError` in the
+  API (`check_allow_delete()`).
 - Changes accept the unchanged values of fields which can't be changed
   (disabled, left out by the form, logbook entries which can't be changed
   anymore); other values are errors, also for services of projects with a

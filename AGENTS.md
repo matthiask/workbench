@@ -172,6 +172,9 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   `select_related("project__customer")` (`test_api_queries.py` checks).
 - Messages added during API requests are dropped
   (`api_messages_middleware`).
+- `dry_run` only rolls back the database: forms and models the API saves
+  don't mail or change caches while saving, or defer it with
+  `transaction.on_commit()` (rolled back callbacks don't run).
 - Deletions check `allow_delete()` (`check_allow_delete()`,
   `delete_with_form()`; its messages become errors); forms reading the
   web interface's query parameters get `without_query(request)`.
