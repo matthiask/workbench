@@ -831,10 +831,15 @@ def deal_update(
             values[field] = patch[field] or ""
     if "decision_expected_on" in patch:
         values["decision_expected_on"] = patch["decision_expected_on"] or ""
-    if patch.get("probability"):
-        values["probability"] = PROBABILITIES[patch["probability"]]
-    if patch.get("owned_by"):
-        if user := _user_by_short_name(patch["owned_by"], ["owned_by"], error):
+    # null empties fields, the form decides
+    if "probability" in patch:
+        values["probability"] = (
+            PROBABILITIES[patch["probability"]] if patch["probability"] else ""
+        )
+    if "owned_by" in patch:
+        if not patch["owned_by"]:
+            values["owned_by"] = ""
+        elif user := _user_by_short_name(patch["owned_by"], ["owned_by"], error):
             values["owned_by"] = user.pk
     # The owner contributes to the deal, also when the deal is older than
     # this rule. A new owner takes over the old owner's contribution in the

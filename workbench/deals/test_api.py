@@ -472,6 +472,13 @@ class DealsAPITest(TestCase):
             [e["loc"] for e in response.json()["detail"]],
             [["body", "data", "decision_expected_on"]],
         )
+        # null empties fields, the form decides
+        response = patch({"owned_by": None, "probability": None})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e["loc"] for e in response.json()["detail"]],
+            [["body", "data", "probability"], ["body", "data", "owned_by"]],
+        )
         response = patch({"owned_by": "nobody", "values": {"Nope": 1}})
         self.assertEqual(
             [e["loc"] for e in response.json()["detail"]],
