@@ -103,36 +103,36 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
 
 ## When a user is anonymized
 
-A user is due when they're **inactive** and their **last login** is 10
-or more years ago (decided 2026-12-03). Accounts are deactivated when
-people leave; board members who log nothing but keep their account stay
-active and are never anonymized.
+A user is due when they're **inactive** and were **deactivated** 10 or
+more years ago (decided 2026-12-03). Accounts are deactivated when people
+leave; board members who log nothing but keep their account stay active
+and are never anonymized.
 
-`last_login` then means the last login or the deactivation, whichever
-is later, which needs two changes:
+A new field `User.deactivated_on` (date, null) holds that date.
+`last_login` stays as it is: it isn't the last day someone used Workbench
+(sessions slide with `SESSION_SAVE_EVERY_REQUEST`, API tokens and the
+timestamp controller don't log in), and overloading it would change what
+the admin shows.
 
-- **Backfill:** logins are recorded since August 2019 only (the local
-  copy's earliest `last_login` is 2019-08-30); 108 of the 153 inactive
-  users have none, among them people who logged hours until 2018. A data
-  migration sets `last_login` to the latest of the last logged hours or
-  costs (`rendered_on`) and the end of the last employment (ignoring open
-  ones) where that's later than the recorded login or there is none. A
-  small table, quick despite the audit trigger.
-- **Deactivating counts as a login:** sessions slide
-  (`SESSION_SAVE_EVERY_REQUEST`, three days) and API tokens (`wb`) and
-  the timestamp controller (`User.token`) don't log in, so `last_login`
-  can be much older than someone's last day. Only inactive users are
-  anonymized and accounts are deactivated when people leave, so
-  `User.save()` sets `last_login` to now when `is_active` turns false.
-  Before that the date doesn't matter; deactivating late only delays the
-  anonymization.
-
-Users without `last_login` after the backfill (no login, hours or
-employment at all) are due right away.
+- **Set on deactivation:** `User.save()` sets `deactivated_on` to today
+  when `is_active` turns false and clears it when it turns true again.
+  Deactivating late only delays the anonymization.
+- **Backfill** for the users inactive already, in the migration adding
+  the field: the latest of their last login, their last logged hours or
+  costs (`rendered_on`) and the end of their last employment (ignoring
+  open ones). Logins are recorded since August 2019 only (the local
+  copy's earliest `last_login` is 2019-08-30) and the audit log knows no
+  deactivations, so the other dates are needed: 108 of the 153 inactive
+  users have no login, among them people who logged hours until 2018.
+  Users with none of these dates get the migration's date minus 10
+  years, so that the first notice announces them.
+- **Without a date, never:** an inactive user without `deactivated_on`
+  (deactivated by a bulk update bypassing `save()`) isn't anonymized.
+  The safe side; `User.objects.update(is_active=False)` isn't used.
 
 The local copy (data until 2026-11-27, evaluated 2026-12-03) has 153
 inactive users. **96 would be anonymized** in the first month (computed
-as the backfill would set `last_login`): 60 with an ended employment, 24
+as the backfill would set `deactivated_on`): 60 with an ended employment, 24
 because of logged hours or logins only and 12 without any activity. That deletes 136 employments and 984 absences (no
 breaks: they're newer) and keeps 170,569 logged hours, which point to the
 placeholders afterwards. All 96 have a linked contact.
@@ -142,15 +142,13 @@ placeholders afterwards. All 96 have a linked contact.
 Users with `PERSONNEL_ADMINISTRATION` get a mail
 (`accounts/anonymization_notice`, `render_mail()`) listing the users due
 by the end of the current month and not announced yet, usually on the
-first of the month, later only for users deactivated in between: name, initials, the
-last login. They're
-anonymized on the first of the next month, so the notice comes at least
+first of the month, later only for users deactivated in between: name, initials and
+the deactivation date. They're anonymized on the first of the next month, so the notice comes at least
 a month ahead, also on the first run after deploying (the 96 above).
 
 To stop it, reactivate the user: only inactive users are anonymized, and
 reactivating clears the announcement. Someone kept that way is announced
-again 10 years after being deactivated again (deactivating sets
-`last_login`).
+again 10 years after being deactivated again.
 
 ## Implementation
 
@@ -160,7 +158,10 @@ costs stay as they are, with date, hours, description, service and rate;
 `rendered_by` and `created_by` point to the placeholder. Breaks are
 newer than the users due now: the first run deletes none.
 
-**Model:** two nullable dates on `User`, one migration on a small table:
+**Model:** three nullable dates on `User`, one migration on a small
+table (plus the backfill above):
+
+- `deactivated_on`: see above.
 
 - `anonymize_on`: set by the notice to the first of the next month,
   cleared when the user is reactivated.
@@ -206,12 +207,12 @@ nobody owns); the user admin shows anonymized users read only and their
 reactivation is refused.
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
-(active users, no `last_login`, the 10 year boundary), the backfill,
-deactivating setting `last_login`, the notice
+(active users, no `deactivated_on`, the 10 year boundary), the
+backfill, deactivating and reactivating, the notice
 (listed once, reactivating stops it), what's deleted, what's kept (logged
 hours, invoices, project figures unchanged), the audit rows, running
 twice, PDFs and the history showing the placeholder.
 
 **Docs:** `docs/absences(.de).md`, which covers employments and the
-annual working time: what happens 10 years after the last login.
+annual working time: what happens 10 years after deactivating someone.
 AGENTS.md's domain rules get a line next to contact archiving.
