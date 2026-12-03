@@ -11,6 +11,12 @@ state.
 
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
+- Round 19, untested risks: projects created by recurring invoices
+  (`create_project`) take the recurring invoice's owner and contact
+  without checking them (an owner who left); `dry_run` only rolls back the
+  database, nothing keeps future forms from mailing or caching while
+  saving; `check_allow_delete()` raises an empty error list if an
+  `allow_delete()` returns False without a message (no such case now).
 
 ## Decided
 
@@ -318,6 +324,12 @@ state.
 
 ### Contacts and hosting
 
+- Archiving a site with running recurring invoices, changing its customer
+  and archiving a server with active sites warn; recurring invoices whose
+  site moved to another organization stay editable. Ending recurring
+  invoices or changing their amounts warns about invoices of later periods
+  created already (the invoice in preparation can be edited by hand).
+
 - Changing a person's organization carries the groups of organizations
   shown in the form over to the new one (web and API); merging people
   doesn't carry over the groups of the duplicate's organization.
@@ -355,6 +367,10 @@ state.
 
 ### API and CLI
 
+- Changes accept the unchanged values of fields which can't be changed
+  (disabled, left out by the form, logbook entries which can't be changed
+  anymore); other values are errors, also for services of projects with a
+  flat rate.
 - CLI versions are plain numbers (`0.29.0`), no pre-releases.
 - The timer token endpoints stay, the controller uses them.
 - The notes API's object filters are combined with OR (documented): a note
