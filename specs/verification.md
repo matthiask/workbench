@@ -12,9 +12,6 @@ state.
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
 - Round 18, untested risks not acted on yet:
-  - Cancelling an invoice (settle modal and invoice form) accepts a
-    `closed_on` in a frozen month, which changes that month's
-    `canceled_invoices_total_excl_tax` in the key data API.
   - Third party costs of final invoices: the larger of down payments and
     other invoices (`squeeze.py`, `third_party_costs_by_month`) assumes
     final invoices repeat the down payments' costs; a fixed amount final
@@ -59,6 +56,9 @@ state.
   from preparation straight to paid, or for final invoices deducting a down
   payment dated after them. Closing a project whose only invoices are down
   payments doesn't warn about unapplied down payments.
+- Cancelling accepts a `closed_on` in a frozen month (changing that
+  month's `canceled_invoices_total_excl_tax` in the key data API): it's
+  the only way to remove an invoice then, and it leaves a trace.
 - The amount and discount helps of invoices count sent and paid invoices
   and list those in preparation separately. Overdue receivables of the
   cash data leave out credits (never paid), the open totals net them.
