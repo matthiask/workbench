@@ -9,6 +9,7 @@
 >
   <span class="wb-feed-who">{{ hours.rendered_by.get_short_name }}</span>
   <span class="wb-feed-text">
+    <span class="wb-feed-hours">{{ hours.hours|hours }}</span>
     {{ hours.description }}
     <span class="wb-feed-context">{{ hours.service.project.title }}</span>
   </span>

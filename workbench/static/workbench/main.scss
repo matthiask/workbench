@@ -2504,6 +2504,13 @@ kbd {
   white-space: nowrap;
 }
 
+.wb-feed-hours {
+  margin-right: 0.15rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .wb-feed-context {
   margin-left: 0.25rem;
   color: var(--bs-secondary-color);
