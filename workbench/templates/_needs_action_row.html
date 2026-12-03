@@ -13,6 +13,8 @@
     <span class="wb-needs-action-note">
       {{ object.user.get_short_name }}, {{ object.planned_hours|hours }}, {{ object.pretty_from_until }}
     </span>
+    {# Some work may still happen, but the offer has been declined #}
+    {% if object.offer.status == object.offer.DECLINED %}{{ object.offer.status_badge }}{% endif %}
   {% else %}
     <span class="wb-needs-action-title" title="{{ object }}">{% link_or_none object %}</span>
     {% if object.status_badge %}{{ object.status_badge }}{% endif %}

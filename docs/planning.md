@@ -60,7 +60,8 @@ capacity; planning work in them warns. The team planning also lists
 members who left while they have planned work in the shown weeks, so
 that it gets handed over.
 The start page lists provisional work of the next weeks so that it gets
-decided.
+decided, not on closed projects; work of declined offers is marked as
+such.
 
 ## Importing a planning
 

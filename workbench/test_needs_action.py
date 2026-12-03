@@ -10,7 +10,8 @@ from workbench.awt.models import Absence
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
-from workbench.tools.validation import in_days
+from workbench.planning.models import PlannedWork
+from workbench.tools.validation import in_days, monday
 from workbench.views import NEEDS_ACTION_SHOWN
 
 
@@ -36,6 +37,33 @@ class NeedsActionTest(TestCase):
         response = self.client.get("/")
         self.assertNotContains(response, "wb-more")
         self.assertContains(response, deals[-1].get_absolute_url())
+
+    def test_provisional_planned_work(self):
+        """Provisional work of closed projects isn't actionable anymore, work
+        of declined offers is marked"""
+        user = factories.UserFactory.create()
+        work = factories.PlannedWorkFactory.create(
+            user=user, is_provisional=True, weeks=[monday()]
+        )
+        self.assertEqual(
+            list(PlannedWork.objects.maybe_actionable(user=user)),
+            [work],
+        )
+        self.client.force_login(user)
+
+        offer = factories.OfferFactory.create(
+            project=work.project, status=Offer.DECLINED
+        )
+        work.offer = offer
+        work.save()
+        response = self.client.get("/")
+        self.assertContains(response, work.get_absolute_url())
+        self.assertContains(response, '<span class="badge text-bg-danger">Declined')
+
+        work.project.closed_on = dt.date.today()
+        work.project.save()
+        response = self.client.get("/")
+        self.assertNotContains(response, work.get_absolute_url())
 
     def test_offers(self):
         """Offers in preparation on closed projects can't lead anywhere, the

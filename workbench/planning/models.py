@@ -282,8 +282,10 @@ class PlannedWorkQuerySet(SearchQuerySet):
                 ),
                 Q(is_provisional=True),
                 Q(weeks__overlap=weeks),
+                # Closing deletes the work after this week
+                project__closed_on__isnull=True,
             )
-            .select_related("project__owned_by", "user")
+            .select_related("project__owned_by", "user", "offer__project")
             .order_by("weeks", "pk")
         )
 

@@ -66,7 +66,8 @@ haben keine Kapazität; Workbench warnt, wenn dort Arbeit geplant wird.
 Die Teamplanung führt auch Mitglieder auf, die gegangen sind, solange sie
 in den gezeigten Wochen geplante Arbeit haben, damit diese übergeben
 wird. Die Startseite führt provisorische Arbeit der nächsten Wochen
-auf, damit sie entschieden wird.
+auf, damit sie entschieden wird, nicht aber auf geschlossenen Projekten;
+Arbeit abgelehnter Offerten ist als solche markiert.
 
 ## Eine Planung importieren
 
