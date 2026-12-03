@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:33+0100\n"
+"POT-Creation-Date: 2026-12-03 13:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -32,6 +32,10 @@ msgstr "Nicht verfügbar"
 #: workbench/accounts/admin.py
 msgid "feature"
 msgstr "Feature"
+
+#: workbench/accounts/admin.py
+msgid "Anonymization"
+msgstr "Anonymisierung"
 
 #: workbench/accounts/api.py workbench/contacts/api.py workbench/deals/api.py
 #: workbench/hosting/api.py workbench/invoices/api.py workbench/planning/api.py
@@ -331,6 +335,20 @@ msgid "specialist field"
 msgstr "Fachbereich"
 
 #: workbench/accounts/models.py
+#: workbench/templates/accounts/anonymization_notice.html
+#: workbench/templates/accounts/anonymization_notice.txt
+msgid "deactivated on"
+msgstr "deaktiviert am"
+
+#: workbench/accounts/models.py
+msgid "anonymize on"
+msgstr "anonymisieren am"
+
+#: workbench/accounts/models.py
+msgid "anonymized on"
+msgstr "anonymisiert am"
+
+#: workbench/accounts/models.py
 msgid "pinned projects"
 msgstr "Gepinnte Projekte"
 
@@ -365,6 +383,14 @@ msgstr "Mitarbeiter:in"
 #: workbench/templates/base.html
 msgid "users"
 msgstr "Mitarbeiter:innen"
+
+#: workbench/accounts/models.py
+msgid "Anonymized users cannot be reactivated."
+msgstr "Anonymisierte Mitarbeiter:innen können nicht reaktiviert werden."
+
+#: workbench/accounts/models.py
+msgid "Anonymized user %s"
+msgstr "Anonymisierte:r Mitarbeiter:in %s"
 
 #: workbench/accounts/models.py
 #, python-format
@@ -5595,6 +5621,15 @@ msgid_plural "Show %(more)s more"
 msgstr[0] "Noch %(more)s anzeigen"
 msgstr[1] "Noch %(more)s anzeigen"
 
+#: workbench/templates/accounts/anonymization_notice.html
+#: workbench/templates/accounts/anonymization_notice.txt
+msgid "These users were deactivated %(years)s years ago. On the date given, their name, initials, email address, absences and history are removed; their logged hours, projects and invoices stay under a placeholder. Reactivating a user before then stops it."
+msgstr "Diese Mitarbeiter:innen wurden vor %(years)s Jahren deaktiviert. Am angegebenen Datum werden Name, Kürzel, E-Mail-Adresse, Absenzen und Verlauf entfernt; erfasste Stunden, Projekte und Rechnungen bleiben unter einem Platzhalter. Wer bis dahin reaktiviert wird, wird nicht anonymisiert."
+
+#: workbench/templates/accounts/anonymization_notice.txt
+msgid "Users who left will be anonymized"
+msgstr "Ausgetretene Mitarbeiter:innen werden anonymisiert"
+
 #: workbench/templates/accounts/api_tokens.html
 #, python-format
 msgid "API tokens give command line tools like <code>wb</code> access to Workbench in your name. They expire %(days)s days after their last use. <code>wb login</code> creates tokens through the browser; create them here for computers without a browser."
@@ -5902,6 +5937,12 @@ msgstr "Aktive Mitarbeiter:innen"
 #, python-format
 msgid "Estimated %(sickness_by_fte)s days per full time equivalent per year"
 msgstr "Geschätzte %(sickness_by_fte)s Tage pro 100%% und Jahr"
+
+#: workbench/templates/awt/year_detail.html
+msgid "%(count)s anonymized user isn't listed, their absences are gone. The year's totals would be incomplete and aren't shown."
+msgid_plural "%(count)s anonymized users aren't listed, their absences are gone. The year's totals would be incomplete and aren't shown."
+msgstr[0] "%(count)s anonymisierte:r Mitarbeiter:in ist nicht aufgeführt, die Absenzen sind gelöscht. Die Summen des Jahres wären unvollständig und werden nicht angezeigt."
+msgstr[1] "%(count)s anonymisierte Mitarbeiter:innen sind nicht aufgeführt, ihre Absenzen sind gelöscht. Die Summen des Jahres wären unvollständig und werden nicht angezeigt."
 
 #: workbench/templates/awt/year_detail.html
 msgid "Balance"

@@ -90,12 +90,28 @@ class Months(UserDict):
         return self.year_by_wtm[self.users_to_wtm[user_id]]
 
 
+def employed_in(year):
+    return Employment.objects.filter(
+        date_from__lte=dt.date(year, 12, 31),
+        date_until__gte=dt.date(year, 1, 1),
+    )
+
+
 def active_users(year):
+    """Users employed in the year, without anonymized users: their absences
+    are gone, their figures would be wrong"""
     return User.objects.filter(
-        id__in=Employment.objects.filter(
-            date_from__lte=dt.date(year, 12, 31),
-            date_until__gte=dt.date(year, 1, 1),
-        ).values("user")
+        id__in=employed_in(year).values("user"), anonymized_on=None
+    )
+
+
+def anonymized_users_count(year):
+    """Anonymized users employed in the year, missing from its sums"""
+    return (
+        User.objects
+        .filter(id__in=employed_in(year).values("user"))
+        .exclude(anonymized_on=None)
+        .count()
     )
 
 

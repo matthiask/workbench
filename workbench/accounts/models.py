@@ -8,13 +8,14 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import connections, models
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.features import FEATURES, F
 from workbench.tools.formats import Z1
@@ -100,8 +101,10 @@ class UserManager(BaseUserManager):
         return user
 
     def choices(self, *, collapse_inactive, myself=False):
+        """Choices for filters; anonymized users aren't listed, nobody knows
+        who they were (the collapsed inactive users include them)"""
         users = {True: [], False: []}
-        for user in self.all():
+        for user in self.filter(anonymized_on=None):
             users[user.is_active].append((user.id, user.get_full_name()))
         choices = [("", _("All users"))]
         if myself:
@@ -206,6 +209,17 @@ class User(Model, AbstractBaseUser):
         verbose_name=_("specialist field"),
     )
 
+    # Anonymizing users who left, see ``workbench.accounts.anonymize``
+    deactivated_on = models.DateField(
+        _("deactivated on"), blank=True, null=True, editable=False
+    )
+    anonymize_on = models.DateField(
+        _("anonymize on"), blank=True, null=True, editable=False
+    )
+    anonymized_on = models.DateField(
+        _("anonymized on"), blank=True, null=True, editable=False
+    )
+
     pinned_projects = models.ManyToManyField(
         "projects.Project", blank=True, verbose_name=_("pinned projects")
     )
@@ -228,12 +242,43 @@ class User(Model, AbstractBaseUser):
         verbose_name = _("user")
         verbose_name_plural = _("users")
 
+    def clean(self):
+        super().clean()
+        if self.is_active and self.anonymized_on:
+            raise ValidationError({
+                "is_active": _("Anonymized users cannot be reactivated.")
+            })
+
     def save(self, *args, **kwargs):
         if not self.token:
             self.cycle_token(save=False)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "is_active" in update_fields:
+            if changed := self._track_deactivation():
+                if update_fields is not None:
+                    kwargs["update_fields"] = {*update_fields, *changed}
         return super().save(*args, **kwargs)
 
     save.alters_data = True
+
+    def _track_deactivation(self):
+        """Deactivating starts the ten years until the anonymization,
+        reactivating stops it; anonymized users stay inactive"""
+        before = (
+            User.objects.filter(pk=self.pk).values("is_active", "anonymized_on").first()
+            if self.pk
+            else None
+        )
+        if self.is_active:
+            if self.anonymized_on or (before and before["anonymized_on"]):
+                raise ValidationError(_("Anonymized users cannot be reactivated."))
+            if self.deactivated_on or self.anonymize_on:
+                self.deactivated_on = self.anonymize_on = None
+                return ["deactivated_on", "anonymize_on"]
+        elif before is None or before["is_active"]:
+            self.deactivated_on = dt.date.today()
+            return ["deactivated_on"]
+        return []
 
     def cycle_token(self, *, save=True):
         self.token = f"{get_random_string(60)}-{self.pk}"
@@ -241,9 +286,13 @@ class User(Model, AbstractBaseUser):
             self.save()
 
     def get_full_name(self):
+        if self.anonymized_on:
+            return gettext("Anonymized user %s") % self.pk
         return self._full_name or self.get_short_name()
 
     def get_short_name(self):
+        if self.anonymized_on:
+            return f"#{self.pk}"
         return self._short_name or self.email
 
     def __str__(self):

@@ -1,0 +1,419 @@
+import datetime as dt
+from importlib import import_module
+
+from django.apps import apps
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
+from django.core import mail
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.test.utils import override_settings
+from django.utils.translation import deactivate_all, override
+from time_machine import travel
+
+from workbench import factories
+from workbench.accounts.anonymize import (
+    announce_anonymization,
+    anonymize_users,
+    years_later,
+)
+from workbench.accounts.features import FEATURES, F
+from workbench.accounts.middleware import set_user_name
+from workbench.accounts.models import APIToken, User
+from workbench.audit.models import LoggedAction
+from workbench.awt.models import Absence, Employment, VacationDaysOverride
+from workbench.logbook.models import Break, LoggedHours
+from workbench.projects.models import InternalType, InternalTypeUser
+from workbench.timer.models import Timestamp
+from workbench.tools.testing import html_mail
+
+
+backfill = import_module(
+    "workbench.accounts.migrations.0034_backfill_deactivated_on"
+).backfill
+
+
+def deactivated(**kwargs):
+    user = factories.UserFactory.create(**kwargs)
+    user.is_active = False
+    user.save()
+    return user
+
+
+class DeactivationTest(TestCase):
+    def test_deactivating_and_reactivating(self):
+        """Deactivating records the date, reactivating clears it and the
+        announcement"""
+        user = factories.UserFactory.create()
+        self.assertIsNone(user.deactivated_on)
+
+        with travel("2026-12-03"):
+            user.is_active = False
+            user.save()
+        user.refresh_from_db()
+        self.assertEqual(user.deactivated_on, dt.date(2026, 12, 3))
+
+        # Saving again doesn't move the date
+        user.save()
+        user.refresh_from_db()
+        self.assertEqual(user.deactivated_on, dt.date(2026, 12, 3))
+
+        User.objects.filter(pk=user.pk).update(anonymize_on=dt.date(2037, 1, 1))
+        user.refresh_from_db()
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        user.refresh_from_db()
+        self.assertIsNone(user.deactivated_on)
+        self.assertIsNone(user.anonymize_on)
+
+    def test_created_inactive(self):
+        """Users created inactive count from their creation"""
+        user = factories.UserFactory.create(is_active=False)
+        self.assertEqual(user.deactivated_on, dt.date.today())
+
+    def test_anonymized_users_stay_inactive(self):
+        """Anonymized users can't be reactivated, neither by the form nor by
+        saving them"""
+        user = deactivated()
+        User.objects.filter(pk=user.pk).update(anonymized_on=dt.date.today())
+        user.refresh_from_db()
+
+        user.is_active = True
+        with self.assertRaises(ValidationError):
+            user.full_clean()
+        with self.assertRaises(ValidationError):
+            user.save()
+        # Clearing the date in memory doesn't help
+        user.anonymized_on = None
+        with self.assertRaises(ValidationError):
+            user.save()
+
+    def test_admin(self):
+        """The admin shows anonymized users read only"""
+        user = deactivated()
+        User.objects.filter(pk=user.pk).update(anonymized_on=dt.date.today())
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        response = self.client.get(url)
+        self.assertContains(response, "Anonymization")
+        self.assertNotContains(response, 'name="is_active"')
+        response = self.client.post(url, {"is_active": "on"})
+        self.assertEqual(response.status_code, 403)
+        response = self.client.get(f"/admin/accounts/user/{user.pk}/delete/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_years_later(self):
+        self.assertEqual(years_later(dt.date(2016, 2, 29), 10), dt.date(2026, 2, 28))
+        self.assertEqual(years_later(dt.date(2026, 12, 3), -10), dt.date(2016, 12, 3))
+
+
+@override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+class AnnounceTest(TestCase):
+    def setUp(self):
+        deactivate_all()
+
+    def test_announce(self):
+        """Users deactivated ten years before the end of the month are
+        announced once, anonymized at least 30 days later"""
+        hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        factories.UserFactory.create(is_admin=True)  # Not notified
+        with travel("2016-11-20"):
+            early = deactivated(_full_name="Hans Muster", _short_name="hm")
+        with travel("2016-12-28"):
+            late = deactivated()
+        with travel("2017-01-01"):
+            later = deactivated()
+        with travel("2016-01-01"):
+            active = factories.UserFactory.create()
+
+        with travel("2026-12-03"):
+            announce_anonymization()
+
+        early.refresh_from_db()
+        late.refresh_from_db()
+        later.refresh_from_db()
+        self.assertEqual(early.anonymize_on, dt.date(2027, 1, 2))
+        self.assertEqual(late.anonymize_on, dt.date(2027, 1, 2))
+        self.assertIsNone(later.anonymize_on)
+        active.refresh_from_db()
+        self.assertIsNone(active.anonymize_on)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [hr.email])
+        self.assertEqual(mail.outbox[0].subject, "Users who left will be anonymized")
+        self.assertIn(
+            "Hans Muster (hm), deactivated on 20.11.2016: 02.01.2027",
+            mail.outbox[0].body,
+        )
+        self.assertIn("Hans Muster", html_mail(mail.outbox[0]))
+
+        # Announced once
+        with travel("2026-12-04"):
+            announce_anonymization()
+        self.assertEqual(len(mail.outbox), 1)
+
+        # The next month brings the next ones, anonymized ten years after
+        with travel("2027-01-01"):
+            announce_anonymization()
+        later.refresh_from_db()
+        self.assertEqual(later.anonymize_on, dt.date(2027, 1, 31))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_admins_without_personnel_administration(self):
+        """Nobody has personnel administration: the admins are notified"""
+        admin = factories.UserFactory.create(is_admin=True)
+        with travel("2010-01-01"):
+            deactivated()
+        announce_anonymization()
+        self.assertEqual([message.to for message in mail.outbox], [[admin.email]])
+
+    def test_without_deactivation_date(self):
+        """Users deactivated without ``save()`` aren't anonymized"""
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        user = factories.UserFactory.create()
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        announce_anonymization()
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class AnonymizeTest(TestCase):
+    def setUp(self):
+        deactivate_all()
+
+    def test_anonymize(self):
+        """Working time data, name and history go, logged hours and the
+        employments stay"""
+        user = factories.UserFactory.create(
+            _full_name="Hans Muster",
+            _short_name="hm",
+            date_of_employment=dt.date(2008, 1, 1),
+            person=factories.PersonFactory.create(),
+        )
+        other = factories.UserFactory.create()
+        set_user_name(user)
+        employment = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2008, 1, 1), notes="Raise in March"
+        )
+        employment.date_until = dt.date(2016, 6, 30)
+        employment.save()
+        factories.AbsenceFactory.create(user=user, starts_on=dt.date(2015, 3, 2))
+        VacationDaysOverride.objects.create(
+            user=user,
+            year=2015,
+            type=VacationDaysOverride.Type.RELATIVE,
+            days=2,
+            notes="Move",
+        )
+        factories.BreakFactory.create(user=user)
+        Timestamp.objects.create(user=user, type=Timestamp.STOP)
+        InternalTypeUser.objects.create(
+            user=user,
+            internal_type=InternalType.objects.create(name="Admin", percentage=10),
+        )
+        APIToken.create_for(user=user, title="wb", access=APIToken.Access.READ)
+        hours = factories.LoggedHoursFactory.create(rendered_by=user, created_by=user)
+        user.pinned_projects.add(hours.service.project)
+        factories.TeamFactory.create().members.add(user)
+        LogEntry.objects.create(
+            user=user,
+            content_type=ContentType.objects.get_for_model(User),
+            object_id=str(other.pk),
+            object_repr=str(other),
+            action_flag=CHANGE,
+        )
+        set_user_name(other)
+        other.planning_hours_per_day = 6
+        other.save()  # Changes of others stay as they are
+
+        user.is_active = False
+        user.save()
+        User.objects.filter(pk=user.pk).update(anonymize_on=dt.date.today())
+        anonymize_users()
+        user.refresh_from_db()
+
+        self.assertEqual(user.get_full_name(), f"Anonymized user {user.pk}")
+        with override("de"):
+            self.assertEqual(
+                user.get_full_name(), f"Anonymisierte:r Mitarbeiter:in {user.pk}"
+            )
+        self.assertEqual(user.get_short_name(), f"#{user.pk}")
+        self.assertEqual(user.email, f"user-{user.pk}@anonymized.invalid")
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual((user._full_name, user._short_name), ("", ""))
+        self.assertIsNone(user.person)
+        self.assertIsNone(user.date_of_employment)
+        self.assertEqual(user.anonymized_on, dt.date.today())
+
+        self.assertFalse(Absence.objects.filter(user=user).exists())
+        self.assertFalse(VacationDaysOverride.objects.filter(user=user).exists())
+        self.assertFalse(Break.objects.filter(user=user).exists())
+        self.assertFalse(Timestamp.objects.filter(user=user).exists())
+        self.assertFalse(InternalTypeUser.objects.filter(user=user).exists())
+        self.assertFalse(APIToken.objects.filter(user=user).exists())
+        self.assertFalse(LogEntry.objects.filter(user=user).exists())
+        self.assertFalse(user.pinned_projects.exists())
+        self.assertFalse(user.teams.exists())
+
+        employment.refresh_from_db()
+        self.assertEqual(employment.notes, "")
+        self.assertEqual(employment.percentage, 100)
+        self.assertTrue(
+            LoggedHours.objects.filter(pk=hours.pk, rendered_by=user).exists()
+        )
+
+        # The history of the user and their rows is gone, their initials too
+        self.assertFalse(
+            LoggedAction.objects
+            .for_model(User)
+            .filter(row_data__id=str(user.pk))
+            .exists()
+        )
+        self.assertFalse(
+            LoggedAction.objects
+            .for_model(Employment)
+            .filter(row_data__user_id=str(user.pk))
+            .exists()
+        )
+        names = set(LoggedAction.objects.values_list("user_name", flat=True))
+        self.assertIn(f"user-{user.pk}-", names)
+        self.assertFalse({
+            name for name in names if name.startswith(f"user-{user.pk}-h")
+        })
+        self.assertIn(f"user-{other.pk}-{other.get_short_name()}", names)
+
+        # Running again changes nothing
+        anonymize_users()
+        user.refresh_from_db()
+        self.assertEqual(user.anonymized_on, dt.date.today())
+
+    def test_audit_user_names(self):
+        """Initials go, tokens stay; other users keep theirs"""
+        from workbench.accounts.anonymize import forget_audit_user_names
+
+        user = factories.UserFactory.create(_short_name="ab")
+        other = factories.UserFactory.create(_short_name="cd")
+        for name in [
+            f"user-{user.pk}-ab",
+            f"user-{user.pk}-ab-token-3",
+            f"user-{user.pk}0-ef",
+            f"user-{other.pk}-cd",
+        ]:
+            set_user_name(name)
+            factories.AbsenceFactory.create(user=other)
+
+        forget_audit_user_names([user.pk])
+        self.assertEqual(
+            set(
+                LoggedAction.objects.filter(user_name__startswith="user-").values_list(
+                    "user_name", flat=True
+                )
+            ),
+            {
+                f"user-{user.pk}-",
+                f"user-{user.pk}--token-3",
+                f"user-{user.pk}0-ef",
+                f"user-{other.pk}-cd",
+            },
+        )
+
+    def test_not_yet(self):
+        """Users announced for later and reactivated ones stay"""
+        user = deactivated()
+        User.objects.filter(pk=user.pk).update(
+            anonymize_on=dt.date.today() + dt.timedelta(days=1)
+        )
+        anonymize_users()
+        user.refresh_from_db()
+        self.assertIsNone(user.anonymized_on)
+
+
+class InterfaceTest(TestCase):
+    def setUp(self):
+        deactivate_all()
+
+    def test_choices_and_api(self):
+        """Selects and the users API leave anonymized users out"""
+        anonymized = deactivated()
+        User.objects.filter(pk=anonymized.pk).update(anonymized_on=dt.date.today())
+        inactive = deactivated()
+
+        ids = {
+            id
+            for _label, values in User.objects.choices(collapse_inactive=False)[1:]
+            if isinstance(values, list)
+            for id, _name in values
+        }
+        self.assertIn(inactive.pk, ids)
+        self.assertNotIn(anonymized.pk, ids)
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/api/users/?include_inactive=true")
+        ids = {user["id"] for user in response.json()["items"]}
+        self.assertIn(inactive.pk, ids)
+        self.assertNotIn(anonymized.pk, ids)
+
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+    def test_annual_working_time(self):
+        """The annual working time leaves anonymized users out and hides the
+        sums of the years they're missing from"""
+        hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        factories.YearFactory.create(
+            year=2015, working_time_model=hr.working_time_model
+        )
+        factories.EmploymentFactory.create(user=hr, date_from=dt.date(2010, 1, 1))
+        anonymized = factories.UserFactory.create(
+            working_time_model=hr.working_time_model
+        )
+        factories.EmploymentFactory.create(
+            user=anonymized,
+            date_from=dt.date(2010, 1, 1),
+            date_until=dt.date(2015, 12, 31),
+        )
+        anonymized.is_active = False
+        anonymized.save()
+        User.objects.filter(pk=anonymized.pk).update(anonymized_on=dt.date.today())
+
+        self.client.force_login(hr)
+        response = self.client.get("/report/annual-working-time/?year=2015&user=active")
+        self.assertContains(response, hr.get_full_name())
+        self.assertNotContains(response, f"Anonymized user {anonymized.pk}")
+        self.assertContains(response, "1 anonymized user isn")
+        self.assertNotContains(response, "wb-total-row")
+        self.assertNotContains(response, "wb-stats")
+
+        response = self.client.get(
+            f"/report/annual-working-time/?year=2015&user={anonymized.pk}"
+        )
+        self.assertNotContains(response, f"Anonymized user {anonymized.pk}")
+
+        factories.YearFactory.create(
+            year=2016, working_time_model=hr.working_time_model
+        )
+        response = self.client.get("/report/annual-working-time/?year=2016&user=active")
+        self.assertNotContains(response, "anonymized")
+        self.assertContains(response, "wb-total-row")
+
+
+class BackfillTest(TestCase):
+    @travel("2026-12-03")
+    def test_backfill(self):
+        """Users inactive already count from their latest login, logged hours
+        or costs or end of employment; without any of these they're due"""
+        hours = factories.LoggedHoursFactory.create(rendered_on=dt.date(2014, 5, 2))
+        user = hours.rendered_by
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2010, 1, 1), date_until=dt.date(2014, 3, 31)
+        )
+        nothing = factories.UserFactory.create()
+        active = factories.UserFactory.create()
+        User.objects.filter(pk__in=[user.pk, nothing.pk]).update(is_active=False)
+
+        backfill(apps, None)
+
+        user.refresh_from_db()
+        nothing.refresh_from_db()
+        active.refresh_from_db()
+        self.assertEqual(user.deactivated_on, dt.date(2014, 5, 2))
+        self.assertEqual(nothing.deactivated_on, dt.date(2016, 12, 3))
+        self.assertIsNone(active.deactivated_on)

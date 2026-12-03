@@ -27,6 +27,7 @@ from workbench.awt.pdf import annual_working_time_pdf
 from workbench.awt.reporting import (
     active_users,
     annual_working_time,
+    anonymized_users_count,
     suggested_absence_days,
     working_time_by_week,
 )
@@ -59,7 +60,7 @@ def annual_working_time_view(request):
         overview_requested = True
         users = active_users(year)
     elif user and details:
-        users = User.objects.filter(id=user)
+        users = User.objects.filter(id=user, anonymized_on=None)
     if not users:
         users = [request.user]
     statistics = annual_working_time(year, users=users)
@@ -123,6 +124,10 @@ def annual_working_time_view(request):
             "has_company_holidays": statistics["has_company_holidays"],
             "details": details,
             "summary_allowed": summary_allowed,
+            # Their absences are gone, the sums would only count the others
+            "anonymized_count": anonymized_users_count(year)
+            if overview_requested
+            else 0,
         },
     )
 

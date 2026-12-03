@@ -48,7 +48,7 @@
 {% endblock actions %}
 
 {% block report %}
-  {% if overview and details %}
+  {% if overview and details and not anonymized_count %}
     <div class="wb-stats wb-stats-5 mb-4">
       <div class="wb-stat">
         <div class="wb-stat-label">{% translate 'sickness days'|capfirst %}</div>
@@ -80,6 +80,17 @@
     </div>
   {% endif %}
   {% if overview %}
+    {% if anonymized_count %}
+      <p class="text-body-secondary">
+        {% blocktranslate count count=anonymized_count trimmed %}
+          {{ count }} anonymized user isn't listed, their absences are gone. The year's totals would be incomplete and
+          aren't shown.
+        {% plural %}
+          {{ count }} anonymized users aren't listed, their absences are gone. The year's totals would be incomplete and
+          aren't shown.
+        {% endblocktranslate %}
+      </p>
+    {% endif %}
     <section class="card mb-4 wb-table-card">
       <div class="table-responsive">
         <table class="table table-sm table-hover mb-0 wb-compact-table" data-sortable>
@@ -109,21 +120,23 @@
               <th data-no-sort>{% translate 'notes'|capfirst %}</th>
             </tr>
           </thead>
-          <tfoot>
-            <tr class="wb-total-row">
-              <th>{% translate 'total'|capfirst %}</th>
-              <td></td>
-              <th class="text-end">{{ overall.balance_as_of|hours:True }}</th>
-              <td></td>
-              <th class="text-end">{{ overall.vacation_days_left|days }}</th>
-              <th class="text-end">{{ overall.vacation_days_planned|days }}</th>
-              <th class="text-end">{{ overall.absences_planned|days }}</th>
-              {% if details %}
-                <th class="text-end">{{ overall.absence_sickness|days }}</th>
-              {% endif %}
-              <td></td>
-            </tr>
-          </tfoot>
+          {% if not anonymized_count %}
+            <tfoot>
+              <tr class="wb-total-row">
+                <th>{% translate 'total'|capfirst %}</th>
+                <td></td>
+                <th class="text-end">{{ overall.balance_as_of|hours:True }}</th>
+                <td></td>
+                <th class="text-end">{{ overall.vacation_days_left|days }}</th>
+                <th class="text-end">{{ overall.vacation_days_planned|days }}</th>
+                <th class="text-end">{{ overall.absences_planned|days }}</th>
+                {% if details %}
+                  <th class="text-end">{{ overall.absence_sickness|days }}</th>
+                {% endif %}
+                <td></td>
+              </tr>
+            </tfoot>
+          {% endif %}
           {% for rows in overview.values %}
             <tbody {% if forloop.last %}class="text-body-secondary"{% endif %}>
               {% for row in rows %}

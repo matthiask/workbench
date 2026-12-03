@@ -5,6 +5,7 @@ from django.core.management import BaseCommand, CommandError
 from django.db import connection
 from django.utils.translation import activate
 
+from workbench.accounts.anonymize import announce_anonymization, anonymize_users
 from workbench.accounts.middleware import set_user_name
 from workbench.accounts.tasks import (
     coffee_invites,
@@ -52,6 +53,8 @@ TASKS = [
     prune_timestamps,
     clear_sickness_descriptions,
     archive_unused_contacts,
+    anonymize_users,
+    announce_anonymization,
     work_anniversaries_notice,
     send_notes_digest,
     changes_by_others_mails,

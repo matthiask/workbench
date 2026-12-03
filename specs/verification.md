@@ -9,10 +9,15 @@ state.
 
 ## Open
 
-- Anonymizing users ten years after they were deactivated: decided, to be
-  implemented as in `specs/anonymize-users.md`.
+Nothing.
 
 ## Decided
+
+### Users
+
+- Users are anonymized ten years after they were deactivated
+  (`specs/anonymize-users.md`); anonymized users stay as placeholders and
+  can't be reactivated.
 
 ### Invoices and payments
 

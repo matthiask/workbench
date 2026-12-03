@@ -102,6 +102,7 @@ def user_list(request, filters: Query[UserFilter]):
     names which identify them in other APIs"""
     users = (
         User.objects
+        .filter(anonymized_on=None)  # Nobody knows who they were
         .select_related("specialist_field__value_type")
         .prefetch_related("teams")
         .order_by("_full_name", "pk")

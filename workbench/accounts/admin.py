@@ -128,15 +128,35 @@ class UserAdmin(UserAdmin):
                     if field.editable and field.name not in {"password", "id"}
                 ]
             },
-        )
+        ),
+        (
+            _("Anonymization"),
+            {"fields": ["deactivated_on", "anonymize_on", "anonymized_on"]},
+        ),
     ]
     radio_fields = {"language": admin.HORIZONTAL}
     raw_id_fields = ["person", "pinned_projects", "pinned_services"]
-    readonly_fields = ["last_login"]
+    readonly_fields = [
+        "last_login",
+        "deactivated_on",
+        "anonymize_on",
+        "anonymized_on",
+    ]
     search_fields = ("email", "_short_name", "_full_name")
     ordering = ("-is_active", "email")
     filter_horizontal = ()
     inlines = [EmploymentInline, VacationDaysOverrideInline, InternalTypeUserInline]
+
+    # Anonymized users can't be reactivated or changed otherwise
+    def has_change_permission(self, request, obj=None):
+        if obj and obj.anonymized_on:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.anonymized_on:
+            return False
+        return super().has_delete_permission(request, obj)
 
     # The working time model (holidays) and the employments change the
     # days the target counts for absences: compare before and after saving

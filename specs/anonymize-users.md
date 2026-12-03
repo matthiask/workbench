@@ -1,7 +1,7 @@
 # Anonymizing users who left
 
-Status: decided 2026-12-03, not implemented yet (except deleting
-timestamps). The legal part is our reading of
+Status: decided 2026-12-03, implemented in
+`workbench/accounts/anonymize.py`. The legal part is our reading of
 the law, not legal advice: check it with whoever handles data protection
 and payroll before building the "might be required" parts.
 
@@ -148,14 +148,16 @@ placeholders afterwards. All 96 have a linked contact.
 
 ## Notice and timing
 
-Users with `PERSONNEL_ADMINISTRATION` get a mail
-(`accounts/anonymization_notice`, `render_mail()`) listing the users due
-by the end of the current month and not announced yet, usually on the
-first of the month, later only for users deactivated in between: name, initials and
-the deactivation date. They're anonymized on the first of the next month, so the notice comes at least
-a month ahead, also on the first run after deploying (the 96 above).
+Users with `PERSONNEL_ADMINISTRATION` (the admins if nobody has it) get
+a mail (`accounts/anonymization_notice`, `render_mail()`, in their
+language) listing the users due by the end of the current month and not
+announced yet, usually on the first of the month, later only for users
+reactivated and deactivated again in between: name, initials, the
+deactivation date and the date of the anonymization. That's ten years
+after the deactivation, but at least 30 days after the notice, also on
+the first run after deploying (the 96 above).
 
-To stop it, reactivate the user before the first of the month: only
+To stop it, reactivate the user before that date: only
 inactive users are anonymized, and reactivating clears the announcement.
 Someone kept that way is announced again 10 years after being deactivated
 again. Once anonymized, a user can't be reactivated (see
@@ -211,13 +213,12 @@ newer than the users due now: the first run deletes none.
 table (plus the backfill above):
 
 - `deactivated_on`: see above.
-
-- `anonymize_on`: set by the notice to the first of the next month,
-  cleared when the user is reactivated.
+- `anonymize_on`: set by the notice, cleared when the user is
+  reactivated.
 - `anonymized_on`: set by the anonymization, marks the placeholder and
   keeps it from running twice.
 
-**Tasks** in `workbench/accounts/tasks.py`, run by the fairy tasks
+**Tasks** in `workbench/accounts/anonymize.py`, run by the fairy tasks
 (`fairy_tasks.py`) daily and doing nothing when nobody is due, so a day
 the fairy tasks miss doesn't matter:
 

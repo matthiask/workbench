@@ -1,0 +1,31 @@
+{% extends "mails/base.html" %}
+{% load i18n mails workbench %}
+{% block content %}
+  <p style="margin: 0 0 16px">
+    {% blocktranslate trimmed %}
+      These users were deactivated {{ years }} years ago. On the date given, their name, initials, email address,
+      absences and history are removed; their logged hours, projects and invoices stay under a placeholder. Reactivating
+      a user before then stops it.
+    {% endblocktranslate %}
+  </p>
+  <table
+    role="presentation"
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    style="margin: 0 0 8px; border-collapse: collapse; font-size: 14px"
+  >
+    {% for user in users %}
+      <tr>
+        <td style="padding: 4px 0; border-top: 1px solid #e1e4e9">
+          {{ user }} ({{ user.get_short_name }})<br>
+          <span style="color: #686b70">{% translate 'deactivated on' %}
+            {{ user.deactivated_on|local_date_format }}</span>
+        </td>
+        <td align="right" style="padding: 4px 0 4px 12px; border-top: 1px solid #e1e4e9; white-space: nowrap">
+          {{ user.anonymize_on|local_date_format }}
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock content %}

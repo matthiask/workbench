@@ -1,0 +1,10 @@
+{% load i18n workbench %}{% autoescape off %}
+{% translate 'Users who left will be anonymized' %}
+
+{% blocktranslate trimmed %}
+These users were deactivated {{ years }} years ago. On the date given, their name, initials, email address, absences and history are removed; their logged hours, projects and invoices stay under a placeholder. Reactivating a user before then stops it.
+{% endblocktranslate %}
+
+{% for user in users %}{{ user }} ({{ user.get_short_name }}), {% translate 'deactivated on' %} {{ user.deactivated_on|local_date_format }}: {{ user.anonymize_on|local_date_format }}
+{% endfor %}
+{% endautoescape %}

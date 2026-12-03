@@ -1,0 +1,145 @@
+"""Anonymizing users ten years after they were deactivated
+
+Personnel administration is notified at least 30 days ahead. The user stays
+as a placeholder so that logged hours, owners and the figures still add up;
+their working time data (absences, vacation day overrides, breaks,
+timestamps), their name, initials, email and the history containing them
+are removed. Employments stay for the full time equivalents, their notes are
+emptied. See ``specs/anonymize-users.md``."""
+
+import datetime as dt
+
+from django.contrib.admin.models import LogEntry
+from django.contrib.auth.hashers import make_password
+from django.db import connection, transaction
+from django.utils.crypto import get_random_string
+from django.utils.translation import override
+
+from workbench.accounts.features import FEATURES
+from workbench.accounts.models import APIToken, User
+from workbench.audit.models import LoggedAction
+from workbench.awt.models import Absence, Employment, VacationDaysOverride
+from workbench.logbook.models import Break
+from workbench.projects.models import InternalTypeUser
+from workbench.timer.models import Timestamp
+from workbench.tools.mails import render_mail
+from workbench.tools.validation import month_range
+
+
+ANONYMIZE_AFTER_YEARS = 10
+NOTICE_DAYS = 30
+
+# Audited tables with rows of the user (``user_id``) whose history goes too
+USER_TABLES = [
+    Absence,
+    Break,
+    Employment,
+    InternalTypeUser,
+    VacationDaysOverride,
+]
+
+
+def years_later(day, years):
+    """The same day ``years`` later, February 29th becomes the 28th"""
+    if (day.month, day.day) == (2, 29):
+        day = day.replace(day=28)
+    return day.replace(year=day.year + years)
+
+
+def announce_anonymization():
+    """Personnel administration (or the admins if nobody has it) learns
+    which users will be anonymized: those due by the end of the month and
+    not announced yet, anonymized at least ``NOTICE_DAYS`` later"""
+    today = dt.date.today()
+    cutoff = years_later(month_range(today)[1], -ANONYMIZE_AFTER_YEARS)
+    users = list(
+        User.objects.filter(
+            is_active=False,
+            anonymized_on=None,
+            anonymize_on=None,
+            deactivated_on__lte=cutoff,
+        ).order_by("deactivated_on", "pk")
+    )
+    recipients = User.objects.with_feature(FEATURES.PERSONNEL_ADMINISTRATION) or list(
+        User.objects.active().filter(is_admin=True)
+    )
+    if not users or not recipients:
+        return
+
+    earliest = today + dt.timedelta(days=NOTICE_DAYS)
+    for user in users:
+        user.anonymize_on = max(
+            years_later(user.deactivated_on, ANONYMIZE_AFTER_YEARS), earliest
+        )
+        User.objects.filter(pk=user.pk).update(anonymize_on=user.anonymize_on)
+
+    for recipient in recipients:
+        with override(recipient.language):
+            render_mail(
+                "accounts/anonymization_notice",
+                {"users": users, "years": ANONYMIZE_AFTER_YEARS},
+                to=[recipient.email],
+            ).send()
+
+
+def anonymize_users():
+    """Anonymizes the users announced for today or earlier"""
+    users = list(
+        User.objects.filter(
+            is_active=False,
+            anonymized_on=None,
+            anonymize_on__lte=dt.date.today(),
+        )
+    )
+    for user in users:
+        with transaction.atomic():
+            anonymize(user)
+    if users:
+        forget_audit_user_names([user.pk for user in users])
+
+
+def anonymize(user):
+    for model in [Absence, Break, InternalTypeUser, Timestamp, VacationDaysOverride]:
+        model.objects.filter(user=user).delete()
+    APIToken.objects.filter(user=user).delete()
+    LogEntry.objects.filter(user=user).delete()
+    Employment.objects.filter(user=user).update(notes="")
+    user.pinned_projects.clear()
+    user.pinned_services.clear()
+    user.teams.clear()
+
+    # update() instead of save(): save() refuses changing anonymized users
+    User.objects.filter(pk=user.pk).update(
+        _full_name="",
+        _short_name="",
+        email=f"user-{user.pk}@anonymized.invalid",
+        password=make_password(None),
+        token=f"{get_random_string(60)}-{user.pk}",
+        date_of_employment=None,
+        person=None,
+        specialist_field=None,
+        _features=[],
+        anonymized_on=dt.date.today(),
+    )
+
+    # The history of the user and their rows, the changes above included
+    LoggedAction.objects.for_model(User).filter(row_data__id=str(user.pk)).delete()
+    LoggedAction.objects.filter(
+        table_name__in=[model._meta.db_table for model in USER_TABLES],
+        row_data__user_id=str(user.pk),
+    ).delete()
+
+
+def forget_audit_user_names(pks):
+    """``user-17-ab`` (``-token-3``) becomes ``user-17-`` (``-token-3``):
+    ``audit_user_id()`` still finds the user, the initials are gone"""
+    prefix = "^user-(%s)-" % "|".join(str(int(pk)) for pk in pks)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+UPDATE {LoggedAction._meta.db_table}
+SET user_name=regexp_replace(user_name, %s, %s)
+WHERE user_name ~ %s
+            """,
+            [prefix + ".*?(-token-[0-9]+)?$", r"user-\1-\2", prefix],
+        )

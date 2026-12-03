@@ -73,6 +73,16 @@ deleting holidays and employments warns about the absences whose days the
 change alters, adjust their days (a sick day on a new holiday would
 otherwise credit hours).
 
+Ten years after someone was deactivated, Workbench anonymizes them.
+Personnel administration (or the admins, if nobody has it) gets a mail
+listing who is due and when, at least 30 days ahead; reactivating someone
+before then stops it. Their name, initials, email address, absences,
+vacation day overrides, breaks and history are removed, their employments
+lose their notes. Their logged hours, projects, offers and invoices stay
+and show "Anonymized user" with a number. Anonymized users can't be
+reactivated, they aren't listed in user filters and the annual working
+time: years they're missing from don't show totals.
+
 Personnel administration gets a mail on Mondays listing the logged hours
 and absences someone else than the person they belong to has entered,
 deleted or changed in the previous week: changed hours or days, another

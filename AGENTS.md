@@ -286,6 +286,13 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   tables need an entry in `PRUNED` or `KEPT` (`workbench/audit/tasks.py`,
   a test checks the triggers) and possibly `HISTORY`
   (`workbench/tools/history.py`).
+- Users are anonymized ten years after they were deactivated
+  (`User.deactivated_on`, `workbench/accounts/anonymize.py`, announced to
+  personnel administration at least 30 days ahead): working time data,
+  names and their history go, logged hours, owners and employments (FTE)
+  stay with a placeholder. Anonymized users can't be reactivated and are
+  left out of selects, `/api/users/` and the annual working time
+  (`specs/anonymize-users.md`).
 - Creating notes sends no mail; owners get a daily digest
   (`send_notes_digest()`).
 
