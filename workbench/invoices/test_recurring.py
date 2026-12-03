@@ -594,6 +594,53 @@ class RecurringTest(TestCase):
         )
         self.assertRedirects(response, ri.urls["detail"])
 
+    @travel("2026-12-15 08:00")
+    def test_invoices_created_in_advance(self):
+        """Ending a recurring invoice or changing its amounts warns about the
+        invoices which have been created for later periods already"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2026, 1, 1),
+            periodicity="monthly",
+            create_invoice_on_day=-20,
+            subtotal=100,
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        ri.create_invoices()
+        january = ri.invoices.get(service_period_from=dt.date(2027, 1, 1))
+        self.client.force_login(ri.owned_by)
+        data = {
+            "customer": ri.customer_id,
+            "contact": ri.contact_id,
+            "title": ri.title,
+            "owned_by": ri.owned_by_id,
+            "postal_address": ri.postal_address,
+            "starts_on": ri.starts_on.isoformat(),
+            "periodicity": ri.periodicity,
+            "create_invoice_on_day": -20,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "prepare",
+        }
+
+        response = self.client.post(ri.urls["update"], data | {"ends_on": "2026-12-31"})
+        self.assertContains(response, "recurring-invoice-created-already")
+        self.assertContains(response, str(january))
+        response = self.client.post(ri.urls["update"], data | {"subtotal": 120})
+        self.assertContains(response, "recurring-invoice-created-already")
+
+        # Not for periods which haven't been invoiced yet
+        response = self.client.post(ri.urls["update"], data | {"ends_on": "2027-01-31"})
+        self.assertRedirects(response, ri.urls["detail"])
+        # Nor for cancelled invoices
+        january.status = Invoice.CANCELED
+        january.payment_notice = "Ended"
+        january.closed_on = dt.date.today()
+        january.save()
+        response = self.client.post(ri.urls["update"], data | {"ends_on": "2026-12-31"})
+        self.assertRedirects(response, ri.urls["detail"])
+
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])
     def test_create_and_notify(self):
         """The recurring invoices task notifies owners, replies reach the

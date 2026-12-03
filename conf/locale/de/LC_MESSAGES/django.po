@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:31+0100\n"
+"POT-Creation-Date: 2026-12-03 10:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3205,6 +3205,11 @@ msgstr "Damit werden auf einmal %(count)s Rechnungen für die Perioden seit %(da
 #, python-format
 msgid "Invoices are due 15 days after their period starts. Sent invoices created on day %(day)s are overdue at once."
 msgstr "Rechnungen sind 15 Tage nach Beginn ihrer Periode fällig. Versandte Rechnungen, die am Tag %(day)s erstellt werden, sind sofort überfällig."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "Invoices for later periods have been created already: %s. Change, cancel or delete them too."
+msgstr "Rechnungen späterer Perioden wurden schon erstellt: %s. Ändere, storniere oder lösche sie auch."
 
 #: workbench/invoices/forms.py workbench/invoices/views.py
 msgid "No overdue invoices for this contact."

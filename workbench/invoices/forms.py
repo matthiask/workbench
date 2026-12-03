@@ -2354,6 +2354,8 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     code="recurring-invoice-backlog",
                 )
 
+        self._warn_about_invoices_created_already(data)
+
         # Invoices are dated on the day their period starts and due 15 days
         # later, sent ones created on or after that day are overdue at once
         if (
@@ -2373,6 +2375,29 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             )
 
         return data
+
+    def _warn_about_invoices_created_already(self, data):
+        """Invoices are created in advance: ending the recurring invoice or
+        changing its amounts doesn't change the invoices of later periods
+        created already"""
+        if not self.instance.pk:
+            return
+        invoices = self.instance.invoices.exclude(status=Invoice.CANCELED)
+        if "ends_on" in self.changed_data and (ends_on := data.get("ends_on")):
+            invoices = invoices.filter(service_period_until__gt=ends_on)
+        elif {"subtotal", "discount", "third_party_costs"} & set(self.changed_data):
+            invoices = invoices.filter(service_period_from__gt=dt.date.today())
+        else:
+            return
+        if invoices := list(invoices.order_by("service_period_from")):
+            self.add_warning(
+                _(
+                    "Invoices for later periods have been created already: %s."
+                    " Change, cancel or delete them too."
+                )
+                % ", ".join(str(invoice) for invoice in invoices),
+                code="recurring-invoice-created-already",
+            )
 
 
 class SendReminderForm(Form):
