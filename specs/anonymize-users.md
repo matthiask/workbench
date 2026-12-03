@@ -65,9 +65,13 @@ stricter about it, but needs the same minimum.
 
 So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymized)):
 
-1. **Delete their working time data:** employments, vacation day
-   overrides, absences and breaks (timestamps are gone after four weeks
-   already). Its purpose ended after 5 years at the latest.
+1. **Delete their working time data:** absences, vacation day overrides
+   and breaks (timestamps are gone after four weeks already). Its purpose
+   ended after 5 years at the latest. Employments stay with their dates
+   and percentages, their notes are emptied (decided 2026-12-03): the
+   full time equivalents of key data and squeeze's employment percentages
+   need them, and a percentage of a placeholder doesn't identify anyone
+   by itself.
 2. **Remove what identifies them from the user:** name, initials, email,
    password, start date, the link to their contact. The user stays as a
    placeholder ("Anonymized user 17") so that logged hours and owners still
@@ -100,6 +104,10 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
   whole address book, not this spec.
 - **Planned work and deal contributions:** kept with the placeholder, like
   logged hours.
+- **Pseudonymous rather than anonymous to insiders:** someone who worked
+  here then can tell from the dates, percentages and logged hours who
+  "Anonymized user 17" was. Removing that would mean deleting the logged
+  hours, which the figures need; the law asks for what's proportionate.
 
 ## When a user is anonymized
 
@@ -133,8 +141,9 @@ the admin shows.
 The local copy (data until 2026-11-27, evaluated 2026-12-03) has 153
 inactive users. **96 would be anonymized** in the first month (computed
 as the backfill would set `deactivated_on`): 60 with an ended employment, 24
-because of logged hours or logins only and 12 without any activity. That deletes 136 employments and 984 absences (no
-breaks: they're newer) and keeps 170,569 logged hours, which point to the
+because of logged hours or logins only and 12 without any activity. That deletes 984 absences (no
+breaks: they're newer), empties the notes of their 136 employments and
+keeps 170,569 logged hours, which point to the
 placeholders afterwards. All 96 have a linked contact.
 
 ## Notice and timing
@@ -146,9 +155,43 @@ first of the month, later only for users deactivated in between: name, initials 
 the deactivation date. They're anonymized on the first of the next month, so the notice comes at least
 a month ahead, also on the first run after deploying (the 96 above).
 
-To stop it, reactivate the user: only inactive users are anonymized, and
-reactivating clears the announcement. Someone kept that way is announced
-again 10 years after being deactivated again.
+To stop it, reactivate the user before the first of the month: only
+inactive users are anonymized, and reactivating clears the announcement.
+Someone kept that way is announced again 10 years after being deactivated
+again. Once anonymized, a user can't be reactivated (see
+[Interface](#interface)).
+
+## Interface
+
+Decided 2026-12-03:
+
+- **User selects leave anonymized users out** (`User.objects.choices()`,
+  `active_choices()`): the logbook's and notes' filters list inactive
+  users by name and would otherwise end with dozens of placeholders,
+  which nobody can choose between. The collapsed "Inactive users" choice
+  (projects, offers, invoices, deals, expenses, planning) still includes
+  them, so their projects are found.
+- **The annual working time leaves them out,** the rows and the stats at
+  the top alike (`active_users(year)` excludes anonymized users).
+  Their absences are deleted: their rows would show missing vacation and
+  sick days as overtime, and the stats only sum absences, so counting
+  their employments would only lower the sickness days per full time
+  equivalent.
+- **Key data and squeeze keep counting them:** their employments stay,
+  so the full time equivalents of old months don't change; squeeze and
+  other reports of old periods show the placeholder.
+- **Everything else shows the placeholder:** logbook entries, owners of
+  projects, offers and invoices, deal contributions, planned work, the
+  history.
+- **The API leaves them out of `/api/users/`,** also with
+  `include_inactive`; elsewhere it outputs the placeholder.
+  `user_by_short_name()` can't find them (no initials).
+- **No reactivation, also not in the Django admin:** an anonymized user
+  has no email, no contact and no history to come back to. `User.save()`
+  refuses `is_active` turning true when `anonymized_on` is set (a
+  `ValidationError` from `User.clean()` for the admin's form, an
+  exception in `save()` for everything else), and the admin shows
+  anonymized users read only.
 
 ## Implementation
 
@@ -177,16 +220,17 @@ the fairy tasks miss doesn't matter:
   inactive and not anonymized yet. For each user, in
   one transaction:
 
-  1. Delete employments, vacation day overrides, absences, breaks, API
-     tokens and admin log entries; clear pinned projects and services,
-     teams and internal type users.
+  1. Delete vacation day overrides, absences, breaks, API tokens and
+     admin log entries; empty the notes of employments; clear pinned
+     projects and services, teams and internal type users.
   2. Update the user: `_full_name` and `_short_name` empty (the unique
      constraint excludes empty short names), email
      `user-<pk>@anonymized.invalid` (unique, can't receive mail),
      unusable password, a new `token`, `date_of_employment`, `person`,
      `specialist_field` and `_features` cleared, `anonymized_on` today.
-  3. Delete the audit rows of the user and of the deleted employments and
-     overrides (`row_data` with their IDs), including the rows the steps
+  3. Delete the audit rows of the user, their employments and the
+     deleted overrides (`row_data` with their IDs; the employments' rows
+     hold the notes), including the rows the steps
      above just wrote, like `clear_sickness_descriptions()` does. Rewrite
      `user_name` of the remaining audit rows from `user-<pk>-<initials>`
      to `user-<pk>-` (`audit_user_id()` still finds the user, the history
@@ -197,20 +241,19 @@ the fairy tasks miss doesn't matter:
 translated while rendering instead of stored, so they follow the reader's
 language. The number tells several apart in old reports (squeeze,
 utilization). "Anonymized" rather than "Removed": the user's hours,
-projects and invoices are still there, only who it was is gone. Selects
-keep leaving out inactive users; filters and lists of old periods show
-the placeholder. The API outputs the placeholder; `user_by_short_name()`
-doesn't find anonymized users.
+projects and invoices are still there, only who it was is gone. Where
+it's shown and where not: see [Interface](#interface).
 
-**Login:** impossible already (inactive, unusable password, an email
-nobody owns); the user admin shows anonymized users read only and their
-reactivation is refused.
+**Login:** impossible (inactive and never reactivated, unusable
+password, an email nobody owns).
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
 (active users, no `deactivated_on`, the 10 year boundary), the
 backfill, deactivating and reactivating, the notice
-(listed once, reactivating stops it), what's deleted, what's kept (logged
-hours, invoices, project figures unchanged), the audit rows, running
+(listed once, reactivating stops it), reactivating anonymized users
+refused (model and admin), what's deleted, what's kept (logged hours,
+invoices, project figures and FTE unchanged), selects, the annual
+working time and `/api/users/` without them, the audit rows, running
 twice, PDFs and the history showing the placeholder.
 
 **Docs:** `docs/absences(.de).md`, which covers employments and the
