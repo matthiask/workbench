@@ -38,7 +38,7 @@ User names aren't in any search document.
 ### Done
 
 - **Timer timestamps of everyone are deleted after a year**
-  (`prune_timestamps()`, decided 2026-12-03, first four weeks): hours are
+  (`prune_timestamps()`, decided 2026-12-03): hours are
   logged in the current week, people allowed to log late may go back
   further, a year leaves room to look something up. The local copy had 200,969, 168,596 of them
   older than a year.
