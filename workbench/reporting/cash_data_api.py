@@ -16,12 +16,23 @@ from workbench.tools.formats import Z2
 PLANNED_INVOICING_MONTHS = 7
 
 
+def is_overdue(invoice, cutoff_date):
+    """Due before the cutoff date; credits and invoices whose down payments
+    cover the total aren't paid by the customer, they're never overdue"""
+    return bool(
+        invoice.due_on
+        and invoice.due_on < cutoff_date
+        and invoice.type != Invoice.CREDIT
+        and invoice.total > 0
+    )
+
+
 def open_invoices_totals(invoices, cutoff_date):
     totals = {"total_excl_tax": Z2, "total_incl_tax": Z2, "overdue_incl_tax": Z2}
     for invoice in invoices:
         totals["total_excl_tax"] += invoice.total_excl_tax
         totals["total_incl_tax"] += invoice.total
-        if invoice.due_on and invoice.due_on < cutoff_date:
+        if is_overdue(invoice, cutoff_date):
             totals["overdue_incl_tax"] += invoice.total
     return totals
 

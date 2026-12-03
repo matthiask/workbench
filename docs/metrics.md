@@ -241,7 +241,7 @@ Answers: what money is owed to the agency and what is expected to be invoiced, a
 |---|---|
 | `currency` | `settings.WORKBENCH.CURRENCY` |
 | `open_invoices.total_excl_tax` / `total_incl_tax` | Σ total_excl_tax / Σ total of invoices outstanding on cutoff (all invoices incl. internal/no project). |
-| `open_invoices.overdue_incl_tax` | Σ total of those with `due_on < cutoff`. |
+| `open_invoices.overdue_incl_tax` | Σ total of those with `due_on < cutoff`, without credits and totals ≤ 0 (customers don't pay them, like reminders). |
 | `receivables_by_due_week[]` | Same invoices grouped by ISO year/week of `due_on` (fallback `invoiced_on`): `amount_excl_tax`, `amount_incl_tax`; empty weeks dropped; past weeks included. |
 | `accruals` | `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()` at cutoff (negative; internal projects excluded, always computed live; budget transfers with a target count as invoiced on the target). |
 | `planned_invoicing_by_month[]` | `monthly_overall` of projected gross margin not yet invoiced of open **external** projects, from the month of the cutoff (today's month also for a `date` in the current week's previous month, like the open invoices), at least 7 months, extended to the last month with projections. `amount_excl_tax` is gross margin (third party costs not included). |

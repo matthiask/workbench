@@ -124,6 +124,31 @@ class CashDataAPITest(TestCase):
         self.assertIsNone(data["accepted_offers_not_invoiced"])
 
     @travel("2026-10-28 08:00")
+    def test_overdue_without_credits(self):
+        """Credits lower the open invoices but aren't overdue, customers
+        don't pay them"""
+        invoice(
+            invoiced_on=dt.date(2026, 9, 1), due_on=dt.date(2026, 10, 7), subtotal=1000
+        )
+        invoice(
+            invoiced_on=dt.date(2026, 9, 1),
+            due_on=dt.date(2026, 10, 7),
+            subtotal=-200,
+            type=Invoice.CREDIT,
+        )
+        data = self.client.get(
+            "/api/reports/cash-data/?date=2026-10-26", headers=AUTH
+        ).json()
+        self.assertEqual(
+            data["open_invoices"],
+            {
+                "total_excl_tax": 800.0,
+                "total_incl_tax": 861.6,
+                "overdue_incl_tax": 1077.0,
+            },
+        )
+
+    @travel("2026-10-28 08:00")
     def test_planned_invoicing_and_offers(self):
         """Planned invoicing per month and accepted offers not invoiced yet"""
         planned = factories.ProjectFactory.create()
