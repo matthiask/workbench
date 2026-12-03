@@ -497,6 +497,17 @@ class ProjectPageTest(TestCase):
                 self.client.get(project.get_absolute_url()), "Will be closed on"
             )
 
+    def test_filter_checks_activity(self):
+        """The "To be closed" filter leaves out projects with activity since
+        the cached computation, like the project page"""
+        project = old_project()
+        self.client.force_login(project.owned_by)
+        close_old_projects(today=MONDAY)
+        url = Project.urls["list"] + "?s=to-be-closed"
+        self.assertContains(self.client.get(url), project.get_absolute_url())
+        factories.LoggedHoursFactory.create(service=project.services.get())
+        self.assertNotContains(self.client.get(url), project.get_absolute_url())
+
     def test_cache_cleared_by_deal_offers(self):
         """Linking offers to deals and unlinking them clears the cached old
         projects"""
@@ -508,11 +519,11 @@ class ProjectPageTest(TestCase):
             valid_until=dt.date(2026, 5, 31),
         )
         deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
-        self.assertEqual(old_project_ids(MONDAY)["to_close"], {project.id})
+        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
         deal.related_offers.add(sent)
-        self.assertEqual(old_project_ids(MONDAY)["stale"], {project.id})
+        self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
         deal.related_offers.remove(sent)
-        self.assertEqual(old_project_ids(MONDAY)["to_close"], {project.id})
+        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
 
     def test_project_page(self):
         """The project page shows the announced closing, the project list

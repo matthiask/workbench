@@ -255,24 +255,36 @@ CACHE_TIMEOUT = 3600
 
 
 def _cache_key(today):
-    return f"old-projects:{today.isoformat()}"
+    return f"old-projects:v2:{today.isoformat()}"
 
 
 def _summary(rows):
     return {
-        "to_close": {row["project"].id for row in rows["to_close"]},
-        "stale": {row["project"].id for row in rows["stale"]},
+        kind: {row["project"].id: row["last_activity"] for row in rows[kind]}
+        for kind in ["to_close", "stale"]
     }
 
 
 def old_project_ids(today=None):
-    """The IDs of ``old_projects()``, cached; activity on a project doesn't
-    clear them (check ``is_announced()`` for it), changes to what keeps
-    projects open do"""
+    """The IDs of ``old_projects()`` with their last activity, cached;
+    activity on a project doesn't clear them (check ``is_announced()`` or
+    use ``without_activity_since()``), changes to what keeps projects open
+    do"""
     today = today or dt.date.today()
     return cache.get_or_set(
         _cache_key(today), lambda: _summary(old_projects(today)), CACHE_TIMEOUT
     )
+
+
+def without_activity_since(ids):
+    """The project IDs of ``old_project_ids()`` without activity since they
+    have been cached"""
+    projects = Project.objects.filter(id__in=ids)
+    return {
+        project_id
+        for project_id, activity in last_activity(projects).items()
+        if activity <= ids[project_id]
+    }
 
 
 def forget_old_projects(**kwargs):

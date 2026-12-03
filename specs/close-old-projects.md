@@ -175,9 +175,10 @@ They're closed after the same waiting period.
   close and the stale ones are cached in the shared Redis (`CACHE_URL`)
   for an hour, so that the page (reloaded after each modal) and the "To be
   closed" filter don't compute the rule each time; changes to what keeps
-  projects open (invoices, offers, deals, planned and external work,
-  projected invoices, projects) clear them, activity is checked live for
-  the project shown. The announcement date stays in the database. Project output in the API
+  projects open (invoices, offers, deals and their offers, planned and
+  external work, projected invoices, projects, budget transfers, logged
+  costs) clear them, activity is checked live for the project shown and
+  for the filter (against the last activity cached with the IDs). The announcement date stays in the database. Project output in the API
   gets `close_announced_on`.
 - The help (`docs/projects.md`, `.de.md`) explains the rule in "Closing a
   project"; `docs/metrics.md` notes that closed projects' figures are
