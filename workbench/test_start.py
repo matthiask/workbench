@@ -2,10 +2,11 @@ import datetime as dt
 
 from django.test import TestCase
 from django.utils import timezone
+from time_machine import travel
 
 from workbench import factories
 from workbench.tools.validation import monday
-from workbench.views import OTHERS_HOURS_SHOWN
+from workbench.views import OTHERS_HOURS_SHOWN, _birthdays
 
 
 class StartTest(TestCase):
@@ -51,4 +52,24 @@ class StartTest(TestCase):
         response = self.client.get("/")
         self.assertContains(
             response, f"?rendered_by={user.pk}&amp;date_from={monday().isoformat()}"
+        )
+
+    @travel("2026-12-03 08:00")
+    def test_birthdays(self):
+        """Birthdays of the last six days and of the next two weeks, also
+        for old dates of birth; recent ones first, then the next ones"""
+        dates = {
+            "ago6": dt.date(1940, 11, 27),
+            "ago7": dt.date(2000, 11, 26),
+            "today": dt.date(2000, 12, 3),
+            "in1": dt.date(1990, 12, 4),
+            "in15": dt.date(1940, 12, 18),
+            "in16": dt.date(2000, 12, 19),
+            "leap": dt.date(2000, 2, 29),
+        }
+        for key, date in dates.items():
+            factories.PersonFactory.create(given_name=key, date_of_birth=date)
+        self.assertEqual(
+            [row["given_name"] for row in _birthdays()],
+            ["ago6", "today", "in1", "in15"],
         )

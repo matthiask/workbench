@@ -206,15 +206,23 @@ FROM (
         date_of_birth,
         year_of_birth_unknown,
         u.is_active AS is_active_user,
-        (%s - date_of_birth) %% 365.24 AS diff
+        -- Days since the last and until the next birthday (calendar years,
+        -- 29 February is on the 28th in other years)
+        %(today)s - (date_of_birth + make_interval(
+            years => extract(year FROM age(%(today)s, date_of_birth))::int
+        ))::date AS since,
+        (date_of_birth + make_interval(
+            years => extract(year FROM age(%(today)s, date_of_birth))::int + 1
+        ))::date - %(today)s AS until
     FROM contacts_person p
     LEFT OUTER JOIN accounts_user u ON p.id=u.person_id
     WHERE date_of_birth is not null AND is_archived=FALSE
 ) AS subquery
-WHERE diff < 7 or diff > 350
-ORDER BY (diff + 180) %% 365 DESC
+WHERE since < 7 OR until <= 15
+-- The recent ones first, then the next ones
+ORDER BY CASE WHEN since < 7 THEN since ELSE -until END DESC
             """,
-            [dt.date.today()],
+            {"today": dt.date.today()},
         )
         return [
             {
