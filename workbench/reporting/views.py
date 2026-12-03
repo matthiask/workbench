@@ -30,6 +30,7 @@ from workbench.reporting import (
     squeeze,
     third_party_costs,
 )
+from workbench.reporting.cash_data_api import is_overdue
 from workbench.reporting.utils import date_ranges
 from workbench.tools.charts import bar_chart
 from workbench.tools.formats import Z0, Z2, currency, local_date_format
@@ -109,7 +110,8 @@ def _open_items_chart(invoices, *, cutoff):
     due per week"""
     if not invoices:
         return None
-    overdue = sum((i.total_excl_tax for i in invoices if i.due_on < cutoff), Z2)
+    # Like the cash data: credits are never overdue
+    overdue = sum((i.total_excl_tax for i in invoices if is_overdue(i, cutoff)), Z2)
     due = defaultdict(lambda: Z2)
     for invoice in invoices:
         if invoice.due_on >= cutoff:

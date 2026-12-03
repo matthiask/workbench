@@ -289,7 +289,7 @@ Answers: which invoices were sent but not paid on the cutoff date (default today
 - List: invoices outstanding on the cutoff date (status SENT/PAID now, invoiced_on ≤ cutoff, closed_on > cutoff or empty), ordered by invoiced_on. Columns: Invoice, Invoiced on, Total excl. tax (`total_excl_tax`), Total (`total`, incl. tax).
 - Tiles "Total excl. tax" / "Total": Σ total_excl_tax / Σ total of the list.
 - "Due in calendar week": per Monday of the week of `due_on` (missing due_on → current week via `monday(None)`), Σ total_excl_tax and Σ total.
-- Chart (web, `_open_items_chart`): "overdue" = Σ total_excl_tax of invoices with `due_on` before the cutoff date as one bar, then Σ total_excl_tax per week of `due_on` from the cutoff date's week on (weeks without invoices shown as empty).
+- Chart (web, `_open_items_chart`): "overdue" = Σ total_excl_tax of invoices with `due_on` before the cutoff date, without credits and totals ≤ 0 (like the cash data), as one bar, then Σ total_excl_tax per week of `due_on` from the cutoff date's week on (weeks without invoices shown as empty).
 - Note: invoices canceled after the cutoff date are missing for past cutoff dates (status is current).
 
 ---

@@ -61,5 +61,18 @@ class ReportingTest(TestCase):
             "overdue: 20.00", response.context["chart"]["columns"][0]["title"]
         )
 
+        # Credits aren't overdue, customers don't pay them
+        factories.InvoiceFactory.create(
+            invoiced_on=in_days(-40),
+            due_on=in_days(-1),
+            subtotal=-10,
+            type=factories.Invoice.CREDIT,
+            status=factories.Invoice.SENT,
+        )
+        response = self.client.get("/report/open-items-list/")
+        self.assertIn(
+            "overdue: 20.00", response.context["chart"]["columns"][0]["title"]
+        )
+
         # Hit the key data view to cover some branches and verify that it does not crash
         self.assertEqual(self.client.get("/report/key-data/").status_code, 200)
