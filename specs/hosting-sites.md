@@ -72,7 +72,8 @@ An active site (not archived) has a problem when:
 
 - it has no running recurring invoice (not ended: `ends_on` empty or in
   the future) and no `no_invoice_reason`,
-- it has no active outage contact (archived people don't count).
+- it has no active outage contact (archived people don't count),
+- its owner has left.
 
 The site list filters by server and by "with problems"; the site and
 server pages show them.
@@ -111,7 +112,7 @@ Run every few months (Biwak to-do) or before a maintenance window:
 3. Report and, after confirmation, fix: running sites missing in Workbench
    (create them, find the customer), sites in Workbench which don't run
    anymore (archive; mention their recurring invoices), sites with
-   problems (no invoice and no reason, no outage contact).
+   problems (no invoice and no reason, no outage contact, owner has left).
 4. "Whom do I write to when a server has a problem?": the server's
    outage contacts.
 

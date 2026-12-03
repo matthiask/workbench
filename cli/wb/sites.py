@@ -45,7 +45,7 @@ def sites(ctx):
     "--problems",
     is_flag=True,
     help="Only active sites without running recurring invoice (and without"
-    " reason) or without contact for outages.",
+    " reason), without contact for outages or whose owner has left.",
 )
 @click.option("--include-archived", is_flag=True, help="Also archived sites.")
 @page_options
