@@ -141,11 +141,14 @@ AUTHENTICATION_BACKENDS = ["authlib.backends.EmailBackend"]
 DATABASES = {"default": django_database_url(env("DATABASE_URL", required=True))}
 # The shared Redis of CACHE_URL (e.g. hiredis://localhost:6379/1/), in memory
 # without it (development, tests); computations shared between processes
-# like the old projects of closing them (workbench/projects/closing.py)
+# like the old projects of closing them (workbench/projects/closing.py);
+# installations may share a Redis database, keys are prefixed with their
+# namespace
 CACHES = {
     "default": django_cache_url(
         "locmem://" if TESTING else env("CACHE_URL", default="locmem://")
     )
+    | {"KEY_PREFIX": env("NAMESPACE", required=True)}
 }
 DATABASES["default"] |= {
     # Requests write everything or nothing
