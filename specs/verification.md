@@ -9,8 +9,8 @@ state.
 
 ## Open
 
-- Anonymizing users ten years after they left: proposal in
-  `specs/anonymize-users.md`, decisions open.
+- Anonymizing users ten years after their last login: decided, to be
+  implemented as in `specs/anonymize-users.md`.
 
 ## Decided
 

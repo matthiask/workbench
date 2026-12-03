@@ -1,6 +1,7 @@
 # Anonymizing users who left
 
-Status: proposal, nothing implemented yet. The legal part is our reading of
+Status: decided 2026-12-03, not implemented yet (except deleting
+timestamps). The legal part is our reading of
 the law, not legal advice: check it with whoever handles data protection
 and payroll before building the "might be required" parts.
 
@@ -62,15 +63,14 @@ informing people or answering access requests), at most the data
 protection commissioner orders it. The GDPR (employees in the EU) is
 stricter about it, but needs the same minimum.
 
-So, for users who left 10 or more years ago:
+So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymized)):
 
 1. **Delete their working time data:** employments, vacation day
    overrides, absences and breaks (timestamps are gone after four weeks
-   already). Its purpose ended
-   after 5 years at the latest.
+   already). Its purpose ended after 5 years at the latest.
 2. **Remove what identifies them from the user:** name, initials, email,
    password, start date, the link to their contact. The user stays as a
-   placeholder ("Former user 17") so that logged hours and owners still
+   placeholder ("Anonymized user 17") so that logged hours and owners still
    add up.
 3. **Remove the history containing their identity:** the audit log rows of
    their user, employments and vacation day overrides, and their initials
@@ -78,15 +78,15 @@ So, for users who left 10 or more years ago:
 
 ### Nice to have, not required
 
-- **Choosing between automatic and reviewed.** The law doesn't care. We
-  propose automatic, like archiving contacts, and documented in the help.
-- **A notice before it happens,** e.g. personnel administration gets a list
-  of the users anonymized next month. Useful if someone wants to look
-  something up first; not needed for the rule.
+- **A notice before it happens** (decided: yes): personnel
+  administration gets the list of users anonymized next month, so that
+  someone can look something up first or stop it. The law doesn't need
+  it.
 - **Deleting their API tokens, admin log entries, pins, team and internal
   type memberships.** They don't identify anyone once the user is a
   placeholder, but nothing needs them either; deleting them is cheaper
   than reasoning about them.
+
 ### Out of scope
 
 - **Free text naming people:** descriptions of logged hours, notes, offer
@@ -103,70 +103,105 @@ So, for users who left 10 or more years ago:
 
 ## When a user is anonymized
 
-A user is due when they're inactive and their **last activity** is 10 or
-more years ago (3653 days):
+A user is due when they're **inactive** and their **last login** is 10
+or more years ago (decided 2026-12-03). Accounts are deactivated when
+people leave; board members who log nothing but keep their account stay
+active and are never anonymized.
 
-- the end of their last employment (ignoring open ones, `date.max`),
-- their last logged hours or costs (`rendered_on`),
-- their last login.
+The last login alone isn't enough for older users: logins are recorded
+since August 2019 only (the local copy's earliest `last_login` is
+2019-08-30), 108 of the 153 inactive users have none, among them people
+who logged hours until 2018. So the date counted is the **latest** of:
 
-Users without any of these are due right away. Active users are never
-anonymized, whatever the dates.
+- the last login,
+- the last logged hours or costs (`rendered_on`; also covers people who
+  only used API tokens, which don't count as logins),
+- the end of the last employment (ignoring open ones, `date.max`).
+
+For users who logged in recently this is their last login (sessions last
+three days; the last logged hours come at most 36 days after the last
+login in the local copy). Users without any of these are due right away.
 
 The local copy (data until 2026-11-27, evaluated 2026-12-03) has 153
-inactive users. **96 would be anonymized** on the first run: 60 with an
-ended employment, 24 because of logged hours or logins only and
-12 without any activity. That deletes 136 employments and 984 absences
-(no breaks: they're newer) and keeps 170,569 logged hours,
-which point to the placeholders afterwards. All 96 have a linked contact.
+inactive users. **96 would be anonymized** in the first month: 60 with an
+ended employment, 24 because of logged hours or logins only and 12
+without any activity. That deletes 136 employments and 984 absences (no
+breaks: they're newer) and keeps 170,569 logged hours, which point to the
+placeholders afterwards. All 96 have a linked contact.
+
+## Notice and timing
+
+Users with `PERSONNEL_ADMINISTRATION` get a mail
+(`accounts/anonymization_notice`, `render_mail()`) listing the users due
+by the end of the current month and not announced yet, usually on the
+first of the month, later only for users deactivated in between: name, initials, the
+date counted and what it was (login, logged hours, employment). They're
+anonymized on the first of the next month, so the notice comes at least
+a month ahead, also on the first run after deploying (the 96 above).
+
+To stop it, reactivate the user: only inactive users are anonymized, and
+reactivating clears the announcement. Someone kept that way is announced
+again once deactivated (the date counted doesn't change, so right away).
 
 ## Implementation
 
-**Model:** `User.anonymized_on` (date, null). It marks the placeholder
-and keeps the task from running twice; a small migration on a small
-table.
+**Logbook:** only breaks are deleted (start, end, description), and
+timestamps, which are gone after four weeks anyway. Logged hours and
+costs stay as they are, with date, hours, description, service and rate;
+`rendered_by` and `created_by` point to the placeholder. Breaks are
+newer than the users due now: the first run deletes none.
 
-**Task:** `anonymize_users()` in `workbench/accounts/tasks.py`, run by
-the fairy tasks (`fairy_tasks.py`), daily. For each due user, in one
-transaction:
+**Model:** two nullable dates on `User`, one migration on a small table:
 
-1. Delete employments, vacation day overrides, absences, breaks, API
-   tokens and admin log entries; clear pinned projects
-   and services, teams and internal type users.
-2. Update the user: `_full_name` and `_short_name` empty (the unique
-   constraint excludes empty short names), email
-   `user-<pk>@anonymized.invalid` (unique, can't receive mail), unusable
-   password, a new `token`, `date_of_employment`, `person`,
-   `specialist_field` and `_features` cleared, `anonymized_on` today.
-3. Delete the audit rows of the user and of the deleted employments and
-   overrides (`row_data` with their IDs), including the rows the steps
-   above just wrote, like `clear_sickness_descriptions()` does. Rewrite
-   `user_name` of the remaining audit rows from `user-<pk>-<initials>`
-   to `user-<pk>-` (`audit_user_id()` still finds the user, the history
-   shows the placeholder).
+- `anonymize_on`: set by the notice to the first of the next month,
+  cleared when the user is reactivated.
+- `anonymized_on`: set by the anonymization, marks the placeholder and
+  keeps it from running twice.
 
-**Placeholder:** `get_full_name()` returns "Former user {pk}"
-("Ehemalige:r Mitarbeiter:in {pk}"), `get_short_name()` "#{pk}", both
-translated while rendering instead of stored, so they follow the
-reader's language. Selects keep leaving out inactive users; filters and
-lists of old periods show the placeholder. The API outputs the
-placeholder; `user_by_short_name()` doesn't find anonymized users.
+**Tasks** in `workbench/accounts/tasks.py`, run by the fairy tasks
+(`fairy_tasks.py`) daily and doing nothing when nobody is due, so a day
+the fairy tasks miss doesn't matter:
+
+- `announce_anonymization()`: the notice above, sets `anonymize_on`.
+- `anonymize_users()`: users with `anonymize_on` today or earlier, still
+  inactive and not anonymized yet. For each user, in
+  one transaction:
+
+  1. Delete employments, vacation day overrides, absences, breaks, API
+     tokens and admin log entries; clear pinned projects and services,
+     teams and internal type users.
+  2. Update the user: `_full_name` and `_short_name` empty (the unique
+     constraint excludes empty short names), email
+     `user-<pk>@anonymized.invalid` (unique, can't receive mail),
+     unusable password, a new `token`, `date_of_employment`, `person`,
+     `specialist_field` and `_features` cleared, `anonymized_on` today.
+  3. Delete the audit rows of the user and of the deleted employments and
+     overrides (`row_data` with their IDs), including the rows the steps
+     above just wrote, like `clear_sickness_descriptions()` does. Rewrite
+     `user_name` of the remaining audit rows from `user-<pk>-<initials>`
+     to `user-<pk>-` (`audit_user_id()` still finds the user, the history
+     shows the placeholder).
+
+**Placeholder:** `get_full_name()` returns "Anonymized user {pk}"
+("Anonymisierte:r Mitarbeiter:in {pk}"), `get_short_name()` "#{pk}",
+translated while rendering instead of stored, so they follow the reader's
+language. The number tells several apart in old reports (squeeze,
+utilization). "Anonymized" rather than "Removed": the user's hours,
+projects and invoices are still there, only who it was is gone. Selects
+keep leaving out inactive users; filters and lists of old periods show
+the placeholder. The API outputs the placeholder; `user_by_short_name()`
+doesn't find anonymized users.
 
 **Login:** impossible already (inactive, unusable password, an email
-nobody owns); the user admin shows anonymized users read only.
+nobody owns); the user admin shows anonymized users read only and their
+reactivation is refused.
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
-(every activity date, active users, 3652 vs 3653 days), what's deleted,
-what's kept (logged hours, invoices, project figures unchanged), the
-audit rows, running twice, PDFs and the history showing the placeholder.
+(each date counted, active users, the 10 year boundary), the notice
+(listed once, reactivating stops it), what's deleted, what's kept (logged
+hours, invoices, project figures unchanged), the audit rows, running
+twice, PDFs and the history showing the placeholder.
 
-**Docs:** `docs/absences(.de).md`, which covers employments and the annual
-working time: what happens 10 years after leaving. AGENTS.md's domain rules get a line next to
-contact archiving.
-
-## Decisions open
-
-1. 10 years after the last activity: confirm the period and the
-   activities counted.
-2. Automatic, or with a notice to personnel administration first.
-3. The placeholder's wording.
+**Docs:** `docs/absences(.de).md`, which covers employments and the
+annual working time: what happens 10 years after the last login.
+AGENTS.md's domain rules get a line next to contact archiving.
