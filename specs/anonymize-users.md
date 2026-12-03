@@ -172,8 +172,9 @@ Decided 2026-12-03:
   (projects, offers, invoices, deals, expenses, planning) still includes
   them, so their projects are found.
 - **The annual working time leaves them out,** the rows and the stats at
-  the top alike (`active_users(year)` excludes anonymized users).
-  Their absences are deleted: their rows would show missing vacation and
+  the top alike (`active_users(year)` excludes anonymized users). Only
+  personnel administration sees the years concerned: for the others the
+  summary of everyone goes back one year (done, bdd4fe34). Their absences are deleted: their rows would show missing vacation and
   sick days as overtime, and the stats only sum absences, so counting
   their employments would only lower the sickness days per full time
   equivalent.
