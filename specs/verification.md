@@ -11,6 +11,30 @@ state.
 
 - Idea: revisit anonymizing users after about ten years, there may be no
   reason to keep their data after that.
+- Round 18, untested risks not acted on yet:
+  - Cancelling an invoice (settle modal and invoice form) accepts a
+    `closed_on` in a frozen month, which changes that month's
+    `canceled_invoices_total_excl_tax` in the key data API.
+  - Third party costs of final invoices: the larger of down payments and
+    other invoices (`squeeze.py`, `third_party_costs_by_month`) assumes
+    final invoices repeat the down payments' costs; a fixed amount final
+    invoice holding only its own costs under-deducts, nothing warns.
+  - The open items chart's "overdue" bar still nets credits, the cash
+    data's `overdue_incl_tax` doesn't anymore.
+  - The "To be closed" filter keeps listing projects with fresh activity
+    for up to an hour (the project page checks activity live).
+  - Two projects with OFFERED offers of the same open deal with its
+    decision past keep each other stale every week until the deal is
+    closed; nothing escalates it.
+  - `close_old_projects()` caches its result also when the task fails
+    afterwards and its transaction rolls back.
+  - `PATCH /api/absences/` refuses an unchanged `user` for people without
+    `PERSONNEL_ADMINISTRATION` (the field is disabled).
+  - `_birthdays()` (start page) uses `% 365.24`, the window drifts by
+    about a day for old dates of birth.
+  - `docs/metrics.md`: squeeze's internal percentage only applies to
+    users assigned to the internal type (`InternalTypeUser`), the wording
+    "per-user override, else the internal type's default" is ambiguous.
 
 ## Decided
 
@@ -35,6 +59,9 @@ state.
   from preparation straight to paid, or for final invoices deducting a down
   payment dated after them. Closing a project whose only invoices are down
   payments doesn't warn about unapplied down payments.
+- The amount and discount helps of invoices count sent and paid invoices
+  and list those in preparation separately. Overdue receivables of the
+  cash data leave out credits (never paid), the open totals net them.
 - Credits aren't applied to services: the services form's "invoiced" and
   the fixed amount form's "invoiced so far" leave them out (the customer
   doesn't pay that amount), and they raise "work not invoiced" and
@@ -166,7 +193,7 @@ state.
   payments don't keep projects open (paid in advance). Deals declined by the task need
   another closing type when their closing is changed.
 - Closing old projects: open deals with their decision ahead keep projects
-  open; budget transferred in isn't activity. Services have no negative
+  open, also through service groups; budget transferred in isn't activity. Services have no negative
   hours (the one in the data is a typo from 2019). Flat rates (copying
   offers, setting a project's) can't make discounts larger than
   subtotals.
@@ -297,6 +324,9 @@ state.
   the work in the import; the `workbench-planning` skill checks the rest.
 - The planning API warns about declined offers only when setting them, so
   re-imports aren't blocked; null service types stay fine for legacy work.
+- Provisional work of declined offers stays in "needs action" until it's
+  gone after the week (some work may still happen), marked with the
+  offer's status; closed projects' work drops out at once.
 
 ### Contacts and hosting
 
@@ -331,7 +361,9 @@ state.
 - Moving a person to another organization doesn't check their unchanged
   details against its central ones, the address book clean-up does.
 - Merging leaves the organization's central details off its people; the
-  accounts payable address counts as central.
+  accounts payable address counts as central. Merging organizations also
+  drops the kept organization's central details from the people moved in
+  (its own people are only checked against details taken over).
 
 ### API and CLI
 
