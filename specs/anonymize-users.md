@@ -108,24 +108,29 @@ or more years ago (decided 2026-12-03). Accounts are deactivated when
 people leave; board members who log nothing but keep their account stay
 active and are never anonymized.
 
-The last login alone isn't enough for older users: logins are recorded
-since August 2019 only (the local copy's earliest `last_login` is
-2019-08-30), 108 of the 153 inactive users have none, among them people
-who logged hours until 2018. So the date counted is the **latest** of:
+`last_login` then means the last time someone used Workbench, which
+needs two changes:
 
-- the last login,
-- the last logged hours or costs (`rendered_on`; also covers people who
-  only used API tokens, which don't count as logins),
-- the end of the last employment (ignoring open ones, `date.max`).
+- **Backfill:** logins are recorded since August 2019 only (the local
+  copy's earliest `last_login` is 2019-08-30); 108 of the 153 inactive
+  users have none, among them people who logged hours until 2018. A data
+  migration sets `last_login` to the latest of the last logged hours or
+  costs (`rendered_on`) and the end of the last employment (ignoring open
+  ones) where that's later than the recorded login or there is none. A
+  small table, quick despite the audit trigger.
+- **Tokens count as logins:** API tokens (`wb`) and the timestamp
+  controller (`User.token`) don't log in, so someone using only them
+  would have a `last_login` years older than their last day. Token
+  authentication sets `last_login` too, at most once a day.
+  (`APIToken.last_used_at` doesn't do: expired tokens are deleted.)
 
-For users who logged in recently this is their last login (sessions last
-three days; the last logged hours come at most 36 days after the last
-login in the local copy). Users without any of these are due right away.
+Users without `last_login` after the backfill (no login, hours or
+employment at all) are due right away.
 
 The local copy (data until 2026-11-27, evaluated 2026-12-03) has 153
-inactive users. **96 would be anonymized** in the first month: 60 with an
-ended employment, 24 because of logged hours or logins only and 12
-without any activity. That deletes 136 employments and 984 absences (no
+inactive users. **96 would be anonymized** in the first month (computed
+as the backfill would set `last_login`): 60 with an ended employment, 24
+because of logged hours or logins only and 12 without any activity. That deletes 136 employments and 984 absences (no
 breaks: they're newer) and keeps 170,569 logged hours, which point to the
 placeholders afterwards. All 96 have a linked contact.
 
@@ -135,13 +140,13 @@ Users with `PERSONNEL_ADMINISTRATION` get a mail
 (`accounts/anonymization_notice`, `render_mail()`) listing the users due
 by the end of the current month and not announced yet, usually on the
 first of the month, later only for users deactivated in between: name, initials, the
-date counted and what it was (login, logged hours, employment). They're
+last login. They're
 anonymized on the first of the next month, so the notice comes at least
 a month ahead, also on the first run after deploying (the 96 above).
 
 To stop it, reactivate the user: only inactive users are anonymized, and
 reactivating clears the announcement. Someone kept that way is announced
-again once deactivated (the date counted doesn't change, so right away).
+again once deactivated, unless they logged in since.
 
 ## Implementation
 
@@ -197,7 +202,8 @@ nobody owns); the user admin shows anonymized users read only and their
 reactivation is refused.
 
 **Tests** (`workbench/accounts/test_anonymize.py`): due and not due
-(each date counted, active users, the 10 year boundary), the notice
+(active users, no `last_login`, the 10 year boundary), the backfill,
+tokens updating `last_login` once a day, the notice
 (listed once, reactivating stops it), what's deleted, what's kept (logged
 hours, invoices, project figures unchanged), the audit rows, running
 twice, PDFs and the history showing the placeholder.
