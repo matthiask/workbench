@@ -57,7 +57,8 @@ log hours and costs with the same checks; warnings stop with their code,
 
 A timestamp records when you stopped or started a task, with notes and
 optionally the project. You turn them into logged hours or breaks later
-on the [timestamps page](#the-timestamps-page).
+on the [timestamps page](#the-timestamps-page). Timestamps are deleted
+after four weeks, the hours and breaks logged from them stay.
 
 - **Stop** ends a task: its notes describe the work you just finished.
 - **Start** begins a task: its notes describe what you're starting. Use

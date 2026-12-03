@@ -64,7 +64,8 @@ halten mit ihrem Code an, `--ignore-warning CODE` akzeptiert sie.
 Eine Zeitmarke hält fest, wann du eine Aufgabe beendet oder begonnen
 hast, mit Notizen und optional dem Projekt. Später machst du daraus auf
 der [Zeitmarken-Seite](#die-zeitmarken-seite) erfasste Stunden oder
-Pausen.
+Pausen. Zeitmarken werden nach vier Wochen gelöscht, die daraus erfassten
+Stunden und Pausen bleiben.
 
 - **Stop** beendet eine Aufgabe: Die Notizen beschreiben die Arbeit, die
   du gerade abgeschlossen hast.

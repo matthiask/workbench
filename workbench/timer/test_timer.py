@@ -13,6 +13,7 @@ from workbench.accounts.models import User
 from workbench.logbook.forms import DetectedTimestampForm
 from workbench.logbook.models import Break
 from workbench.timer.models import Timestamp
+from workbench.timer.tasks import prune_timestamps
 from workbench.tools.formats import local_date_format
 
 
@@ -964,3 +965,27 @@ class TimestampsTest(TestCase):
         self.assertEqual(slices[0].elapsed_hours, Decimal("0.0"))
         self.assertEqual(slices[1].elapsed_hours, Decimal("0.2"))  # 720sec = 0.2
         self.assertEqual(slices[2].elapsed_hours, Decimal("0.1"))  # 0sec = 0.1
+
+
+class PruneTimestampsTest(TestCase):
+    def test_prune_timestamps(self):
+        """Timestamps are deleted after four weeks, also those of logged hours"""
+        hours = factories.LoggedHoursFactory.create()
+        now = timezone.now()
+        old = Timestamp.objects.create(
+            user=hours.rendered_by,
+            type=Timestamp.STOP,
+            created_at=now - dt.timedelta(days=29),
+            logged_hours=hours,
+        )
+        recent = Timestamp.objects.create(
+            user=hours.rendered_by,
+            type=Timestamp.STOP,
+            created_at=now - dt.timedelta(days=27),
+        )
+
+        prune_timestamps()
+
+        self.assertQuerySetEqual(Timestamp.objects.all(), [recent])
+        self.assertFalse(Timestamp.objects.filter(pk=old.pk).exists())
+        hours.refresh_from_db()  # The logged hours stay
