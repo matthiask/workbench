@@ -394,6 +394,15 @@ class ClosingMailsTest(TestCase):
         close_old_projects(today=MONDAY)
         self.assertEqual(mail.outbox, [])
 
+    def test_links_to_be_closed_filter(self):
+        """The mail links the project list filtered by "To be closed" too"""
+        old_project()
+        close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        url = Project.urls["list"] + "?s=to-be-closed"
+        self.assertIn(url, message.body)
+        self.assertIn(url, html_mail(message))
+
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_owners_who_left(self):
         """Old projects of owners who left go to the people with bookkeeping,

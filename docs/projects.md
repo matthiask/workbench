@@ -68,5 +68,5 @@ Projects with an invoice in preparation, open deals with their decision
 ahead, planned work in the future,
 projected invoices not invoiced yet (also overdue ones), or accepted offers not fully invoiced are never
 closed automatically; the mail lists them with the reason. "To be closed"
-in the project list shows both. The people with productivity get a list
+in the project list shows both, the mail links to it. The people with productivity get a list
 of what has been closed.

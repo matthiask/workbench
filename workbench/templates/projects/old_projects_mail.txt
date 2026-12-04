@@ -26,4 +26,7 @@
 {{ row.project }}
 {{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
 {% for reason in row.reasons %}  {{ reason }}
-{% endfor %}{% endfor %}{% endif %}{% endautoescape %}
+{% endfor %}{% endfor %}{% endif %}{% if to_close or stale %}
+{% translate "All projects to be closed" %}:
+{{ WORKBENCH.URL }}{% url 'projects_project_list' %}?s=to-be-closed
+{% endif %}{% endautoescape %}

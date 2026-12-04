@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 13:44+0100\n"
+"POT-Creation-Date: 2026-12-04 12:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -389,6 +389,7 @@ msgid "Anonymized users cannot be reactivated."
 msgstr "Anonymisierte Mitarbeiter:innen können nicht reaktiviert werden."
 
 #: workbench/accounts/models.py
+#, python-format
 msgid "Anonymized user %s"
 msgstr "Anonymisierte:r Mitarbeiter:in %s"
 
@@ -5623,6 +5624,7 @@ msgstr[1] "Noch %(more)s anzeigen"
 
 #: workbench/templates/accounts/anonymization_notice.html
 #: workbench/templates/accounts/anonymization_notice.txt
+#, python-format
 msgid "These users were deactivated %(years)s years ago. On the date given, their name, initials, email address, absences and history are removed; their logged hours, projects and invoices stay under a placeholder. Reactivating a user before then stops it."
 msgstr "Diese Mitarbeiter:innen wurden vor %(years)s Jahren deaktiviert. Am angegebenen Datum werden Name, Kürzel, E-Mail-Adresse, Absenzen und Verlauf entfernt; erfasste Stunden, Projekte und Rechnungen bleiben unter einem Platzhalter. Wer bis dahin reaktiviert wird, wird nicht anonymisiert."
 
@@ -5939,6 +5941,7 @@ msgid "Estimated %(sickness_by_fte)s days per full time equivalent per year"
 msgstr "Geschätzte %(sickness_by_fte)s Tage pro 100%% und Jahr"
 
 #: workbench/templates/awt/year_detail.html
+#, python-format
 msgid "%(count)s anonymized user isn't listed, their absences are gone. The year's totals would be incomplete and aren't shown."
 msgid_plural "%(count)s anonymized users aren't listed, their absences are gone. The year's totals would be incomplete and aren't shown."
 msgstr[0] "%(count)s anonymisierte:r Mitarbeiter:in ist nicht aufgeführt, die Absenzen sind gelöscht. Die Summen des Jahres wären unvollständig und werden nicht angezeigt."
@@ -6156,17 +6159,17 @@ msgid "Sign out"
 msgstr "Abmelden"
 
 #: workbench/templates/base.html
-msgid "took a break"
-msgstr "Habe eine Pause gemacht"
+#: workbench/templates/projects/project_detail.html
+msgid "log hours"
+msgstr "Stunden erfassen"
 
 #: workbench/templates/base.html
 msgid "log cost"
 msgstr "Kosten erfassen"
 
 #: workbench/templates/base.html
-#: workbench/templates/projects/project_detail.html
-msgid "log hours"
-msgstr "Stunden erfassen"
+msgid "took a break"
+msgstr "Habe eine Pause gemacht"
 
 #: workbench/templates/base.html
 msgid "Quick actions"
@@ -7066,6 +7069,11 @@ msgstr "Damit ein Projekt offen bleibt, arbeite daran: Erfasse die Zeit, die du 
 #: workbench/templates/projects/old_projects_mail.txt
 msgid "These projects have had no activity for 120 days but aren't closed automatically:"
 msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert, sie werden aber nicht automatisch geschlossen:"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "All projects to be closed"
+msgstr "Alle zu schliessenden Projekte"
 
 #: workbench/templates/projects/old_projects_mail.txt workbench/views.py
 msgid "Old projects"

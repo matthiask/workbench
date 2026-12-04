@@ -80,5 +80,5 @@ in der Zukunft, noch nicht verrechneten geplanten Rechnungen (auch
 überfälligen) oder nicht ganz
 verrechneten akzeptierten Offerten werden nie automatisch geschlossen;
 das Mail führt sie mit dem Grund auf. «Zu schliessen» in der
-Projektliste zeigt beide. Die Personen mit Produktivität erhalten eine
+Projektliste zeigt beide, das Mail verlinkt darauf. Die Personen mit Produktivität erhalten eine
 Liste dessen, was geschlossen wurde.

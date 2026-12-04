@@ -47,4 +47,9 @@
       </ul>
     {% endfor %}
   {% endif %}
+  {% if to_close or stale %}
+    {% url 'projects_project_list' as list_url %}
+    {% translate "All projects to be closed" as label %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:list_url|add:"?s=to-be-closed" label=label %}
+  {% endif %}
 {% endblock content %}
