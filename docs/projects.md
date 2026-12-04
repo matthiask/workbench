@@ -49,8 +49,9 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
 - warns about down payments which haven't been applied to an invoice
-  (unless they're the only invoices, i.e. prepayments) and about invoices
-  still in preparation.
+  (unless they're the only invoices, i.e. prepayments), about invoices
+  still in preparation and about projected invoices not invoiced yet
+  (closed projects leave the planned invoicing).
 
 Clear the date to reopen the project. The project list shows open
 projects by default; "Old projects" lists those without activity for 60

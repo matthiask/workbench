@@ -569,6 +569,21 @@ class ProjectForm(ModelForm):
                 % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
                 code="deals-declined",
             )
+        from workbench.reporting.key_data import projected_gross_margin
+
+        # Like the key data: projections not invoiced yet, also overdue ones
+        if rows := projected_gross_margin(Project.objects.filter(pk=self.instance.pk))[
+            "projects"
+        ]:
+            self.add_warning(
+                _(
+                    "Projected invoices of %(amount)s haven't been invoiced"
+                    " yet, closing removes them from the planned invoicing."
+                    " Are you sure you want to close the project?"
+                )
+                % {"amount": currency(rows[0]["delta"])},
+                code="projected-invoices",
+            )
         if in_preparation := self.instance.invoices.filter(
             status=Invoice.IN_PREPARATION
         ).order_by("_code"):

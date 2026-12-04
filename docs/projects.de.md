@@ -58,8 +58,10 @@ Das Schliessen:
 - lässt das Erfassen noch 14 Tage mit einer Warnung zu und sperrt es
   dann,
 - warnt vor Anzahlungen, die noch mit keiner Rechnung verrechnet wurden
-  (ausser sie sind die einzigen Rechnungen, also Vorauszahlungen), und vor
-  Rechnungen, die noch in Vorbereitung sind.
+  (ausser sie sind die einzigen Rechnungen, also Vorauszahlungen), vor
+  Rechnungen, die noch in Vorbereitung sind, und vor geplanten Rechnungen,
+  die noch nicht verrechnet wurden (geschlossene Projekte fallen aus der
+  Rechnungsplanung).
 
 Leere das Datum, um das Projekt wieder zu öffnen. Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
