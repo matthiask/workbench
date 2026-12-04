@@ -141,6 +141,13 @@ class Employment(Model):
         if self.date_from and self.date_until and self.date_from > self.date_until:
             errors["date_until"] = _("Employments cannot end before they began.")
         elif (
+            self.user_id and not self.user.is_active and self.date_until == dt.date.max
+        ):
+            # The user admin's inlines get the user with the posted values
+            errors["date_until"] = _(
+                "Inactive users can't have an employment without end."
+            )
+        elif (
             self.user_id
             and self.date_from
             and self.date_until

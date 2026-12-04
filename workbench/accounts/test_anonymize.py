@@ -68,6 +68,56 @@ class DeactivationTest(TestCase):
         self.assertIsNone(user.deactivated_on)
         self.assertIsNone(user.anonymize_on)
 
+    def test_deactivating_ends_employments(self):
+        """Inactive users can't have an employment without end, in the user
+        admin (also ending it in the same step) and the employment admin"""
+        user = factories.UserFactory.create()
+        employment = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1)
+        )
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        response = self.client.get(url)
+        data = {
+            key: value
+            for key, value in response.context["adminform"].form.initial.items()
+            if value is not None and not isinstance(value, (list, tuple))
+        }
+        for inline in response.context["inline_admin_formsets"]:
+            formset = inline.formset
+            data[f"{formset.prefix}-TOTAL_FORMS"] = formset.total_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+            for form in formset.initial_forms:
+                for name in form.fields:
+                    if (value := form[name].value()) is not None:
+                        data[form.add_prefix(name)] = value
+                if isinstance(form.instance, Employment):
+                    until = form.add_prefix("date_until")
+        del data["is_active"]
+
+        response = self.client.post(url, data)
+        self.assertContains(response, "Inactive users can&#x27;t have")
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+
+        response = self.client.post(url, data | {until: "2026-11-30"})
+        self.assertEqual(response.status_code, 302)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+        response = self.client.post(
+            f"/admin/awt/employment/{employment.pk}/change/",
+            {
+                "user": user.pk,
+                "date_from": "2020-01-01",
+                "date_until": dt.date.max.isoformat(),
+                "percentage": "100",
+                "vacation_weeks": "5",
+                "notes": "",
+            },
+        )
+        self.assertContains(response, "Inactive users can&#x27;t have")
+
     def test_created_inactive(self):
         """Users created inactive count from their creation"""
         user = factories.UserFactory.create(is_active=False)
