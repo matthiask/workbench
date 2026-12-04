@@ -5,7 +5,7 @@ import re
 from django.core.management import BaseCommand
 from django.utils.translation import activate
 
-from workbench.reporting.squeeze import build_xlsx, squeeze_data
+from workbench.reporting.squeeze import build_xlsx, squeeze_data, too_far_back
 from workbench.tools.formats import local_date_format
 from workbench.tools.mails import xlsx_mail
 from workbench.tools.validation import last_month_range
@@ -63,6 +63,10 @@ class Command(BaseCommand):
 
         if date_range[0] >= date_range[1]:
             self.stderr.write("Date range empty.")
+            return
+
+        if error := too_far_back(date_range):
+            self.stderr.write(error)
             return
 
         data = squeeze_data(date_range)

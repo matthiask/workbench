@@ -88,8 +88,10 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
   it.
 - **Deleting their API tokens, admin log entries, pins, team and internal
   type memberships.** They don't identify anyone once the user is a
-  placeholder, but nothing needs them either; deleting them is cheaper
-  than reasoning about them.
+  placeholder; deleting them is cheaper than reasoning about them.
+  Squeeze's expected figures read the absences and internal types (and
+  the specialist field), so squeeze refuses periods starting more than
+  ten years ago (decided 2026-12-04).
 
 ### Out of scope
 
@@ -187,7 +189,8 @@ Decided 2026-12-03:
   with how many. The rows of the others stay.
 - **Key data and squeeze keep counting them:** their employments stay,
   so the full time equivalents of old months don't change; squeeze and
-  other reports of old periods show the placeholder.
+  other reports of old periods show the placeholder (squeeze only goes
+  back ten years, see above).
 - **Everything else shows the placeholder:** logbook entries, owners of
   projects, offers and invoices, deal contributions, planned work, the
   history.

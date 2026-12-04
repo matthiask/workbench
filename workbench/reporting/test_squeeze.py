@@ -7,6 +7,7 @@ from openpyxl import load_workbook
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.features import FEATURES
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -55,6 +56,34 @@ class SqueezeTest(TestCase):
         self.assertEqual(totals[column], "Target value w/ 150/h")
         self.assertEqual(totals[column + 1], "Delta")
         self.assertIsNone(header[column + 1])
+
+    @travel("2026-12-04 12:00")
+    def test_not_more_than_ten_years_back(self):
+        """Users are anonymized ten years after they left, their absences and
+        internal types go: squeeze doesn't go back further"""
+        user = factories.UserFactory.create(
+            _features=[FEATURES.PRODUCTIVITY], language="en"
+        )
+        self.client.force_login(user)
+
+        response = self.client.get("/report/squeeze/?date_from=2016-12-04")
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(
+            "/report/squeeze/?date_from=2016-12-03&date_until=2016-12-31",
+            follow=True,
+        )
+        self.assertContains(response, "Squeeze goes back to 04.12.2016")
+        self.assertEqual(response.redirect_chain[-1][0], ".")
+
+        response = self.client.get("/api/reports/squeeze/?since=2016-12-04")
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get("/api/reports/squeeze/?since=2016-12-03")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["query", "filters", "since"]
+        )
+        response = self.client.get("/api/reports/squeeze/?period=2016")
+        self.assertEqual(response.status_code, 422)
 
     def test_offered_rate_only_uses_accepted_offers(self):
         """The rate based on accepted offers only uses their hours"""

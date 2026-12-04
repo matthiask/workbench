@@ -7,7 +7,7 @@ from itertools import accumulate, groupby
 from django import forms
 from django.contrib import messages
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
@@ -919,6 +919,9 @@ def birthdays_view(request):
 @filter_form(LastMonthDateRangeFilterForm)
 def squeeze_view(request, form):
     date_range = [form.cleaned_data["date_from"], form.cleaned_data["date_until"]]
+    if error := squeeze.too_far_back(date_range):
+        messages.error(request, error)
+        return redirect(".")
 
     cutoff = (date_range[1].replace(day=1) + dt.timedelta(days=32)).replace(day=9)
     if dt.date.today() < cutoff:

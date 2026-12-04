@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 13:27+0100\n"
+"POT-Creation-Date: 2026-12-04 13:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5341,6 +5341,11 @@ msgstr "Einfrierdatum"
 #: workbench/reporting/models.py
 msgid "freeze dates"
 msgstr "Einfrierdaten"
+
+#: workbench/reporting/squeeze.py
+#, python-format
+msgid "Squeeze goes back to %(date)s: users who left are anonymized %(years)s years later, their absences and internal types are gone."
+msgstr "Squeeze reicht bis %(date)s zurück: Mitarbeiter:innen, die gegangen sind, werden %(years)s Jahre später anonymisiert, ihre Abwesenheiten und internen Typen sind dann gelöscht."
 
 #: workbench/reporting/squeeze.py workbench/templates/reporting/squeeze.html
 msgid "<unknown>"

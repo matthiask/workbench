@@ -814,6 +814,13 @@ def squeeze_api(request, filters: Query[DateRangeFilter]):
     """Productivity, the last month by default. Invoices of a period may be
     incomplete until the 9th of the following month."""
     period = date_range(filters, default=last_month_range())
+    if error := squeeze.too_far_back(period):
+        raise ValidationError([
+            {
+                "loc": ["query", "filters", "since" if filters.since else "period"],
+                "msg": error,
+            }
+        ])
     data = squeeze.squeeze_data(period)
     return {
         "since": period[0],
