@@ -24,3 +24,10 @@ class FreezeTest(TestCase):
         with travel("2026-12-04 15:20"):
             call_command("freeze", day="2026-11-30")
         self.assertEqual(FreezeDate.objects.up_to(), dt.date(2026, 11, 30))
+
+    def test_invalid_arguments(self):
+        """Missing or invalid days are refused with a message"""
+        for kwargs in [{}, {"day": "2026-02-30"}, {"day": "yesterday"}]:
+            with self.subTest(kwargs=kwargs), self.assertRaises(CommandError):
+                call_command("freeze", **kwargs)
+        self.assertFalse(FreezeDate.objects.exists())

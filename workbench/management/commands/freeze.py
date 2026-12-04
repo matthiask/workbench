@@ -22,8 +22,14 @@ class Command(BaseCommand):
         parser.add_argument("--day", type=str)
 
     def handle(self, day, last_month, **kwargs):
-        if day and not (day := parse_date(day)):
-            raise CommandError(f"Invalid date value {day!r}")
+        if day:
+            try:
+                parsed = parse_date(day)
+            except ValueError:
+                parsed = None
+            if not parsed:
+                raise CommandError(f"Invalid date value {day!r}")
+            day = parsed
         if not day and last_month:
             if dt.date.today().day < LAST_MONTH_FROM_DAY:
                 raise CommandError(
@@ -31,4 +37,6 @@ class Command(BaseCommand):
                     " use --day to freeze earlier"
                 )
             day = last_month_range()[1]
+        if not day:
+            raise CommandError("Pass --day or --last-month")
         FreezeDate.objects.create(up_to=day)
