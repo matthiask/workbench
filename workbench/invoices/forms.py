@@ -1866,6 +1866,23 @@ class CreatePersonInvoiceForm(PostalAddressSelectionForm):
                 person=contact, organization=customer, for_billing=True
             )
 
+    def clean(self):
+        data = super().clean()
+        # Like InvoiceForm.clean(), these are fixed amount invoices
+        if (subtotal := data.get("subtotal")) is not None:
+            if subtotal < 0:
+                self.add_error(
+                    "subtotal",
+                    _(
+                        "A negative subtotal is almost certainly an error. Did you want to create a credit?"
+                    ),
+                )
+            elif (discount := data.get("discount")) and discount > subtotal:
+                self.add_error(
+                    "discount", _("The discount is larger than the subtotal.")
+                )
+        return data
+
 
 class InvoiceDeleteForm(ModelForm):
     class Meta:

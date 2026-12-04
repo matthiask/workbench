@@ -24,6 +24,35 @@ class InvoicesAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
 
+    def test_invoice_without_project_discount(self):
+        """Invoices without project don't take discounts larger than their
+        subtotal either"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(factories.UserFactory.create())
+        data = {
+            "contact": person.pk,
+            "title": "Advice",
+            "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
+            "subtotal": "100.00",
+            "third_party_costs": "0.00",
+            "discount": "500.00",
+        }
+        response = self.client.post(
+            "/api/invoices/", data, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "discount"]
+        )
+        response = self.client.post(
+            "/api/invoices/",
+            data | {"discount": "10.00"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_list_owned_by_and_type(self):
         """Invoices are filtered by their owner and their type"""
         user = factories.UserFactory.create(_short_name="ab")
