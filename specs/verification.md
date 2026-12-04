@@ -9,7 +9,32 @@ state.
 
 ## Open
 
-Nothing.
+Risks of the twentieth round (2026-12-04) without a decision yet:
+
+- Closing old projects: when the owners' mail fails after closing (fairy
+  tasks run without a transaction), the projects stay closed and
+  announced and nobody hears about them; the productivity digest is
+  skipped too.
+- Closing old projects: a maintenance project linked to an open deal only
+  through `Deal.related_projects` (not through offers) isn't kept open by
+  the deal's decision date.
+- Closing old projects: a credited down payment's service period still
+  keeps its project open (only cancelled invoices are left out).
+- Closing old projects: the API and `wb` show the stored
+  `close_announced_on`, also after new activity made it lapse.
+- Anonymizing users: inactive users whose employment was never closed
+  (`date_until` open) count as employed in every year, so once
+  anonymized, every year's annual working time hides its sums.
+- Anonymizing users: people and organizations whose primary contact is
+  anonymized can only be reassigned with suggestions or one by one (`wb
+  people reassign --from` needs a short name).
+- Absences: moving the end of an absence spanning a month end within the
+  next month changes the monthly split, but isn't reported to personnel
+  administration.
+- User management in the web interface for `PERSONNEL_ADMINISTRATION`
+  (users, employments with editing helpers, working time models, vacation
+  day overrides) instead of the Django admin: to be specified
+  (`specs/user-management.md`).
 
 ## Decided
 
@@ -17,7 +42,10 @@ Nothing.
 
 - Users are anonymized ten years after they were deactivated
   (`specs/anonymize-users.md`); anonymized users stay as placeholders and
-  can't be reactivated.
+  can't be reactivated. Squeeze refuses periods more than ten years back
+  (their absences and internal types are gone); the API outputs `#17`,
+  which no filter accepts; links of the web interface filter the logbook
+  by them.
 
 ### Invoices and payments
 
@@ -291,7 +319,8 @@ Nothing.
   `/awt/suggested-days/` shows employment percentages to everyone (needed
   to enter absences for others).
 - Employments: saving cuts the previous one off, the edited one stays as it
-  is; overlapping a later one is a validation error.
+  is; overlapping a later one is a validation error. Deleting one which
+  cut the previous one off only warns, the previous one isn't extended.
 - Only the owner and `BOOKKEEPING` change or close expense reports.
 - More than 20 hours on a day warn (`many-hours`, e.g. 75 instead of 7.5);
   forgotten hours logged at once may add up to a lot, logging them late is
@@ -304,6 +333,11 @@ Nothing.
   `BREAKS_NAG`.
 - Costs of the previous year only warn from February on (December
   receipts).
+- Hours and absences of past years warn when what counts for the working
+  time changes before or after (date, person, hours or days, reason),
+  also moving them out of a past year; descriptions alone don't.
+- Timestamps are kept for a year, also where late logging goes back
+  further (the day view then has no timeline).
 - Holidays created by `create_holidays` (years ahead) or
   `import_holidays` don't warn about absences, the admin does.
 
@@ -409,6 +443,10 @@ Nothing.
 - Mails to colleagues are in their language (except the recurring
   invoices mail, in the PDF language); mails and documents to customers in
   the PDF language.
+- Closing old projects: deleting or moving logged hours and moving
+  services don't clear the cached old projects (logging all the time
+  would); the project page and the filter catch up within the hour, the
+  Monday task always computes fresh.
 - Fairy tasks don't overlap (advisory lock); a second run exits without
   doing anything (exit code 0). Internal mails of a task run twice on
   different days aren't prevented (no record of runs).
