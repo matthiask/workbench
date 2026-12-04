@@ -13,15 +13,11 @@ Round 21 (2026-12-04), to be decided with the user:
 
 - Recurring invoices: the warning about "later periods" also appears for
   changes affecting the current period; reword or split it.
-- The planning import accepts updating and deleting the same planned work
-  in one import (the deletion wins); it could refuse that.
-- Projected invoices on the target of a budget transfer are never used up
-  by the source project's invoices (they stay "not invoiced" there).
 - Planned work after the closing date of a closed project can still be
   changed (not created); changing it could be refused.
 - Planning exports show anonymized users as `#17` and users without short
-  name by email; the import doesn't accept either.
-- Planned weeks have no range limit (e.g. a typo planning in 2206).
+  name by email; the import doesn't accept either. The user suggested
+  requiring a short name or using the part of the email before the `@`.
 - Final invoices deducting down payments invoiced at another tax rate
   deduct them at the final invoice's rate.
 
@@ -285,6 +281,8 @@ Round 21 (2026-12-04), to be decided with the user:
   forecasting.
 - Capacity and planning distribute absences over their weeks by working
   days (Monday to Friday), not evenly by days.
+- Projected invoices are about the invoices of their own project: budget
+  transfers and invoices of other projects don't use them up.
 
 ### Time: logbook, timer, absences, working time
 
@@ -362,6 +360,10 @@ Round 21 (2026-12-04), to be decided with the user:
 
 ### Planning
 
+- Planned and external work have weeks at most two years ahead
+  (`WEEKS_AHEAD`), checked by the model for the forms, the API and the
+  import; weeks in the past are caught by the employment warning. The
+  import refuses changing and deleting the same item.
 - Declining offers and deals and closing projects delete only the planned
   work after the current week (full-year reservations may have to be
   redone); declining a deal only asks about planned work of the offers
