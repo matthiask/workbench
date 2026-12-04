@@ -927,6 +927,29 @@ class OfferServicesAPITest(TestCase):
         response = self.patch({"title": "Website"})
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_accept_offer_on_project_of_deal(self):
+        """Accepting an offer without deal warns when an open or accepted deal
+        links its project directly: it counts with the deal, also with one
+        accepted long ago"""
+        today = dt.date.today()
+        self.offer.status = Offer.OFFERED
+        self.offer.offered_on = self.offer.valid_until = today
+        self.offer.save()
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=dt.date(2024, 6, 1),
+            closing_type=factories.ClosingTypeFactory.create(represents_a_win=True),
+        )
+        deal.related_projects.add(self.project)
+
+        response = self.patch({"status": "accepted"})
+        self.assertEqual(response.status_code, 422, response.content)
+        ((error,),) = [response.json()["detail"]]
+        self.assertEqual(error["code"], "not-in-deal")
+        self.assertIn("This project is linked to deals", error["msg"])
+        response = self.patch({"status": "accepted"}, ignore_warnings=["not-in-deal"])
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_accept_revised_offer_again(self):
         """Accepting an offer again without a closing date warns with the date
         it was last accepted on, the web form shows it as a hint"""

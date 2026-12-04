@@ -290,22 +290,42 @@ class OfferForm(PostalAddressSelectionForm):
                 code="declined-deal",
             )
 
-        # E.g. a revision copied into another project and back, or created
-        # anew: it would count next to the deal of the original
-        if (
+        accepting_without_deal = (
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data
             and not (self.instance.pk and self.instance.deals.exists())
-            and (
-                deals := list(
-                    Deal.objects
-                    .filter(
-                        status__in=[Deal.OPEN, Deal.ACCEPTED],
-                        related_offers__project=self.project,
-                    )
-                    .distinct()
-                    .order_by("pk")
+        )
+        # The accepted deals report counts it with deals linking the project
+        # directly, also with one accepted long ago
+        if accepting_without_deal and (
+            deals := list(
+                Deal.objects.filter(
+                    status__in=[Deal.OPEN, Deal.ACCEPTED],
+                    related_projects=self.project,
+                ).order_by("pk")
+            )
+        ):
+            self.add_warning(
+                _(
+                    "This project is linked to deals: %(deals)s. This offer"
+                    " counts with them and not on its own. If it's a separate"
+                    " sale, link it to a deal of its own, or ignore this"
+                    " warning if the deals cover it."
                 )
+                % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
+                code="not-in-deal",
+            )
+        # E.g. a revision copied into another project and back, or created
+        # anew: it would count next to the deal of the original
+        elif accepting_without_deal and (
+            deals := list(
+                Deal.objects
+                .filter(
+                    status__in=[Deal.OPEN, Deal.ACCEPTED],
+                    related_offers__project=self.project,
+                )
+                .distinct()
+                .order_by("pk")
             )
         ):
             self.add_warning(

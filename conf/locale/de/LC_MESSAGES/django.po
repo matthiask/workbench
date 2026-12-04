@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:12+0100\n"
+"POT-Creation-Date: 2026-12-04 17:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4214,6 +4214,11 @@ msgstr "Du hast den Offertenstatus auf 'Abgelehnt' gesetzt. Wenn Du nur einige D
 #, python-format
 msgid "The deals of this offer have been declined: %(deals)s. Reopen and accept the deal if it has been won after all, otherwise the offer counts as accepted offer without deal."
 msgstr "Die Geschäfte dieser Offerte wurden abgelehnt: %(deals)s. Öffne und akzeptiere das Geschäft, wenn es doch gewonnen wurde, sonst zählt die Offerte als akzeptierte Offerte ohne Geschäft."
+
+#: workbench/offers/forms.py
+#, python-format
+msgid "This project is linked to deals: %(deals)s. This offer counts with them and not on its own. If it's a separate sale, link it to a deal of its own, or ignore this warning if the deals cover it."
+msgstr "Dieses Projekt ist mit Geschäften verbunden: %(deals)s. Diese Offerte zählt mit ihnen und nicht separat. Ist sie ein eigener Verkauf, verbinde sie mit einem eigenen Geschäft, oder ignoriere diese Warnung, wenn die Geschäfte sie abdecken."
 
 #: workbench/offers/forms.py
 #, python-format

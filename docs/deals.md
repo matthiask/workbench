@@ -52,7 +52,8 @@ without offer such as a maintenance contract or a mandate. The accepted
 deals report counts the invoices of maintenance projects without deal
 on their own; a linked project is covered by its deal, unless the deal
 has been declined. So are offers accepted on a linked project: they don't
-count as offers without deal.
+count as offers without deal, also years after the deal was accepted.
+Accepting one warns: link a separate sale to a deal of its own.
 
 ## Closing a deal
 
