@@ -111,12 +111,17 @@ class AbstractPlannedWork(Model):
                     ", ".join(local_date_format(day) for day in no_mondays),
                 )
             # Typos, the web form only offers 80 weeks ahead but the API and
-            # the import take any
-            latest = monday() + dt.timedelta(days=7 * WEEKS_AHEAD)
-            if too_late := [day for day in self.weeks if day > latest]:
-                errors["weeks"] = _(
-                    "Weeks more than two years ahead aren't allowed: %s."
-                ) % ", ".join(local_date_format(day) for day in too_late)
+            # the import take any; weeks stored already stay
+            stored = (
+                type(self)
+                .objects.filter(pk=self.pk)
+                .values_list("weeks", flat=True)
+                .first()
+                if self.pk
+                else None
+            )
+            if too_late := weeks_too_far_ahead(stored or [], self.weeks):
+                errors["weeks"] = too_far_ahead_message(too_late)
 
         raise_if_errors(errors, exclude)
 
@@ -240,6 +245,20 @@ def outside_employment_message(user, weeks):
         "user": user.get_full_name(),
         "weeks": ", ".join(local_date_format(week) for week in weeks),
     }
+
+
+def weeks_too_far_ahead(old_weeks, new_weeks):
+    """The weeks more than two years ahead which weren't there before"""
+    latest = monday() + dt.timedelta(days=7 * WEEKS_AHEAD)
+    return sorted(
+        week for week in set(new_weeks) if week > latest and week not in old_weeks
+    )
+
+
+def too_far_ahead_message(weeks):
+    return _("Weeks more than two years ahead aren't allowed: %s.") % ", ".join(
+        local_date_format(day) for day in weeks
+    )
 
 
 def future_weeks_on_closed_project(project, old_weeks, new_weeks):

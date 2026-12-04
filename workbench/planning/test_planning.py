@@ -543,6 +543,71 @@ class PlanningTest(TestCase):
         )
         self.assertEqual(response.status_code, 202)
 
+    def test_weeks_too_far_ahead_in_forms(self):
+        """The forms refuse submitted weeks more than two years ahead, those
+        stored already (e.g. from before the limit) stay saveable and can be
+        moved back"""
+        service_types = factories.service_types()
+        near = monday() + dt.timedelta(days=7)
+        far = monday() + dt.timedelta(days=7 * 110)
+        stored = monday() + dt.timedelta(days=7 * 120)
+        project = factories.ProjectFactory.create()
+        pw = factories.PlannedWorkFactory.create(
+            project=project, weeks=[stored], service_type=service_types.consulting
+        )
+        ew = ExternalWork.objects.create(
+            project=project,
+            provided_by=project.customer,
+            title="Hosting",
+            weeks=[stored],
+            created_by=project.owned_by,
+        )
+        self.client.force_login(project.owned_by)
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        def planned_work(url, weeks):
+            return self.client.post(
+                url + f"?weeks={far.isoformat()}",
+                {
+                    "modal-user": project.owned_by_id,
+                    "modal-title": "bla",
+                    "modal-planned_hours": 50,
+                    "modal-weeks": [week.isoformat() for week in weeks],
+                    "modal-service_type": service_types.consulting.pk,
+                    "modal-ignore_warnings": "weeks-outside-employment",
+                },
+                headers=headers,
+            )
+
+        def external_work(url, weeks):
+            return self.client.post(
+                url + f"?weeks={far.isoformat()}",
+                {
+                    "modal-provided_by": project.customer_id,
+                    "modal-title": "Hosting",
+                    "modal-weeks": [week.isoformat() for week in weeks],
+                },
+                headers=headers,
+            )
+
+        # ?weeks= adds the week to the choices of new planned work
+        response = planned_work(project.urls["creatework"], [far])
+        self.assertContains(
+            response, "Weeks more than two years ahead aren&#x27;t allowed"
+        )
+        for post, obj in [(planned_work, pw), (external_work, ew)]:
+            with self.subTest(obj=obj):
+                response = post(obj.urls["update"], [far, stored])
+                self.assertContains(
+                    response, "Weeks more than two years ahead aren&#x27;t allowed"
+                )
+                response = post(obj.urls["update"], [stored])
+                self.assertEqual(response.status_code, 202)
+                response = post(obj.urls["update"], [near])
+                self.assertEqual(response.status_code, 202)
+                obj.refresh_from_db()
+                self.assertEqual(obj.weeks, [near])
+
     def test_planned_work_after_milestone_only_on_changes(self):
         """The web form only warns about work after its milestone when the
         weeks or the milestone change, not when only the notes do"""

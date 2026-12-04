@@ -17,7 +17,9 @@ from workbench.planning.models import (
     delete_emptied_milestones,
     future_weeks_on_closed_project,
     outside_employment_message,
+    too_far_ahead_message,
     weeks_outside_employment,
+    weeks_too_far_ahead,
 )
 from workbench.projects.models import Project
 from workbench.tools.formats import Z1, local_date_format
@@ -299,6 +301,11 @@ class PlannedWorkForm(ModelForm):
             self.project, self.instance.weeks or [], weeks
         ):
             self.add_error("weeks", _("The project is closed."))
+        # The model checks the stored weeks, the form assigns them when saving
+        if weeks and (
+            too_late := weeks_too_far_ahead(self.instance.weeks or [], weeks)
+        ):
+            self.add_error("weeks", too_far_ahead_message(too_late))
 
         # Only when new or when the weeks or the milestone change, so that
         # saving the work unchanged isn't blocked
@@ -491,6 +498,11 @@ class ExternalWorkForm(ModelForm):
             self.project, self.instance.weeks or [], weeks
         ):
             self.add_error("weeks", _("The project is closed."))
+        # The model checks the stored weeks, the form assigns them when saving
+        if weeks and (
+            too_late := weeks_too_far_ahead(self.instance.weeks or [], weeks)
+        ):
+            self.add_error("weeks", too_far_ahead_message(too_late))
 
         # Only when new or when the weeks or the milestone change, so that
         # saving the work unchanged isn't blocked
@@ -574,6 +586,17 @@ class PlannedWorkBatchForm(Form):
         work = data.get("work", ())
         # Moving to another project removes the offer and the milestone
         moving = bool(data.get("project"))
+
+        if move_by_weeks := data.get("move_by_weeks"):
+            delta = dt.timedelta(days=7 * move_by_weeks)
+            if too_late := sorted({
+                week
+                for unit in work
+                for week in weeks_too_far_ahead(
+                    unit.weeks, [week + delta for week in unit.weeks]
+                )
+            }):
+                self.add_error("move_by_weeks", too_far_ahead_message(too_late))
 
         if (move_by_weeks := data.get("move_by_weeks")) and not moving:
             delta = dt.timedelta(days=7 * move_by_weeks)

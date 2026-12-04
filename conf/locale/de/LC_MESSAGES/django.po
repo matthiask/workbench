@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:43+0100\n"
+"POT-Creation-Date: 2026-12-04 17:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4579,11 +4579,6 @@ msgstr "Nur Montage erlaubt, aber Feld enthält %s."
 
 #: workbench/planning/models.py
 #, python-format
-msgid "Weeks more than two years ahead aren't allowed: %s."
-msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
-
-#: workbench/planning/models.py
-#, python-format
 msgid "%(planned_hours)s in %(weeks)s weeks (%(per_week)s per week)"
 msgstr "%(planned_hours)s in %(weeks)s Wochen (%(per_week)s pro Woche)"
 
@@ -4599,6 +4594,11 @@ msgstr "Kundenarbeit"
 #, python-format
 msgid "%(user)s isn't employed in the weeks of %(weeks)s."
 msgstr "%(user)s hat in den Wochen vom %(weeks)s kein Anstellungsverhältnis."
+
+#: workbench/planning/models.py
+#, python-format
+msgid "Weeks more than two years ahead aren't allowed: %s."
+msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 
 #: workbench/planning/models.py
 #: workbench/templates/planning/planning_import.html

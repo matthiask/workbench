@@ -789,6 +789,25 @@ class PlanningAPITest(TestCase):
         response = create(monday() + dt.timedelta(days=7 * 100))
         self.assertEqual(response.status_code, 200, response.content)
 
+        # Moving in batches is refused too, stored weeks stay saveable
+        (pw,) = project.planned_work.all()
+        response = self.client.post(
+            "/api/planning/work/batch/?ignore_warnings=weeks-outside-employment",
+            {"work": [pw.pk], "move_by_weeks": 5},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["loc"][-1], "move_by_weeks")
+
+        far = monday() + dt.timedelta(days=7 * 110)
+        type(pw).objects.filter(pk=pw.pk).update(weeks=[far])
+        response = self.client.patch(
+            f"/api/planning/work/{pw.pk}/",
+            {"title": "Renamed", "weeks": [far.isoformat()]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_single_planned_work(self):
         """Planned work is added, changed and deleted one by one"""
         project = factories.ProjectFactory.create()
