@@ -787,7 +787,7 @@ Assume wtpd = 8 h and March has `Year.march` = 22 days. The person works 80% all
 - Vacation days available per month = 5 × 5 / 12 × 0.8 = 1.667, which makes **20 days** per year
 - Countable absence hours = 4 × 8 = **32 h** (absence days are full days at wtpd. The person enters 4 days for their week off, which equals 4 × 6.4 h × 5/4)
 - Working time = 110 + 32 = 142 h. **Balance per month = 142 − 134.4 = +7.6 h**
-- The week view of that week: target = 4 weekdays × 6.4 = 25.6 h, and the 4 vacation days are spread over 5 weekdays = 0.8 days/day × 8 h = 32 h.
+- The week view of that week: target = 4 weekdays × 6.4 = 25.6 h, and the 4 vacation days are spread over the 4 weekdays they span = 1 day/day × 8 h = 32 h.
 - Year end: suppose these were the only vacation days. Then the credit is 16 days, and `balance = Σ monthly balances + 16 × 8 = Σ + 128 h`.
 
 #### Caveats (from code and template)
