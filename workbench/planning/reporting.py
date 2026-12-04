@@ -45,6 +45,22 @@ def _sorted_work(work_list):
     )
 
 
+def absence_week_shares(starts_on, ends_on):
+    """The shares of an absence per week (Monday) as ``(weekdays, total)``:
+    by the weekdays it covers in each week; absences on a weekend only count
+    in their week (the capacity's SQL uses the same rule)"""
+    ends_on = ends_on or starts_on
+    weekdays = defaultdict(int)
+    day = starts_on
+    while day <= ends_on:
+        if day.weekday() < 5:
+            weekdays[monday(day)] += 1
+        day += dt.timedelta(days=1)
+    if not (total := sum(weekdays.values())):
+        return {monday(starts_on): (1, 1)}
+    return {week: (count, total) for week, count in weekdays.items()}
+
+
 class Planning:
     def __init__(self, *, external_view=False, weeks, users=None, projects=None):
         self.weeks = weeks
@@ -243,25 +259,14 @@ class Planning:
             )
             .select_related("user")
         ):
-            date_from = monday(absence.starts_on)
-            # Absences starting on a weekend and continuing into the next
-            # week start with the next monday, those on a weekend only count
-            # in their week (the capacity below uses the same rule)
-            if absence.starts_on.weekday() in {5, 6} and (
-                absence.ends_on or absence.starts_on
-            ) >= date_from + dt.timedelta(days=7):
-                date_from += dt.timedelta(days=7)
-            date_until = monday(absence.ends_on or absence.starts_on)
-            # Spread over all weeks of the absence, also those not shown
-            hours = (
-                absence.days
-                * absence.user.planning_hours_per_day
-                / max(1, (date_until - date_from).days // 7 + 1)
-            )
+            # Spread over all weeks of the absence by their weekdays, also
+            # those not shown
+            hours = absence.days * absence.user.planning_hours_per_day
+            shares = absence_week_shares(absence.starts_on, absence.ends_on)
             weeks = [
-                (idx, week)
+                (idx, week, hours * shares[week][0] / shares[week][1])
                 for idx, week in enumerate(self.weeks)
-                if date_from <= week <= date_until
+                if week in shares
             ]
 
             # The external view is shown to customers: neither the reason
@@ -271,7 +276,7 @@ class Planning:
                 if self.external
                 else (absence.public_text(), absence.reason)
             )
-            for idx, week in weeks:
+            for idx, week, hours in weeks:
                 self._absences[absence.user][idx].append((
                     hours,
                     text,
@@ -606,45 +611,45 @@ on week=pw_week and user_id=pw_user_id
 left outer join lateral(
 
     --
-    -- Generate rows of absences (user_id, days, planning_hours, weeks::date[])
+    -- Distribute the planning hours of each absence over its weeks by the
+    -- weekdays it covers in each week; absences on a weekend only count in
+    -- their week (absence_week_shares() uses the same rule)
     --
-    with sq as (
+    with absence_days as (
         select
-            user_id as abs_user_id,
-            days,
-            planning_hours_per_day,
-            (
-              select array_agg(w::date) from generate_series(
-                date_trunc('week', starts_on) + (
-                    --
-                    -- Absences starting on a weekend and continuing into the
-                    -- next week start with the next monday, those on a
-                    -- weekend only count in their week
-                    --
-                    case when extract('isodow' from starts_on) >= 6
-                        and coalesce(ends_on, starts_on)
-                            >= date_trunc('week', starts_on) + '7 days'::interval
-                    then '7 days'::interval else '0 days'::interval end
-                ),
-                date_trunc('week', coalesce(ends_on, starts_on)),
-                '7 days'
-              ) as w
-            ) as weeks
-          from awt_absence
-          where awt_absence.user_id = users.user_id
-            -- Corrections of the working time aren't absences
-            and reason <> 'correction'
+            id,
+            days * planning_hours_per_day as hours,
+            date_trunc('week', starts_on)::date as first_week,
+            date_trunc('week', day)::date as day_week,
+            (extract('isodow' from day) < 6)::int as weekday
+        from awt_absence,
+            generate_series(starts_on, coalesce(ends_on, starts_on), '1 day') as day
+        where awt_absence.user_id = users.user_id
+          -- Corrections of the working time aren't absences
+          and reason <> 'correction'
+    ), absence_weeks as (
+        select
+            id,
+            hours,
+            first_week,
+            day_week,
+            sum(weekday) as weekdays,
+            sum(sum(weekday)) over (partition by id) as total
+        from absence_days
+        group by id, hours, first_week, day_week
     )
-    --
-    -- Calculate the planning hours for each absence and distribute the hours
-    -- over all weeks in which the absence takes place
-    --
     select
-      abs_user_id,
-      sum(days * planning_hours_per_day / cardinality(weeks)) as abs_hours,
-      unnest(weeks) as abs_week
-    from sq
-    group by abs_user_id, abs_week
+      users.user_id as abs_user_id,
+      day_week as abs_week,
+      sum(
+        case
+          when total > 0 then hours * weekdays / total
+          when day_week = first_week then hours
+          else 0
+        end
+      ) as abs_hours
+    from absence_weeks
+    group by day_week
 
 ) as absences
 on week=abs_week and user_id=abs_user_id

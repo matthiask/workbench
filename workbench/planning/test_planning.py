@@ -1146,6 +1146,30 @@ class CapacityTest(TestCase):
         check([(saturday, saturday + dt.timedelta(days=1), 1)], [32, 40], [8, 0])
         check([(saturday, next_week + dt.timedelta(days=4), 5)], [40, 0], [0, 40])
 
+    def test_absences_by_weekdays(self):
+        """Absences are distributed over their weeks by their weekdays: the
+        week in the middle of an absence from a Friday to the Monday two
+        weeks later is fully taken"""
+        week = dt.date(2026, 11, 2)
+        weeks = [week, week + dt.timedelta(days=7), week + dt.timedelta(days=14)]
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), percentage=100
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=week + dt.timedelta(days=4),
+            ends_on=weeks[2],
+            days=7,
+        )
+        planning = reporting.Planning(weeks=weeks, users=[user])
+        self.assertEqual(planning.capacity()["total"], [32, 0, 32])
+        planning.add_absences(Absence.objects.all())
+        self.assertEqual(
+            [sum(row[0] for row in cell) for cell in planning._absences[user]],
+            [8, 40, 8],
+        )
+
     def test_capacity_public_and_company_holiday_on_the_same_day(self):
         """A day is free at most once, like in the annual working time"""
         week = dt.date(2026, 12, 21)

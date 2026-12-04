@@ -898,12 +898,13 @@ working_days = Σ percentage / 100 × (weekdays of the week within the employmen
                                      − Σ min(Σ holiday.fraction per day, 1) on those days)
 capacity = working_days × planning_hours_per_day
          − Σ planned_hours / cardinality(weeks)              (all PlannedWork of the user with that week)
-         − Σ absence.days × planning_hours_per_day / n_weeks (absences touching that week, no corrections)
+         − Σ absence.days × planning_hours_per_day
+             × weekdays of the absence in that week / its weekdays   (no corrections)
 ```
 
 - `planning_hours_per_day` is a per-user field (default 8), separate from the WTM's `working_time_per_day`.
 - Planned work counts whether it is provisional or not and whatever state the project has, distributed evenly over its weeks.
-- Absences of all reasons count (including `other`) except working time corrections (`correction`), which aren't absences. Their days are not scaled by the percentage (days as entered) and are distributed evenly over the calendar weeks from `date_trunc('week', starts_on)` (moved to the next week if the absence starts on a weekend and continues into the next week; absences on a weekend only count in their week, in the shown absences too) to `date_trunc('week', ends_on)` (`starts_on` if there is no end date).
+- Absences of all reasons count (including `other`) except working time corrections (`correction`), which aren't absences. Their days are not scaled by the percentage (days as entered) and are distributed over their weeks by the weekdays (Monday to Friday, holidays not left out) they cover in each week, from `starts_on` to `ends_on` (`starts_on` if there is no end date): an absence from a Friday to the Monday two weeks later takes 1/7, 5/7 and 1/7 of its hours. Absences only on a weekend count in their week, in the shown absences too (`absence_week_shares()`).
 - Holidays: those of the user's WTM on the weekdays of an employment (both kinds), scaled by that employment's percentage. A public and a company holiday on the same day free it only once, like in the annual working time.
 - Weeks without an employment (e.g. after someone left) have no working days: their capacity is minus the planned work, so it shows as overbooked. Employments starting or ending during a week count for their weekdays only, e.g. a change from 50% to 100% on Wednesday gives 2 days at 50% and 3 at 100%.
 - `total` = sum over users per week.
@@ -911,7 +912,7 @@ capacity = working_days × planning_hours_per_day
 Worked example (made-up): 80%, `planning_hours_per_day` 8. In this week there is a public holiday on Monday (fraction 1), a vacation from Tuesday to Wednesday (`days = 2`, `ends_on` set), and planned work of 30 h spread over 3 weeks.
 working days `0.8 × (5 − 1) = 3.2`, `3.2 × 8 = 25.6` − `30 / 3 = 10` − `2 × 8 = 16` = **−0.4 h** (slightly overbooked).
 
-The display rows "absences" and "by week" in the same planning (`add_absences`, `add_public_holidays`) are computed in Python and spread absences over their weeks the same way, also over the weeks which aren't shown.
+The display rows "absences" and "by week" in the same planning (`add_absences`, `add_public_holidays`) are computed in Python and distribute absences over their weeks the same way, also over the weeks which aren't shown.
 Code: `workbench/planning/reporting.py:Planning.capacity`, `Planning.add_absences`, `Planning.add_public_holidays`, `user_planning`, `team_planning`. API: `workbench/planning/api.py:planning_export`.
 
 ## Deals
