@@ -304,6 +304,28 @@ class AnonymizeTest(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.anonymized_on, dt.date.today())
 
+    def test_admin_log_entries_about_them(self):
+        """Admin log entries about the user and their rows go, those about
+        others stay"""
+        user = factories.UserFactory.create(_full_name="Hans Muster")
+        other = factories.UserFactory.create()
+        absence = factories.AbsenceFactory.create(user=user)
+        for obj in [user, absence, other]:
+            LogEntry.objects.create(
+                user=other,
+                content_type=ContentType.objects.get_for_model(obj),
+                object_id=str(obj.pk),
+                object_repr=str(obj),
+                action_flag=CHANGE,
+            )
+        user.is_active = False
+        user.save()
+        anonymize(user)
+        self.assertEqual(
+            list(LogEntry.objects.values_list("object_repr", flat=True)),
+            [str(other)],
+        )
+
     def test_failing_part_way(self):
         """Users anonymized before a failure lose their initials in the audit
         log too"""

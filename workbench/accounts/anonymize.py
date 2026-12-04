@@ -11,7 +11,9 @@ import datetime as dt
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.hashers import make_password
+from django.contrib.contenttypes.models import ContentType
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils.crypto import get_random_string
 from django.utils.translation import override
 
@@ -101,10 +103,22 @@ def anonymize_users():
 
 
 def anonymize(user):
+    # Admin log entries by the user and about the user and their rows
+    about = Q(
+        content_type=ContentType.objects.get_for_model(User), object_id=str(user.pk)
+    )
+    for model in USER_TABLES:
+        about |= Q(
+            content_type=ContentType.objects.get_for_model(model),
+            object_id__in=[
+                str(pk)
+                for pk in model.objects.filter(user=user).values_list("pk", flat=True)
+            ],
+        )
+    LogEntry.objects.filter(Q(user=user) | about).delete()
     for model in [Absence, Break, InternalTypeUser, Timestamp, VacationDaysOverride]:
         model.objects.filter(user=user).delete()
     APIToken.objects.filter(user=user).delete()
-    LogEntry.objects.filter(user=user).delete()
     Employment.objects.filter(user=user).update(notes="")
     user.pinned_projects.clear()
     user.pinned_services.clear()
