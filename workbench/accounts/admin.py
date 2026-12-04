@@ -171,6 +171,13 @@ class UserAdmin(UserAdmin):
             )
         super().save_model(request, obj, form, change)
 
+    def save_formset(self, request, form, formset, change):
+        from workbench.awt.admin import warn_about_cut_off_employments
+
+        super().save_formset(request, form, formset, change)
+        if formset.model is Employment:
+            warn_about_cut_off_employments(request, formset.deleted_objects)
+
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         if check := getattr(request, "_absences_check", None):

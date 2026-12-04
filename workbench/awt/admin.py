@@ -1,3 +1,5 @@
+import datetime as dt
+
 from admin_ordering.admin import OrderableAdmin
 from django.contrib import messages
 from django.db.models import Q
@@ -7,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from workbench.awt import models
 from workbench.awt.reporting import absence_suggestions, changed_absences_message
 from workbench.tools import admin
+from workbench.tools.formats import local_date_format
 
 
 class AbsencesCheck:
@@ -21,6 +24,34 @@ class AbsencesCheck:
         after = absence_suggestions(self.absences())
         if message := changed_absences_message(self.before, after):
             messages.warning(request, message)
+
+
+def warn_about_cut_off_employments(request, deleted):
+    """Saving an employment cut the previous one off the day before it
+    started; deleting it doesn't extend the previous one again"""
+    for employment in deleted:
+        previous = models.Employment.objects.filter(
+            user=employment.user_id,
+            date_until=employment.date_from - dt.timedelta(days=1),
+        ).first()
+        if previous and not models.Employment.objects.filter(
+            user=employment.user_id,
+            date_from__lte=employment.date_from,
+            date_until__gte=employment.date_from,
+        ):
+            messages.warning(
+                request,
+                _(
+                    "The employment %(employment)s of %(user)s ended the day"
+                    " before the deleted one started and isn't extended:"
+                    " %(user)s isn't employed from %(date)s anymore."
+                )
+                % {
+                    "employment": previous,
+                    "user": previous.user,
+                    "date": local_date_format(employment.date_from),
+                },
+            )
 
 
 def overlapping_absences(starts_on, ends_on, **kwargs):
@@ -108,12 +139,14 @@ class EmploymentAdmin(admin.ReadWriteModelAdmin):
         check = AbsencesCheck(lambda: employment_absences(obj))
         super().delete_model(request, obj)
         check.warn(request)
+        warn_about_cut_off_employments(request, [obj])
 
     def delete_queryset(self, request, queryset):
         employments = list(queryset)
         check = AbsencesCheck(lambda: employment_absences(*employments))
         super().delete_queryset(request, queryset)
         check.warn(request)
+        warn_about_cut_off_employments(request, employments)
 
 
 @admin.register(models.Absence)

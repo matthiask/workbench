@@ -1852,6 +1852,31 @@ class AbsenceChangesByOthersTest(TestCase):
         )
         self.assertContains(response, "5.00 days, the target counts 2.00")
 
+    def test_deleting_employments_warns_about_gaps(self):
+        """Deleting an employment which cut the previous one off warns that
+        the previous one isn't extended"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        later = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 7, 1), percentage=50
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            f"/admin/awt/employment/{later.pk}/delete/", {"post": "yes"}, follow=True
+        )
+        self.assertContains(response, "The employment 01.01.2026 - 30.06.2026 of")
+        self.assertContains(response, "isn&#x27;t extended")
+
+        # Deleting the last one doesn't
+        response = self.client.post(
+            f"/admin/awt/employment/{user.employments.get().pk}/delete/",
+            {"post": "yes"},
+            follow=True,
+        )
+        self.assertNotContains(response, "isn&#x27;t extended")
+
     def test_working_time_model_change_checks_absences(self):
         """Changing a user's working time model (other holidays) warns about
         their absences too"""

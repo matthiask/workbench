@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 13:25+0100\n"
+"POT-Creation-Date: 2026-12-04 13:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -591,6 +591,11 @@ msgstr "aufgezeichnete Aktion"
 #: workbench/audit/models.py
 msgid "logged actions"
 msgstr "aufgezeichnete Aktionen"
+
+#: workbench/awt/admin.py
+#, python-format
+msgid "The employment %(employment)s of %(user)s ended the day before the deleted one started and isn't extended: %(user)s isn't employed from %(date)s anymore."
+msgstr "Das Anstellungsverhältnis %(employment)s von %(user)s endete am Tag vor dem Beginn des gelöschten und wird nicht verlängert: %(user)s ist ab %(date)s nicht mehr angestellt."
 
 #: workbench/awt/admin.py workbench/awt/models.py workbench/awt/pdf.py
 #: workbench/templates/reporting/accepted_deals.html
