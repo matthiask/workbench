@@ -84,8 +84,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   ihre letzte Person archiviert (oder zu einer anderen Organisation
   verschoben oder mit einer Person einer anderen Organisation
   zusammengeführt), wird auch die Organisation archiviert,
-  ausser sie hat offene Projekte oder Geschäfte, aktive Sites oder laufende
-  Stapelrechnungen. Wird eine Organisation mit solchen oder mit aktiven
+  ausser sie hat offene Projekte oder Geschäfte, Kundenarbeit auf offenen
+  Projekten, aktive Sites oder laufende Stapelrechnungen. Wird eine Organisation mit solchen oder mit aktiven
   Personen mit einer archivierten zusammengeführt, ist diese nicht mehr
   archiviert.
   Workbench warnt, wenn die letzte Kontaktperson für

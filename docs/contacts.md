@@ -76,7 +76,8 @@ fields follow for sorting and filtering.
   its active sites and running recurring invoices; archiving its
   last person (or moving it to another organization, or merging it into a
   person of another organization) archives the organization too, unless it has open projects
-  or deals, active sites or running recurring invoices. Merging an
+  or deals, external work on open projects, active sites or running
+  recurring invoices. Merging an
   organization with any of those or with active people into an archived one
   unarchives it. Archiving the last
   contact for outages of an active site warns.

@@ -1588,6 +1588,28 @@ class ContactsTest(TestCase):
         recurring.save()
         self.assertEqual(update_organization_archival(person), organization)
 
+    def test_archive_organization_providing_external_work(self):
+        """External work of open projects keeps its provider active"""
+        from workbench.planning.models import ExternalWork
+
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(), is_archived=True
+        )
+        organization = person.organization
+        project = factories.ProjectFactory.create()
+        ExternalWork.objects.create(
+            project=project,
+            provided_by=organization,
+            title="Printing",
+            weeks=[monday()],
+            created_by=project.owned_by,
+        )
+        self.assertIsNone(update_organization_archival(person))
+
+        project.closed_on = dt.date.today()
+        project.save()
+        self.assertEqual(update_organization_archival(person), organization)
+
     def test_moving_last_person_archives_organization(self):
         """Moving the last active person to another organization archives the
         previous one, like merging, in the form and the API"""

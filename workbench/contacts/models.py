@@ -618,13 +618,17 @@ def archive_organization_without_people(organization):
 
 
 def organization_in_use(organization):
-    """Open projects or deals, active sites or running recurring invoices keep
-    organizations active"""
+    """Open projects or deals, external work of open projects, active sites
+    or running recurring invoices keep organizations active"""
     from workbench.deals.models import Deal
+    from workbench.planning.models import ExternalWork
     from workbench.projects.models import Project
 
     return (
         Project.objects.open().filter(customer=organization).exists()
+        or ExternalWork.objects.filter(
+            provided_by=organization, project__closed_on__isnull=True
+        ).exists()
         or Deal.objects.filter(customer=organization, status=Deal.OPEN).exists()
         or any(
             queryset.exists()
