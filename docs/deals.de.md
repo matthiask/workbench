@@ -45,7 +45,8 @@ einer Offerte im selben Projekt (etwa eine Überarbeitung) werden mit den
 offenen Geschäften des Originals verbunden.
 
 Offerten lassen sich auch nachträglich mit einem akzeptierten Geschäft
-verbinden, ausser sie wurden abgelehnt, etwa die detaillierte Offerte zu
+verbinden, ausser sie wurden abgelehnt (Leistungsgruppen werden nie
+versandt, sie werden nicht verbunden), etwa die detaillierte Offerte zu
 einem Auftrag, den das Geschäft zusammenfasst; dabei ändert sich nichts,
 die Offerte behält ihren Status. Die gewonnenen Geschäfte zählen
 akzeptierte Offerten ohne Geschäft separat dazu, eine fehlende Verbindung

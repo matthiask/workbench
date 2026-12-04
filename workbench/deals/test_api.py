@@ -732,7 +732,8 @@ class DealsAPITest(TestCase):
                     ["offers", 0],
                     (
                         f"The offer {declined.code} is Declined, declined and"
-                        " discarded offers can't be linked to accepted deals."
+                        " discarded offers and service groups can't be linked"
+                        " to accepted deals."
                     ),
                 )
             ],

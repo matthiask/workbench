@@ -38,7 +38,7 @@ deals next to its offers. Copies of an offer in the same project (e.g. a
 revision) are linked to the original's open deals.
 
 Offers can also be linked to an accepted deal later, unless they have
-been declined, e.g. the detailed offer of a contract the deal sums up;
+been declined (service groups are never sent, they aren't linked), e.g. the detailed offer of a contract the deal sums up;
 nothing changes, the offer keeps its status. The accepted deals report
 counts accepted offers without deal on their own, so a missing link
 counts the work twice. Accepted offers whose deals have all been declined

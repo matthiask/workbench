@@ -1343,6 +1343,19 @@ class DealsTest(TestCase):
         )
         self.assertContains(response, "only offers which are in preparation")
 
+        # Service groups are never sent, neither to open nor accepted deals
+        group = factories.OfferFactory.create(
+            project=offer.project, status=Offer.SERVICE_GROUP
+        )
+        response = self.client.post(deal.urls["add_offer"], {"modal-offer": group.pk})
+        self.assertContains(response, "only offers which are in preparation")
+        Deal.objects.filter(pk=deal.pk).update(
+            status=Deal.ACCEPTED, closed_on=in_days(-1)
+        )
+        response = self.client.post(deal.urls["add_offer"], {"modal-offer": group.pk})
+        self.assertContains(response, "service groups can")
+        Deal.objects.filter(pk=deal.pk).update(status=Deal.OPEN, closed_on=None)
+
         other = factories.OfferFactory.create()
         response = self.client.post(deal.urls["add_offer"], {"modal-offer": other.pk})
         self.assertContains(response, "belongs to a project of")
@@ -1385,7 +1398,7 @@ class DealsTest(TestCase):
         response = self.client.post(
             deal.urls["add_offer"], {"modal-offer": declined.pk}
         )
-        self.assertContains(response, "declined and discarded offers can")
+        self.assertContains(response, "declined and discarded offers and")
 
         # Sent offers stay sent, the deal stays accepted
         response = self.client.post(deal.urls["add_offer"], {"modal-offer": offered.pk})

@@ -738,8 +738,9 @@ class SetStatusForm(ModelForm):
         return instance
 
 
-# Closing a deal accepts or declines its offers, closed offers are settled
-LINKABLE_OFFER_STATUSES = {Offer.IN_PREPARATION, Offer.SERVICE_GROUP, Offer.OFFERED}
+# Closing a deal accepts or declines its offers, closed offers are settled;
+# service groups are never sent (existing links stay)
+LINKABLE_OFFER_STATUSES = {Offer.IN_PREPARATION, Offer.OFFERED}
 
 
 @add_prefix("modal")
@@ -789,12 +790,17 @@ class RelatedOfferForm(Form):
                 _("The offer %(offer)s is already linked to this deal.")
                 % {"offer": offer.code},
             )
-        elif late and offer.status in {Offer.DECLINED, Offer.DISCARDED}:
+        elif late and offer.status in {
+            Offer.DECLINED,
+            Offer.DISCARDED,
+            Offer.SERVICE_GROUP,
+        }:
             self.add_error(
                 "offer",
                 _(
                     "The offer %(offer)s is %(status)s, declined and discarded"
-                    " offers can't be linked to accepted deals."
+                    " offers and service groups can't be linked to accepted"
+                    " deals."
                 )
                 % {"offer": offer.code, "status": offer.get_status_display()},
             )
@@ -803,7 +809,7 @@ class RelatedOfferForm(Form):
                 "offer",
                 _(
                     "The offer %(offer)s is %(status)s, only offers which are"
-                    " in preparation, service groups or offered can be linked."
+                    " in preparation or offered can be linked."
                 )
                 % {"offer": offer.code, "status": offer.get_status_display()},
             )

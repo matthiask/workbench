@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:08+0100\n"
+"POT-Creation-Date: 2026-12-04 17:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2226,13 +2226,13 @@ msgstr "Die Offerte %(offer)s ist bereits mit diesem Geschäft verbunden."
 
 #: workbench/deals/forms.py
 #, python-format
-msgid "The offer %(offer)s is %(status)s, declined and discarded offers can't be linked to accepted deals."
-msgstr "Die Offerte %(offer)s hat den Status «%(status)s», abgelehnte und verworfene Offerten lassen sich nicht mit akzeptierten Geschäften verbinden."
+msgid "The offer %(offer)s is %(status)s, declined and discarded offers and service groups can't be linked to accepted deals."
+msgstr "Die Offerte %(offer)s hat den Status «%(status)s», abgelehnte und verworfene Offerten und Leistungsgruppen lassen sich nicht mit akzeptierten Geschäften verbinden."
 
 #: workbench/deals/forms.py
 #, python-format
-msgid "The offer %(offer)s is %(status)s, only offers which are in preparation, service groups or offered can be linked."
-msgstr "Die Offerte %(offer)s hat den Status «%(status)s», nur Offerten in Vorbereitung, Leistungsgruppen und offerierte Offerten können verbunden werden."
+msgid "The offer %(offer)s is %(status)s, only offers which are in preparation or offered can be linked."
+msgstr "Die Offerte %(offer)s hat den Status «%(status)s», nur Offerten in Vorbereitung und offerierte Offerten können verbunden werden."
 
 #: workbench/deals/forms.py
 #, python-format
