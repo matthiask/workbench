@@ -3466,6 +3466,12 @@ planned_work:
         open_deal.refresh_from_db()
         self.assertEqual(open_deal.status, Deal.ACCEPTED)
         result = self.wb("deals", "reopen", open_deal.pk)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("deal-accepted", result.output)
+        result = self.wb(
+            "deals", "reopen", open_deal.pk, "--ignore-warning", "deal-accepted"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
         open_deal.refresh_from_db()
         self.assertEqual(open_deal.status, Deal.OPEN)
 

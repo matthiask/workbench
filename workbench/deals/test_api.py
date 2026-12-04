@@ -571,6 +571,11 @@ class DealsAPITest(TestCase):
         )
 
         response = post({"status": "open"})
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["deal-accepted"]
+        )
+        response = post({"status": "open"}, "?ignore_warnings=deal-accepted")
+        self.assertEqual(response.status_code, 200, response.content)
         deal.refresh_from_db()
         self.assertEqual((deal.status, deal.closed_on), (Deal.OPEN, None))
 

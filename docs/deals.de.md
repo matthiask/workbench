@@ -88,4 +88,6 @@ schlägt Workbench das letzte Abschlussdatum vor. Offerten lassen sich nur
 von offenen Geschäften lösen. Das Löschen eines gewonnenen Geschäfts
 warnt: Die Auswertungen zählen es, auch in vergangenen Monaten, und seine
 akzeptierten Offerten zählen danach als akzeptierte Offerten ohne
-Geschäft. Lösche nur Duplikate.
+Geschäft. Lösche nur Duplikate. Auch das Wiedereröffnen eines gewonnenen
+Geschäfts warnt: Bis es wieder abgeschlossen ist, zählen weder es noch
+seine akzeptierten Offerten, auch in vergangenen Monaten.

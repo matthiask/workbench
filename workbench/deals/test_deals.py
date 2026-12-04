@@ -197,6 +197,29 @@ class DealsTest(TestCase):
             f"Open since {local_date_format(dt.date.today())}",
         )
 
+    def test_reopening_accepted_deals_warns(self):
+        """Reopening an accepted deal changes the accepted deals of its month,
+        also past ones; it warns like deleting it"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-40),
+            closing_type=factories.ClosingTypeFactory.create(),
+        )
+        self.client.force_login(deal.owned_by)
+        url = deal.urls["set_status"] + f"?status={Deal.OPEN}"
+
+        response = self.client.post(url)
+        self.assertContains(response, 'value="deal-accepted"')
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.ACCEPTED)
+
+        response = self.client.post(
+            url, {WarningsForm.ignore_warnings_id: "deal-accepted"}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.OPEN)
+
     def test_protected_m2m(self):
         """Deleting an attribute group where attributes exist already does not work"""
         deal = factories.DealFactory.create()

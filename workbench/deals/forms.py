@@ -431,11 +431,12 @@ class SetStatusForm(ModelForm):
                 raise BadRequest from exc
         was_open = instance.closed_on is None
         # The API sets the new status on the instance already
-        status_changes = (
-            not instance.pk
-            or Deal.objects.filter(pk=instance.pk).values_list("status", flat=True)[0]
-            != status
+        self.status_before = (
+            Deal.objects.filter(pk=instance.pk).values_list("status", flat=True)[0]
+            if instance.pk
+            else None
         )
+        status_changes = self.status_before != status
         instance.status = status
         if instance.status in {Deal.ACCEPTED, Deal.DECLINED}:
             # Closed deals keep their date when changing the closing
@@ -563,6 +564,16 @@ class SetStatusForm(ModelForm):
 
     def clean(self):
         data = super().clean()
+        if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
+            self.add_warning(
+                _(
+                    "This deal has been accepted, the accepted deals report"
+                    " counts it, also in past months. Reopened, it counts"
+                    " nowhere until it's closed again, nor do its accepted"
+                    " offers."
+                ),
+                code="deal-accepted",
+            )
         if data["status"] != Deal.OPEN and not data.get("closing_type"):
             self.add_error(
                 "closing_type", _("This field is required when closing a deal.")

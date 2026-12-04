@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:42+0100\n"
+"POT-Creation-Date: 2026-12-04 14:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2177,6 +2177,10 @@ msgstr "Offerten in Vorbereitung sind ausgewählt, auch solche, die schon akzept
 #: workbench/deals/forms.py
 msgid "Some of these offers have planning entries after the current week linked to them. Delete them now that the offers are being declined?"
 msgstr "Einige dieser Offerten haben Planungseinträge nach der laufenden Woche. Sollen diese jetzt, wo die Offerten abgelehnt werden, gelöscht werden?"
+
+#: workbench/deals/forms.py
+msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Reopened, it counts nowhere until it's closed again, nor do its accepted offers."
+msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt es, auch in vergangenen Monaten. Wieder offen zählt es nirgends, bis es wieder abgeschlossen ist, und seine akzeptierten Offerten auch nicht."
 
 #: workbench/deals/forms.py
 msgid "This field is required when closing a deal."

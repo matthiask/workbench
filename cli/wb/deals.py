@@ -349,14 +349,14 @@ def close_deal(
 
 @deals.command("reopen")
 @click.argument("deal_id", type=int)
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def reopen_deal(deal_id, dry_run, as_json):
-    """Open a closed deal again"""
+@change_options()
+def reopen_deal(deal_id, ignore_warnings, dry_run, as_json):
+    """Open a closed deal again (accepted deals warn: past months of the
+    accepted deals change)"""
     data = request(
         "POST",
         f"deals/{deal_id}/status/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json={"status": "open"},
     )
     _echo_saved_deal(data, dry_run=dry_run, as_json=as_json)

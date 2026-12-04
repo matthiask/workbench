@@ -73,3 +73,5 @@ offers as they are; closing it again offers its last closing date. Offers
 can only be unlinked from open deals. Deleting an accepted deal warns:
 the reports count it, also in past months, and its accepted offers count
 as accepted offers without deal afterwards. Delete only duplicates.
+Reopening an accepted deal warns too: until it's closed again, neither
+it nor its accepted offers count, also in past months.
