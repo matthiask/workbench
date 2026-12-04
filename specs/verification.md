@@ -9,7 +9,36 @@ state.
 
 ## Open
 
-Nothing.
+Round 22 (2026-12-04), decided, to do:
+
+- Planning: weeks more than two years ahead are refused only when they're
+  added (unchanged stored weeks stay saveable): the batch move skips the
+  check, the planned and external work forms check the stored weeks
+  instead of the submitted ones.
+- Closing projects (by hand and the Monday task): service groups stay
+  service groups, but they don't keep deals open (`deals_settled_by()`).
+  Deals refuse new links to service groups.
+- The offer form's `not-in-deal` warning also names deals linking the
+  project directly (an offer accepted on a project of an old accepted deal
+  counts nowhere, the deal covers it).
+- Squeeze splits absences over months by weekdays, like planning.
+- Warnings: linking a project with accepted offers or invoiced maintenance
+  to an accepted deal (like reopening, `deal-accepted`); closing a project
+  by hand with projected invoices not invoiced yet.
+
+Round 22, not decided yet (fix or record):
+
+- `hours-without-rate` warns about entries with `hours_for_invoicing=0`
+  and ignores the logbook cutoff date (`CreateProjectInvoiceForm.clean()`).
+- `AbsenceForm` accepts anonymized users by ID (`User.objects.all()`).
+- `GET /api/projects/stats/` returns planned hours without `PLANNING`.
+- `organization_in_use()` ignores upcoming external work: merging or
+  archiving can archive an organization providing external work.
+- `merge_people()` doesn't call `take_over_organization()` when the kept
+  person takes the primary contact.
+- `PlannedWorkForm`'s `?copy=` loads planned work of other projects, its
+  offer and milestone are dropped silently.
+- The planning import's results list weeks unsorted.
 
 ## Decided
 
@@ -282,6 +311,11 @@ Nothing.
   days (Monday to Friday), not evenly by days.
 - Projected invoices are about the invoices of their own project: budget
   transfers and invoices of other projects don't use them up.
+- Freezing doesn't freeze the accruals: the nightly task recomputes the
+  month ends of the last two years, also frozen ones (cancellations and
+  late changes have to show).
+- Logged costs may be dated in frozen months (only the past-year warning),
+  changing that month's third party costs and gross margin.
 
 ### Time: logbook, timer, absences, working time
 
