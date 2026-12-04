@@ -9,32 +9,9 @@ state.
 
 ## Open
 
-Risks of the twentieth round (2026-12-04) without a decision yet:
-
-- Closing old projects: when the owners' mail fails after closing (fairy
-  tasks run without a transaction), the projects stay closed and
-  announced and nobody hears about them; the productivity digest is
-  skipped too.
-- Closing old projects: a maintenance project linked to an open deal only
-  through `Deal.related_projects` (not through offers) isn't kept open by
-  the deal's decision date.
-- Closing old projects: a credited down payment's service period still
-  keeps its project open (only cancelled invoices are left out).
-- Closing old projects: the API and `wb` show the stored
-  `close_announced_on`, also after new activity made it lapse.
-- Anonymizing users: inactive users whose employment was never closed
-  (`date_until` open) count as employed in every year, so once
-  anonymized, every year's annual working time hides its sums.
-- Anonymizing users: people and organizations whose primary contact is
-  anonymized can only be reassigned with suggestions or one by one (`wb
-  people reassign --from` needs a short name).
-- Absences: moving the end of an absence spanning a month end within the
-  next month changes the monthly split, but isn't reported to personnel
-  administration.
 - User management in the web interface for `PERSONNEL_ADMINISTRATION`
-  (users, employments with editing helpers, working time models, vacation
-  day overrides) instead of the Django admin: to be specified
-  (`specs/user-management.md`).
+  instead of the Django admin: specified in `specs/user-management.md`,
+  decisions pending.
 
 ## Decided
 
@@ -45,7 +22,9 @@ Risks of the twentieth round (2026-12-04) without a decision yet:
   can't be reactivated. Squeeze refuses periods more than ten years back
   (their absences and internal types are gone); the API outputs `#17`,
   which no filter accepts; links of the web interface filter the logbook
-  by them.
+  by them. Their contacts can't be reassigned by short name (suggestions
+  work), anonymizing archives those still having them as their primary
+  contact. Inactive users can't have an employment without end.
 
 ### Invoices and payments
 
@@ -292,6 +271,9 @@ Risks of the twentieth round (2026-12-04) without a decision yet:
   uses up the vacation day and counts the sickness, which evens out;
   duplicate sickness entries don't, and that week's planning capacity is
   too low.
+- Moving the end of an absence spanning a month end within the next
+  month isn't reported to personnel administration (monthly sums aren't
+  exact anyway).
 - Absences can't span the year end (vacations across it are two absences),
   may have up to 999.99 days, and count in their week also on a weekend.
 - Past years' absences are locked by the absent person's `LATE_LOGGING`
@@ -443,6 +425,11 @@ Risks of the twentieth round (2026-12-04) without a decision yet:
 - Mails to colleagues are in their language (except the recurring
   invoices mail, in the PDF language); mails and documents to customers in
   the PDF language.
+- Closing old projects: when the owners' mail fails after closing, the
+  projects stay closed and announced; productivity hears about closed
+  projects with work not invoiced, careful but not fearful. Credited
+  down payments' service periods still keep projects open (credits are
+  rare). The API and `wb` show the stored `close_announced_on`.
 - Closing old projects: deleting or moving logged hours and moving
   services don't clear the cached old projects (logging all the time
   would); the project page and the filter catch up within the hour, the
