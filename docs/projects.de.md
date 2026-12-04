@@ -51,7 +51,8 @@ Das Schliessen:
   sind wieder akzeptiert),
 - lehnt offene Geschäfte ab, deren Offerten dann nicht mehr verfolgt
   werden (mit einer Warnung vorher; Geschäfte, die mit einem anderen
-  offenen Projekt verknüpft sind, bleiben offen),
+  offenen Projekt verknüpft sind, bleiben offen; Leistungsgruppen bleiben,
+  wie sie sind, und halten Geschäfte nicht offen),
 - fragt, ob die geplante Arbeit nach der laufenden Woche gelöscht werden
   soll,
 - lässt das Erfassen noch 14 Tage mit einer Warnung zu und sperrt es

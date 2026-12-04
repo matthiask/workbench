@@ -413,6 +413,32 @@ class OldProjectsTest(TestCase):
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.DECLINED)
 
+    def test_service_groups_dont_keep_deals_open(self):
+        """Service groups of the closed project stay service groups, but
+        they don't keep its deals open; those of other open projects do"""
+        project = old_project()
+        sent = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 5, 31),
+        )
+        group = offer(project, status=Offer.SERVICE_GROUP)
+        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
+        deal.related_offers.add(sent, group)
+        other = factories.OfferFactory.create(status=Offer.SERVICE_GROUP)
+        kept = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
+        kept.related_offers.add(sent, other)
+
+        settled = close(project, MONDAY)
+        self.assertEqual(settled["deals"], [deal])
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
+        group.refresh_from_db()
+        self.assertEqual(group.status, Offer.SERVICE_GROUP)
+        kept.refresh_from_db()
+        self.assertEqual(kept.status, Deal.OPEN)
+
     def test_activity(self):
         """Activity after the announcement stops the closing, the project is
         announced again once it's old again"""

@@ -10,7 +10,7 @@ from collections import defaultdict
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import F, Max, Q
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.utils import timezone
 from django.utils.translation import gettext as _, override
@@ -372,7 +372,10 @@ def decline_deals(deals, day):
 def deals_settled_by(offers):
     """Open deals which aren't pursued anymore once the offers are settled
     (also before they are): none of their other offers is pursued and they
-    link no other open project directly"""
+    link no other open project directly. Service groups of the offers'
+    projects or of closed projects stay service groups, they can't lead
+    anywhere"""
+    project_ids = {offer.project_id for offer in offers}
     return [
         deal
         for deal in Deal.objects
@@ -382,11 +385,12 @@ def deals_settled_by(offers):
         if not deal.related_offers
         .exclude(status__in=Offer.NOT_PURSUED)
         .exclude(pk__in=[offer.pk for offer in offers])
+        .exclude(
+            Q(project__in=project_ids) | Q(project__closed_on__isnull=False),
+            status=Offer.SERVICE_GROUP,
+        )
         .exists()
-        and not deal.related_projects
-        .open()
-        .exclude(id__in={offer.project_id for offer in offers})
-        .exists()
+        and not deal.related_projects.open().exclude(id__in=project_ids).exists()
     ]
 
 

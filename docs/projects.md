@@ -44,7 +44,8 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
   (those accepted before and put back into preparation for editing are
   accepted again),
 - declines open deals whose offers aren't pursued anymore then (with a
-  warning first; deals linking another open project stay open),
+  warning first; deals linking another open project stay open; service
+  groups stay as they are and don't keep deals open),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
 - warns about down payments which haven't been applied to an invoice
