@@ -16,6 +16,7 @@ from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.closing import (
+    close,
     close_old_projects,
     old_project_ids,
     old_projects,
@@ -379,6 +380,38 @@ class OldProjectsTest(TestCase):
             for message in [owner, digest]:
                 self.assertIn(str(sent), message.body)
                 self.assertIn("200.00", html_mail(message))
+
+    def test_deals_linking_other_open_projects_stay_open(self):
+        """Closing doesn't decline a deal which still links another open
+        project directly (e.g. its maintenance)"""
+        project = old_project()
+        sent = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 5, 31),
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        deal = factories.DealFactory.create(created_at=LONG_AGO)
+        deal.related_offers.add(sent)
+        maintenance = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        deal.related_projects.add(maintenance, project)
+
+        settled = close(project, MONDAY)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.OPEN)
+        self.assertEqual(settled["deals"], [])
+
+        # Not once the other project is closed too
+        maintenance.closed_on = MONDAY
+        maintenance.save()
+        project.closed_on = None
+        project.save()
+        sent.status = Offer.OFFERED
+        sent.save()
+        close(project, MONDAY)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
 
     def test_activity(self):
         """Activity after the announcement stops the closing, the project is

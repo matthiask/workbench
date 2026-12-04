@@ -69,7 +69,9 @@ geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
 Aktivität seither abgelaufen ist. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
-abgelehnt und Geschäfte, deren Offerten dann alle abgelehnt sind, auch.
+abgelehnt und Geschäfte, deren Offerten dann alle abgelehnt sind, auch
+(ausser sie sind mit einem anderen offenen Projekt verknüpft, z.B. der
+Wartung).
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
 rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
 Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch

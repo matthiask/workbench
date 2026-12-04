@@ -60,7 +60,8 @@ paid in advance with down payments for a service period are announced as
 soon as the period has ended without activity since. The mail
 lists what closing does: offers in preparation are settled like above,
 sent offers nobody answered are declined, and deals whose offers are all
-declined then too. Work not invoiced of CHF 500 or more stands out:
+declined then too (unless they link another open project, e.g. its
+maintenance). Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the
 closing: log the time you spend on the project (also a short follow-up
 mail or a call), invoice what's left or check the open to-dos.

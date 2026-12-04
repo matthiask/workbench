@@ -98,7 +98,8 @@ are exactly two weeks.
      open deals directly with their decision ahead too, decided
      2026-12-04),
    - open deals linked to these offers whose offers are now all declined or
-     discarded are declined too, closed on the same day, with the automatic
+     discarded (and which link no other open project directly, decided
+     2026-12-04) are declined too, closed on the same day, with the automatic
      closing type (see Data),
    - planned work: nothing to delete (future work blocks closing), past
      work stays,

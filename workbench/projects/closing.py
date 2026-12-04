@@ -349,24 +349,36 @@ def close(project, today):
             offer.closed_on = today
             offer.save()
             settled["declined"].append(offer)
-        settled["deals"] = []
         offers = [
             offer
             for offers in settled.values()
             for offer in offers
             if isinstance(offer, Offer)
         ]
-        for deal in Deal.objects.filter(
-            status=Deal.OPEN, related_offers__in=offers
-        ).distinct():
-            if deal.related_offers.exclude(status__in=Offer.NOT_PURSUED).exists():
-                continue
+        settled["deals"] = []
+        for deal in deals_settled_by(offers):
             deal.status = Deal.DECLINED
             deal.closed_on = today
             deal.closing_type = ClosingType.objects.project_closed()
             deal.save()
             settled["deals"].append(deal)
     return settled
+
+
+def deals_settled_by(offers):
+    """Open deals of the offers which aren't pursued anymore: none of their
+    offers is pursued and they link no other open project directly"""
+    return [
+        deal
+        for deal in Deal.objects.filter(
+            status=Deal.OPEN, related_offers__in=offers
+        ).distinct()
+        if not deal.related_offers.exclude(status__in=Offer.NOT_PURSUED).exists()
+        and not deal.related_projects
+        .open()
+        .exclude(id__in={offer.project_id for offer in offers})
+        .exists()
+    ]
 
 
 def close_old_projects(*, today=None):
