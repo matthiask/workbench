@@ -75,7 +75,11 @@ class LoggedHours(Model):
 
     class Meta:
         indexes = [
-            models.Index(F("rendered_on").desc(), name="logbook_hours_rendered_on")
+            models.Index(F("rendered_on").desc(), name="logbook_hours_rendered_on"),
+            # The latest logged hours per project (closing old projects)
+            models.Index(
+                fields=["service", "rendered_on"], name="logbook_hours_service_on"
+            ),
         ]
         ordering = ("-rendered_on", "-created_at")
         verbose_name = _("logged hours")
