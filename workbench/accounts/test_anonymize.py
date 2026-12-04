@@ -15,6 +15,7 @@ from time_machine import travel
 from workbench import factories
 from workbench.accounts.anonymize import (
     announce_anonymization,
+    anonymize,
     anonymize_users,
     years_later,
 )
@@ -302,6 +303,39 @@ class AnonymizeTest(TestCase):
         anonymize_users()
         user.refresh_from_db()
         self.assertEqual(user.anonymized_on, dt.date.today())
+
+    def test_failing_part_way(self):
+        """Users anonymized before a failure lose their initials in the audit
+        log too"""
+        first = deactivated(_short_name="ab")
+        second = deactivated(_short_name="cd")
+        for user in [first, second]:
+            set_user_name(user)
+            factories.AbsenceFactory.create(user=factories.UserFactory.create())
+        User.objects.filter(pk__in=[first.pk, second.pk]).update(
+            anonymize_on=dt.date.today()
+        )
+        calls = []
+
+        def first_then_fail(user):
+            calls.append(user)
+            if len(calls) > 1:
+                raise RuntimeError("Second")
+            anonymize(user)
+
+        with (
+            mock.patch(
+                "workbench.accounts.anonymize.anonymize", side_effect=first_then_fail
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            anonymize_users()
+        anonymized = calls[0]
+        self.assertFalse(
+            LoggedAction.objects.filter(
+                user_name=f"user-{anonymized.pk}-{anonymized._short_name}"
+            ).exists()
+        )
 
     def test_audit_user_names(self):
         """Initials go, tokens stay; other users keep theirs"""

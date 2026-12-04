@@ -97,8 +97,7 @@ def anonymize_users():
     for user in users:
         with transaction.atomic():
             anonymize(user)
-    if users:
-        forget_audit_user_names([user.pk for user in users])
+            forget_audit_user_names([user.pk])
 
 
 def anonymize(user):
