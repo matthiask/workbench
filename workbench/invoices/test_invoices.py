@@ -2732,6 +2732,19 @@ class InvoicesTest(TestCase):
         )
         self.assertEqual(invoice.services.count(), 0)
 
+    def test_lines_only_on_services_invoices(self):
+        """Only services invoices have lines, the others' totals don't
+        include them"""
+        invoice = factories.InvoiceFactory.create(type=Invoice.FIXED, subtotal=100)
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["createservice"],
+            {"title": "Extra", "effort_hours": "2", "effort_rate": "100"},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "Only services invoices have services.")
+        self.assertEqual(invoice.services.count(), 0)
+
     def test_change_down_payment_of_invoice_in_preparation(self):
         """Final invoices in preparation follow changes of their down
         payments"""

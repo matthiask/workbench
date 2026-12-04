@@ -2010,6 +2010,8 @@ class ServiceForm(ModelForm):
 
     def clean(self):
         data = super().clean()
+        if self.invoice.type != Invoice.SERVICES:
+            raise forms.ValidationError(_("Only services invoices have services."))
         # Updating and deleting is refused by Service.allow_update
         if self.invoice.status > Invoice.IN_PREPARATION:
             raise forms.ValidationError(
