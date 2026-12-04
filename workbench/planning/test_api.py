@@ -339,6 +339,35 @@ class PlanningAPITest(TestCase):
         )
         self.assertTrue(type(pw).objects.filter(pk=pw.pk).exists())
 
+    def test_import_same_id_twice(self):
+        """Milestones and planned work can't be listed twice, the last entry
+        would win silently"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        milestone = factories.MilestoneFactory.create(
+            project=pw.project, date=in_days(30)
+        )
+        self.client.force_login(pw.project.owned_by)
+        date = milestone.date.isoformat()
+        response = self.client.post(
+            f"/api/projects/{pw.project.pk}/planning/import/",
+            {
+                "milestones": [
+                    {"id": milestone.pk, "title": "B", "date": date},
+                    {"id": milestone.pk, "title": "C", "date": date},
+                ],
+                "planned_work": [
+                    {"id": pw.pk, "planned_hours": 5},
+                    {"id": pw.pk, "planned_hours": 7},
+                ],
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error["loc"][2:] for error in response.json()["detail"]],
+            [["milestones", 1, "id"], ["planned_work", 1, "id"]],
+        )
+
     def test_deletions_delete_emptied_milestones(self):
         """Deleting planned work through the API deletes its future
         milestones left without work, also those deleted explicitly"""

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:32+0100\n"
+"POT-Creation-Date: 2026-12-04 16:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4410,6 +4410,11 @@ msgstr "%(what)s %(id)s gehört nicht zu diesem Projekt."
 
 #: workbench/planning/api.py
 #, python-format
+msgid "Milestone %r is listed twice."
+msgstr "Der Meilenstein %r ist doppelt aufgeführt."
+
+#: workbench/planning/api.py
+#, python-format
 msgid "Duplicate milestone key %r."
 msgstr "Doppelter Meilenstein-Schlüssel %r."
 
@@ -4417,6 +4422,11 @@ msgstr "Doppelter Meilenstein-Schlüssel %r."
 #, python-format
 msgid "Unknown planned work %r."
 msgstr "Unbekannte geplante Arbeit %r."
+
+#: workbench/planning/api.py
+#, python-format
+msgid "Planned work %r is listed twice."
+msgstr "Die geplante Arbeit %r ist doppelt aufgeführt."
 
 #: workbench/planning/api.py workbench/planning/models.py
 #: workbench/templates/planning/_new_dropdown.html

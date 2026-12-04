@@ -634,6 +634,12 @@ def planning_import(  # noqa: C901
                     "msg": _("Unknown milestone %r.") % item.id,
                 })
                 continue
+            if milestone in milestones:
+                errors.append({
+                    "loc": [*loc, "id"],
+                    "msg": _("Milestone %r is listed twice.") % item.id,
+                })
+                continue
         else:
             milestone = Milestone(project=project)
         if item.key is not None:
@@ -662,6 +668,13 @@ def planning_import(  # noqa: C901
                 errors.append({
                     "loc": [*loc, "id"],
                     "msg": _("Unknown planned work %r.") % item.id,
+                })
+                continue
+            # The last entry would win silently
+            if pw in planned_work:
+                errors.append({
+                    "loc": [*loc, "id"],
+                    "msg": _("Planned work %r is listed twice.") % item.id,
                 })
                 continue
             values = item.model_dump(exclude={"id"}, exclude_unset=True)
