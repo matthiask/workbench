@@ -842,6 +842,13 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         (updated,) = response.json()["planned_work"]
         self.assertFalse(updated["is_provisional"])
+        # Sorted like the export, also when stored unsorted (web forms save
+        # them in the submitted order)
+        weeks = [monday() + dt.timedelta(days=7 * n) for n in (3, 1)]
+        type(project.planned_work.get()).objects.update(weeks=weeks)
+        response = self.client.patch(url, {}, content_type="application/json")
+        (updated,) = response.json()["planned_work"]
+        self.assertEqual(updated["weeks"], [week.isoformat() for week in sorted(weeks)])
         self.assertEqual(updated["title"], "Concept")
         self.assertEqual(updated["planned_hours"], "8.0")
 

@@ -556,7 +556,7 @@ def _import_result(
                 "offer": pw.offer.code if pw.offer else None,
                 "milestone": pw.milestone.title if pw.milestone else None,
                 "milestone_id": pw.milestone.pk if pw.milestone else None,
-                "weeks": pw.weeks,
+                "weeks": sorted(pw.weeks),
                 "planned_hours": pw.planned_hours,
                 "is_provisional": pw.is_provisional,
             }
