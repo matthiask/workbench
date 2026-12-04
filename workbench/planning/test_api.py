@@ -734,6 +734,32 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(len(response.json()["detail"]), 2)
 
+    def test_weeks_too_far_ahead(self):
+        """Weeks more than two years ahead are refused (e.g. typos), the web
+        form only offers 80 weeks but the API takes any"""
+        project = factories.ProjectFactory.create()
+        factories.service_types()
+        self.client.force_login(project.owned_by)
+
+        def create(week):
+            return self.client.post(
+                f"/api/projects/{project.pk}/planning/work/",
+                {
+                    "title": "Concept",
+                    "user": project.owned_by._short_name,
+                    "service_type": "consulting",
+                    "weeks": [week.isoformat()],
+                    "planned_hours": 8,
+                },
+                content_type="application/json",
+            )
+
+        response = create(monday() + dt.timedelta(days=7 * 105))
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["loc"][-1], "weeks")
+        response = create(monday() + dt.timedelta(days=7 * 100))
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_single_planned_work(self):
         """Planned work is added, changed and deleted one by one"""
         project = factories.ProjectFactory.create()

@@ -21,6 +21,10 @@ from workbench.tools.urls import model_urls
 from workbench.tools.validation import monday, raise_if_errors
 
 
+#: How far ahead work may be planned
+WEEKS_AHEAD = 104
+
+
 @model_urls
 class Milestone(Model):
     open_in_modal = True
@@ -106,6 +110,13 @@ class AbstractPlannedWork(Model):
                 errors["weeks"] = _("Only mondays allowed, but field contains %s.") % (
                     ", ".join(local_date_format(day) for day in no_mondays),
                 )
+            # Typos, the web form only offers 80 weeks ahead but the API and
+            # the import take any
+            latest = monday() + dt.timedelta(days=7 * WEEKS_AHEAD)
+            if too_late := [day for day in self.weeks if day > latest]:
+                errors["weeks"] = _(
+                    "Weeks more than two years ahead aren't allowed: %s."
+                ) % ", ".join(local_date_format(day) for day in too_late)
 
         raise_if_errors(errors, exclude)
 

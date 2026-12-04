@@ -16,7 +16,8 @@ Planning is available where your installation has enabled it.
 ## What's planned
 
 - **Planned work**: a person, a title, the weeks (they need not be
-  consecutive) and the **total** hours, spread evenly over the weeks.
+  consecutive, at most two years ahead) and the **total** hours, spread
+  evenly over the weeks.
   Optionally an offer and a milestone. **Provisional** work is planned
   but not definite, e.g. before an offer is accepted.
 - **Milestones**: a date, optionally the start of their phase and a

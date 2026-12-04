@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:06+0100\n"
+"POT-Creation-Date: 2026-12-04 15:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4435,6 +4435,7 @@ msgid "planned work"
 msgstr "geplante Arbeit"
 
 #: workbench/planning/api.py
+#, python-format
 msgid "%r is changed and deleted in the same import."
 msgstr "%r wird im selben Import geändert und gelöscht."
 
@@ -4565,6 +4566,11 @@ msgstr "Primärer Leistungstyp"
 #, python-format
 msgid "Only mondays allowed, but field contains %s."
 msgstr "Nur Montage erlaubt, aber Feld enthält %s."
+
+#: workbench/planning/models.py
+#, python-format
+msgid "Weeks more than two years ahead aren't allowed: %s."
+msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 
 #: workbench/planning/models.py
 #, python-format

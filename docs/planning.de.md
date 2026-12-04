@@ -17,7 +17,8 @@ deine Installation sie eingeschaltet hat.
 ## Was geplant wird
 
 - **Geplante Arbeit**: eine Person, ein Titel, die Wochen (sie müssen
-  nicht aufeinander folgen) und das **Total** der Stunden, gleichmässig
+  nicht aufeinander folgen, höchstens zwei Jahre voraus) und das
+  **Total** der Stunden, gleichmässig
   auf die Wochen verteilt. Optional eine Offerte und ein Meilenstein.
   **Provisorische** Arbeit ist geplant, aber nicht fest, z.B. bevor eine
   Offerte akzeptiert ist.
