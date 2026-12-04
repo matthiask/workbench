@@ -9,7 +9,21 @@ state.
 
 ## Open
 
-Nothing.
+Round 21 (2026-12-04), to be decided with the user:
+
+- Recurring invoices: the warning about "later periods" also appears for
+  changes affecting the current period; reword or split it.
+- The planning import accepts updating and deleting the same planned work
+  in one import (the deletion wins); it could refuse that.
+- Projected invoices on the target of a budget transfer are never used up
+  by the source project's invoices (they stay "not invoiced" there).
+- Planned work after the closing date of a closed project can still be
+  changed (not created); changing it could be refused.
+- Planning exports show anonymized users as `#17` and users without short
+  name by email; the import doesn't accept either.
+- Planned weeks have no range limit (e.g. a typo planning in 2206).
+- Final invoices deducting down payments invoiced at another tax rate
+  deduct them at the final invoice's rate.
 
 ## Decided
 
@@ -117,6 +131,15 @@ Nothing.
   there are none in the data, discounts cover reductions.
 - Sent invoices can't become negative either (e.g. applying down
   payments), credits excepted.
+- Credits are rare, so their risks (e.g. using up projected invoices or
+  budgets) aren't handled beyond their sign: the API takes positive
+  amounts like the web form, lines only exist on services invoices,
+  invoices without project can't have discounts above their subtotal.
+- Creating an invoice warns, also in the API and `wb`, about another
+  invoice in preparation (`already-one-in-preparation`), switching between
+  fixed amount and services invoices (`type-change`) and hours logged on
+  services without rate which are invoiced as logged
+  (`hours-without-rate`, they're written off).
 
 ### Offers, deals, projects and services
 
@@ -196,6 +219,15 @@ Nothing.
   hours (the one in the data is a typo from 2019). Flat rates (copying
   offers, setting a project's) can't make discounts larger than
   subtotals.
+- Closing projects (by hand or the task) declines open deals whose offers
+  aren't pursued anymore, unless the deal links another open project
+  directly; by hand with a warning (`deals-declined`) first. Not invoiced
+  work on closed projects is reported to productivity: be careful while
+  closing, not fearful.
+- Reopening an accepted deal warns (`deal-accepted`) like deleting it:
+  past months of the accepted deals report change.
+- Offers accepted on a project an open or accepted deal links directly
+  count with the deal, like linked offers.
 
 ### Reports and key figures
 
@@ -251,6 +283,8 @@ Nothing.
   freeze date can be moved to later dates (changing the frozen months'
   "Projected" column); they try to be as accurate as possible for
   forecasting.
+- Capacity and planning distribute absences over their weeks by working
+  days (Monday to Friday), not evenly by days.
 
 ### Time: logbook, timer, absences, working time
 
