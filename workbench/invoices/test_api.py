@@ -38,12 +38,14 @@ class InvoicesAPITest(TestCase):
             subtotal=100,
         )
         service = factories.ServiceFactory.create(project=project, effort_rate=None)
-        factories.LoggedHoursFactory.create(service=service, hours=3)
+        hours = factories.LoggedHoursFactory.create(
+            service=service, hours=3, rendered_on=in_days(-5)
+        )
 
-        def create(query=""):
+        def create(query="", **kwargs):
             return self.client.post(
                 f"/api/invoices/{query}",
-                {"project": project.pk, "services": [service.pk]},
+                {"project": project.pk, "services": [service.pk]} | kwargs,
                 content_type="application/json",
             )
 
@@ -52,6 +54,19 @@ class InvoicesAPITest(TestCase):
             sorted(e["code"] for e in response.json()["detail"]),
             ["hours-without-rate", "type-change"],
         )
+        # Not for hours after the logbook cutoff date or written off already
+        response = create(logbook_cutoff_date=in_days(-10).isoformat())
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["type-change"]
+        )
+        hours.hours_for_invoicing = 0
+        hours.save()
+        response = create()
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["type-change"]
+        )
+        hours.hours_for_invoicing = None
+        hours.save()
         response = create(
             "?ignore_warnings=hours-without-rate&ignore_warnings=type-change"
         )

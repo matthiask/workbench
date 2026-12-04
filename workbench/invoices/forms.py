@@ -1733,7 +1733,7 @@ class CreateProjectInvoiceForm(InvoiceForm):
         if "selected_services" in data:
             sources = self.service_sources()
             # Hours logged without rate are written off at 0 (the form shows
-            # them next to the service)
+            # them next to the service), those this invoice takes
             if without_rate := [
                 service
                 for service in self.project.services.filter(
@@ -1745,9 +1745,12 @@ class CreateProjectInvoiceForm(InvoiceForm):
                     ],
                     effort_rate__isnull=True,
                 )
-                if service.loggedhours.filter(
-                    archived_at__isnull=True, hours__gt=0
-                ).exists()
+                if self.shown_amounts(
+                    service,
+                    Invoice.LOGBOOK,
+                    logbook_cutoff_date=data.get("logbook_cutoff_date"),
+                )["hours"]
+                > 0
             ]:
                 self.add_warning(
                     _(
