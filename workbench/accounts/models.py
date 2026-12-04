@@ -100,11 +100,13 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
-    def choices(self, *, collapse_inactive, myself=False):
+    def choices(self, *, collapse_inactive, myself=False, include=None):
         """Choices for filters; anonymized users aren't listed, nobody knows
-        who they were (the collapsed inactive users include them)"""
+        who they were (the collapsed inactive users include them), except
+        ``include`` (the ID in the query string, links filter by them)"""
         users = {True: [], False: []}
-        for user in self.filter(anonymized_on=None):
+        include = int(include) if str(include or "").isdigit() else None
+        for user in self.filter(Q(anonymized_on=None) | Q(pk=include)):
             users[user.is_active].append((user.id, user.get_full_name()))
         choices = [("", _("All users"))]
         if myself:

@@ -12,6 +12,7 @@ from time_machine import travel
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
+from workbench.accounts.models import User
 from workbench.awt.changes import changes_by_others_mails
 from workbench.expenses.models import ExpenseReport
 from workbench.invoices.models import Invoice
@@ -1159,6 +1160,27 @@ class LogbookTest(TestCase):
         code("organization=" + str(hours.service.project.customer.pk))
         code("not_archived=1")
         code("export=xlsx")
+
+    def test_filter_by_anonymized_user(self):
+        """Links filtering by an anonymized user (project statistics, hours
+        per customer) list their entries, the select doesn't offer them"""
+        hours = factories.LoggedHoursFactory.create()
+        cost = factories.LoggedCostFactory.create(rendered_by=hours.rendered_by)
+        anonymized = hours.rendered_by
+        anonymized.is_active = False
+        anonymized.save()
+        User.objects.filter(pk=anonymized.pk).update(anonymized_on=dt.date.today())
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.get(f"/logbook/hours/?rendered_by={anonymized.pk}")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, hours.get_absolute_url())
+        response = self.client.get(f"/logbook/costs/?rendered_by={anonymized.pk}")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, cost.get_absolute_url())
+        self.assertNotContains(
+            self.client.get("/logbook/hours/"), f'value="{anonymized.pk}"'
+        )
 
     def test_hours_for_invoicing_sanity_check(self):
         """Entries with invoiced hours are linked from the project and listed"""

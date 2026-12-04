@@ -148,7 +148,7 @@ class LoggedHoursSearchForm(Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rendered_by"].choices = User.objects.choices(
-            collapse_inactive=False, myself=True
+            collapse_inactive=False, myself=True, include=self.data.get("rendered_by")
         )
 
     def filter(self, queryset):
@@ -308,7 +308,7 @@ class LoggedCostSearchForm(Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rendered_by"].choices = User.objects.choices(
-            collapse_inactive=False, myself=True
+            collapse_inactive=False, myself=True, include=self.data.get("rendered_by")
         )
 
         if not self.request.user.features[FEATURES.EXPENSES]:
