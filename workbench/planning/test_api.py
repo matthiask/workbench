@@ -548,6 +548,33 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"][0]["loc"], ["query", "until"])
 
+    def test_export_project_with_milestones_after_work(self):
+        """A project's export covers its milestones and external work after
+        the planned work too, like its planning"""
+        project = factories.ProjectFactory.create()
+        week = monday(in_days(14))
+        factories.PlannedWorkFactory.create(project=project, weeks=[week])
+        milestone = factories.MilestoneFactory.create(
+            project=project, date=week + dt.timedelta(days=9)
+        )
+        ExternalWork.objects.create(
+            project=project,
+            provided_by=factories.OrganizationFactory.create(),
+            created_by=project.owned_by,
+            title="Feedback",
+            weeks=[week + dt.timedelta(days=21)],
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(f"/api/planning/export/?project={project.pk}")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual([m["id"] for m in data["milestones"]], [milestone.pk])
+        self.assertEqual([ew["title"] for ew in data["external_work"]], ["Feedback"])
+        self.assertEqual(data["since"], week.isoformat())
+        self.assertEqual(data["until"], (week + dt.timedelta(days=27)).isoformat())
+        self.assertEqual(len(data["weeks"]), 4)
+
     def test_export(self):
         """Planned work, milestones and capacity of a period or a project"""
         user = factories.UserFactory.create(_short_name="ab")
