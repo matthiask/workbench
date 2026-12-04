@@ -67,6 +67,9 @@ Geschäft wurde abgelehnt. Ebenso die auf einem verbundenen Projekt
 akzeptierten Offerten: Sie zählen nicht als Offerten ohne Geschäft, auch
 Jahre nachdem das Geschäft akzeptiert wurde. Workbench warnt beim
 Akzeptieren: Verbinde einen eigenen Verkauf mit einem eigenen Geschäft.
+Workbench warnt auch beim Verbinden eines Projekts, dessen akzeptierte
+Offerten oder verrechnete Wartung separat zählen: Sie zählen von da an
+mit dem Geschäft, auch in vergangenen Monaten.
 
 ## Ein Geschäft abschliessen
 

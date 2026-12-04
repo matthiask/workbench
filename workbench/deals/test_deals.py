@@ -1471,6 +1471,63 @@ class DealsTest(TestCase):
         )
         self.assertContains(response, "open or accepted deals")
 
+    def test_related_projects_counted_on_their_own(self):
+        """Linking a project whose accepted offers or invoiced maintenance the
+        accepted deals report counts on their own warns, they move to the
+        deal, also out of past months"""
+        deal = factories.DealFactory.create(status=Deal.ACCEPTED, closed_on=in_days(-1))
+        project = factories.ProjectFactory.create(
+            customer=deal.customer, type=Project.MAINTENANCE
+        )
+        self.client.force_login(deal.owned_by)
+
+        def link():
+            return self.client.post(
+                deal.urls["add_project"], {"modal-project": project.pk}
+            )
+
+        # Invoices in preparation don't count yet
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=100,
+            third_party_costs=0,
+        )
+        response = link()
+        self.assertEqual(response.status_code, 201)
+        deal.related_projects.clear()
+
+        Invoice.objects.filter(pk=invoice.pk).update(
+            status=Invoice.SENT, invoiced_on=in_days(-60)
+        )
+        response = link()
+        self.assertContains(response, "on their own. Linked")
+        form = response.context["form"]
+        response = self.client.post(
+            deal.urls["add_project"],
+            {
+                "modal-project": project.pk,
+                form.ignore_warnings_id: form.ignore_warnings_value,
+            },
+        )
+        self.assertEqual(response.status_code, 201)
+        deal.related_projects.clear()
+
+        # Accepted offers too, also on orders; not when the offers are
+        # covered by a deal already
+        project.type = Project.ORDER
+        project.save()
+        offer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, closed_on=in_days(-60)
+        )
+        response = link()
+        self.assertContains(response, "on their own. Linked")
+        other = factories.DealFactory.create(customer=deal.customer)
+        other.related_offers.add(offer)
+        response = link()
+        self.assertEqual(response.status_code, 201)
+
     def test_decline_related_offer_with_planned_work(self):
         """Declining a related offer through a deal forces a decision about
         its planning entries"""

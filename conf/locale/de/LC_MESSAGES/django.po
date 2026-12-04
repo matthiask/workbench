@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:14+0100\n"
+"POT-Creation-Date: 2026-12-04 17:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2266,6 +2266,11 @@ msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 #, python-format
 msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
 msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. Linked, they count with this deal instead and leave their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Verbunden zählen sie stattdessen mit diesem Geschäft und verlassen ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Its accepted offers count as accepted offers without deal afterwards. Delete it only if it's a duplicate."

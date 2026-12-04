@@ -858,6 +858,22 @@ class RelatedOfferForm(Form):
         return offer
 
 
+def counted_on_their_own(project):
+    """Whether the accepted deals report counts the project's accepted offers
+    or its invoiced maintenance without deal (``accepted_deals()``)"""
+    pursued = [Deal.OPEN, Deal.ACCEPTED]
+    if project.deals.filter(status__in=pursued).exists():
+        return False
+    if project.offers.accepted().exclude(deals__status__in=pursued).exists():
+        return True
+    return (
+        project.type == Project.MAINTENANCE
+        and not project.offers.filter(status=Offer.ACCEPTED).exists()
+        and not project.offers.filter(deals__status__in=pursued).exists()
+        and project.invoices.invoiced().exists()
+    )
+
+
 @add_prefix("modal")
 class RelatedProjectForm(Form):
     """Link a project to an open or accepted deal, or unlink it with
@@ -915,6 +931,22 @@ class RelatedProjectForm(Form):
                     "deal_customer": self.deal.customer,
                 },
                 code="other-customer",
+            )
+        if (
+            not self.remove
+            and not linked
+            and project.type != Project.INTERNAL
+            and counted_on_their_own(project)
+        ):
+            self.add_warning(
+                _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own."
+                    " Linked, they count with this deal instead and leave"
+                    " their months, also past ones."
+                )
+                % {"project": project.code},
+                code="counted-on-own",
             )
         return data
 

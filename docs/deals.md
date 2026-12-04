@@ -53,7 +53,10 @@ deals report counts the invoices of maintenance projects without deal
 on their own; a linked project is covered by its deal, unless the deal
 has been declined. So are offers accepted on a linked project: they don't
 count as offers without deal, also years after the deal was accepted.
-Accepting one warns: link a separate sale to a deal of its own.
+Accepting one warns: link a separate sale to a deal of its own. Linking
+a project whose accepted offers or invoiced maintenance count on their
+own warns too: they count with the deal from then on, also in past
+months.
 
 ## Closing a deal
 
