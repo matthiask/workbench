@@ -139,8 +139,8 @@ class AbsenceForm(ModelForm, WarningsForm):
             and (pk := request.GET.get("replaces", "")).isdigit()
             else None
         )
-        # Also people who left (e.g. their last absences)
-        self.fields["user"].queryset = User.objects.all()
+        # Also people who left (e.g. their last absences), not anonymized ones
+        self.fields["user"].queryset = User.objects.filter(anonymized_on=None)
         self.fields["user"].choices = User.objects.choices(collapse_inactive=False)
         self.fields["days"].help_text = format_html(
             '<a href="#" data-hours-button="{hours}">{hours}</a>'

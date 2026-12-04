@@ -1770,6 +1770,27 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertIn("1.00d → 2.00d", html)
         self.assertNotIn("Secret", html)
 
+    def test_no_absences_of_anonymized_users(self):
+        """Anonymized users can't get absences, the annual working time
+        leaves them out"""
+        hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        anonymized = factories.UserFactory.create(is_active=False)
+        User.objects.filter(pk=anonymized.pk).update(anonymized_on=dt.date.today())
+        self.client.force_login(hr)
+        response = self.client.post(
+            "/absences/create/",
+            {
+                "modal-user": anonymized.pk,
+                "modal-starts_on": weekday().isoformat(),
+                "modal-days": "1",
+                "modal-reason": "vacation",
+                WarningsForm.ignore_warnings_id: "absence-of-others",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, "Select a valid choice")
+        self.assertFalse(Absence.objects.exists())
+
     def test_warning_changing_absences_of_others(self):
         """Changing someone else's absence warns that personnel administration
         is informed, except for working time corrections"""
