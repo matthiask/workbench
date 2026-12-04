@@ -1269,6 +1269,21 @@ class ContactsTest(TestCase):
                 keep.refresh_from_db()
                 self.assertEqual(keep.primary_contact, active)
 
+        # Like changing the person's primary contact, the organization takes
+        # it over if its own is inactive too
+        organization = factories.OrganizationFactory.create(primary_contact=inactive)
+        keep = factories.PersonFactory.create(
+            organization=organization, primary_contact=inactive
+        )
+        merge_people(
+            duplicate=factories.PersonFactory.create(
+                organization=organization, primary_contact=active
+            ),
+            keep=keep,
+        )
+        organization.refresh_from_db()
+        self.assertEqual(organization.primary_contact, active)
+
     def test_merge_warnings_recurring_invoices(self):
         """Recurring invoices create invoices for their contact, merging their
         contact into someone of another organization is a warning too"""

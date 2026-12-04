@@ -20,6 +20,7 @@ from workbench.contacts.models import (
     renumber,
     unarchive_organization,
 )
+from workbench.contacts.reassign import take_over_organization
 from workbench.tools.substitute_with import substitute_with
 
 
@@ -223,7 +224,7 @@ def merge_people(*, duplicate, keep):
             keep.job_title = duplicate.job_title
         # Archived only if both were archived
         keep.is_archived = keep.is_archived and duplicate.is_archived
-        _take_primary_contact(duplicate=duplicate, keep=keep)
+        took_primary_contact = _take_primary_contact(duplicate=duplicate, keep=keep)
 
         organization = duplicate.organization
         substitute_with(to_delete=duplicate, keep=keep)
@@ -232,6 +233,9 @@ def merge_people(*, duplicate, keep):
         # Updates the full text search with the moved details
         keep.save()
         keep.refresh_related_fts()
+        # Like changing the primary contact in the form
+        if took_primary_contact:
+            take_over_organization(keep)
         unarchive_organization(keep)
         # Like archiving the duplicate, its organization may have no active
         # people anymore
