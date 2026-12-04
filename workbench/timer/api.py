@@ -17,7 +17,12 @@ from workbench.logbook.models import LoggedHours
 from workbench.projects.api import ProjectSummary, project_summary
 from workbench.projects.models import Service
 from workbench.reporting.utils import sum_of
-from workbench.timer.models import Slice, Timestamp, timestamp_project
+from workbench.timer.models import (
+    Slice,
+    Timestamp,
+    logged_hours_of_day,
+    timestamp_project,
+)
 from workbench.timer.views import SplitTimestampForm, splittable_slice
 from workbench.tools.api import DryRun, InputSchema, validate_form
 from workbench.tools.formats import Z1
@@ -327,9 +332,7 @@ def timestamp_list(
     return {
         "day": day,
         "url": request.build_absolute_uri(f"{reverse('timestamps')}?day={day}"),
-        "logged_hours": sum(
-            (s["logged_hours"].hours for s in slices if s.get("logged_hours")), Z1
-        ),
+        "logged_hours": logged_hours_of_day(slices, day),
         "weekly_hours": sum_of(
             LoggedHours.objects.filter(
                 rendered_by=request.user,

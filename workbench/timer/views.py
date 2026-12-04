@@ -13,7 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from workbench.accounts.models import User
-from workbench.timer.models import Timestamp, timestamp_project
+from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
 from workbench.tools.formats import Z1, hours, local_date_format
 from workbench.tools.forms import Form, ModelForm
 from workbench.tools.validation import filter_form, monday
@@ -273,10 +273,7 @@ def timestamps(request, form):
     slices = Timestamp.objects.slices(request.user, day=day)
 
     # Calculate the logged hours for the day
-    hours = sum(
-        (slice["logged_hours"].hours for slice in slices if slice.get("logged_hours")),
-        Z1,
-    )
+    hours = logged_hours_of_day(slices, day)
 
     is_this_week = day >= monday()
     weekly_hours = request.user.hours["week"]

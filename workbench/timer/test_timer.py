@@ -414,6 +414,29 @@ class TimestampsTest(TestCase):
         self.assertEqual([slice["hours"] for slice in data["slices"]], ["0", "2.0"])
         self.assertEqual(dt.datetime.fromisoformat(data["running_since"]), today)
 
+    def test_day_total_without_hours_moved_to_another_day(self):
+        """A timestamp linked to hours moved to another day shows on both
+        days, but the hours only count on the day they were rendered on"""
+        user = factories.UserFactory.create()
+        now = localtime(timezone.now()).replace(
+            hour=10, minute=0, second=0, microsecond=0
+        )
+        yesterday = (now - dt.timedelta(days=1)).date()
+        hours = factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=yesterday, hours=3
+        )
+        user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=now, logged_hours=hours
+        )
+        self.client.force_login(user)
+        with travel(now + dt.timedelta(hours=1)):
+            today = self.client.get("/api/timestamps/").json()
+            before = self.client.get(f"/api/timestamps/?day={yesterday}").json()
+            page = self.client.get("/timestamps/")
+        self.assertEqual(today["logged_hours"], "0.0")
+        self.assertEqual(before["logged_hours"], "3.0")
+        self.assertEqual(page.context["hours"], 0)
+
     def test_split_timestamp(self):
         """Unassigned timestamp slices can be split into decimal hour parts"""
         today = localtime(timezone.now()).replace(

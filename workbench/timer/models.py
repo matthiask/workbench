@@ -160,6 +160,19 @@ class Slice(UserDict):
         return reverse("split_timestamp", args=(self["timestamp_id"],))
 
 
+def logged_hours_of_day(slices, day):
+    """The hours of the day's slices rendered on the day, a timestamp linked
+    to hours moved to another day shows on both days"""
+    return sum(
+        (
+            hours.hours
+            for slice in slices
+            if (hours := slice.get("logged_hours")) and hours.rendered_on == day
+        ),
+        Z1,
+    )
+
+
 class TimestampQuerySet(models.QuerySet):
     def unlinked(self):
         """Timestamps which haven't been logged as hours or as a break yet"""
