@@ -1019,6 +1019,26 @@ class DealsTest(TestCase):
         self.assertEqual([o["code"] for o in data["offers_without_deal"]], [offer.code])
         self.assertEqual(data["by_month"][0]["offers_without_deal"], "100.00")
 
+    def test_accepted_offers_of_directly_linked_projects(self):
+        """Offers accepted on a project which an open or accepted deal links
+        directly count with that deal, not on their own; declined deals
+        don't cover them"""
+        offer = factories.OfferFactory.create()
+        factories.ServiceFactory.create(project=offer.project, offer=offer, cost=100)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = dt.date.today()
+        offer.save()
+        deal = factories.DealFactory.create()
+        deal.related_projects.add(offer.project)
+        today = [dt.date.today(), dt.date.today()]
+
+        self.assertEqual(list(accepted_deals(today)["offers"]), [])
+        deal.status = Deal.DECLINED
+        deal.closing_type = factories.ClosingTypeFactory.create()
+        deal.closed_on = dt.date.today()
+        deal.save()
+        self.assertEqual(list(accepted_deals(today)["offers"]), [offer])
+
     def test_accepted_offers_of_declined_deals(self):
         """Accepted offers whose deals have all been declined count like offers
         without deal"""

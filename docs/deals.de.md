@@ -62,7 +62,8 @@ Geschäften, für Arbeit, die ohne Offerte verkauft wird, etwa ein
 Wartungsvertrag oder ein Mandat. Die gewonnenen Geschäfte zählen die
 Rechnungen von Wartungsprojekten ohne Geschäft separat dazu; ein
 verbundenes Projekt ist durch sein Geschäft abgedeckt, ausser das
-Geschäft wurde abgelehnt.
+Geschäft wurde abgelehnt. Ebenso die auf einem verbundenen Projekt
+akzeptierten Offerten: Sie zählen nicht als Offerten ohne Geschäft.
 
 ## Ein Geschäft abschliessen
 
