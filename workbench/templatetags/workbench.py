@@ -7,7 +7,7 @@ from itertools import groupby, pairwise
 from django import template
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
-from django.db.models import F
+from django.db.models import F, Q, Sum
 from django.template.defaultfilters import linebreaksbr, urlizetrunc
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join, mark_safe
@@ -352,20 +352,28 @@ def analyze_projects(object_list):
         field="service_hours",
         default=Z1,
     )
-    logged_hours = sum_by(
-        LoggedHours.objects.filter(service__project__in=pks),
-        key="service__project",
-        field="hours",
-        default=Z1,
+    # By service ID: filtering by project made PostgreSQL read all services
+    services = dict(
+        Service.objects.filter(project__in=pks).values_list("id", "project")
     )
-    surcharge = sum_by(
-        LoggedHours.objects.filter(
-            service__project__in=pks, hours_for_invoicing__gt=F("hours")
-        ),
-        key="service__project",
-        field=F("hours_for_invoicing") - F("hours"),
-        default=Z1,
-    )
+    logged_hours = defaultdict(lambda: Z1)
+    surcharge = defaultdict(lambda: Z1)
+    for row in (
+        LoggedHours.objects
+        .filter(service__in=services)
+        .order_by()
+        .values("service")
+        .annotate(
+            sum_hours=Sum("hours", default=Z1),
+            sum_surcharge=Sum(
+                F("hours_for_invoicing") - F("hours"),
+                filter=Q(hours_for_invoicing__gt=F("hours")),
+                default=Z1,
+            ),
+        )
+    ):
+        logged_hours[services[row["service"]]] += row["sum_hours"]
+        surcharge[services[row["service"]]] += row["sum_surcharge"]
 
     for object in object_list:
         object.analyzed = {

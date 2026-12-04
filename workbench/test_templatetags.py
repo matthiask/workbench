@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase
@@ -6,6 +7,7 @@ from django.utils.translation import deactivate_all
 
 from workbench import factories
 from workbench.templatetags.workbench import (
+    analyze_projects,
     clamped,
     field_value_pairs,
     link_or_none,
@@ -203,3 +205,29 @@ class TemplateTagsTest(TestCase):
         self.assertEqual(pairs["Ends on"], None)
         self.assertEqual(pairs["Reason"], "vacation")
         self.assertEqual(pairs["Is vacation"], "yes")
+
+    def test_analyze_projects(self):
+        """The project list's bars: budgeted hours, logged hours and the
+        surcharge (hours for invoicing above the hours) per project"""
+        project = factories.ProjectFactory.create()
+        service = factories.ServiceFactory.create(project=project, effort_hours=10)
+        other = factories.ServiceFactory.create(project=project)
+        factories.LoggedHoursFactory.create(service=service, hours=2)
+        factories.LoggedHoursFactory.create(
+            service=other, hours=3, hours_for_invoicing=5
+        )
+        empty = factories.ProjectFactory.create()
+
+        project, empty = analyze_projects([project, empty])
+        self.assertEqual(
+            project.analyzed,
+            {
+                "service_hours": Decimal("10.0"),
+                "logged_hours": Decimal("5.0"),
+                "surcharge": Decimal("2.0"),
+            },
+        )
+        self.assertEqual(
+            empty.analyzed,
+            {"service_hours": 0, "logged_hours": 0, "surcharge": 0},
+        )
