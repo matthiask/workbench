@@ -9,17 +9,7 @@ state.
 
 ## Open
 
-Round 21 (2026-12-04), to be decided with the user:
-
-- Recurring invoices: the warning about "later periods" also appears for
-  changes affecting the current period; reword or split it.
-- Planned work after the closing date of a closed project can still be
-  changed (not created); changing it could be refused.
-- Planning exports show anonymized users as `#17` and users without short
-  name by email; the import doesn't accept either. The user suggested
-  requiring a short name or using the part of the email before the `@`.
-- Final invoices deducting down payments invoiced at another tax rate
-  deduct them at the final invoice's rate.
+Nothing.
 
 ## Decided
 
@@ -127,6 +117,11 @@ Round 21 (2026-12-04), to be decided with the user:
   there are none in the data, discounts cover reductions.
 - Sent invoices can't become negative either (e.g. applying down
   payments), credits excepted.
+- Final invoices deduct down payments excl. tax, also those invoiced at
+  another tax rate (around a rate change): it has never come up, VAT is
+  handled by the trustees.
+- The recurring invoice warning about invoices for "later periods" also
+  names the invoice of the current period when ending it: fine as it is.
 - Credits are rare, so their risks (e.g. using up projected invoices or
   budgets) aren't handled beyond their sign: the API takes positive
   amounts like the web form, lines only exist on services invoices,
@@ -360,6 +355,9 @@ Round 21 (2026-12-04), to be decided with the user:
 
 ### Planning
 
+- Planned work of closed projects can still be changed (not extended
+  into new future weeks): people reserve a lot of time in advance, and
+  reopening the project to adjust it makes no sense.
 - Planned and external work have weeks at most two years ahead
   (`WEEKS_AHEAD`), checked by the model for the forms, the API and the
   import; weeks in the past are caught by the employment warning. The
