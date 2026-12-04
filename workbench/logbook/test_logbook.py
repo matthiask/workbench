@@ -639,6 +639,36 @@ class LogbookTest(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    @travel("2026-01-07 12:00")
+    def test_changing_hours_of_past_years(self):
+        """Changing the hours of past years or moving them out of them warns
+        too, changing only the description doesn't"""
+        user = factories.UserFactory.create()
+        user._features.append(FEATURES.LATE_LOGGING)
+        user.save()
+        entry = factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2025, 12, 30), hours=1
+        )
+        self.client.force_login(user)
+        data = {
+            "modal-rendered_by": user.id,
+            "modal-rendered_on": "2025-12-30",
+            "modal-service": entry.service_id,
+            "modal-hours": "1.0",
+            "modal-description": "Changed",
+        }
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        for changes in [{"modal-hours": "2.0"}, {"modal-rendered_on": "2026-01-06"}]:
+            response = self.client.post(
+                entry.urls["update"], data | changes, headers=headers
+            )
+            self.assertContains(response, 'value="past-years-hours"')
+            self.assertContains(response, "Changing hours of past years")
+
+        response = self.client.post(entry.urls["update"], data, headers=headers)
+        self.assertEqual(response.status_code, 202)
+
     def test_late_logging_future(self):
         """LATE_LOGGING only allows logging in the past, not in the future"""
         service = factories.ServiceFactory.create()

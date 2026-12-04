@@ -38,7 +38,8 @@ Hours are logged in the current week (from Monday, not before the first
 of January); logging more than a day in advance asks whether that's
 right, more than a week isn't possible. The hours of people allowed to log
 late (where enabled) can also be logged in past weeks (past years warn,
-like absences), the limits in advance apply to them too. Projects stay open for logging for 14 days
+like absences; so do changing their date, person or hours and moving them
+out of a past year), the limits in advance apply to them too. Projects stay open for logging for 14 days
 after they have been closed; after that, their entries can't be changed
 or deleted anymore.
 

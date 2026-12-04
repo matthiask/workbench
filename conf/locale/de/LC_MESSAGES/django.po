@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:37+0100\n"
+"POT-Creation-Date: 2026-12-04 13:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -732,6 +732,10 @@ msgstr "Abwesenheiten brauchen Tage, nur Korrekturen dürfen negativ sein."
 #: workbench/awt/forms.py
 msgid "Creating absences for past years is not allowed."
 msgstr "Abwesenheiten in vergangenen Jahren erstellen ist nicht erlaubt."
+
+#: workbench/awt/forms.py
+msgid "Changing absences of past years has effects on financial statements, carry-forward entries etc. Are you sure?"
+msgstr "Abwesenheiten vergangener Jahre ändern hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"
 
 #: workbench/awt/forms.py
 msgid "Creating absences for past years has effects on financial statements, carry-forward entries etc. Are you sure?"
@@ -3792,10 +3796,6 @@ msgid "Hours have to be logged in the same week."
 msgstr "Stunden müssen in der gleichen Woche erfasst werden."
 
 #: workbench/logbook/forms.py
-msgid "Logging hours in past years has effects on the annual working time, financial statements etc. Are you sure?"
-msgstr "Stunden in vergangenen Jahren erfassen hat Konsequenzen auf die Jahresarbeitszeit, Jahresabschlüsse usw. Bist Du sicher?"
-
-#: workbench/logbook/forms.py
 msgid "That's too far in the future."
 msgstr "Datum zu weit in der Zukunft."
 
@@ -3806,6 +3806,14 @@ msgstr "(Zu) früh erfassen ist sicher besser als (zu) spät, aber bist Du siche
 #: workbench/logbook/forms.py
 msgid "You are a bit late. Please try logging your hours immediately upon finishing work."
 msgstr "Du bist ein bisschen spät dran. Bitte versuche, deine Arbeitsstunden direkt nach Arbeitserledigung zu erfassen."
+
+#: workbench/logbook/forms.py
+msgid "Changing hours of past years has effects on the annual working time, financial statements etc. Are you sure?"
+msgstr "Stunden vergangener Jahre ändern hat Konsequenzen auf die Jahresarbeitszeit, Jahresabschlüsse usw. Bist Du sicher?"
+
+#: workbench/logbook/forms.py
+msgid "Logging hours in past years has effects on the annual working time, financial statements etc. Are you sure?"
+msgstr "Stunden in vergangenen Jahren erfassen hat Konsequenzen auf die Jahresarbeitszeit, Jahresabschlüsse usw. Bist Du sicher?"
 
 #: workbench/logbook/forms.py
 msgid "The hours for invoicing are lower than the hours. Invoice all the time spent if possible."

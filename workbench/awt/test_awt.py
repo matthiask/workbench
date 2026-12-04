@@ -1017,6 +1017,36 @@ class AWTTest(TestCase):
         )
         self.assertContains(response, "<input")
 
+    @travel("2026-01-07 12:00")
+    def test_changing_absences_of_past_years(self):
+        """Moving absences out of past years or changing their days warns,
+        changing only the description doesn't"""
+        user = factories.UserFactory.create()
+        user._features.append(FEATURES.LATE_LOGGING)
+        user.save()
+        absence = factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2025, 12, 1), days=1
+        )
+        self.client.force_login(user)
+        data = {
+            "modal-user": user.pk,
+            "modal-starts_on": "2025-12-01",
+            "modal-days": "1.00",
+            "modal-reason": absence.reason,
+            "modal-description": "Changed",
+        }
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        for changes in [{"modal-days": "2.00"}, {"modal-starts_on": "2026-01-05"}]:
+            response = self.client.post(
+                absence.urls["update"], data | changes, headers=headers
+            )
+            self.assertContains(response, "past-years-absences")
+            self.assertContains(response, "Changing absences of past years")
+
+        response = self.client.post(absence.urls["update"], data, headers=headers)
+        self.assertEqual(response.status_code, 202)
+
     def test_initialize_days(self):
         """Initialize values using query parameters"""
         user = factories.UserFactory.create()

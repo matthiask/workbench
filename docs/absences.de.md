@@ -27,7 +27,9 @@ bei Korrekturen.
 - Eine Abwesenheit beginnt und endet im gleichen Jahr. Teile Ferien über
   Neujahr in zwei Abwesenheiten.
 - Abwesenheiten in vergangenen Jahren lassen sich nur dort erstellen und
-  ändern, wo spätes Erfassen erlaubt ist.
+  ändern, wo spätes Erfassen erlaubt ist. Erstellen warnt, ebenso Daten,
+  Tage oder Grund ändern und sie aus einem vergangenen Jahr verschieben;
+  nur die Beschreibung ändern nicht.
 - Du kannst Abwesenheiten für andere erfassen, z.B. wenn sich jemand
   krank meldet. Ändern und löschen können sie die abwesende Person, die
   Personaladministration und, am selben Tag, wer sie erfasst hat.

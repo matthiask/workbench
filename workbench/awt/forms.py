@@ -161,6 +161,19 @@ class AbsenceForm(ModelForm, WarningsForm):
                 if choice[0] != Absence.CORRECTION
             ]
 
+    def _changes_past_years(self, data):
+        """Whether the working time of a past year changes, before or after
+        (absences don't span the year end)"""
+        days = [data["starts_on"]]
+        if self.instance.pk:
+            if all(
+                data.get(field) == getattr(self.instance, field)
+                for field in ["user", "starts_on", "ends_on", "days", "reason"]
+            ):
+                return False
+            days.append(self.instance.starts_on)
+        return min(days).year < dt.date.today().year
+
     def _reported_to_personnel_administration(self, data):
         """Whether ``changes_by_others_mails()`` will list this change"""
         if not data.get("user") or not data.get("starts_on"):
@@ -199,9 +212,14 @@ class AbsenceForm(ModelForm, WarningsForm):
                     "starts_on", _("Creating absences for past years is not allowed.")
                 )
 
-            elif starts_on.year < today.year:
+            elif self._changes_past_years(data):
                 self.add_warning(
                     _(
+                        "Changing absences of past years has effects on financial"
+                        " statements, carry-forward entries etc. Are you sure?"
+                    )
+                    if self.instance.pk
+                    else _(
                         "Creating absences for past years has effects on financial"
                         " statements, carry-forward entries etc. Are you sure?"
                     ),
