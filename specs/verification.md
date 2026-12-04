@@ -9,14 +9,17 @@ state.
 
 ## Open
 
-- User management in the web interface for `PERSONNEL_ADMINISTRATION`
-  instead of the Django admin: specified in `specs/user-management.md`,
-  decisions pending.
+Nothing.
 
 ## Decided
 
 ### Users
 
+- Users and employments stay in the Django admin (decided 2026-12-04, the
+  spec was deleted again): web pages would mostly rebuild the admin, the
+  only real improvement was extending the previous employment after a
+  gap. Personnel administration creates users, there's no
+  self-registration.
 - Users are anonymized ten years after they were deactivated
   (`specs/anonymize-users.md`); anonymized users stay as placeholders and
   can't be reactivated. Squeeze refuses periods more than ten years back
