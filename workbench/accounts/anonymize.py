@@ -71,7 +71,6 @@ def announce_anonymization():
         user.anonymize_on = max(
             years_later(user.deactivated_on, ANONYMIZE_AFTER_YEARS), earliest
         )
-        User.objects.filter(pk=user.pk).update(anonymize_on=user.anonymize_on)
 
     for recipient in recipients:
         with override(recipient.language):
@@ -80,6 +79,10 @@ def announce_anonymization():
                 {"users": users, "years": ANONYMIZE_AFTER_YEARS},
                 to=[recipient.email],
             ).send()
+
+    # Only once announced: a failing mail announces them again the next day
+    for user in users:
+        User.objects.filter(pk=user.pk).update(anonymize_on=user.anonymize_on)
 
 
 def anonymize_users():

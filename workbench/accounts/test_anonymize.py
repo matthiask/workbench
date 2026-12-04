@@ -1,5 +1,6 @@
 import datetime as dt
 from importlib import import_module
+from unittest import mock
 
 from django.apps import apps
 from django.contrib.admin.models import CHANGE, LogEntry
@@ -159,6 +160,21 @@ class AnnounceTest(TestCase):
         later.refresh_from_db()
         self.assertEqual(later.anonymize_on, dt.date(2027, 1, 31))
         self.assertEqual(len(mail.outbox), 2)
+
+    def test_mail_failing(self):
+        """Users are only marked as announced once the notice has been sent"""
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        with travel("2010-01-01"):
+            user = deactivated()
+        with (
+            mock.patch(
+                "django.core.mail.EmailMessage.send", side_effect=OSError("SMTP")
+            ),
+            self.assertRaises(OSError),
+        ):
+            announce_anonymization()
+        user.refresh_from_db()
+        self.assertIsNone(user.anonymize_on)
 
     def test_admins_without_personnel_administration(self):
         """Nobody has personnel administration: the admins are notified"""
