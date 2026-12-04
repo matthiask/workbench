@@ -1,6 +1,6 @@
 # User management in the web interface
 
-Status: draft, decisions pending (see the end).
+Status: draft; decided 2026-12-04 except the holidays (see the end).
 
 ## Why
 
@@ -33,26 +33,34 @@ In the web interface, for `PERSONNEL_ADMINISTRATION`:
 - **Users:** list (active, inactive, anonymized as placeholders),
   detail, create, change, deactivate. Fields: full name, initials, email,
   language, working time model, planning hours per day, date of
-  employment, specialist field, person (address book), teams, internal
-  types with their percentages. The existing user page
+  employment, specialist field (chosen from the list), person (address
+  book), internal types with their percentages. The existing user page
   (`/users/<pk>/`, `accounts_user_detail`) gets the personnel figures
   for personnel administration instead of a second page.
 - **Employments:** a list per user (on the user page), create, change,
   delete, with helpers (below).
 - **Vacation day overrides:** per user and year, like employments.
-- **Working time models, their years and holidays:** probably stay in
-  the admin for now (rare, yearly, `create_holidays` fills them); open
-  question below.
+- **Company holidays** (proposed, see the end): years and public holidays
+  are filled automatically (`create_holidays()`, three years ahead), the
+  yearly manual work is company holidays (bridge days, the Christmas
+  closing) and fractions. A page per working time model and year for
+  personnel administration, with the absence warnings (`AbsencesCheck`).
 
-Stays in the Django admin: features and `is_admin` (who may do what is a
-security decision, see questions), API tokens, idempotency keys, the
-anonymization dates (read only anyway). Teams: see questions.
+Stays in the Django admin (admins): features and `is_admin` (who may do
+what is a security decision), the list of specialist fields, working time
+models and their years (set up once), API tokens, idempotency keys, the
+anonymization dates (read only anyway). Teams stay as they are: everyone
+manages them (web and `POST /api/teams/`).
 
-Self-registration through the SSO domain (`oauth2()` →
-`UserUpdateView`) stays; personnel administration completes the new user
-(working time model, employment) afterwards. A notice to personnel
-administration about new users without employment would close the gap
-(question).
+**Creating users:** personnel administration creates users ahead of
+their first day: planning needs them before they log in, and
+self-registration doesn't set the working time model, planning hours or
+employment. The form creates the user with their first employment in one
+step. Self-registration through the SSO domain (`oauth2()` →
+`UserUpdateView` for an unknown email) is removed: an unknown email gets
+"No user with email address … found", also within the SSO domain;
+`UserUpdateView` stays for one's own settings. Users without employment
+don't occur then.
 
 ## Employment helpers
 
@@ -63,10 +71,13 @@ is where errors happen. The form works on the sequence:
   on June 30 and starts a new one with the other values copied (vacation
   weeks, labor costs, green hours target), in one step. This replaces
   editing `date_until` and adding a row by hand.
-- **Deleting an employment** offers to extend the previous one (the one
-  ending the day before) to the deleted one's end; default on, the
-  confirmation says what happens. Gaps stay possible on purpose (unpaid
-  leave), but only explicitly.
+- **Gaps:** gaps between employments may be intended (unpaid leave), so
+  nothing is extended automatically. Where an employment ends the day
+  before a gap (e.g. after deleting the one which cut it off), the
+  employments list shows the gap with a button "Extend until …" which
+  extends the previous employment to the day before the next one starts
+  (or without end). Deleting an employment shows the same button in its
+  confirmation.
 - **Leaving:** "Ends on" sets `date_until` of the current employment;
   deactivating needs it (already a rule). Deactivating could offer
   ending the employment on the last day in the same form.
@@ -74,7 +85,7 @@ is where errors happen. The form works on the sequence:
   - `absences-change`: absences whose suggested days change (today's
     `AbsencesCheck`, before and after),
   - `employment-gap`: the change leaves days without employment between
-    employments,
+    employments (the list then offers extending),
   - `past-years-employment`: the change touches a past year (annual
     working time, like hours and absences of past years),
   - `planned-work-outside-employment`: planned work after the end.
@@ -115,26 +126,22 @@ leaves, in Workbench's terms (not the installation's handbook).
 1. User page for personnel administration with employments and overrides
    (read only), links to the admin.
 2. Employment forms with the helpers and warnings, API and `wb`.
-3. User form (fields above), deactivation, API and `wb`.
-4. Vacation day overrides.
+3. User form (fields above), creating users with their first
+   employment, deactivation, API and `wb`; remove self-registration.
+4. Vacation day overrides, company holidays.
 5. Remove the employment and override inlines from the admin (or make
    them read only), keep the rest there.
 
-## Questions
+## Decisions (2026-12-04)
 
-1. **Features and `is_admin`:** stay admin-only (recommended: granting
-   `CONTROLLING` or `PERSONNEL_ADMINISTRATION` is a different
-   responsibility), or may personnel administration grant some features
-   (e.g. `LATE_LOGGING`, `BREAKS_NAG`)?
-2. **Deleting an employment:** extend the previous one by default (the
-   form offers it, recommended), or only warn as the admin does now?
-3. **Working time models, years and holidays:** stay in the admin
-   (recommended for now), or part of this?
-4. **Creating users:** only through self-registration (SSO) plus
-   completion by personnel administration, or also created by personnel
-   administration ahead of the first day (then the login takes over the
-   existing user by email)?
-5. **New users without employment:** a notice to personnel administration
-   (weekly, in an existing mail), or a "needs action" entry?
-6. **Teams:** managed by personnel administration too, or by everyone as
-   today's API allows (`POST /api/teams/`)?
+1. Features and `is_admin` stay admin-only.
+2. Deleting an employment extends nothing: gaps can be intended; the
+   employments list (and the delete confirmation) offers a button to
+   extend the previous employment.
+3. Working time models and their years stay in the admin. Company
+   holidays: proposed for the web interface (open).
+4. Personnel administration creates users; self-registration is removed.
+5. New users without employment don't occur (created with their first
+   employment).
+6. Specialist fields: the list is managed by admins in the admin,
+   personnel administration assigns them. Teams: everyone, as now.
