@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:09+0100\n"
+"POT-Creation-Date: 2026-12-04 14:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2798,7 +2798,7 @@ msgstr "Wähle die zu verrechnenden Leistungen aus oder verrechne eine Offerte."
 msgid "Unknown service type %r."
 msgstr "Unbekannter Leistungstyp %r."
 
-#: workbench/invoices/api.py
+#: workbench/invoices/api.py workbench/invoices/forms.py
 msgid "Only services invoices have services."
 msgstr "Nur Leistungsrechnungen haben Leistungen."
 
@@ -4923,8 +4923,18 @@ msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: 
 
 #: workbench/projects/forms.py
 #, python-format
+msgid "Closing the project declines these deals, none of their offers is pursued anymore: %(deals)s."
+msgstr "Das Schliessen des Projekts lehnt diese Geschäfte ab, keine ihrer Offerten wird mehr verfolgt: %(deals)s."
+
+#: workbench/projects/forms.py
+#, python-format
 msgid "Invoices of this project are still in preparation: %(invoices)s. Are you sure you want to close the project?"
 msgstr "Rechnungen dieses Projekts sind noch in Vorbereitung: %(invoices)s. Willst Du das Projekt wirklich schliessen?"
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Deals whose offers aren't pursued anymore have been declined: %(deals)s."
+msgstr "Geschäfte, deren Offerten nicht mehr verfolgt werden, wurden abgelehnt: %(deals)s."
 
 #: workbench/projects/forms.py
 msgid "This project has planning entries after the current week. Delete them?"

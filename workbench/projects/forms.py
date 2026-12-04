@@ -558,6 +558,17 @@ class ProjectForm(ModelForm):
                 % {"invoices": ", ".join(invoice.code for invoice in not_applied)},
                 code="down-payments-not-applied",
             )
+        from workbench.projects.closing import deals_settled_by
+
+        if deals := deals_settled_by(offers_settled_by_closing(self.instance)):
+            self.add_warning(
+                _(
+                    "Closing the project declines these deals, none of their"
+                    " offers is pursued anymore: %(deals)s."
+                )
+                % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
+                code="deals-declined",
+            )
         if in_preparation := self.instance.invoices.filter(
             status=Invoice.IN_PREPARATION
         ).order_by("_code"):
@@ -605,11 +616,24 @@ class ProjectForm(ModelForm):
             instance.invoices.update(customer=instance.customer)
         instance.save()
         if closing:
-            discard_offers_in_preparation(
+            from workbench.projects.closing import deals_settled_by, decline_deals
+
+            settled = discard_offers_in_preparation(
                 instance,
                 request=self.request,
                 delete_planned_work=self.cleaned_data.get("delete_planned_work"),
             )
+            if deals := decline_deals(
+                deals_settled_by(settled["discarded"] + settled["declined"]),
+                instance.closed_on,
+            ):
+                messages.info(
+                    self.request,
+                    _(
+                        "Deals whose offers aren't pursued anymore have been declined: %(deals)s."
+                    )
+                    % {"deals": ", ".join(str(deal) for deal in deals)},
+                )
         return instance
 
 
@@ -630,6 +654,17 @@ def add_delete_planned_work_field(form, project):
         form.fields["delete_planned_work"] = delete_planned_work_field(
             _("This project has planning entries after the current week. Delete them?")
         )
+
+
+def offers_settled_by_closing(project):
+    """The offers ``discard_offers_in_preparation()`` discards or declines"""
+    from workbench.offers.models import Offer
+
+    return [
+        offer
+        for offer in project.offers.filter(status=Offer.IN_PREPARATION)
+        if not ((last := offer.last_closed()) and last[0] == Offer.ACCEPTED)
+    ]
 
 
 def discard_offers_in_preparation(project, *, request, delete_planned_work):

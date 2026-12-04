@@ -355,25 +355,34 @@ def close(project, today):
             for offer in offers
             if isinstance(offer, Offer)
         ]
-        settled["deals"] = []
-        for deal in deals_settled_by(offers):
-            deal.status = Deal.DECLINED
-            deal.closed_on = today
-            deal.closing_type = ClosingType.objects.project_closed()
-            deal.save()
-            settled["deals"].append(deal)
+        settled["deals"] = decline_deals(deals_settled_by(offers), today)
     return settled
 
 
+def decline_deals(deals, day):
+    """Declines the deals with the closing type of closed projects"""
+    for deal in deals:
+        deal.status = Deal.DECLINED
+        deal.closed_on = day
+        deal.closing_type = ClosingType.objects.project_closed()
+        deal.save()
+    return deals
+
+
 def deals_settled_by(offers):
-    """Open deals of the offers which aren't pursued anymore: none of their
-    offers is pursued and they link no other open project directly"""
+    """Open deals which aren't pursued anymore once the offers are settled
+    (also before they are): none of their other offers is pursued and they
+    link no other open project directly"""
     return [
         deal
-        for deal in Deal.objects.filter(
-            status=Deal.OPEN, related_offers__in=offers
-        ).distinct()
-        if not deal.related_offers.exclude(status__in=Offer.NOT_PURSUED).exists()
+        for deal in Deal.objects
+        .filter(status=Deal.OPEN, related_offers__in=offers)
+        .distinct()
+        .order_by("pk")
+        if not deal.related_offers
+        .exclude(status__in=Offer.NOT_PURSUED)
+        .exclude(pk__in=[offer.pk for offer in offers])
+        .exists()
         and not deal.related_projects
         .open()
         .exclude(id__in={offer.project_id for offer in offers})

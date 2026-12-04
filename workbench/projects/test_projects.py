@@ -12,6 +12,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.contacts.models import Organization
+from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
@@ -1449,6 +1450,49 @@ class ProjectsTest(TestCase):
             f"Offers in preparation which have been sent before have been declined: {revised}.",
             messages(response),
         )
+
+    def test_closing_declines_deals_of_settled_offers(self):
+        """Closing by hand declines open deals whose offers it settles, like
+        closing old projects; it warns first. Deals with offers still
+        pursued stay open."""
+        project = factories.ProjectFactory.create()
+        preparing = factories.OfferFactory.create(project=project)
+        offered = factories.OfferFactory.create(
+            project=project,
+            status=Offer.OFFERED,
+            offered_on=in_days(-10),
+            valid_until=in_days(20),
+        )
+        settled = factories.DealFactory.create(title="Settled")
+        settled.related_offers.add(preparing)
+        pursued = factories.DealFactory.create(title="Pursued")
+        pursued.related_offers.add(preparing, offered)
+        self.client.force_login(project.owned_by)
+        data = {
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "type": project.type,
+            "closed_on": in_days(-1).isoformat(),
+        }
+
+        response = self.client.post(project.urls["update"], data)
+        self.assertContains(response, 'value="deals-declined"')
+        self.assertContains(response, settled.code)
+        self.assertNotContains(response, pursued.code)
+
+        response = self.client.post(
+            project.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "deals-declined"},
+        )
+        self.assertRedirects(response, project.urls["detail"])
+        settled.refresh_from_db()
+        pursued.refresh_from_db()
+        self.assertEqual(settled.status, Deal.DECLINED)
+        self.assertEqual(settled.closed_on, in_days(-1))
+        self.assertEqual(settled.closing_type.key, ClosingType.PROJECT_CLOSED)
+        self.assertEqual(pursued.status, Deal.OPEN)
 
     def test_closing_restores_accepted_offers(self):
         """Closing a project accepts offers again which have been accepted
