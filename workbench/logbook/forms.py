@@ -764,6 +764,8 @@ class LoggedHoursForm(ModelForm):
         timestamp = None
         if is_new:
             instance.created_by = self.request.user
+        # Timestamps belong to the request's user, others' hours don't log them
+        if is_new and instance.rendered_by == self.request.user:
             if pk := self.request.GET.get("timestamp"):
                 # Not taken away from an entry logged earlier (stale page)
                 timestamp = (
@@ -800,6 +802,10 @@ class LoggedHoursForm(ModelForm):
         if timestamp:
             timestamp.logged_hours = instance
             timestamp.save()
+        elif "rendered_by" in self.changed_data and not is_new:
+            Timestamp.objects.filter(logged_hours=instance).exclude(
+                user=instance.rendered_by
+            ).update(logged_hours=None)
         if celebrate_hours:
             celebrate(self.request, instance, hours_before=hours_before)
 

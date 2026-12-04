@@ -15,6 +15,7 @@ from workbench.logbook.models import Break
 from workbench.timer.models import Timestamp
 from workbench.timer.tasks import prune_timestamps
 from workbench.tools.formats import local_date_format
+from workbench.tools.forms import WarningsForm
 
 
 class TimerTest(TestCase):
@@ -133,6 +134,55 @@ class TimestampsTest(TestCase):
         response = self.client.post("/create-timestamp/", {"type": "stop"})
         self.assertEqual(response.status_code, 201)
         self.assertEqual({t.user for t in Timestamp.objects.all()}, {user})
+
+    @travel("2026-11-27 12:00")
+    def test_hours_of_others_not_linked(self):
+        """A slice logged for someone else stays unlogged in the own
+        timeline; hours moved to someone else lose their timestamp"""
+        user = factories.UserFactory.create()
+        other = factories.UserFactory.create()
+        service = factories.ServiceFactory.create()
+        self.client.force_login(user)
+        t = user.timestamp_set.create(
+            created_at=timezone.now() - dt.timedelta(minutes=30), type=Timestamp.STOP
+        )
+
+        def log(rendered_by):
+            return self.client.post(
+                service.project.urls["createhours"] + f"?timestamp={t.pk}",
+                {
+                    "modal-rendered_by": rendered_by.pk,
+                    "modal-rendered_on": dt.date.today().isoformat(),
+                    "modal-service": service.id,
+                    "modal-hours": "0.5",
+                    "modal-description": "Work",
+                    WarningsForm.ignore_warnings_id: "hours-of-others maybe-duplicate",
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+
+        self.assertEqual(log(other).status_code, 201)
+        t.refresh_from_db()
+        self.assertIsNone(t.logged_hours)
+
+        self.assertEqual(log(user).status_code, 201)
+        t.refresh_from_db()
+        hours = t.logged_hours
+        response = self.client.post(
+            hours.urls["update"],
+            {
+                "modal-rendered_by": other.pk,
+                "modal-rendered_on": hours.rendered_on.isoformat(),
+                "modal-service": service.id,
+                "modal-hours": "0.5",
+                "modal-description": "Work",
+                WarningsForm.ignore_warnings_id: "hours-of-others maybe-duplicate",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 202)
+        t.refresh_from_db()
+        self.assertIsNone(t.logged_hours)
 
     @travel("2026-11-27 12:00")
     def test_linked_timestamps_stay_linked(self):
