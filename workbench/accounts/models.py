@@ -250,6 +250,9 @@ class User(Model, AbstractBaseUser):
             raise ValidationError({
                 "is_active": _("Anonymized users cannot be reactivated.")
             })
+        # Short names identify people in the API, the planning import and wb
+        if self.is_active and not self._short_name.strip():
+            raise ValidationError({"_short_name": _("Active users need initials.")})
 
     def save(self, *args, **kwargs):
         if not self.token:

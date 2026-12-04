@@ -51,6 +51,7 @@ class AccountsTest(TestCase):
         wtm = factories.WorkingTimeModelFactory.create()
         data = {
             "email": "test@example.org",
+            "is_active": "on",
             "language": "en",
             "working_time_model": wtm.id,
             "planning_hours_per_day": 6,
@@ -65,7 +66,14 @@ class AccountsTest(TestCase):
             "internaltypeuser_set-MAX_NUM_FORMS": 1000,
             "_features": ["LATE_LOGGING"],
         }
+        # Active users need a short name, it identifies them in the API, the
+        # planning import and wb
         response = self.client.post("/admin/accounts/user/add/", data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("_short_name", response.context["adminform"].form.errors)
+        response = self.client.post(
+            "/admin/accounts/user/add/", data | {"_short_name": "te"}
+        )
         self.assertEqual(response.status_code, 302)
 
         user = User.objects.latest("pk")
