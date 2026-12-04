@@ -98,6 +98,20 @@ class OldProjectsTest(TestCase):
         # The work not invoiced, valued at the service's rate
         self.assertEqual(rows["to_close"][0]["work"]["value"], Decimal("200.00"))
 
+    def test_created_after_midnight(self):
+        """Creation times count on their local date, not on the day before in
+        UTC"""
+        after_midnight = timezone.make_aware(dt.datetime(2026, 7, 5, 0, 30))
+        project = factories.ProjectFactory.create(created_at=after_midnight)
+        offer(project)
+        Offer.objects.filter(project=project).update(created_at=after_midnight)
+        rows = old_projects(dt.date(2026, 11, 1))
+        self.assertEqual(rows["to_close"], [])
+        self.assertEqual(
+            old_projects(dt.date(2026, 11, 2))["to_close"][0]["last_activity"],
+            dt.date(2026, 7, 5),
+        )
+
     def test_projected_invoices(self):
         """Projected invoices not invoiced yet keep projects open, also
         overdue ones; those used up by invoices don't"""

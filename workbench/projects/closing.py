@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Max
 from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.utils import timezone
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
@@ -68,7 +69,7 @@ def last_activity(projects):
             "closed_on",
         ),
         {
-            project: created_at.date()
+            project: timezone.localdate(created_at)
             for project, created_at in _latest(
                 Offer.objects.filter(project__in=ids), "project", "created_at"
             ).items()
@@ -77,7 +78,7 @@ def last_activity(projects):
     return {
         project.id: max(
             [source[project.id] for source in sources if source.get(project.id)]
-            + [project.created_at.date()]
+            + [timezone.localdate(project.created_at)]
         )
         for project in projects
     }
