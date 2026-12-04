@@ -28,6 +28,10 @@ Nothing.
   by them. Their contacts can't be reassigned by short name (suggestions
   work), anonymizing archives those still having them as their primary
   contact. Inactive users can't have an employment without end.
+- All users have initials and a full name (no fallbacks to the email
+  address), active or not: the initials identify them in the API, the
+  planning import and `wb`. Only anonymized users have blank names, their
+  getters return placeholders.
 
 ### Invoices and payments
 

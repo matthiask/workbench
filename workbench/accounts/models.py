@@ -167,8 +167,9 @@ class User(Model, AbstractBaseUser):
     is_active = models.BooleanField(_("is active"), default=True)
     is_admin = models.BooleanField(_("is admin"), default=False)
 
-    _short_name = models.CharField(_("initials"), blank=True, max_length=30)
-    _full_name = models.CharField(_("full name"), blank=True, max_length=200)
+    # Blank only for anonymized users, their names are placeholders
+    _short_name = models.CharField(_("initials"), max_length=30)
+    _full_name = models.CharField(_("full name"), max_length=200)
 
     language = models.CharField(
         _("language"), max_length=10, choices=settings.LANGUAGES
@@ -250,9 +251,6 @@ class User(Model, AbstractBaseUser):
             raise ValidationError({
                 "is_active": _("Anonymized users cannot be reactivated.")
             })
-        # Short names identify people in the API, the planning import and wb
-        if self.is_active and not self._short_name.strip():
-            raise ValidationError({"_short_name": _("Active users need initials.")})
 
     def save(self, *args, **kwargs):
         if not self.token:
@@ -293,12 +291,12 @@ class User(Model, AbstractBaseUser):
     def get_full_name(self):
         if self.anonymized_on:
             return gettext("Anonymized user %s") % self.pk
-        return self._full_name or self.get_short_name()
+        return self._full_name
 
     def get_short_name(self):
         if self.anonymized_on:
             return f"#{self.pk}"
-        return self._short_name or self.email
+        return self._short_name
 
     def __str__(self):
         return self.get_full_name()

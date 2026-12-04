@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:19+0100\n"
+"POT-Creation-Date: 2026-12-04 15:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -387,10 +387,6 @@ msgstr "Mitarbeiter:innen"
 #: workbench/accounts/models.py
 msgid "Anonymized users cannot be reactivated."
 msgstr "Anonymisierte Mitarbeiter:innen können nicht reaktiviert werden."
-
-#: workbench/accounts/models.py
-msgid "Active users need initials."
-msgstr "Aktive Mitarbeiter:innen brauchen ein Kürzel."
 
 #: workbench/accounts/models.py
 #, python-format
@@ -8268,6 +8264,9 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Active users need initials."
+#~ msgstr "Aktive Mitarbeiter:innen brauchen ein Kürzel."
 
 #~ msgid "Welcome! Please fill in your details."
 #~ msgstr "Willkommen! Bitte fülle das folgende Formular aus."

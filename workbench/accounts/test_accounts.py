@@ -66,18 +66,51 @@ class AccountsTest(TestCase):
             "internaltypeuser_set-MAX_NUM_FORMS": 1000,
             "_features": ["LATE_LOGGING"],
         }
-        # Active users need a short name, it identifies them in the API, the
+        # Users need both names, the initials identify them in the API, the
         # planning import and wb
         response = self.client.post("/admin/accounts/user/add/", data)
         self.assertEqual(response.status_code, 200)
-        self.assertIn("_short_name", response.context["adminform"].form.errors)
+        self.assertEqual(
+            sorted(response.context["adminform"].form.errors),
+            ["_full_name", "_short_name"],
+        )
         response = self.client.post(
-            "/admin/accounts/user/add/", data | {"_short_name": "te"}
+            "/admin/accounts/user/add/",
+            data | {"_short_name": "te", "_full_name": "Hans Muster"},
         )
         self.assertEqual(response.status_code, 302)
 
         user = User.objects.latest("pk")
         self.assertEqual(user._features, ["LATE_LOGGING"])
+
+    def test_fill_names_migration(self):
+        """Users without names get the names shown before, short names from
+        their email address (unique ignoring case); anonymized users stay"""
+        fill_names = importlib.import_module(
+            "workbench.accounts.migrations.0035_fill_names"
+        ).fill_names
+        factories.UserFactory.create(_short_name="HANS")
+        nameless = factories.UserFactory.create(
+            email="hans@example.com", _short_name="", _full_name=""
+        )
+        short_only = factories.UserFactory.create(
+            email="ab@example.com", _short_name="ab", _full_name=""
+        )
+        anonymized = factories.UserFactory.create(
+            _short_name="",
+            _full_name="",
+            is_active=False,
+            anonymized_on=dt.date.today(),
+        )
+
+        fill_names(apps, None)
+        for user in [nameless, short_only, anonymized]:
+            user.refresh_from_db()
+        self.assertEqual(
+            (nameless._short_name, nameless._full_name), ("hans2", "hans@example.com")
+        )
+        self.assertEqual((short_only._short_name, short_only._full_name), ("ab", "ab"))
+        self.assertEqual((anonymized._short_name, anonymized._full_name), ("", ""))
 
     @override("de")
     def test_choices(self):
