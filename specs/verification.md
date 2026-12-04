@@ -9,36 +9,7 @@ state.
 
 ## Open
 
-Round 22 (2026-12-04), decided, to do:
-
-- Planning: weeks more than two years ahead are refused only when they're
-  added (unchanged stored weeks stay saveable): the batch move skips the
-  check, the planned and external work forms check the stored weeks
-  instead of the submitted ones.
-- Closing projects (by hand and the Monday task): service groups stay
-  service groups, but they don't keep deals open (`deals_settled_by()`).
-  Deals refuse new links to service groups.
-- The offer form's `not-in-deal` warning also names deals linking the
-  project directly (an offer accepted on a project of an old accepted deal
-  counts nowhere, the deal covers it).
-- Squeeze splits absences over months by weekdays, like planning.
-- Warnings: linking a project with accepted offers or invoiced maintenance
-  to an accepted deal (like reopening, `deal-accepted`); closing a project
-  by hand with projected invoices not invoiced yet.
-
-Round 22, not decided yet (fix or record):
-
-- `hours-without-rate` warns about entries with `hours_for_invoicing=0`
-  and ignores the logbook cutoff date (`CreateProjectInvoiceForm.clean()`).
-- `AbsenceForm` accepts anonymized users by ID (`User.objects.all()`).
-- `GET /api/projects/stats/` returns planned hours without `PLANNING`.
-- `organization_in_use()` ignores upcoming external work: merging or
-  archiving can archive an organization providing external work.
-- `merge_people()` doesn't call `take_over_organization()` when the kept
-  person takes the primary contact.
-- `PlannedWorkForm`'s `?copy=` loads planned work of other projects, its
-  offer and milestone are dropped silently.
-- The planning import's results list weeks unsorted.
+Nothing.
 
 ## Decided
 
@@ -166,6 +137,16 @@ Round 22, not decided yet (fix or record):
   (`hours-without-rate`, they're written off).
 
 ### Offers, deals, projects and services
+
+- Service groups aren't linked to deals anymore (existing links stay);
+  closing projects leaves service groups as they are, they don't keep
+  deals open.
+- Offers accepted on a project an open or accepted deal links directly
+  count with the deal, also years later; accepting one warns
+  (`not-in-deal`), linking a project whose offers or maintenance count on
+  their own warns too (`counted-on-own`, open deals as well).
+- Closing a project by hand warns about projected invoices not invoiced
+  yet (`projected-invoices`).
 
 - Deleting offers stays as it is: invoiced services lose their offer
   (`SET_NULL`), the services of a deleted declined offer become budgeted,
@@ -298,7 +279,8 @@ Round 22, not decided yet (fix or record):
   hours as overdrawn (taking invoiced hours into account would rebuild
   squeeze); projects with only declined offers are left alone.
 - Squeeze deducts absence days as full days from the employment's working
-  days. Its outreach section shows deal values without `DEALS` (small
+  days, spread over their weekdays like planning (the annual working
+  time's months still split by calendar days, documented). Its outreach section shows deal values without `DEALS` (small
   audience, documented).
 - Team filters use the current membership, also for past periods.
 - Archived value types with a weekly target count in the targets
@@ -397,9 +379,15 @@ Round 22, not decided yet (fix or record):
   into new future weeks): people reserve a lot of time in advance, and
   reopening the project to adjust it makes no sense.
 - Planned and external work have weeks at most two years ahead
-  (`WEEKS_AHEAD`), checked by the model for the forms, the API and the
-  import; weeks in the past are caught by the employment warning. The
-  import refuses changing and deleting the same item.
+  (`WEEKS_AHEAD`), checked for the forms, batch moves, the API and the
+  import; weeks stored further ahead already (from before the limit) stay
+  saveable, only added ones are refused. Weeks in the past are caught by
+  the employment warning. The import refuses changing and deleting the
+  same item and listing it twice.
+- Copying planned work (`?copy=`) from another project drops its offer and
+  milestone, they belong to the other project.
+- `GET /api/projects/stats/` doesn't check `PLANNING`: the feature is per
+  installation, without it there's no planned work.
 - Declining offers and deals and closing projects delete only the planned
   work after the current week (full-year reservations may have to be
   redone); declining a deal only asks about planned work of the offers
@@ -416,6 +404,10 @@ Round 22, not decided yet (fix or record):
   offer's status; closed projects' work drops out at once.
 
 ### Contacts and hosting
+
+- External work on open projects keeps its provider from being archived;
+  the nightly archiving of unused contacts still only looks at when it was
+  created (five years).
 
 - Archiving a site with running recurring invoices, changing its customer
   and archiving a server with active sites warn; recurring invoices whose
