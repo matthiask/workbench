@@ -294,6 +294,8 @@ class InvoicesTest(TestCase):
             "tax_rate": "8.10",
             "postal_address": "Anything\nStreet\nCity",
             "selected_services": [service.pk],
+            # Another one is in preparation
+            WarningsForm.ignore_warnings_id: "already-one-in-preparation",
         }
         # Services which have been invoiced completely are hidden, but may
         # be selected
@@ -301,7 +303,7 @@ class InvoicesTest(TestCase):
         offer = {f"source_{service.pk}": "offer"}
         logbook = {f"source_{service.pk}": "logbook"}
         response = self.client.post(url, data | offer)
-        self.assertContains(response, 'value="services-invoiced-already"')
+        self.assertContains(response, "services-invoiced-already")
         self.assertContains(
             response, "Some services have been invoiced already: Design"
         )
@@ -309,7 +311,9 @@ class InvoicesTest(TestCase):
             url,
             data
             | offer
-            | {WarningsForm.ignore_warnings_id: "services-invoiced-already"},
+            | {
+                WarningsForm.ignore_warnings_id: "already-one-in-preparation services-invoiced-already"
+            },
         )
         self.assertEqual(response.status_code, 302)
 
@@ -327,7 +331,9 @@ class InvoicesTest(TestCase):
             url,
             data
             | offer
-            | {WarningsForm.ignore_warnings_id: "services-invoiced-already"},
+            | {
+                WarningsForm.ignore_warnings_id: "already-one-in-preparation services-invoiced-already"
+            },
         )
         self.assertEqual(response.status_code, 302)
         factories.LoggedHoursFactory.create(service=service, hours=1)
@@ -422,7 +428,10 @@ class InvoicesTest(TestCase):
         self.assertEqual(form[f"source_{capped.pk}"].value(), "logbook")
         self.assertEqual(form[f"source_{maintenance.pk}"].value(), "logbook")
 
-        response = self.client.post(url, data)
+        response = self.client.post(
+            url,
+            data | {WarningsForm.ignore_warnings_id: "already-one-in-preparation"},
+        )
         self.assertEqual(response.status_code, 302)
         second = Invoice.objects.latest("pk")
         self.assertEqual(
@@ -742,7 +751,11 @@ class InvoicesTest(TestCase):
         nothing = factories.ServiceFactory.create(project=project, title="Nothing")
         response = self.client.post(
             project.urls["createinvoice"] + "?type=services",
-            self.services_invoice_data(project, selected_services=[nothing.pk]),
+            self.services_invoice_data(
+                project,
+                selected_services=[nothing.pk],
+                **{WarningsForm.ignore_warnings_id: "already-one-in-preparation"},
+            ),
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
@@ -855,6 +868,7 @@ class InvoicesTest(TestCase):
             | {
                 "loaded_at": loaded_at,
                 f"effort_hours_{service.pk}": "4.0",
+                WarningsForm.ignore_warnings_id: "already-one-in-preparation",
             },
         )
         self.assertEqual(response.status_code, 302)
@@ -1294,6 +1308,8 @@ class InvoicesTest(TestCase):
                 ],
                 # Offered, invoiced as logged anyway
                 f"source_{service1.pk}": "logbook",
+                # service1 has hours without rate, written off
+                WarningsForm.ignore_warnings_id: "hours-without-rate",
             },
         )
         self.assertEqual(response.status_code, 302)

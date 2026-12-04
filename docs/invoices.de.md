@@ -14,7 +14,7 @@ erstellen» im Menü einer Offerte erstellt eine Leistungsrechnung für
 diese Offerte. Workbench warnt, wenn das Projekt
 schon eine Rechnung in Vorbereitung hat und wenn Fixbetrags- und
 Leistungsrechnungen gemischt werden, was dieselbe Arbeit doppelt
-verrechnen könnte.
+verrechnen könnte; auch beim Erstellen, auch über die API und `wb`.
 
 Die Kundschaft ist immer eine Organisation. Für eine Privatperson
 erstellst du eine Organisation und setzt «ist Privatperson»: Ihr Name
@@ -50,7 +50,9 @@ spätere Einträge für die nächste Rechnung übrig, und «Erfassung sperren»
 schliesst eine Leistung für die Erfassung. Nur Leistungen mit etwas zu
 verrechnen werden aufgeführt, «Alle Leistungen des Projekts anzeigen»
 zeigt den Rest. Eine mit 0 verrechnete Leistung verknüpft trotzdem ihre
-offenen Einträge und schreibt sie so ab.
+offenen Einträge und schreibt sie so ab. Stunden auf Leistungen ohne
+Stundenansatz warnen, wenn sie wie erfasst verrechnet werden: Setze einen
+Ansatz, um sie zu verrechnen.
 
 Die Positionen zeigen ihre Fremdkosten, die Totale die Leistungen ohne
 Fremdkosten. Haben Offerten des Projekts einen Rabatt, führt die Hilfe

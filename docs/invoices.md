@@ -12,7 +12,8 @@
 On the project, "New" lists the types under "Invoice"; "Create invoice"
 in an offer's menu creates a services invoice for that offer. Workbench warns when the project already has an invoice
 in preparation and when mixing fixed amount and services invoices, which
-risks invoicing the same work twice.
+risks invoicing the same work twice; when creating it too, also through
+the API and `wb`.
 
 Customers are always organizations. For a private person, create an
 organization and tick "is private person": its name is then left out of
@@ -45,7 +46,8 @@ Hints show logged hours and costs which aren't invoiced as offered. The
 "disable logging" closes a service for logging. Only services with
 something to invoice are listed, "List all services of the project"
 shows the rest. A service invoiced with 0 still links its open entries,
-which writes them off.
+which writes them off. Hours logged on services without hourly rate
+warn when invoicing them as logged: set a rate to invoice them.
 
 Lines show their third party costs, the totals the services excl. third
 party costs. If offers of the project have a discount, the discount's

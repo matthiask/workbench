@@ -683,6 +683,8 @@ class CLITest(TestCase):
             f"{maintenance.pk}:logbook",
             "--lines",
             self.file(f"{maintenance.pk}: {{title: Workshop, hours: 2}}\n"),
+            "--ignore-warning",
+            "already-one-in-preparation",
         )
         self.assertEqual(result.exit_code, 0, result.output)
         line = Invoice.objects.latest("pk").services.get()
@@ -725,6 +727,21 @@ class CLITest(TestCase):
             "--subtotal",
             "500",
         )
+        # Another invoice is in preparation
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("already-one-in-preparation", result.output)
+        result = self.wb(
+            "invoices",
+            "create",
+            "--project",
+            project.pk,
+            "--type",
+            "down-payment",
+            "--subtotal",
+            "500",
+            "--ignore-warning",
+            "already-one-in-preparation",
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Down payment", result.output)
         down_payment = Invoice.objects.get(type=Invoice.DOWN_PAYMENT)
@@ -740,6 +757,8 @@ class CLITest(TestCase):
             "2000",
             "--down-payment",
             down_payment.pk,
+            "--ignore-warning",
+            "already-one-in-preparation",
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("1500.00", result.output)
@@ -767,7 +786,14 @@ class CLITest(TestCase):
             "0",
         )
         self.assertEqual(result.exit_code, 0, result.output)
-        result = self.wb("invoices", "create", "--offer", offer.pk)
+        result = self.wb(
+            "invoices",
+            "create",
+            "--offer",
+            offer.pk,
+            "--ignore-warning",
+            "already-one-in-preparation",
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         invoice = Invoice.objects.latest("pk")
         self.assertEqual(

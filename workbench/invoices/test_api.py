@@ -24,6 +24,39 @@ class InvoicesAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
 
+    def test_create_warnings(self):
+        """Switching between fixed amount and services invoices and writing
+        off hours logged without rate warn, in the API like in the web form"""
+        project = factories.ProjectFactory.create()
+        factories.PostalAddressFactory.create(person=project.contact)
+        self.client.force_login(project.owned_by)
+        factories.InvoiceFactory.create(
+            project=project,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            subtotal=100,
+        )
+        service = factories.ServiceFactory.create(project=project, effort_rate=None)
+        factories.LoggedHoursFactory.create(service=service, hours=3)
+
+        def create(query=""):
+            return self.client.post(
+                f"/api/invoices/{query}",
+                {"project": project.pk, "services": [service.pk]},
+                content_type="application/json",
+            )
+
+        response = create()
+        self.assertEqual(
+            sorted(e["code"] for e in response.json()["detail"]),
+            ["hours-without-rate", "type-change"],
+        )
+        response = create(
+            "?ignore_warnings=hours-without-rate&ignore_warnings=type-change"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_invoice_without_project_discount(self):
         """Invoices without project don't take discounts larger than their
         subtotal either"""
@@ -655,7 +688,8 @@ class InvoicesAPITest(TestCase):
         factories.PostalAddressFactory.create(person=project.contact)
         self.client.force_login(project.owned_by)
 
-        def create(data, query=""):
+        # Drafts are created one after the other, see below
+        def create(data, query="?ignore_warnings=already-one-in-preparation"):
             return self.client.post(
                 f"/api/invoices/{query}", data, content_type="application/json"
             )
@@ -683,6 +717,12 @@ class InvoicesAPITest(TestCase):
         )
         factories.ServiceFactory.create(
             project=project, offer=offer, title="Hosting", cost=500
+        )
+        # Like the web form, another invoice in preparation warns
+        response = create({"offer": offer.pk}, "")
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]],
+            ["already-one-in-preparation"],
         )
         response = create({"offer": offer.pk})
         self.assertEqual(response.status_code, 200, response.content)
@@ -792,7 +832,8 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         response = create(
             {"project": project.pk, "subtotal": 100} | address,
-            "?ignore_warnings=short-postal-address",
+            "?ignore_warnings=short-postal-address"
+            "&ignore_warnings=already-one-in-preparation",
         )
         self.assertEqual(response.status_code, 200, response.content)
 
@@ -852,12 +893,15 @@ class InvoicesAPITest(TestCase):
             service=consulting, hours=2, rendered_on=in_days(-10)
         )
         factories.LoggedHoursFactory.create(service=consulting, hours=3)
-        response = create({
-            "project": project.pk,
-            "services": [consulting.pk],
-            "logbook_cutoff_date": in_days(-5).isoformat(),
-            "lines": {consulting.pk: {"hours": "5.0"}},
-        })
+        response = create(
+            {
+                "project": project.pk,
+                "services": [consulting.pk],
+                "logbook_cutoff_date": in_days(-5).isoformat(),
+                "lines": {consulting.pk: {"hours": "5.0"}},
+            },
+            "?ignore_warnings=already-one-in-preparation",
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["total_excl_tax"], "1000.00")
 

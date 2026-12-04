@@ -1727,8 +1727,39 @@ class CreateProjectInvoiceForm(InvoiceForm):
 
     def clean(self):
         data = super().clean()
+        # Shown as messages when opening the form too
+        for code, warning in self.project.create_invoice_warnings(self.instance.type):
+            self.add_warning(warning, code=code)
         if "selected_services" in data:
             sources = self.service_sources()
+            # Hours logged without rate are written off at 0 (the form shows
+            # them next to the service)
+            if without_rate := [
+                service
+                for service in self.project.services.filter(
+                    id__in=[
+                        id
+                        for id, source in sources.items()
+                        if source == Invoice.LOGBOOK
+                        and data.get(f"effort_rate_{id}") is None
+                    ],
+                    effort_rate__isnull=True,
+                )
+                if service.loggedhours.filter(
+                    archived_at__isnull=True, hours__gt=0
+                ).exists()
+            ]:
+                self.add_warning(
+                    _(
+                        "Hours have been logged on services without hourly rate:"
+                        " %(services)s. Invoicing them writes them off, set a"
+                        " rate if they should be invoiced."
+                    )
+                    % {
+                        "services": ", ".join(service.title for service in without_rate)
+                    },
+                    code="hours-without-rate",
+                )
             # Invoicing new work from the logbook again is the normal case
             # (after invoicing the offer it's the surplus), invoicing the
             # offer again isn't
