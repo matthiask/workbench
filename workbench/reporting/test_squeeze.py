@@ -370,6 +370,31 @@ class SqueezeTest(TestCase):
         (row,) = squeeze_data(period)["users"]
         self.assertEqual(row["expected_gross_margin"], 0)
 
+    def test_absences_spread_over_weekdays(self):
+        """Absences spanning the period's boundary are spread over their
+        weekdays, like planning; those on a weekend only count fully"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2020, 1, 1))
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 11, 10)
+        )
+        # Thursday to Monday: three weekdays, one of them in November
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 10, 29),
+            ends_on=dt.date(2026, 11, 2),
+            days=3,
+        )
+        # Saturday
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 11, 7),
+            ends_on=dt.date(2026, 11, 7),
+            days=1,
+        )
+        (row,) = squeeze_data((dt.date(2026, 11, 1), dt.date(2026, 11, 30)))["users"]
+        self.assertEqual(row["absence_days"], 2)
+
     def test_third_party_costs_of_down_payments(self):
         """Final invoices repeat the third party costs of down payments,
         down payments of recurring invoices may be the only ones"""

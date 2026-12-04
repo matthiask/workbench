@@ -566,7 +566,9 @@ Everyone who logged hours in the period (also only on internal projects).
 Absence days: absences overlapping the period (or without `ends_on` starting in
 it) with reason vacation, paid, school, or correction with `days > 0`
 (sickness and other are **not** deducted). Each absence's `days` is spread
-evenly over its calendar days, and those within the period are counted.
+evenly over its weekdays (Monday to Friday, like planning), and those within
+the period are counted; absences only on a weekend count fully where they
+start.
 
 API/XLSX only: `invoiced_per_external_hour = gross_margin / hours_in_range /
 (1 − internal_hours / total_hours)` (≈ gross margin per external hour), 0
