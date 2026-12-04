@@ -40,11 +40,10 @@ class UserForm(ModelForm):
             (wtm.id, str(wtm)) for wtm in WorkingTimeModel.objects.all()
         ]
 
-        if self.instance.pk:
-            self.fields["working_time_model"].disabled = True
-            self.fields["working_time_model"].help_text = _(
-                "Contact your administrator to change this value."
-            )
+        self.fields["working_time_model"].disabled = True
+        self.fields["working_time_model"].help_text = _(
+            "Contact your administrator to change this value."
+        )
 
         user = self.request.user
         if not hasattr(user, "features") or not user.features[FEATURES.PLANNING]:

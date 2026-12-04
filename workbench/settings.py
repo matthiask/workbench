@@ -216,8 +216,6 @@ NAMESPACE = env("NAMESPACE", required=True)
 WORKBENCH = {
     "feinheit": types.SimpleNamespace(
         TITLE="Feinheit",
-        SSO_DOMAIN="",  # No automatic account creation
-        # SSO_DOMAIN="feinheit.ch",
         CURRENCY="CHF",
         PDF_LANGUAGE="de",
         PDF_COMPANY="Feinheit AG",
@@ -297,7 +295,6 @@ WORKBENCH = {
     ),
     "dbpag": types.SimpleNamespace(
         TITLE="DBAG",
-        SSO_DOMAIN="diebruchpiloten.com",
         CURRENCY="CHF",
         PDF_LANGUAGE="de",
         PDF_COMPANY="Die Bruchpiloten AG",
@@ -368,7 +365,6 @@ WORKBENCH = {
     ),
     "bf": types.SimpleNamespace(
         TITLE="Blindflug",
-        SSO_DOMAIN="blindflugstudios.com",
         CURRENCY="CHF",
         PDF_LANGUAGE="de",
         PDF_COMPANY="Blindflug Studios AG",
@@ -441,7 +437,6 @@ WORKBENCH = {
     ),
     "test": types.SimpleNamespace(
         TITLE="Test",
-        SSO_DOMAIN="feinheit.ch",
         CURRENCY="CHF",
         PDF_LANGUAGE="de",
         PDF_COMPANY="Feinheit AG",

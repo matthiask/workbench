@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.test import Client, TestCase
 from django.utils.translation import deactivate_all
 
@@ -75,21 +74,17 @@ class LoginTestCase(TestCase):
             ["No user with email address user@example.com found."],
         )
 
-        FakeFlow.EMAIL = f"user@{settings.WORKBENCH.SSO_DOMAIN}"
+        # No self-registration, personnel administration creates users
+        FakeFlow.EMAIL = "user@feinheit.ch"
         response = client.get("/accounts/oauth2/?code=x", HTTP_ACCEPT_LANGUAGE="en")
-        self.assertRedirects(response, "/accounts/update/")
-        self.assertEqual(messages(response), ["Welcome! Please fill in your details."])
-        response = client.post(
-            "/accounts/update/",
-            {
-                "_full_name": "Test",
-                "_short_name": "T",
-                "language": "en",
-                "working_time_model": factories.WorkingTimeModelFactory.create().pk,
-            },
+        self.assertRedirects(response, "/accounts/login/?error=1")
+        self.assertEqual(
+            messages(response),
+            ["No user with email address user@feinheit.ch found."],
         )
-        self.assertEqual(client.cookies.get("login_hint").value, FakeFlow.EMAIL)
+        self.assertFalse(User.objects.exists())
 
+        factories.UserFactory.create(email=FakeFlow.EMAIL)
         client = Client()
         response = client.get("/accounts/oauth2/?code=x")
         self.assertRedirects(response, "/")
@@ -99,7 +94,6 @@ class LoginTestCase(TestCase):
         # Disabled user
         User.objects.update(is_active=False)
         client = Client()
-        FakeFlow.EMAIL = f"user@{settings.WORKBENCH.SSO_DOMAIN}"
         response = client.get("/accounts/oauth2/?code=x", HTTP_ACCEPT_LANGUAGE="en")
         self.assertRedirects(response, "/accounts/login/?error=1")
         self.assertEqual(

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 13:52+0100\n"
+"POT-Creation-Date: 2026-12-04 14:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -548,10 +548,6 @@ msgstr "Fehler während Abholen der Daten. Bitte nochmals versuchen."
 #, python-format
 msgid "The user with email address %s is inactive."
 msgstr "Die Mitarbeiter:in mit Emailadresse %s ist inaktiv."
-
-#: workbench/accounts/views.py
-msgid "Welcome! Please fill in your details."
-msgstr "Willkommen! Bitte fülle das folgende Formular aus."
 
 #: workbench/accounts/views.py
 #, python-format
@@ -8239,6 +8235,9 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Welcome! Please fill in your details."
+#~ msgstr "Willkommen! Bitte fülle das folgende Formular aus."
 
 #~ msgid "Work or invoices are planned in the future."
 #~ msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."

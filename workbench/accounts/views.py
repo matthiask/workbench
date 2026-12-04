@@ -32,25 +32,10 @@ class UserUpdateView(UpdateView):
     title = gettext_lazy("Settings")
 
     def get_object(self):
+        # Personnel administration creates users, there's no self-registration
         if self.request.user.is_authenticated:
             return self.request.user
-        if "user_email" in self.request.session:
-            email = self.request.session["user_email"]
-            return User(email=email, _short_name=email.split("@")[0])
         raise Http404
-
-    def form_valid(self, form):
-        response = HttpResponseRedirect(self.get_success_url())
-        self.object = form.save(commit=False)
-        if self.object.pk:  # Existed already
-            self.object.save()
-            return response
-
-        self.object.email = self.request.session.pop("user_email")
-        self.object.save()
-        auth.login(self.request, auth.authenticate(email=self.object.email))
-        response.set_cookie("login_hint", self.object.email, expires=180 * 86400)
-        return response
 
 
 @never_cache
@@ -110,11 +95,6 @@ def oauth2(request):
         response = HttpResponseRedirect("{}?error=1".format(reverse("login")))
         response.delete_cookie("login_hint")
         return response
-
-    if email.endswith("@%s" % settings.WORKBENCH.SSO_DOMAIN):
-        messages.info(request, _("Welcome! Please fill in your details."))
-        request.session["user_email"] = email
-        return redirect("accounts_update")
 
     messages.error(request, _("No user with email address %s found.") % email)
     response = HttpResponseRedirect("{}?error=1".format(reverse("login")))
