@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import re
 
 from django.test import Client, TestCase
@@ -400,6 +401,10 @@ class PlanningAPITest(TestCase):
             {pw["user"] for pw in context["planned_work"]},
             {"zz", project.planned_work.exclude(user=left).get().user._short_name},
         )
+        # The schema allows sending them back (structured output enforces it)
+        schema = json.dumps(context["import_schema"])
+        self.assertIn('"zz"', schema)
+        self.assertIn(f'"{offer.code}"', schema)
         response = self.client.post(
             f"/api/projects/{project.pk}/planning/import/",
             {"milestones": [], "planned_work": context["planned_work"]},

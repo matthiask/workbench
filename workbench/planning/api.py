@@ -198,6 +198,31 @@ def project_planning_context(project):
         .order_by("starts_on")
     )
 
+    planned_work = [
+        {
+            "id": pw.id,
+            "title": pw.title,
+            # Also users who left, sending it back unchanged works
+            "user": pw.user._short_name or None,
+            "service_type": pw.service_type.title if pw.service_type else None,
+            "offer": pw.offer.code if pw.offer else None,
+            "milestone": pw.milestone_id,
+            "weeks": sorted(pw.weeks),
+            "planned_hours": pw.planned_hours,
+            "is_provisional": pw.is_provisional,
+            "notes": pw.notes,
+        }
+        for pw in project.planned_work.select_related(
+            "service_type", "offer__project", "user"
+        )
+    ]
+    # Existing work may name users who left and declined offers, sending it
+    # back unchanged works and the schema allows it (structured output)
+    existing = {
+        field: [pw[field] for pw in planned_work if pw[field] is not None]
+        for field in ["user", "service_type", "offer"]
+    }
+
     return PlanningContext.model_validate({
         "project": {
             "id": project.id,
@@ -226,24 +251,7 @@ def project_planning_context(project):
         ],
         "service_types": service_types,
         "milestones": list(project.milestones.all()),
-        "planned_work": [
-            {
-                "id": pw.id,
-                "title": pw.title,
-                # Also users who left, sending it back unchanged works
-                "user": pw.user._short_name or None,
-                "service_type": pw.service_type.title if pw.service_type else None,
-                "offer": pw.offer.code if pw.offer else None,
-                "milestone": pw.milestone_id,
-                "weeks": sorted(pw.weeks),
-                "planned_hours": pw.planned_hours,
-                "is_provisional": pw.is_provisional,
-                "notes": pw.notes,
-            }
-            for pw in project.planned_work.select_related(
-                "service_type", "offer__project", "user"
-            )
-        ],
+        "planned_work": planned_work,
         "external_work": [
             {
                 "id": ew.id,
@@ -268,9 +276,16 @@ def project_planning_context(project):
             for absence in absences
         ],
         "import_schema": planning_import_schema(
-            users=list(users),
-            service_types=service_types,
-            offers=[offer.code for offer in offers],
+            users=list(dict.fromkeys([*users, *existing["user"]])),
+            service_types=list(
+                dict.fromkeys([*service_types, *existing["service_type"]])
+            ),
+            offers=list(
+                dict.fromkeys([
+                    *(offer.code for offer in offers),
+                    *existing["offer"],
+                ])
+            ),
         ),
     })
 
