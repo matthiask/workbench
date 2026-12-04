@@ -81,7 +81,9 @@ fields follow for sorting and filtering.
   unarchives it. Archiving the last
   contact for outages of an active site warns.
 - Contacts unused for five years are archived automatically (open
-  invoices keep them however old they are).
+  invoices keep them however old they are). So are those whose primary
+  contact left ten years ago and is anonymized (organizations with
+  active people of others excepted).
 - Organizations with related records (people, projects, invoices and
   so on) can't be deleted: merge or archive them.
 

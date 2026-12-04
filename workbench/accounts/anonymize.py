@@ -21,6 +21,7 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import APIToken, User
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import Absence, Employment, VacationDaysOverride
+from workbench.contacts.models import Organization, Person
 from workbench.logbook.models import Break
 from workbench.projects.models import InternalTypeUser
 from workbench.timer.models import Timestamp
@@ -120,6 +121,14 @@ def anonymize(user):
         model.objects.filter(user=user).delete()
     APIToken.objects.filter(user=user).delete()
     Employment.objects.filter(user=user).update(notes="")
+    # Nobody reassigned them in ten years: archived, using them unarchives
+    # them; organizations with active people of others stay
+    Person.objects.filter(primary_contact=user, is_archived=False).update(
+        is_archived=True
+    )
+    Organization.objects.filter(primary_contact=user, is_archived=False).exclude(
+        people__is_archived=False
+    ).update(is_archived=True)
     user.pinned_projects.clear()
     user.pinned_services.clear()
     user.teams.clear()

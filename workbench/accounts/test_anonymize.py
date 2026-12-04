@@ -376,6 +376,28 @@ class AnonymizeTest(TestCase):
             [str(other)],
         )
 
+    def test_archives_their_contacts(self):
+        """People and organizations still having the user as their primary
+        contact are archived (using them unarchives them); organizations
+        with active people of others stay"""
+        user = deactivated()
+        other = factories.UserFactory.create()
+        theirs = factories.OrganizationFactory.create(primary_contact=user)
+        person = factories.PersonFactory.create(
+            primary_contact=user, organization=theirs
+        )
+        shared = factories.OrganizationFactory.create(primary_contact=user)
+        factories.PersonFactory.create(primary_contact=other, organization=shared)
+        unrelated = factories.PersonFactory.create(primary_contact=other)
+
+        anonymize(user)
+        for obj in [theirs, person, shared, unrelated]:
+            obj.refresh_from_db()
+        self.assertTrue(theirs.is_archived)
+        self.assertTrue(person.is_archived)
+        self.assertFalse(shared.is_archived)
+        self.assertFalse(unrelated.is_archived)
+
     def test_failing_part_way(self):
         """Users anonymized before a failure lose their initials in the audit
         log too"""

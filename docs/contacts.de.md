@@ -92,6 +92,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   Störungen einer aktiven Site archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
   archiviert (offene Rechnungen behalten sie, egal wie alt sie sind).
+  Ebenso jene, deren Hauptkontakt vor zehn Jahren gegangen ist und
+  anonymisiert wird (ausser Organisationen mit aktiven Personen anderer).
 - Organisationen mit verknüpften Einträgen (Personen, Projekte, Rechnungen
   usw.) lassen sich nicht löschen: Führe sie zusammen oder archiviere
   sie.
