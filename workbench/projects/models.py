@@ -264,21 +264,14 @@ class ProjectQuerySet(SearchQuerySet):
     def old_projects(self):
         from workbench.logbook.models import LoggedHours
 
+        # Checked per open project (EXISTS), the index on service and
+        # rendered_on answers both without reading the whole logbook
+        hours = LoggedHours.objects.filter(service__project=OuterRef("pk"))
         return (
             self
             .open()
-            .filter(
-                id__in=LoggedHours.objects
-                .filter(archived_at__isnull=True)
-                .order_by()
-                .values("service__project")
-            )
-            .exclude(
-                id__in=LoggedHours.objects
-                .order_by()
-                .filter(rendered_on__gte=in_days(-60))
-                .values("service__project")
-            )
+            .filter(Exists(hours.filter(archived_at__isnull=True)))
+            .exclude(Exists(hours.filter(rendered_on__gte=in_days(-60))))
         )
 
     def own_or_inactive(self, user):

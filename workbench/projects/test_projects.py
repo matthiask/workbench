@@ -490,6 +490,37 @@ class ProjectsTest(TestCase):
         )
         self.assertContains(response, "does not belong to")
 
+    def test_old_projects(self):
+        """Old projects are open projects with logged hours (not all of them
+        archived) but none in the last 60 days, archived or not"""
+
+        def logged(*days, archived=False):
+            project = factories.ProjectFactory.create()
+            service = factories.ServiceFactory.create(project=project)
+            for days_ago in days:
+                factories.LoggedHoursFactory.create(
+                    service=service,
+                    rendered_on=in_days(-days_ago),
+                    archived_at=timezone.now() if archived else None,
+                )
+            return project
+
+        old = logged(61, 90)
+        logged(59, 90)  # Recent
+        logged()  # Nothing logged
+        logged(90, archived=True)  # Archived only
+        recent = logged(90)
+        factories.LoggedHoursFactory.create(
+            service=recent.services.get(),
+            rendered_on=in_days(-10),
+            archived_at=timezone.now(),
+        )
+        closed = logged(90)
+        closed.closed_on = in_days(-1)
+        closed.save()
+
+        self.assertEqual(list(Project.objects.old_projects()), [old])
+
     def test_lists(self):
         """Filter form smoke test"""
         project = factories.ProjectFactory.create()
