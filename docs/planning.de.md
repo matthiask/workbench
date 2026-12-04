@@ -38,7 +38,11 @@ deine Installation sie eingeschaltet hat.
   gespeichert.
 - «Arbeit planen» im Menü einer Offerte oder Leistung auf der
   Projektseite füllt Titel, Bemerkungen und Stunden aus.
-- Im Formular wählst du mehrere Wochen mit Ctrl (Cmd auf Macs).
+- Im Formular sind die Wochen ein Kalender mit einer Zeile pro Monat:
+  Ziehe über Wochen, um sie auszuwählen (beginnend auf einer
+  ausgewählten Woche wird abgewählt), klicke eine Woche, um sie hinzuzufügen
+  oder zu entfernen, Shift-Klick erweitert die letzte Auswahl. Darunter
+  stehen die Wochen und die Stunden pro Woche.
 - «Batch-Bearbeitung» im Menü des Projekts verschiebt, weist zu oder
   löscht mehrere Einträge auf einmal, oder macht sie fest. Über Projekte
   hinweg, z.B. um die künftige Arbeit von jemandem zu übergeben, der

@@ -285,7 +285,8 @@ class PlannedWorkForm(ModelForm):
                     ),
                 )
             ],
-            widget=forms.SelectMultiple(attrs={"size": 20}),
+            # A calendar of weeks in the browser (weeks.js)
+            widget=forms.SelectMultiple(attrs={"size": 20, "data-weeks": ""}),
             initial=self.instance.weeks or [monday()],
             coerce=parse_date,
         )
@@ -352,10 +353,6 @@ class PlannedWorkForm(ModelForm):
             instance.created_by = self.request.user
         instance.save()
         return instance
-
-    @property
-    def this_monday(self):
-        return monday()
 
 
 class ExternalWorkSearchForm(Form):
@@ -479,7 +476,8 @@ class ExternalWorkForm(ModelForm):
                     ),
                 )
             ],
-            widget=forms.SelectMultiple(attrs={"size": 20}),
+            # A calendar of weeks in the browser (weeks.js)
+            widget=forms.SelectMultiple(attrs={"size": 20, "data-weeks": ""}),
             initial=self.instance.weeks or [monday()],
             coerce=parse_date,
         )
@@ -530,10 +528,6 @@ class ExternalWorkForm(ModelForm):
             instance.created_by = self.request.user
         instance.save()
         return instance
-
-    @property
-    def this_monday(self):
-        return monday()
 
 
 class PlannedWorkBatchForm(Form):

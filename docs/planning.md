@@ -34,7 +34,10 @@ Planning is available where your installation has enabled it.
   saved right away.
 - "Plan work" in the menu of an offer or a service on the project page
   fills in the title, notes and hours.
-- In the form, select several weeks with Ctrl (Cmd on Macs).
+- In the form, the weeks are a calendar with a row per month: drag across
+  weeks to select them (starting on a selected week deselects), click a
+  week to add or remove it, shift-click to extend the last selection.
+  Below, the weeks and the hours per week.
 - "Batch update" in the project's menu moves, reassigns or deletes
   several entries at once, or makes them definite. Across projects, e.g.
   to hand over the future work of someone who leaves, use

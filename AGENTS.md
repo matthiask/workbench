@@ -9,8 +9,9 @@ Use `./runtests.sh` to run the full test suite. Accepts an optional module argum
 
 The tests need the local PostgreSQL container: `podman start local-postgres-1`.
 
-The timer's JavaScript (reducers, store, helpers) has its own tests,
-`timer/*.test.js` next to the code: `yarn test` (`node --test`, no build).
+The timer's JavaScript (reducers, store, helpers) and the helpers of the
+weeks field (`workbench/static/workbench/weeks.js`) have their own tests,
+`*.test.js` next to the code: `yarn test` (`node --test`, no build).
 Components aren't tested there; check them in a browser (see Screenshots).
 
 # Screenshots

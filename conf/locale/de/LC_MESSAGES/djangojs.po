@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 16:51+0100\n"
+"POT-Creation-Date: 2026-12-04 15:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -69,12 +69,12 @@ msgctxt "one letter Saturday"
 msgid "S"
 msgstr "Sa"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
 #, javascript-format
 msgid "%s weeks"
 msgstr "%s Wochen"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
 #, javascript-format
 msgid "%sh per week"
 msgstr "%sh pro Woche"
@@ -91,7 +91,7 @@ msgstr "(abgelehnt)"
 msgid "(not accepted yet)"
 msgstr "(noch nicht akzeptiert)"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
 msgid "1 week"
 msgstr "1 Woche"
 
@@ -148,7 +148,7 @@ msgstr "Aufwände"
 msgid "is provisional"
 msgstr "ist provisorisch"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
 #, javascript-format
 msgid "KW %s"
 msgstr "KW %s"
@@ -181,6 +181,10 @@ msgstr "Keine Treffer"
 #: conf/strings.js timer/activity.js
 msgid "No services available"
 msgstr "Keine Leistungen verfügbar"
+
+#: conf/strings.js workbench/static/workbench/weeks.js
+msgid "No weeks selected."
+msgstr "Keine Wochen ausgewählt."
 
 #: conf/strings.js planning/index.js
 msgid "Not part of an offer"

@@ -2,6 +2,7 @@ import * as bootstrap from "bootstrap"
 import Sortable from "sortablejs"
 import "@fontsource-variable/inter"
 import "./main.scss"
+import { initWeeksWidgets } from "./weeks.js"
 
 window.bootstrap = bootstrap
 
@@ -950,6 +951,8 @@ document.addEventListener("DOMContentLoaded", () => {
 })
 
 function initWidgets() {
+  initWeeksWidgets()
+
   const follow = (from, to, update) => {
     const fromEl = _sel(from)
     const toEl = _sel(to)
