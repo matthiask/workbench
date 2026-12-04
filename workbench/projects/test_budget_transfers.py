@@ -552,6 +552,18 @@ class BudgetTransferTest(TestCase):
         self.assertContains(response, "has been transferred")
         credit.refresh_from_db()
         self.assertEqual(credit.status, Invoice.IN_PREPARATION)
+        # The invoice form shows credits positive, the check too
+        response = self.client.patch(
+            f"/api/invoices/{credit.pk}/",
+            {
+                "status": "sent",
+                "invoiced_on": dt.date.today().isoformat(),
+                "due_on": in_days(15).isoformat(),
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("has been transferred", response.json()["detail"][0]["msg"])
         credit.delete()
 
         transfer.delete()

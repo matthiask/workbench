@@ -872,6 +872,10 @@ class InvoiceForm(PostalAddressSelectionForm):
 
     def _post_clean(self):
         super()._post_clean()
+        # The form shows credits positive, the checks need their real sign
+        # (save() negates them again from the cleaned data)
+        if self.instance.type == Invoice.CREDIT and "subtotal" in self.cleaned_data:
+            self.instance.subtotal = -self.cleaned_data["subtotal"]
         # Sending needs the instance with the form's values (the total)
         # Down payments are applied when saving, like save() does
         down_payment_total = (
