@@ -10,7 +10,7 @@ from collections import defaultdict
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import F, Max
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.utils import timezone
 from django.utils.translation import gettext as _, override
@@ -183,6 +183,18 @@ def _blockers(projects, today):
                     _("The offer %(offer)s belongs to the open deal %(deal)s.")
                     % {"offer": offer, "deal": deal}
                 )
+    # Deals linking projects directly (maintenance, mandates) likewise
+    for deal in Deal.objects.filter(
+        related_projects__in=ids,
+        status=Deal.OPEN,
+        decision_expected_on__gte=today,
+    ).annotate(project_id=F("related_projects")):
+        reason = _("The decision on the deal %(deal)s is expected on %(date)s.") % {
+            "deal": deal,
+            "date": local_date_format(deal.decision_expected_on),
+        }
+        if reason not in reasons[deal.project_id]:  # Also linked by offers
+            reasons[deal.project_id].append(reason)
     offered = accepted_offers_by_project(ids)
     invoiced = sum_by(Invoice.objects.invoiced().filter(project__in=ids), key="project")
     for project_id, row in offered.items():
@@ -312,6 +324,7 @@ def connect_signals():
         post_save.connect(forget_old_projects, sender=model)
         post_delete.connect(forget_old_projects, sender=model)
     m2m_changed.connect(forget_old_projects, sender=Deal.related_offers.through)
+    m2m_changed.connect(forget_old_projects, sender=Deal.related_projects.through)
 
 
 def is_announced(row):
