@@ -695,6 +695,19 @@ def planning_import(  # noqa: C901
         errors,
         _("planned work"),
     )
+    # The deletion would win silently
+    for field, existing, deleted in [
+        ("delete_milestones", milestones, delete_milestones),
+        ("delete_planned_work", planned_work, delete_work),
+    ]:
+        changed = {obj.pk for obj in existing if obj.pk}
+        known = {obj.pk for obj in deleted}
+        for index, item_id in enumerate(getattr(data, field)):
+            if item_id in changed and item_id in known:
+                errors.append({
+                    "loc": ["body", "data", field, index],
+                    "msg": _("%r is changed and deleted in the same import.") % item_id,
+                })
     # Deleting would silently remove the milestone of the work again
     deleted_ids = {milestone.pk for milestone in delete_milestones}
     for pw in planned_work:

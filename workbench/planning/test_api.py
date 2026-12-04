@@ -319,6 +319,26 @@ class PlanningAPITest(TestCase):
         )
         self.assertTrue(project.milestones.exists())
 
+    def test_import_updates_and_deletes_same_work(self):
+        """Planned work can't be updated and deleted in the same import, the
+        deletion would win silently"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.client.force_login(pw.project.owned_by)
+        response = self.client.post(
+            f"/api/projects/{pw.project.pk}/planning/import/",
+            {
+                "planned_work": [{"id": pw.pk, "planned_hours": 5}],
+                "delete_planned_work": [pw.pk],
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error["loc"][2:] for error in response.json()["detail"]],
+            [["delete_planned_work", 0]],
+        )
+        self.assertTrue(type(pw).objects.filter(pk=pw.pk).exists())
+
     def test_deletions_delete_emptied_milestones(self):
         """Deleting planned work through the API deletes its future
         milestones left without work, also those deleted explicitly"""

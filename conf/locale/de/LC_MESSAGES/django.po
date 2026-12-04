@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:50+0100\n"
+"POT-Creation-Date: 2026-12-04 15:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3162,6 +3162,7 @@ msgid "Total %(currency)s incl. tax"
 msgstr "Total %(currency)s inkl. MwSt"
 
 #: workbench/invoices/forms.py
+#, python-format
 msgid "Hours have been logged on services without hourly rate: %(services)s. Invoicing them writes them off, set a rate if they should be invoiced."
 msgstr "Auf Leistungen ohne Stundenansatz wurden Stunden erfasst: %(services)s. Sie zu verrechnen schreibt sie ab, setze einen Ansatz, wenn sie verrechnet werden sollen."
 
@@ -4432,6 +4433,10 @@ msgstr "Meilenstein"
 #: workbench/templates/planning/user_planning.html
 msgid "planned work"
 msgstr "geplante Arbeit"
+
+#: workbench/planning/api.py
+msgid "%r is changed and deleted in the same import."
+msgstr "%r wird im selben Import geändert und gelöscht."
 
 #: workbench/planning/api.py
 msgid "This milestone is being deleted."

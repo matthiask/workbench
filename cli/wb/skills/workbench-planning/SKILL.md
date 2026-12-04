@@ -68,7 +68,8 @@ does what. Then write the plan as YAML to the scratchpad, e.g.
 - New entries have no `id`. To change existing milestones or planned work,
   include them with their `id` from the context and only the fields to
   change; to remove them, list their IDs in `delete_milestones` or
-  `delete_planned_work`. Nothing else is changed or deleted.
+  `delete_planned_work` (not also among the changed ones, that's an
+  error). Nothing else is changed or deleted.
 - When you move a milestone earlier, look at its existing planned work in the
   context: the import only warns about work after the milestone if that
   work is part of the import. Move the work too, or tell the user which work
