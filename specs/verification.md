@@ -9,7 +9,27 @@ state.
 
 ## Open
 
-Nothing.
+Round 23 (2026-12-05):
+
+- Offers: assigning a service type (`assign_service_type()`) doesn't check
+  the offer's discount against its subtotal (`discount_error()`).
+- Projects: every save of a project with a flat rate rewrites the editable
+  services' rates, the discount check only runs when the flat rate
+  changes (an offer put back into preparation gets a negative total on
+  the next title change).
+- Logbook: the logbook form creates new services in budget retainers.
+- Services moved to another offer (form, API) keep their position and land
+  anywhere among the target's services and headings.
+- Offers: discount and tax settings of sent offers stay changeable (web
+  and API); lock them like the services (decided 2026-12-05).
+- Logged costs: without `EXPENSES` the form drops `are_expenses` and the
+  check that expenses have third party costs; expense report PDFs crash
+  on expenses without them.
+- Credit control: payments can be assigned to credits with status paid.
+- History: expense reports link to their logged costs for users without
+  `EXPENSES` (404).
+- Projects: the projected vs. invoiced chart breaks with only negative
+  projections and nothing invoiced (no ticks, or a division by zero).
 
 ## Decided
 
@@ -299,7 +319,17 @@ Nothing.
 - Logged costs may be dated in frozen months (only the past-year warning),
   changing that month's third party costs and gross margin.
 
+- Changing a project's type has no warning, although past accruals
+  (frozen months too), cash data, accepted deals and maintenance without
+  deal follow it: snapshots use current project types (decided
+  2026-12-05). The key data's accruals are recomputed for the months it
+  shows (this year and the three before); older changes land before them.
+
 ### Time: logbook, timer, absences, working time
+
+- The monthly annual working time warning to everyone with
+  `AWT_WARNING_ALL` stays one mail in the default language (decided
+  2026-12-05).
 
 - `LATE_LOGGING` applies to the hours of the person who has it
   (`rendered_by`): logging them in past weeks and changing or deleting them
