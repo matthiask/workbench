@@ -277,6 +277,12 @@ def assign_service_type(request, pk):
                 " its effort type and rate cannot be changed."
             )
         )
+        or service.discount_error(
+            remaining=Z2
+            if service.is_optional
+            else (service.cost or Z2)
+            + (service.effort_hours or Z1) * service_type.hourly_rate
+        )
     ):
         messages.error(request, error)
         return redirect(service)

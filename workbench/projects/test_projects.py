@@ -1205,6 +1205,30 @@ class ProjectsTest(TestCase):
                 response = self.client.get(invoiced.urls["assign_service_type"] + query)
                 self.assertEqual(response.status_code, 404)
 
+    def test_assign_service_type_discount(self):
+        """Assigning a cheaper service type can't make the offer's discount
+        larger than its subtotal"""
+        types = factories.service_types()
+        offer = factories.OfferFactory.create()
+        service = factories.ServiceFactory.create(
+            project=offer.project,
+            offer=offer,
+            effort_type="consulting",
+            effort_rate=250,
+            effort_hours=10,
+        )
+        offer.refresh_from_db()
+        offer.discount = Decimal(2000)
+        offer.save()
+        self.client.force_login(offer.project.owned_by)
+
+        self.client.get(
+            service.urls["assign_service_type"]
+            + f"?service_type={types.administration.pk}"
+        )
+        service.refresh_from_db()
+        self.assertEqual(service.effort_rate, 250)
+
     def test_create_services_with_flat_rates(self):
         """Projects with flat rates do not allow changing effort rates on services"""
         project = factories.ProjectFactory.create(flat_rate=250)
