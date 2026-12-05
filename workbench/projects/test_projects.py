@@ -23,7 +23,7 @@ from workbench.projects.models import InternalType, Project, Service
 from workbench.projects.views import projected_invoices_timeline
 from workbench.reporting.squeeze import project_gross_margin
 from workbench.timer.models import Timestamp
-from workbench.tools.formats import local_date_format
+from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import check_code, loaded_form_data, messages
 from workbench.tools.validation import in_days, monday
@@ -2083,6 +2083,26 @@ class ProjectedInvoicesTimelineTest(TestCase):
             headers={"x-requested-with": "XMLHttpRequest"},
         )
         self.assertContains(response, "<svg")
+
+    def test_projected_vs_invoiced_below_zero(self):
+        """The scale reaches below zero for negative totals, also when nothing
+        is positive"""
+        project = factories.ProjectFactory.create()
+        for gross_margin in [Decimal("-0.30"), Decimal(-1000)]:
+            with self.subTest(gross_margin=gross_margin):
+                project.projected_invoices.all().delete()
+                factories.ProjectedInvoiceFactory.create(
+                    project=project,
+                    invoiced_on=dt.date(2026, 3, 10),
+                    gross_margin=gross_margin,
+                )
+                chart = projected_vs_invoiced_chart(project, today=dt.date(2026, 4, 15))
+                ticks = {tick["label"]: float(tick["y"]) for tick in chart["y_ticks"]}
+                point = float(chart["projected"]["points"][0]["y"])
+                # Below the zero line, above the bottom (SVG's y points down)
+                self.assertGreater(point, ticks[currency(0)])
+                self.assertLessEqual(point, chart["bottom"])
+                self.assertEqual(max(ticks.values()), chart["bottom"])
 
     def test_projected_vs_invoiced_down_payment(self):
         """The invoiced gross margin deducts third party costs once, also those

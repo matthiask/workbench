@@ -1,4 +1,5 @@
 import datetime as dt
+import math
 from collections import defaultdict
 from decimal import Decimal
 from itertools import accumulate
@@ -82,15 +83,18 @@ def projected_vs_invoiced_chart(project, *, today=None):
         key: list(accumulate(amount for _day, amount, _text in entries))
         for key, entries in series.items()
     }
-    maximum = max(total for values in totals.values() for total in values)
-    step = nice_step(max(maximum, Decimal(1)))
+    all_totals = [total for values in totals.values() for total in values]
+    # Zero is always on the scale, negative totals (e.g. credits) below it
+    maximum, minimum = max(*all_totals, Z2), min(*all_totals, Z2)
+    step = nice_step(max(maximum - minimum, Decimal(1)))
     top = step * (int(maximum / step) + 1)
+    bottom = Z2 - step * math.ceil(-minimum / step)
 
     def x(day):
         return LEFT + (WIDTH - LEFT - RIGHT) * (day - first).days / span
 
     def y(value):
-        return TOP + (HEIGHT - TOP - BOTTOM) * (1 - float(value) / float(top))
+        return TOP + (HEIGHT - TOP - BOTTOM) * float(top - value) / float(top - bottom)
 
     def build(key, *, until):
         entries, values = series[key], totals[key]
@@ -139,7 +143,9 @@ def projected_vs_invoiced_chart(project, *, today=None):
         "invoiced": invoiced,
         "y_ticks": [
             {"y": f"{y(value):.1f}", "label": currency(value)}
-            for value in [step * i for i in range(int(top / step) + 1)]
+            for value in [
+                bottom + step * i for i in range(int((top - bottom) / step) + 1)
+            ]
         ],
         "x_ticks": [
             {"x": f"{x(month):.1f}", "label": month.strftime("%m.%Y")}
