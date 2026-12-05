@@ -373,7 +373,7 @@ With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as o
 
 **Campaign page** (`Campaign.statistics`): same function over all projects of the campaign (open and closed, internal included, cutoff today), plus `gross_margin_per_hour` = Σ invoiced gross margin up to today (`gross_margin_components(invoiced_until=today)`) / Σ `hours`.
 
-**Organization page** (`Organization.statistics`, CONTROLLING): the same over the organization's projects (overall row only), plus its invoices without project up to today in "invoiced", "third party costs" and the gross margin per hour. "Sold" is the accepted offers like on the campaign page.
+**Organization page** (`Organization.statistics`, CONTROLLING): the same over the organization's projects (overall row only): "Sold", "Gross profit" (invoiced), logged hours and the gross margin per hour, plus its invoices without project up to today in "invoiced" and the gross margin per hour. "Sold" is the accepted offers like on the campaign page. No third party costs tile: the budget statistics' third party costs (logged, not invoiced yet) aren't what the gross margin deducts.
 
 Code: `workbench/reporting/project_budget_statistics.py:project_budget_statistics`, `workbench/reporting/views.py:project_budget_statistics_view`, `workbench/reporting/api.py:budget`, `workbench/tools/xlsx.py:project_budget_statistics`, `workbench/templates/reporting/project_budget_statistics.html`, `workbench/templates/reporting/_budget_statistics_table.html`.
 

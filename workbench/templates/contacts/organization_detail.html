@@ -80,7 +80,7 @@
   </div>
 
   {% if request.user.features.CONTROLLING %}
-    <div class="wb-stats wb-stats-5 mb-4">
+    <div class="wb-stats wb-stats-4 mb-4">
       <div class="wb-stat">
         <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
           <a
@@ -98,10 +98,6 @@
           >{% translate 'Gross profit' %}</a>
         </div>
         <div class="wb-stat-value">{{ object.statistics.invoiced|currency }}</div>
-      </div>
-      <div class="wb-stat">
-        <div class="wb-stat-label">{% translate 'third party costs'|capfirst %}</div>
-        <div class="wb-stat-value">{{ object.statistics.third_party_costs|currency }}</div>
       </div>
       <div class="wb-stat">
         <div class="wb-stat-label">

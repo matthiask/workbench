@@ -322,7 +322,6 @@ class Organization(Model):
         )
 
         pbs["invoiced"] += invoices["total_excl_tax__sum"] or Z2
-        pbs["third_party_costs"] += invoices["third_party_costs__sum"] or Z2
         gross_margin += (invoices["total_excl_tax__sum"] or Z2) - (
             invoices["third_party_costs__sum"] or Z2
         )
