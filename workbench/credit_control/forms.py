@@ -111,7 +111,8 @@ class CreditEntryForm(ModelForm):
         if (
             invoice
             and "invoice" in self.changed_data
-            and invoice.status != Invoice.PAID
+            # Paid invoices may be assigned, paid credits not: we pay credits
+            and (invoice.status != Invoice.PAID or invoice.type == Invoice.CREDIT)
             and not payable_invoices().filter(pk=invoice.pk).exists()
         ):
             self.add_error(

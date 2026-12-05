@@ -312,10 +312,27 @@ class CreditEntriesTest(TestCase):
             invoiced_on=in_days(0),
             due_on=in_days(15),
         )
+        # Also when marked as paid
+        paid_credit = factories.InvoiceFactory.create(
+            subtotal=-100,
+            liable_to_vat=False,
+            type=Invoice.CREDIT,
+            status=Invoice.PAID,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+            closed_on=in_days(0),
+        )
         entry = factories.CreditEntryFactory.create(total=100)
         self.client.force_login(factories.UserFactory.create())
 
-        for invoice in [canceled, without_date, frozen, in_preparation, credit]:
+        for invoice in [
+            canceled,
+            without_date,
+            frozen,
+            in_preparation,
+            credit,
+            paid_credit,
+        ]:
             response = self.client.post(
                 "/credit-control/assign/",
                 {f"entry_{entry.pk}_invoice": invoice.pk},
