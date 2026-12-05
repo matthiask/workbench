@@ -966,7 +966,13 @@ class LoggedCostForm(ModelForm):
             self.add_warning(
                 _("This entry is already part of an invoice."), code="part-of-invoice"
             )
-        if data.get("are_expenses") and not data.get("third_party_costs"):
+        # Without the feature the field is left out, the entry keeps its value
+        are_expenses = (
+            data.get("are_expenses")
+            if "are_expenses" in self.fields
+            else self.instance.are_expenses
+        )
+        if are_expenses and not data.get("third_party_costs"):
             errors["third_party_costs"] = (
                 _("Providing third party costs is necessary for expenses."),
             )

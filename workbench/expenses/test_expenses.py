@@ -45,6 +45,28 @@ class ExpensesTest(TestCase):
         )
         self.assertEqual(response.status_code, 204)
 
+    @override_settings(FEATURES={FEATURES.EXPENSES: F.USER})
+    def test_expenses_keep_third_party_costs_without_feature(self):
+        """Users without the expenses feature can't remove the third party
+        costs of expenses, they don't see the expenses field"""
+        owner = factories.UserFactory.create(_features=[FEATURES.EXPENSES])
+        cost = factories.LoggedCostFactory.create(
+            rendered_by=owner,
+            third_party_costs=10,
+            are_expenses=True,
+            description="Taxi",
+        )
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.patch(
+            f"/api/logbook/costs/{cost.pk}/",
+            {"third_party_costs": None},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        cost.refresh_from_db()
+        self.assertEqual(cost.third_party_costs, 10)
+
     def test_list(self):
         """Filter form smoke test"""
         user = factories.UserFactory.create()
