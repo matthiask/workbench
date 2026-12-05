@@ -11,6 +11,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import APIToken
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import VacationDaysOverride
+from workbench.expenses.models import ExpenseReport
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.history import EVERYTHING, Prettifier
@@ -410,6 +411,24 @@ class HistoryTest(TestCase):
         self.assert_only_visible_with(url, "'Archived at'", FEATURES.CONTROLLING)
         self.assert_only_visible_with(
             url, "'Original cost'", FEATURES.FOREIGN_CURRENCIES
+        )
+
+    def test_expense_report_related_logged_costs(self):
+        """Expense reports link to the history of their logged costs only
+        with EXPENSES, without the logged costs' history has no such field"""
+        cost = factories.LoggedCostFactory.create(
+            third_party_costs=10, are_expenses=True
+        )
+        report = ExpenseReport.objects.create(
+            created_by=cost.rendered_by, owned_by=cost.rendered_by
+        )
+        cost.expense_report = report
+        cost.save()
+        self.client.force_login(cost.rendered_by)
+        self.assert_only_visible_with(
+            f"/history/expenses_expensereport/id/{report.pk}/",
+            f"/history/logbook_loggedcost/expense_report_id/{report.pk}/",
+            FEATURES.EXPENSES,
         )
 
     def test_logged_hours_visibility(self):

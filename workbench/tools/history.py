@@ -614,6 +614,14 @@ def _projects_service_cfg(user):
     }
 
 
+def _expenses_expensereport_cfg(user):
+    # The logged costs' history has expense_report only with EXPENSES
+    related = []
+    if user.features[FEATURES.EXPENSES]:
+        related.append((LoggedCost, "expense_report_id"))
+    return {"fields": EVERYTHING, "related": related}
+
+
 def _reporting_costcenter_cfg(user):
     if not user.features[FEATURES.LABOR_COSTS]:
         raise Http404
@@ -693,10 +701,7 @@ HISTORY = {
     DealProject: _deals_links_cfg,
     Value: _deals_value_cfg,
     ValueType: _deals_valuetype_cfg,
-    ExpenseReport: {
-        "fields": EVERYTHING,
-        "related": [(LoggedCost, "expense_report_id")],
-    },
+    ExpenseReport: _expenses_expensereport_cfg,
     Employment: _awt_own_cfg({
         "user",
         "date_from",
