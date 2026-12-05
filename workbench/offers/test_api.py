@@ -513,6 +513,32 @@ class OffersAPITest(TestCase):
         offer.refresh_from_db()
         self.assertEqual(offer.subtotal, 1500)
 
+    def test_flat_rate_keeps_discounts_covered_on_every_save(self):
+        """Every save applies the flat rate to editable services (e.g. of an
+        offer sent before the flat rate was set and put back into
+        preparation), the discount check too"""
+        project = factories.ProjectFactory.create(flat_rate=50)
+        offer = factories.OfferFactory.create(project=project, discount=2000)
+        factories.ServiceFactory.create(
+            project=project,
+            offer=offer,
+            effort_type="Design",
+            effort_rate=250,
+            effort_hours=10,
+        )
+        offer.save()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"title": "Another title"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("larger than", response.json()["detail"][0]["msg"])
+        offer.refresh_from_db()
+        self.assertEqual(offer.subtotal, 2500)
+
     def test_replace_hours_logged_meanwhile(self):
         """Hours logged after the check but before the services are deleted
         are refused like those logged before"""

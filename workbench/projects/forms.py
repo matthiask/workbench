@@ -443,11 +443,15 @@ class ProjectForm(ModelForm):
                 code="customer-update-but-already-invoices",
             )
 
-        if (
-            "flat_rate" in self.changed_data
-            and data.get("flat_rate") is not None
-            and self.instance.pk
-        ):
+        # save() applies the flat rate to the editable services on every
+        # save, not only when it changes (e.g. to the services of an offer
+        # sent before it was set and put back into preparation)
+        flat_rate = (
+            data.get("flat_rate")
+            if "flat_rate" in self.fields
+            else self.instance.flat_rate
+        )
+        if flat_rate is not None and self.instance.pk:
             # The services save() rewrites, by offer
             by_offer = defaultdict(list)
             for service in (
@@ -459,8 +463,10 @@ class ProjectForm(ModelForm):
             ):
                 by_offer[service.offer].append(service)
             for offer, services in by_offer.items():
-                if error := offer.flat_rate_error(data["flat_rate"], services):
-                    self.add_error("flat_rate", error)
+                if error := offer.flat_rate_error(flat_rate, services):
+                    self.add_error(
+                        "flat_rate" if "flat_rate" in self.fields else None, error
+                    )
 
         if (
             set(self.changed_data) & {"flat_rate"}
