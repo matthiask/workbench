@@ -96,6 +96,10 @@ Nothing.
   debtors export keeps listing all cancelled invoices.
 - The expense report PDF has totals per currency (foreign expenses may be
   reimbursed in that currency) and is in the PDF language.
+- The debtors export's archive date may lie before the freeze date (the
+  freeze stays at the latest date) and archives sent, unpaid invoices too,
+  which the freeze date freezes anyway. ZKB exports have no thousands
+  separators, rows with malformed amounts are skipped.
 - QR bills use structured debtor addresses (SIX, since November 2025).
 - ZKB collective credits stay one entry (none in the data so far, the
   details have no reference); bookkeeping marks the invoices paid by hand.
@@ -234,6 +238,14 @@ Nothing.
 - Offers accepted on a project an open or accepted deal links directly
   count with the deal, like linked offers.
 
+- Changing the effort rate of a service with logged hours not invoiced yet
+  changes their value without a warning: before invoicing the rate
+  defines the value, only invoiced services keep theirs (decided
+  2026-12-05).
+- Dragging services refuses offers whose work is completed (no drop
+  target), the service form and the API only warn (`work-completed`):
+  dragging can't confirm warnings.
+
 ### Reports and key figures
 
 - Invoiced third party costs are the larger of the down payments' and the
@@ -294,8 +306,11 @@ Nothing.
 - Projected invoices are about the invoices of their own project: budget
   transfers and invoices of other projects don't use them up.
 - Freezing doesn't freeze the accruals: the nightly task recomputes the
-  month ends of the last two years, also frozen ones (cancellations and
-  late changes have to show).
+  month ends the key data shows, also frozen ones (cancellations and late
+  changes have to show).
+- The key data's "invoices due today or earlier" nets sent credits and
+  zero or negative final invoices (the net amount due), unlike the cash
+  data's overdue figure and the open items chart (decided 2026-12-05).
 - Logged costs may be dated in frozen months (only the past-year warning),
   changing that month's third party costs and gross margin.
 
