@@ -369,7 +369,7 @@ With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as o
 - Budget transfers: "Budget which was invoiced on one project but is worked off on another (or reserved for that) belongs to the project which does the work." Only money moves; hours stay where they were logged. Example: A has a fixed invoice of 10,000 and 6,000 of work and transfers 4,000 to B; B logs 4,000 of work and has no invoice → both deltas are 0 (without the transfer: A −4,000 accruals, B +4,000 work not invoiced which would never be invoiced). While the transfer has no target, A keeps its −4,000. With an internal target project, the accruals and the cash data (external projects only) lose the source's accrual without a counterpart.
 - Figures use the logbook value at effort rates, i.e. revenue-like, not cost/gross margin; third party costs are neither deducted from `logbook` nor from `invoiced`.
 
-**Accruals snapshots** (`workbench/reporting/models.py:AccrualsQuerySet.accruals`): `delta_negative` of `Project.objects.open(on=cutoff).external()` on each month end; `create_accruals_for_last_month()` (fairy tasks) recomputes the last ~24 month ends.
+**Accruals snapshots** (`workbench/reporting/models.py:AccrualsQuerySet.accruals`): `delta_negative` of `Project.objects.open(on=cutoff).external()` on each month end; `create_accruals_for_last_month()` (fairy tasks) recomputes the month ends the key data shows and the one before (see the key data's accruals).
 
 **Campaign page** (`Campaign.statistics`): same function over all projects of the campaign (open and closed, internal included, cutoff today), plus `gross_margin_per_hour` = Σ invoiced gross margin up to today (`gross_margin_components(invoiced_until=today)`) / Σ `hours`.
 
