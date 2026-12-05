@@ -114,6 +114,39 @@ class ReportingTest(TestCase):
         self.assertEqual(months[2026, 9], (5000, 10000))
         self.assertEqual(months[2026, 10], (5000, 5000))
 
+    @travel("2026-11-15 12:00")
+    def test_accruals_recomputed_for_the_key_data_window(self):
+        """The task recomputes every month the key data shows (and the
+        month-end before, the first delta's base), late changes to old data
+        show in their own month"""
+        project = factories.ProjectFactory.create()
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=10000,
+            liable_to_vat=False,
+            invoiced_on=dt.date(2023, 6, 15),
+            due_on=dt.date(2023, 7, 15),
+            status=Invoice.SENT,
+        )
+        self.assertEqual(
+            Accruals.objects.for_cutoff_date(dt.date(2024, 6, 30)).accruals, -10000
+        )
+
+        invoice.status = Invoice.CANCELED
+        invoice.closed_on = dt.date(2026, 11, 15)
+        invoice.payment_notice = "Cancelled"
+        invoice.save()
+        create_accruals_for_last_month()
+
+        self.assertEqual(Accruals.objects.get(cutoff_date="2024-06-30").accruals, 0)
+        self.assertEqual(
+            min(Accruals.objects.values_list("cutoff_date", flat=True)),
+            dt.date(2022, 12, 31),
+        )
+
     def test_key_data_without_data(self):
         """The key data view doesn't crash without any data"""
         self.client.force_login(factories.UserFactory.create())

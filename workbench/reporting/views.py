@@ -279,7 +279,7 @@ def _years_chart(labels, years, *, projected=None, height=280):
 
 def key_data_view(request):
     today = dt.date.today()
-    date_range = [dt.date(today.year - 3, 1, 1), dt.date(today.year, 12, 31)]
+    date_range = key_data.key_data_date_range(today)
 
     gross_margin_by_month = key_data.gross_margin_by_month(date_range)
     gross_margin_months = {

@@ -76,6 +76,11 @@ def third_party_costs_by_month(date_range):
     return costs
 
 
+def key_data_date_range(today):
+    """The months the key data shows: this year and the three before"""
+    return [dt.date(today.year - 3, 1, 1), dt.date(today.year, 12, 31)]
+
+
 def accruals_by_month(date_range):
     accruals = {}
     for accrual in Accruals.objects.order_by("cutoff_date"):
