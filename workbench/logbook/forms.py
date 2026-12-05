@@ -506,9 +506,11 @@ class LoggedHoursForm(ModelForm):
             self.fields["service_title"].widget.attrs["autofocus"] = True
 
         # New services may be added to offers which receive services and
-        # allow logging, numbered in ascending order
+        # allow logging (not budget retainers), numbered in ascending order
         self.fields["service_offer"].queryset = self.project.offers.filter(
-            status__lte=Offer.SERVICE_GROUP, work_completed_on__isnull=True
+            status__lte=Offer.SERVICE_GROUP,
+            work_completed_on__isnull=True,
+            is_budget_retainer=False,
         ).order_by("_code")
         if not self.fields["service_offer"].queryset.exists():
             self.fields.pop("service_offer")

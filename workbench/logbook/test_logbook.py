@@ -839,6 +839,30 @@ class LogbookTest(TestCase):
         self.assertEqual(entry.service.title, "service title")
         self.assertEqual(entry.service.effort_rate, 250)
 
+    def test_log_and_create_service_not_in_budget_retainer(self):
+        """New services can't be created in budget retainers, logging on
+        their services isn't allowed"""
+        project = factories.ProjectFactory.create()
+        retainer = factories.OfferFactory.create(
+            project=project, is_budget_retainer=True
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            project.urls["createhours"],
+            {
+                "modal-rendered_by": project.owned_by_id,
+                "modal-rendered_on": dt.date.today().isoformat(),
+                "modal-hours": "0.5",
+                "modal-description": "Test",
+                "modal-service_title": "New service",
+                "modal-service_offer": retainer.pk,
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertFalse(retainer.services.exists())
+
     def test_log_and_both_service_create(self):
         """Filling in the service form and selecting an existing service fails"""
         service = factories.ServiceFactory.create()
