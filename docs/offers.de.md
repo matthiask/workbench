@@ -68,8 +68,8 @@ Projekt ein.
 | Abgelehnt | Die Kundschaft hat abgesagt, oder eine versandte Offerte wird nicht mehr verfolgt. |
 | Verworfen | Nie versandt und nicht mehr verfolgt. |
 
-Die Leistungen offerierter, akzeptierter und abgelehnter Offerten bleiben,
-wie sie versandt wurden. Um sie zu ändern, setze die Offerte zurück auf
+Die Leistungen, der Rabatt und die Mehrwertsteuer offerierter, akzeptierter
+und abgelehnter Offerten bleiben, wie sie versandt wurden. Um sie zu ändern, setze die Offerte zurück auf
 «In Vorbereitung» und speichere, dann bearbeite die Leistungen und
 setze die Offerte wieder auf ihren Status. «Geschlossen am» bietet das
 Datum an, an dem sie zuletzt akzeptiert oder abgelehnt wurde, damit

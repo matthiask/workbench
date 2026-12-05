@@ -61,8 +61,8 @@ are set in the service's own form on the project.
 | Declined | The customer said no, or a sent offer isn't pursued anymore. |
 | Discarded | Never sent and not pursued anymore. |
 
-The services of offered, accepted and declined offers stay as they were
-sent. To change them, set the offer back to "In preparation" and save,
+The services, the discount and the tax settings of offered, accepted
+and declined offers stay as they were sent. To change them, set the offer back to "In preparation" and save,
 then edit the services and set the offer back to its status. "Closed on"
 offers the date it was last accepted or declined, so that reports
 still count it in the month it was accepted. That's

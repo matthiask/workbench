@@ -205,6 +205,10 @@ class OfferForm(PostalAddressSelectionForm):
             person=self.project.contact, organization=self.project.customer
         )
         self.fields["subtotal"].disabled = True
+        if not self.services_changeable:
+            # Like the services, the total stays as it was sent
+            for field in ["discount", "liable_to_vat", "tax_rate"]:
+                self.fields[field].disabled = True
         self.fields["discount"].widget.attrs["class"] = "form-control text-end"
 
         if self.instance.pk and self.instance.planned_work.all().after_this_week():

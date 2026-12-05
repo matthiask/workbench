@@ -12,7 +12,7 @@ from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, item_keys
 from workbench.projects.models import Service
-from workbench.tools.validation import monday
+from workbench.tools.validation import in_days, monday
 
 
 class OffersAPITest(TestCase):
@@ -538,6 +538,43 @@ class OffersAPITest(TestCase):
         self.assertIn("larger than", response.json()["detail"][0]["msg"])
         offer.refresh_from_db()
         self.assertEqual(offer.subtotal, 2500)
+
+    def test_discount_and_tax_of_sent_offers_stay(self):
+        """Like their services, the discount and tax settings of offers which
+        have been sent stay as they were sent"""
+        offer = factories.OfferFactory.create(
+            status=Offer.OFFERED,
+            offered_on=in_days(0),
+            valid_until=in_days(30),
+            title="Website",
+            postal_address="Beispiel AG\nHans Muster\nMusterweg 1\n8000 Zürich",
+            liable_to_vat=True,
+        )
+        factories.ServiceFactory.create(project=offer.project, offer=offer, cost=1000)
+        offer.save()
+        self.client.force_login(offer.owned_by)
+
+        for field, value in [
+            ("discount", "300.00"),
+            ("liable_to_vat", False),
+            ("tax_rate", "7.70"),
+        ]:
+            with self.subTest(field=field):
+                response = self.client.patch(
+                    f"/api/offers/{offer.pk}/",
+                    {field: value},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    response.json()["detail"],
+                    [
+                        {
+                            "loc": ["body", "data", field],
+                            "msg": "This field cannot be changed.",
+                        }
+                    ],
+                )
 
     def test_replace_hours_logged_meanwhile(self):
         """Hours logged after the check but before the services are deleted
