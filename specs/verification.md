@@ -9,27 +9,7 @@ state.
 
 ## Open
 
-Round 23 (2026-12-05):
-
-- Offers: assigning a service type (`assign_service_type()`) doesn't check
-  the offer's discount against its subtotal (`discount_error()`).
-- Projects: every save of a project with a flat rate rewrites the editable
-  services' rates, the discount check only runs when the flat rate
-  changes (an offer put back into preparation gets a negative total on
-  the next title change).
-- Logbook: the logbook form creates new services in budget retainers.
-- Services moved to another offer (form, API) keep their position and land
-  anywhere among the target's services and headings.
-- Offers: discount and tax settings of sent offers stay changeable (web
-  and API); lock them like the services (decided 2026-12-05).
-- Logged costs: without `EXPENSES` the form drops `are_expenses` and the
-  check that expenses have third party costs; expense report PDFs crash
-  on expenses without them.
-- Credit control: payments can be assigned to credits with status paid.
-- History: expense reports link to their logged costs for users without
-  `EXPENSES` (404).
-- Projects: the projected vs. invoiced chart breaks with only negative
-  projections and nothing invoiced (no ticks, or a division by zero).
+Nothing.
 
 ## Decided
 
