@@ -1,14 +1,18 @@
 import datetime as dt
 import importlib
+import io
 import os
+import zipfile
 from decimal import Decimal
 
 from django.apps import apps
 from django.conf import settings
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils import timezone
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.credit_control.models import CreditEntry
 from workbench.credit_control.parsers import (
     parse_postfinance_csv,
@@ -24,6 +28,53 @@ from workbench.tools.validation import in_days
 
 
 class CreditEntriesTest(TestCase):
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
+    def test_export_debtors(self):
+        """The export has the PDFs and a list of the year's invoices except
+        those in preparation; archiving archives invoices up to the date and
+        freezes"""
+        common = {"subtotal": 100, "liable_to_vat": False}
+        sent = factories.InvoiceFactory.create(
+            **common,
+            status=Invoice.SENT,
+            invoiced_on=dt.date(2025, 3, 10),
+            due_on=dt.date(2025, 4, 10),
+        )
+        paid = factories.InvoiceFactory.create(
+            **common,
+            status=Invoice.PAID,
+            invoiced_on=dt.date(2025, 11, 10),
+            due_on=dt.date(2025, 12, 10),
+            closed_on=dt.date(2025, 12, 1),
+        )
+        factories.CreditEntryFactory.create(total=100, invoice=paid)
+        later = factories.InvoiceFactory.create(
+            **common,
+            status=Invoice.SENT,
+            invoiced_on=dt.date(2026, 1, 10),
+            due_on=dt.date(2026, 2, 10),
+        )
+        in_preparation = factories.InvoiceFactory.create(
+            **common, invoiced_on=dt.date(2025, 6, 10)
+        )
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.post(
+            "/credit-control/export-debtors/",
+            {"year": 2025, "archive": "2025-12-31"},
+        )
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as zf:
+            pdfs = sorted(name for name in zf.namelist() if name.endswith(".pdf"))
+        self.assertEqual(pdfs, [f"2025.03/{sent.code}.pdf", f"2025.11/{paid.code}.pdf"])
+
+        archived = Invoice.objects.filter(archived_at__isnull=False)
+        self.assertEqual(set(archived), {sent, paid})
+        self.assertEqual(FreezeDate.objects.up_to(), dt.date(2025, 12, 31))
+        for invoice in [later, in_preparation]:
+            invoice.refresh_from_db()
+            self.assertIsNone(invoice.archived_at)
+
     def test_assignment(self):
         """Batch assignment of credit entries to invoices"""
         for i in range(10):
