@@ -67,6 +67,24 @@ class ExpensesTest(TestCase):
         cost.refresh_from_db()
         self.assertEqual(cost.third_party_costs, 10)
 
+    def test_expense_report_pdf_without_third_party_costs(self):
+        """Expenses saved without third party costs (before they were
+        required in all cases) don't break the PDF"""
+        cost = factories.LoggedCostFactory.create(
+            third_party_costs=None, are_expenses=True, description="Taxi"
+        )
+        report = ExpenseReport.objects.create(
+            created_by=cost.rendered_by,
+            owned_by=cost.rendered_by,
+            closed_on=dt.date.today(),
+        )
+        cost.expense_report = report
+        cost.save()
+        self.client.force_login(cost.rendered_by)
+
+        response = self.client.get(report.urls["pdf"])
+        self.assertEqual(response.status_code, 200)
+
     def test_list(self):
         """Filter form smoke test"""
         user = factories.UserFactory.create()

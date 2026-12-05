@@ -103,7 +103,10 @@ class ExpenseReportPDFView(generic.DetailView):
                 pdf.spacer(0.7 * mm)
                 total_cost = reduce(
                     operator.add,
-                    (cost.expense_cost or cost.third_party_costs for cost in sublist),
+                    (
+                        cost.expense_cost or cost.third_party_costs or Z2
+                        for cost in sublist
+                    ),
                     Z2,
                 )
                 pdf.table(
