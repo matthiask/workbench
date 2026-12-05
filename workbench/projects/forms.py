@@ -902,6 +902,17 @@ class ServiceForm(ModelForm):
             )
         return data
 
+    def save(self):
+        instance = super().save(commit=False)
+        if "offer" in self.changed_data and instance.offer:
+            # Added or moved to an offer: at its end, after its headings too
+            instance.position = 10 + max(
+                (item.position for item in instance.offer.items() if item != instance),
+                default=0,
+            )
+        instance.save()
+        return instance
+
 
 def logbook_locked_warning(project):
     """Warning (``logbook-locked``) when moving logbook entries of a project

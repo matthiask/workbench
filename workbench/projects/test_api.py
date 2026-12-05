@@ -8,7 +8,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice
-from workbench.offers.models import Offer, OfferHeading
+from workbench.offers.models import Offer, OfferHeading, place_heading
 from workbench.projects.models import Campaign, InternalType, Project, Service
 from workbench.reporting.models import FreezeDate
 from workbench.tools.testing import messages
@@ -56,6 +56,27 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(item["contact"]["id"], project.contact_id)
         self.assertEqual(item["contact"]["full_name"], project.contact.full_name)
         self.assertEqual(item["created_at"][:10], project.created_at.date().isoformat())
+
+    def test_service_moved_to_another_offer_comes_last(self):
+        """A service moved into another offer is added at its end, after its
+        services and headings"""
+        project = factories.ProjectFactory.create()
+        source = factories.OfferFactory.create(project=project)
+        target = factories.OfferFactory.create(project=project)
+        moved = factories.ServiceFactory.create(
+            project=project, offer=source, position=10
+        )
+        factories.ServiceFactory.create(project=project, offer=target, position=20)
+        place_heading(OfferHeading(offer=target, title="Second part"))
+        self.client.force_login(project.owned_by)
+
+        response = self.client.patch(
+            f"/api/services/{moved.pk}/",
+            {"offer": target.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(target.items()[-1], moved)
 
     def test_feature_fields(self):
         """Campaign, flat rate and internal type are only shown with their
