@@ -296,7 +296,7 @@ Answers: which invoices were sent but not paid on the cutoff date (default today
 
 ### Third party costs ("Playing bank")
 
-Web: `/report/playing-bank/` (URL name `report_third_party_costs`, menu "Playing bank"), CONTROLLING. API: `GET /api/reports/third-party-costs/?this_year=` (CONTROLLING). `workbench/reporting/third_party_costs.py:playing_bank`, `views.py:PlayingBankForm`
+Web: `/report/playing-bank/` (URL name `report_third_party_costs`, menu "Playing bank"), CONTROLLING. API: `GET /api/reports/third-party-costs/?include_closed_this_year=` (CONTROLLING). `workbench/reporting/third_party_costs.py:playing_bank`, `views.py:PlayingBankForm`
 Answers: per project, how much third party costs the agency has advanced (logged) vs. passed on to customers (invoiced).
 
 Project filter: "Open" (default: open projects) or "Still open or closed during the current year" (closed_on empty or ≥ 1 Jan this year). All project types. Only projects with any of the three sums are listed.
@@ -316,7 +316,7 @@ Sorting: web by delta ascending; API by delta descending.
 
 ### Project budget statistics
 
-- Web: `report_project_budget_statistics` (`/report/project-budget-statistics/`, XLSX export via `?export=xlsx`), feature **CONTROLLING** (`controlling_only`). API: `GET /api/reports/budget/` (`auth=CONTROLLING`), params `date`, `owned_by` (short name or `inactive`), `internal`, `closed`, `filter` (`no-invoices`, `maintenance`, `old-projects`, `no-projected-gross-margin`). The campaign page reuses the table (`Campaign.statistics`, without discount/projection columns). Accruals snapshots and budget alerts reuse the function.
+- Web: `report_project_budget_statistics` (`/report/project-budget-statistics/`, XLSX export via `?export=xlsx`), feature **CONTROLLING** (`controlling_only`). API: `GET /api/reports/budget/` (`auth=CONTROLLING`), params `date`, `owned_by` (short name), `inactive_owners`, `internal`, `closed_during_last_year`, `filter` (`no-invoices`, `maintenance`, `old-projects`, `no-projected-gross-margin`). The campaign page reuses the table (`Campaign.statistics`, without discount/projection columns). Accruals snapshots and budget alerts reuse the function.
 - Answers: per project, how much work (valued at effort rates) has been logged vs. what was sold and what was invoiced, i.e. which work is not invoiced yet and where we invoiced ahead (accruals).
 
 **Project selection** (`workbench/reporting/views.py:ProjectBudgetStatisticsForm.queryset`): default = projects open on the cutoff date (`closed_on IS NULL or closed_on > date`, also projects created later: invoices and logbook entries may be dated before their project was created); `closed` = projects closed during the last 366 days (cutoff still applied to logbook/invoices). Internal projects are excluded unless `internal` (then only internal ones). Cutoff date defaults to today. The cleanup filters `old-projects` and `no-projected-gross-margin` only work for open projects today; `no-invoices` (orders without any invoice, i.e. projects to invoice now) only for today, also with `closed`; it leaves out projects with incoming budget transfers (with a target, counted as of today) whose Δ is ≤ 0: the transfers count as invoiced and cover their work, nothing to invoice. Projects with incoming transfers and a positive Δ stay.
@@ -326,7 +326,7 @@ Sorting: web by delta ascending; API by delta descending.
 | Label | Key | Formula |
 |---|---|---|
 | Sold (tooltip "Offered and accepted") | `sold` | total of the accepted offers per project (`accepted_offers_by_project()`: budget retainers included; discount already deducted; optional services not in total) **+ net budget transfers** (`BudgetTransfer.objects.adjustments`). Transfers out of a project can make it negative (e.g. a project invoiced with a fixed amount without offers); the transfer form warns (`budget-transfer-beyond-offers`), since all work not invoiced then counts as "thereof beyond offers". No cutoff date filter on offers or transfers. |
-| Discount (report only) | `discount` | −Σ `Offer.discount` of the same accepted offers as "Sold" (`accepted_offers_by_project()`). Shown as a negative number. No cutoff. |
+| Discount (not on campaigns) | `discount` | −Σ `Offer.discount` of the same accepted offers as "Sold" (`accepted_offers_by_project()`). Shown as a negative number. No cutoff. |
 | Logbook | `logbook` | `cost` + `effort_cost` (see building blocks), entries with `rendered_on <= cutoff`. |
 | (hidden in table, API/XLSX) | `cost` | Σ `LoggedCost.cost`, `rendered_on <= cutoff` |
 | (hidden, API) | `effort_cost` | Σ `effort_rate × HOURS_FOR_INVOICING`, `rendered_on <= cutoff`, rate NULL skipped |
@@ -336,7 +336,7 @@ Sorting: web by delta ascending; API by delta descending.
 | Budgeted hours: "logged / budgeted" | `hours` / `service_hours` | `hours` = Σ `LoggedHours.hours` (all services, incl. declined/optional/rate-less), `rendered_on <= cutoff`; `service_hours` = Σ `service_hours` of budgeted services (no cutoff). |
 | Budget transfers (small note below Δ, XLSX column, API) | `transferred` | Net budget transfers counted in the delta: Σ in − Σ out of the transfers **with a target project** whose `created_at` (local date) is on or before the cutoff date (`BudgetTransfer.objects.filter(to_project__isnull=False, created_at__lte=…).adjustments()`). Transfers have no date of their own. Reserved budget (no target yet) doesn't count: it stays an accrual on the source project until a target is named, otherwise money invoiced for work nobody has done yet would drop out of the accruals. Unlike "Sold", where reserved budget leaves the source immediately. |
 | Δ | `delta` | `logbook − invoiced − transferred` (`cost + effort_cost − (invoiced + transferred)`). Positive = work not invoiced, negative = accruals. Transfers count as invoiced on the project which does the work: the invoices were sent on the source project. "Invoiced" itself stays without transfers. |
-| Projected gross margin (report only) | `projected_gross_margin` | Σ `ProjectedInvoice.gross_margin`, **open projects only** (`closed_on IS NULL` today), all dates. |
+| Projected gross margin (not on campaigns) | `projected_gross_margin` | Σ `ProjectedInvoice.gross_margin`, **open projects only** (`closed_on IS NULL` today), all dates. |
 | column headed with cutoff date "dd.mm." | `projected_gross_margin_on_cutoff_date` | same, only projections with `invoiced_on <= cutoff`. |
 
 Sorted by `delta` descending (closed-filter: by `closed_on` descending).
