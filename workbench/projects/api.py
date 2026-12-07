@@ -2029,6 +2029,7 @@ def service_merge(
     can).
     Different effort types or rates are a warning (``different-rate``), the
     logged hours are valued with the rate of the service kept; so are
+    services kept which don't allow logging (``logging-not-allowed``) and
     projects closed too long ago to change their logbook
     (``logbook-locked``)."""
     service = get_object_or_404(Service, pk=service_id)

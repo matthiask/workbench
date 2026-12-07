@@ -1045,6 +1045,16 @@ class ServiceMergeForm(Form):
         # The logged work moves to the service kept
         if keep and (error := self.instance.retainer_error(keep.offer)):
             self.add_error("into", error)
+        elif keep and not keep.is_logging_allowed():
+            self.add_warning(
+                _(
+                    "%(service)s doesn't allow logging anymore. The logged hours"
+                    " and costs move there, nobody can log on this work"
+                    " afterwards."
+                )
+                % {"service": keep},
+                code="logging-not-allowed",
+            )
         if (
             keep
             and (keep.effort_type, keep.effort_rate)

@@ -260,6 +260,32 @@ class ProjectsTest(TestCase):
         self.assertEqual(timestamp.service, keep)
         self.assertEqual(list(project.owned_by.pinned_services.all()), [keep])
 
+    def test_merge_into_service_not_allowing_logging(self):
+        """Merging into a service which doesn't allow logging warns, the
+        merged service's entries and future logging end up there"""
+        project = factories.ProjectFactory.create()
+        service = factories.ServiceFactory.create(project=project)
+        keep = factories.ServiceFactory.create(project=project, allow_logging=False)
+        factories.LoggedHoursFactory.create(service=service)
+        self.client.force_login(project.owned_by)
+        url = service.urls["merge"]
+        ajax = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
+        self.assertContains(response, 'value="logging-not-allowed"')
+        self.assertTrue(Service.objects.filter(pk=service.pk).exists())
+
+        response = self.client.post(
+            url,
+            {
+                "modal-into": keep.pk,
+                WarningsForm.ignore_warnings_id: "logging-not-allowed",
+            },
+            headers=ajax,
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(keep.loggedhours.count(), 1)
+
     def test_merge_services_of_sent_offers(self):
         """Services of offers which have been sent aren't merged, those of
         service groups are, and only services of the same project are

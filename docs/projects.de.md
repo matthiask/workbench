@@ -38,7 +38,9 @@ Projekten, die zu lange geschlossen sind, um ihr Logbuch noch zu ändern,
 und wenn verrechnete Stunden zu einem anderen Ansatz bewertet würden.
 Wird eine verrechnete Leistung mit einer noch nicht verrechneten Leistung
 einer versandten oder akzeptierten Offerte zusammengeführt, warnt
-Workbench ebenfalls: Die Offerte würde als verrechnet gelten.
+Workbench ebenfalls: Die Offerte würde als verrechnet gelten. Ebenso beim
+Zusammenführen mit einer Leistung, auf der nicht mehr erfasst werden
+kann: Danach könnte niemand mehr auf dieser Arbeit erfassen.
 Verrechnete Leistungen lassen sich nicht löschen.
 
 ## Ein Projekt schliessen

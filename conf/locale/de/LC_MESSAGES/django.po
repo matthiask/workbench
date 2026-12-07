@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 14:15+0100\n"
+"POT-Creation-Date: 2026-12-07 14:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5044,6 +5044,11 @@ msgstr "Erfasste Stunden und Kosten (auch verrechnete), Rechnungspositionen, Zei
 #: workbench/projects/forms.py
 msgid "Cannot merge a service bound to an offer which has been sent already."
 msgstr "Leistungen von bereits verschickten Offerten können nicht zusammengeführt werden."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "%(service)s doesn't allow logging anymore. The logged hours and costs move there, nobody can log on this work afterwards."
+msgstr "Auf %(service)s kann nicht mehr erfasst werden. Die erfassten Stunden und Kosten kommen dorthin, danach kann niemand mehr auf dieser Arbeit erfassen."
 
 #: workbench/projects/forms.py
 #, python-format

@@ -33,7 +33,9 @@ services without logged hours or costs). Reassigning and merging warn on
 projects closed too long ago to change their logbook, and when invoiced
 hours would be valued at another rate. Merging an invoiced service into a
 service of a sent or accepted offer which hasn't been invoiced warns too:
-the offer would count as invoiced. Services which have
+the offer would count as invoiced. So does merging into a service which
+doesn't allow logging anymore: nobody could log on the work afterwards.
+Services which have
 been invoiced can't be deleted.
 
 ## Closing a project
