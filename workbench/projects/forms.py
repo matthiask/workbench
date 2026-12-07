@@ -860,7 +860,7 @@ class ServiceForm(ModelForm):
             ):
                 self.add_error(None, error)
         if (
-            "offer" in self.changed_data
+            (not self.instance.pk or "offer" in self.changed_data)
             and (offer := data.get("offer"))
             and offer.work_completed_on
         ):

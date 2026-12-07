@@ -1001,6 +1001,20 @@ class OffersTest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.offer, offer)
 
+        # New services preselecting the offer (?offer=) are warned about too
+        response = self.client.post(
+            project.urls["createservice"] + f"?offer={offer.pk}",
+            {
+                "title": "New",
+                "offer": offer.pk,
+                "effort_type": "Programming",
+                "effort_rate": "180",
+                "allow_logging": "on",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertContains(response, 'value="work-completed"')
+
     def test_budget_retainer_warning(self):
         """Budget retainers and other offers on the same project are a
         warning: the retainer is released with services without offer"""
