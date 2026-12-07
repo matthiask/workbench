@@ -11,18 +11,6 @@ state.
 
 Round 24 (2026-12-07), untested risks still to decide:
 
-- Ending an employment in the admin doesn't warn about planned work in
-  the weeks after the new end (`weeks-outside-employment` only runs in the
-  planned work form, the API, the import and batch moves); capacity shows
-  them as overbooked. The admin hook (`AbsencesCheck`) could cover it.
-- Logged hours outside every employment (e.g. before it starts) have no
-  counterpart to the absences' `outside-employment` warning; they count
-  against a target of zero.
-- The open items chart (`_open_items_chart()`, `reporting/views.py`)
-  compares `due_on` without a None check, the list falls back. Only
-  legacy or admin data could have sent invoices without `due_on`: check
-  `Invoice.objects.invoiced().filter(due_on__isnull=True)` on
-  workbench-fhag.
 - A sent invoice dated later this month is in the key data's gross profit
   and its projection still counts as projected (invoices after today
   aren't invoiced yet): the month's gross margin and projected bars both
@@ -30,8 +18,6 @@ Round 24 (2026-12-07), untested risks still to decide:
 - The key data API for months older than the key data window uses stored
   accruals the nightly task no longer recomputes; `docs/metrics.md` may
   need a note.
-- Merging services (`ServiceMergeForm`) into a service which doesn't allow
-  logging doesn't warn (clean-up tool, low risk).
 
 ## Decided
 
@@ -255,6 +241,12 @@ Round 24 (2026-12-07), untested risks still to decide:
   directly; by hand with a warning (`deals-declined`) first. Not invoiced
   work on closed projects is reported to productivity: be careful while
   closing, not fearful.
+- Sent invoices always have a due date (`Invoice.clean()`); the open items
+  chart doesn't guard against a missing one and there's no constraint: a
+  crash reports such data (decided 2026-12-07).
+- Merging services into one which doesn't allow logging warns
+  (`logging-not-allowed`), reassigning only offers services allowing
+  logging; merging is a clean-up tool, e.g. services of a completed offer.
 - Reopening an accepted deal warns (`deal-accepted`) like deleting it:
   past months of the accepted deals report change. So does changing the
   values, contributions or owner of an accepted deal (2026-12-07).
@@ -353,6 +345,10 @@ Round 24 (2026-12-07), untested risks still to decide:
 - The monthly annual working time warning to everyone with
   `AWT_WARNING_ALL` stays one mail in the default language (decided
   2026-12-05).
+- Employments, planning and the logbook are kept separate (decided
+  2026-12-07): ending an employment doesn't warn about planned work after
+  it (someone leaving is known), logging hours outside employments doesn't
+  warn.
 - The vacation planning check's "two weeks in one piece" joins adjacent
   absences and weekends, not public holidays: enter one absence across
   them (decided 2026-12-07).
