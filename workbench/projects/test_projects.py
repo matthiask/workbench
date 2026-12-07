@@ -1503,8 +1503,8 @@ class ProjectsTest(TestCase):
 
     def test_closing_declines_deals_of_settled_offers(self):
         """Closing by hand declines open deals whose offers it settles, like
-        closing old projects; it warns first. Deals with offers still
-        pursued stay open."""
+        closing old projects; it warns first, also deals linking the project
+        directly. Deals with offers still pursued stay open."""
         project = factories.ProjectFactory.create()
         preparing = factories.OfferFactory.create(project=project)
         offered = factories.OfferFactory.create(
@@ -1517,6 +1517,9 @@ class ProjectsTest(TestCase):
         settled.related_offers.add(preparing)
         pursued = factories.DealFactory.create(title="Pursued")
         pursued.related_offers.add(preparing, offered)
+        pursued.related_projects.add(project)
+        linked = factories.DealFactory.create(title="Linked")
+        linked.related_projects.add(project)
         self.client.force_login(project.owned_by)
         data = {
             "customer": project.customer_id,
@@ -1530,6 +1533,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(project.urls["update"], data)
         self.assertContains(response, 'value="deals-declined"')
         self.assertContains(response, settled.code)
+        self.assertContains(response, linked.code)
         self.assertNotContains(response, pursued.code)
 
         response = self.client.post(
@@ -1543,6 +1547,8 @@ class ProjectsTest(TestCase):
         self.assertEqual(settled.closed_on, in_days(-1))
         self.assertEqual(settled.closing_type.key, ClosingType.PROJECT_CLOSED)
         self.assertEqual(pursued.status, Deal.OPEN)
+        linked.refresh_from_db()
+        self.assertEqual(linked.status, Deal.DECLINED)
 
     def test_closing_restores_accepted_offers(self):
         """Closing a project accepts offers again which have been accepted

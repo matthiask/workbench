@@ -566,7 +566,9 @@ class ProjectForm(ModelForm):
             )
         from workbench.projects.closing import deals_settled_by
 
-        if deals := deals_settled_by(offers_settled_by_closing(self.instance)):
+        if deals := deals_settled_by(
+            offers_settled_by_closing(self.instance), projects=[self.instance]
+        ):
             self.add_warning(
                 _(
                     "Closing the project declines these deals, none of their"
@@ -645,7 +647,9 @@ class ProjectForm(ModelForm):
                 delete_planned_work=self.cleaned_data.get("delete_planned_work"),
             )
             if deals := decline_deals(
-                deals_settled_by(settled["discarded"] + settled["declined"]),
+                deals_settled_by(
+                    settled["discarded"] + settled["declined"], projects=[instance]
+                ),
                 instance.closed_on,
             ):
                 messages.info(

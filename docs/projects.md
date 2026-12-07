@@ -46,8 +46,9 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
   (those accepted before and put back into preparation for editing are
   accepted again; offers of accepted deals keep their status, the deal
   counts),
-- declines open deals whose offers aren't pursued anymore then (with a
-  warning first; deals linking another open project stay open; service
+- declines open deals whose offers aren't pursued anymore then, also
+  deals linking the project directly without offers (with a warning
+  first; deals linking another open project stay open; service
   groups stay as they are and don't keep deals open),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
@@ -68,7 +69,7 @@ soon as the period has ended without activity since. The mail
 lists what closing does: offers in preparation are settled like above,
 sent offers nobody answered are declined (except those of accepted
 deals), and deals whose offers are all
-declined then too (unless they link another open project, e.g. its
+declined then or which only link the project too (unless they link another open project, e.g. its
 maintenance). Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the
 closing: log the time you spend on the project (also a short follow-up

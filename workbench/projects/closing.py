@@ -360,7 +360,9 @@ def close(project, today):
             for offer in offers
             if isinstance(offer, Offer)
         ]
-        settled["deals"] = decline_deals(deals_settled_by(offers), today)
+        settled["deals"] = decline_deals(
+            deals_settled_by(offers, projects=[project]), today
+        )
     return settled
 
 
@@ -374,17 +376,23 @@ def decline_deals(deals, day):
     return deals
 
 
-def deals_settled_by(offers):
+def deals_settled_by(offers, *, projects=()):
     """Open deals which aren't pursued anymore once the offers are settled
-    (also before they are): none of their other offers is pursued and they
-    link no other open project directly. Service groups of the offers'
-    projects or of closed projects stay service groups, they can't lead
-    anywhere"""
-    project_ids = {offer.project_id for offer in offers}
+    and the projects closed (also before they are): deals of the offers or
+    linking the projects directly, none of their other offers is pursued
+    and they link no other open project directly. Service groups of the
+    offers' projects or of closed projects stay service groups, they can't
+    lead anywhere"""
+    project_ids = {offer.project_id for offer in offers} | {
+        project.pk for project in projects
+    }
     return [
         deal
         for deal in Deal.objects
-        .filter(status=Deal.OPEN, related_offers__in=offers)
+        .filter(
+            Q(related_offers__in=offers) | Q(related_projects__in=projects),
+            status=Deal.OPEN,
+        )
         .distinct()
         .order_by("pk")
         if not deal.related_offers

@@ -53,7 +53,8 @@ Das Schliessen:
   sind wieder akzeptiert; Offerten akzeptierter Geschäfte behalten ihren
   Status, das Geschäft zählt),
 - lehnt offene Geschäfte ab, deren Offerten dann nicht mehr verfolgt
-  werden (mit einer Warnung vorher; Geschäfte, die mit einem anderen
+  werden, auch solche, die das Projekt ohne Offerten direkt verknüpfen
+  (mit einer Warnung vorher; Geschäfte, die mit einem anderen
   offenen Projekt verknüpft sind, bleiben offen; Leistungsgruppen bleiben,
   wie sie sind, und halten Geschäfte nicht offen),
 - fragt, ob die geplante Arbeit nach der laufenden Woche gelöscht werden
@@ -78,8 +79,8 @@ geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
 Aktivität seither abgelaufen ist. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
-abgelehnt (ausser die akzeptierter Geschäfte) und Geschäfte, deren Offerten dann alle abgelehnt sind, auch
-(ausser sie sind mit einem anderen offenen Projekt verknüpft, z.B. der
+abgelehnt (ausser die akzeptierter Geschäfte) und Geschäfte, deren Offerten dann alle abgelehnt sind oder die nur das
+Projekt verknüpfen, auch (ausser sie sind mit einem anderen offenen Projekt verknüpft, z.B. der
 Wartung).
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
 rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das

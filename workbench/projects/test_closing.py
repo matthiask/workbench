@@ -414,6 +414,18 @@ class OldProjectsTest(TestCase):
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.DECLINED)
 
+    def test_deals_linking_only_the_project_are_declined(self):
+        """Deals linking the closed project directly without offers (e.g.
+        maintenance) are declined like those of its offers"""
+        project = old_project()
+        deal = factories.DealFactory.create(created_at=LONG_AGO)
+        deal.related_projects.add(project)
+
+        settled = close(project, MONDAY)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
+        self.assertEqual(settled["deals"], [deal])
+
     def test_service_groups_dont_keep_deals_open(self):
         """Service groups of the closed project stay service groups, but
         they don't keep its deals open; those of other open projects do"""
