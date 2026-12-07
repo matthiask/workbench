@@ -746,6 +746,21 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(data["total_excl_tax"], "1500.00")
         self.assertEqual([s["title"] for s in data["services"]], ["Design", "Hosting"])
 
+        # Invoices of offers take their VAT setting (e.g. foreign customers)
+        foreign = factories.OfferFactory.create(project=project, liable_to_vat=False)
+        factories.ServiceFactory.create(project=project, offer=foreign, cost=100)
+        self.client.force_login(project.owned_by)
+        response = self.client.get(
+            project.urls["createinvoice"] + f"?type=services&offer={foreign.pk}"
+        )
+        self.assertFalse(response.context["form"]["liable_to_vat"].value())
+        response = create({"offer": foreign.pk})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["total"], "100.00")
+        Invoice.objects.filter(pk=response.json()["id"]).delete()
+        response = create({"offer": foreign.pk, "liable_to_vat": True})
+        self.assertEqual(response.json()["total"], "108.10")
+
         # Logged work which hasn't been invoiced yet
         consulting = factories.ServiceFactory.create(
             project=project, effort_type="Consulting", effort_rate=200

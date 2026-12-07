@@ -1261,6 +1261,8 @@ class CreateProjectInvoiceForm(InvoiceForm):
             third_party_costs=Z2
             if type in {Invoice.SERVICES, Invoice.CREDIT}
             else None,
+            # E.g. foreign customers
+            liable_to_vat=self.offer.liable_to_vat if self.offer else True,
             # The offer's discount until an invoice of its services carries
             # a discount, not again when invoicing the surplus; partial
             # invoices without discount don't count

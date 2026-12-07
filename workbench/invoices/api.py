@@ -476,7 +476,10 @@ class InvoiceIn(InputSchema):
         description="Invoices of an offer default to its discount until an"
         " invoice of its services carries a discount, others to 0.",
     )
-    liable_to_vat: bool = True
+    liable_to_vat: bool | None = Field(
+        default=None,
+        description="Invoices of an offer default to its setting, others to true.",
+    )
     tax_rate: Decimal | None = Field(
         default=None, description="Defaults to the current tax rate."
     )
@@ -575,7 +578,8 @@ def _invoice_form(request, data, error):  # noqa: C901
             if field not in form.fields:
                 error([field], _("Not available for this type of invoice."))
             values[field] = value
-    values["liable_to_vat"] = data.liable_to_vat or ""
+    if data.liable_to_vat is not None:
+        values["liable_to_vat"] = data.liable_to_vat or ""
     if data.contact is not None:
         values["contact"] = data.contact
     if data.owned_by is not None:
