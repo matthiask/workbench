@@ -610,7 +610,7 @@ class LoggedHoursForm(ModelForm):
             )
         elif (
             data.get("service")
-            and "service" in self.changed_data
+            and (not self.instance.pk or "service" in self.changed_data)
             and not data["service"].is_logging_allowed()
         ):
             # The choices only contain services which allow logging, but the
@@ -951,7 +951,7 @@ class LoggedCostForm(ModelForm):
         errors = {}
         if (
             data.get("service")
-            and "service" in self.changed_data
+            and (not self.instance.pk or "service" in self.changed_data)
             and not data["service"].is_logging_allowed()
         ):
             errors["service"] = _("Logging is not allowed on this service anymore.")

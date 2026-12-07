@@ -248,6 +248,43 @@ class LogbookTest(TestCase):
         hours.refresh_from_db()
         self.assertEqual(hours.description, "Updated")
 
+    def test_logging_not_allowed_on_initial_service(self):
+        """New entries are refused on services which don't allow logging also
+        when the service is the initial value (the latest service, ?service=)"""
+        service = factories.ServiceFactory.create(allow_logging=False)
+        project = service.project
+        self.client.force_login(project.owned_by)
+        headers = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(
+            project.urls["createhours"] + f"?service={service.id}",
+            {
+                "modal-rendered_by": project.owned_by_id,
+                "modal-rendered_on": dt.date.today().isoformat(),
+                "modal-service": service.id,
+                "modal-hours": "0.5",
+                "modal-description": "Test",
+            },
+            headers=headers,
+        )
+        self.assertContains(response, "Logging is not allowed on this service anymore.")
+
+        response = self.client.post(
+            project.urls["createcost"] + f"?service={service.id}",
+            {
+                "modal-service": service.id,
+                "modal-rendered_by": project.owned_by_id,
+                "modal-rendered_on": dt.date.today().isoformat(),
+                "modal-cost": "10",
+                "modal-description": "Anything",
+            },
+            headers=headers,
+        )
+        self.assertContains(response, "Logging is not allowed on this service anymore.")
+
+        self.assertEqual(LoggedHours.objects.count(), 0)
+        self.assertEqual(LoggedCost.objects.count(), 0)
+
     def test_batch_update(self):
         """The batch update moves entries which aren't archived, and only
         of open projects"""
