@@ -73,7 +73,7 @@ Aktivität seit 60 Tagen auf, deren Schliessen auch die Startseite
 vorschlägt.
 
 Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
-ohne Aktivität (Stunden, Kosten, Rechnungen, Offerten) seit 120 Tagen
+ohne Aktivität (Stunden, Kosten, nicht stornierte Rechnungen, Offerten) seit 120 Tagen
 werden ihrem Owner montags angekündigt und zwei Wochen später
 geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne

@@ -47,8 +47,9 @@ def _latest(queryset, key, field):
 
 
 def last_activity(projects):
-    """The latest of logged hours and costs, invoices, offers (sent,
-    created, accepted) and the project's creation per project ID"""
+    """The latest of logged hours and costs, invoices (not cancelled),
+    offers (sent, created, accepted) and the project's creation per project
+    ID"""
     ids = [project.id for project in projects]
     sources = [
         _latest(
@@ -61,7 +62,12 @@ def last_activity(projects):
             "service__project",
             "rendered_on",
         ),
-        _latest(Invoice.objects.filter(project__in=ids), "project", "invoiced_on"),
+        # Cancelled invoices aren't activity, e.g. created too early
+        _latest(
+            Invoice.objects.filter(project__in=ids).exclude(status=Invoice.CANCELED),
+            "project",
+            "invoiced_on",
+        ),
         _latest(Offer.objects.filter(project__in=ids), "project", "offered_on"),
         _latest(
             Offer.objects.filter(project__in=ids, status=Offer.ACCEPTED),

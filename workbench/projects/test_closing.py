@@ -465,6 +465,23 @@ class OldProjectsTest(TestCase):
         self.assertIsNone(project.closed_on)
         self.assertIsNone(project.close_announced_on)
 
+    def test_cancelled_invoices_arent_activity(self):
+        """Cancelled invoices don't keep projects open, also when dated in
+        the future (e.g. a recurring invoice created ahead)"""
+        project = old_project()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            status=Invoice.CANCELED,
+            invoiced_on=dt.date(2026, 12, 1),
+            closed_on=dt.date(2026, 10, 1),
+            payment_notice="Created too early",
+        )
+        self.assertEqual(
+            [row["project"] for row in old_projects(MONDAY)["to_close"]], [project]
+        )
+
     def test_heads_up(self):
         """Work not invoiced from CHF 500 stands out"""
         project = old_project()
