@@ -1244,6 +1244,50 @@ class DealsTest(TestCase):
         ]
         self.assertEqual(row["gross_margin"], "2800.00")
 
+    def test_maintenance_without_deal_costs_without_invoice(self):
+        """Logged third party costs count in periods without invoice too, the
+        months add up to the whole period"""
+        project = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        for day in [dt.date(2026, 9, 15), dt.date(2026, 11, 15)]:
+            factories.InvoiceFactory.create(
+                project=project,
+                customer=project.customer,
+                status=Invoice.SENT,
+                invoiced_on=day,
+                subtotal=1000,
+                liable_to_vat=False,
+            )
+        factories.LoggedCostFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=dt.date(2026, 10, 10),
+            cost=300,
+            third_party_costs=300,
+        )
+
+        # Costs the invoiced third party costs cover change nothing
+        covered = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        factories.InvoiceFactory.create(
+            project=covered,
+            customer=covered.customer,
+            status=Invoice.SENT,
+            invoiced_on=dt.date(2026, 9, 15),
+            subtotal=1000,
+            third_party_costs=500,
+            liable_to_vat=False,
+        )
+        factories.LoggedCostFactory.create(
+            service=factories.ServiceFactory.create(project=covered),
+            rendered_on=dt.date(2026, 10, 10),
+            cost=300,
+            third_party_costs=300,
+        )
+
+        october = accepted_deals([dt.date(2026, 10, 1), dt.date(2026, 10, 31)])
+        self.assertEqual(october["maintenance_sum"], Decimal(-300))
+        self.assertEqual([row["project"] for row in october["maintenance"]], [project])
+        quarter = accepted_deals([dt.date(2026, 9, 1), dt.date(2026, 11, 30)])
+        self.assertEqual(quarter["maintenance_sum"], Decimal(1700 + 500))
+
     def test_related_offers(self):
         """Offers can be linked to deals"""
         offer = factories.OfferFactory.create(

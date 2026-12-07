@@ -8,6 +8,7 @@ from django.utils import timezone
 from workbench.audit.models import LoggedAction
 from workbench.deals.models import Contribution, Deal, Value, ValueType
 from workbench.invoices.models import Invoice
+from workbench.logbook.models import LoggedCost
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.tools.formats import Z2
@@ -43,37 +44,17 @@ def accepted_deals(date_range, *, users=None):
         .order_by("closed_on", "pk")
     )
 
-    # Maintenance sold without deal and without offer, e.g. ongoing work for
-    # existing customers: what was invoiced in the period, credited to the
-    # project owner. Linking the project (or an offer of it) to a deal says
-    # the deal covers it.
-    maintenance = (
-        Invoice.objects
-        .invoiced()
-        .filter(
-            invoiced_on__range=date_range,
-            project__in=Project.objects
-            .filter(type=Project.MAINTENANCE)
-            .exclude(offers__status=Offer.ACCEPTED)
-            # Declined deals don't cover anything, like with offers
-            .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-            .exclude(offers__deals__status__in=[Deal.OPEN, Deal.ACCEPTED]),
-        )
-        .select_related("project__owned_by", "project__customer")
-        .order_by("invoiced_on", "pk")
-    )
-
     if users is not None:
         queryset = queryset.filter(owned_by__in=users)
         offers = offers.filter(owned_by__in=users)
-        maintenance = maintenance.filter(project__owned_by__in=users)
+
+    maintenance_by_user, maintenance_by_month, maintenance_by_project = (
+        maintenance_without_deal(date_range, users=users)
+    )
 
     by_user = defaultdict(dict)
     offers_by_user = defaultdict(dict)
     offers_by_month = defaultdict(lambda: Z2)
-    maintenance_by_user = defaultdict(lambda: defaultdict(lambda: Z2))
-    maintenance_by_month = defaultdict(lambda: Z2)
-    maintenance_by_project = {}
     by_month_and_valuetype = defaultdict(lambda: defaultdict(lambda: Z2))
     age_by_valuetype = defaultdict(list)
 
@@ -99,27 +80,6 @@ def accepted_deals(date_range, *, users=None):
         won = offer.gross_margin
         offers_by_user[offer.owned_by][offer] = won
         offers_by_month[offer.closed_on.replace(day=1)] += won
-
-    for invoice in maintenance:
-        project = invoice.project
-        maintenance_by_user[project.owned_by][project] += Z2
-        row = maintenance_by_project.setdefault(
-            project, {"project": project, "sum": Z2, "invoices": []}
-        )
-        row["invoices"].append(invoice)
-
-    # Final invoices repeat the third party costs of their down payments,
-    # deduct them once like the projects' invoiced gross margin: the growth
-    # of gross_margin_components() from month end to month end
-    for cutoff, before, after in maintenance_gross_margin(
-        maintenance_by_project, date_range
-    ):
-        for project, row in maintenance_by_project.items():
-            won = after[project.pk]["invoiced"] - before[project.pk]["invoiced"]
-            if won:
-                maintenance_by_user[project.owned_by][project] += won
-                maintenance_by_month[cutoff.replace(day=1)] += won
-                row["sum"] += won
 
     def user_row(user):
         user_deals = by_user.get(user, {})
@@ -209,6 +169,75 @@ def accepted_deals(date_range, *, users=None):
         "weeks": date_range_length / 7,
         "median_age": median(chain.from_iterable(age_by_valuetype.values())),
     }
+
+
+def maintenance_without_deal(date_range, *, users=None):
+    """Maintenance sold without deal and without offer, e.g. ongoing work for
+    existing customers: what was invoiced in the period, credited to the
+    project owner. Linking the project (or an offer of it) to a deal says
+    the deal covers it. Returns the gross margin by user and project, by
+    month and the rows by project"""
+    maintenance_projects = (
+        Project.objects
+        .filter(type=Project.MAINTENANCE)
+        .exclude(offers__status=Offer.ACCEPTED)
+        # Declined deals don't cover anything, like with offers
+        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(offers__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+    )
+
+    if users is not None:
+        maintenance_projects = maintenance_projects.filter(owned_by__in=users)
+
+    maintenance = (
+        Invoice.objects
+        .invoiced()
+        .filter(invoiced_on__range=date_range, project__in=maintenance_projects)
+        .select_related("project__owned_by", "project__customer")
+        .order_by("invoiced_on", "pk")
+    )
+    # Logged third party costs reduce the gross margin also in periods
+    # without invoice, else the months wouldn't add up to longer periods
+    maintenance_with_costs = maintenance_projects.filter(
+        pk__in=LoggedCost.objects.filter(
+            rendered_on__range=date_range, third_party_costs__isnull=False
+        ).values("service__project")
+    ).select_related("owned_by", "customer")
+
+    maintenance_by_user = defaultdict(lambda: defaultdict(lambda: Z2))
+    maintenance_by_month = defaultdict(lambda: Z2)
+    maintenance_by_project = {}
+
+    for invoice in maintenance:
+        project = invoice.project
+        maintenance_by_user[project.owned_by][project] += Z2
+        row = maintenance_by_project.setdefault(
+            project, {"project": project, "sum": Z2, "invoices": []}
+        )
+        row["invoices"].append(invoice)
+    for project in maintenance_with_costs:
+        maintenance_by_project.setdefault(
+            project, {"project": project, "sum": Z2, "invoices": []}
+        )
+
+    # Final invoices repeat the third party costs of their down payments,
+    # deduct them once like the projects' invoiced gross margin: the growth
+    # of gross_margin_components() from month end to month end
+    for cutoff, before, after in maintenance_gross_margin(
+        maintenance_by_project, date_range
+    ):
+        for project, row in maintenance_by_project.items():
+            won = after[project.pk]["invoiced"] - before[project.pk]["invoiced"]
+            if won:
+                maintenance_by_user[project.owned_by][project] += won
+                maintenance_by_month[cutoff.replace(day=1)] += won
+                row["sum"] += won
+    # Logged costs already covered by invoiced third party costs change nothing
+    for project, row in list(maintenance_by_project.items()):
+        if not row["invoices"] and not row["sum"]:
+            del maintenance_by_project[project]
+
+    return maintenance_by_user, maintenance_by_month, maintenance_by_project
 
 
 def maintenance_gross_margin(projects, date_range):
