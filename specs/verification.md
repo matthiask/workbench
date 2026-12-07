@@ -9,35 +9,12 @@ state.
 
 ## Open
 
-Round 24 (2026-12-07), untested risks still to decide:
-
-- A sent invoice dated later this month is in the key data's gross profit
-  and its projection still counts as projected (invoices after today
-  aren't invoiced yet): the month's gross margin and projected bars both
-  contain it. Each half is decided, the combination isn't.
-- The key data API for months older than the key data window uses stored
-  accruals the nightly task no longer recomputes; `docs/metrics.md` may
-  need a note.
-
-Round 25 (2026-12-07), untested risks:
-
-- `last_activity()` (`projects/closing.py`) counts cancelled invoices: one
-  dated in the future (e.g. a cancelled recurring invoice) keeps a project
-  from being old until 120 days after its date.
-- Moving a single entry to another project (`PATCH service`,
-  `LoggedMoveForm`) has no `different-rate` or `logbook-locked` warning,
-  the bulk moves (reassigning, merging) have both.
-- The planning import with `dry_run` skips the saves instead of rolling
-  them back, database constraint errors don't show in a dry run.
-- Internal projects without internal type (allowed without the
-  `INTERNAL_TYPES` feature) count in "internal" and the total of
-  `hours_per_type()` but in no type column.
-- `GET /api/projects/stats/`: `hours.logged` (budget statistics, up to
-  today) and the `logged_hours` list (also future dates) can disagree.
-- Invoiced (archived) logged costs keep `are_expenses` and `description`
-  editable, an invoiced cost can still join an expense report.
-- No test changes an invoice of a project with budget transferred away in
-  an allowed way (`invoices/forms.py`, the check's "no error" path).
+- Data check on workbench-fhag: internal projects without internal type
+  (`Project.objects.filter(type=Project.INTERNAL, internal_type=None)`)
+  count in the total of hours per type (and squeeze) but in no type
+  column; the form requires a type with `INTERNAL_TYPES`, only old data
+  can have none. Set their types there, no code change (decided
+  2026-12-07).
 
 ## Decided
 
@@ -295,6 +272,8 @@ Round 25 (2026-12-07), untested risks:
 - Dragging services refuses offers whose work is completed (no drop
   target), the service form and the API only warn (`work-completed`):
   dragging can't confirm warnings.
+- Closing old projects: cancelled invoices aren't activity (one dated in
+  the future kept a project open, 2026-12-07).
 
 ### Reports and key figures
 
@@ -373,6 +352,15 @@ Round 25 (2026-12-07), untested risks:
   (overhead), like accruals and the cash data; invoices of internal
   projects count in the gross profit and with their third party costs
   (2026-12-07).
+- The key data's monthly projected gross margin matches projections with
+  invoices up to the end of the current month (invoices dated later this
+  month are in its gross margin already); the forecast and the projected
+  gross margin report match up to today (2026-12-07). The key data API's
+  months before the key data window use the accruals as stored
+  (documented).
+- `GET /api/projects/stats/`: `hours.logged` (up to today) and the
+  `logged_hours` list (all dates) differ by hours logged ahead, at most a
+  week (decided 2026-12-07).
 
 ### Time: logbook, timer, absences, working time
 
@@ -463,6 +451,11 @@ Round 25 (2026-12-07), untested risks:
 - Expense reports and their history are visible to everyone: `EXPENSES` is
   an installation-wide feature and expenses aren't sensitive (decided
   2026-12-07).
+- Invoiced logged costs can still be marked as expenses and join an
+  expense report: expenses paid out of pocket are passed on to customers,
+  ticking it later is a correction. Moving a single entry needs no
+  `different-rate` or `logbook-locked` warning: invoiced and archived
+  entries and closed projects are refused.
 
 ### Planning
 
@@ -497,6 +490,9 @@ Round 25 (2026-12-07), untested risks:
   when it's empty: a milestone with a date stands on its own, only
   deleting work and batch moves to other projects clean up (decided
   2026-12-07).
+- The planning import's `dry_run` skips the saves instead of rolling them
+  back: planned work and milestones have no database constraints and no
+  validation while saving, nothing would show.
 
 ### Contacts and hosting
 
