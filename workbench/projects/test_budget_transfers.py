@@ -564,6 +564,19 @@ class BudgetTransferTest(TestCase):
         )
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn("has been transferred", response.json()["detail"][0]["msg"])
+        # Allowed while what has been invoiced still covers the transfers
+        transfer.amount = 600
+        transfer.save()
+        response = self.client.patch(
+            f"/api/invoices/{credit.pk}/",
+            {
+                "status": "sent",
+                "invoiced_on": dt.date.today().isoformat(),
+                "due_on": in_days(15).isoformat(),
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
         credit.delete()
 
         transfer.delete()
