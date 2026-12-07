@@ -9,12 +9,7 @@ state.
 
 ## Open
 
-- Data check on workbench-fhag: internal projects without internal type
-  (`Project.objects.filter(type=Project.INTERNAL, internal_type=None)`)
-  count in the total of hours per type (and squeeze) but in no type
-  column; the form requires a type with `INTERNAL_TYPES`, only old data
-  can have none. Set their types there, no code change (decided
-  2026-12-07).
+Nothing.
 
 ## Decided
 
@@ -361,6 +356,10 @@ state.
 - `GET /api/projects/stats/`: `hours.logged` (up to today) and the
   `logged_hours` list (all dates) differ by hours logged ahead, at most a
   week (decided 2026-12-07).
+- Internal projects without internal type would count in the total of
+  hours per type and squeeze but in no type column; the form requires a
+  type with `INTERNAL_TYPES` and workbench-fhag has none (checked
+  2026-12-07, old data was converted to an internal type).
 
 ### Time: logbook, timer, absences, working time
 
