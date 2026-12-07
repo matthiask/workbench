@@ -441,6 +441,9 @@ class AbsenceChangeAPITest(TestCase):
             "?ignore_warnings=impressive-planning-skills",
         )
         self.assertEqual(response.status_code, 200, response.content)
+        # Confirmed once, other changes don't warn again
+        response = self.patch(absence, {"description": "Only the text"})
+        self.assertEqual(response.status_code, 200, response.content)
 
         # The absences of others are refused
         self.client.force_login(other)

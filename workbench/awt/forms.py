@@ -226,7 +226,9 @@ class AbsenceForm(ModelForm, WarningsForm):
                     code="past-years-absences",
                 )
 
-            elif (starts_on - today).days > 366:
+            elif (starts_on - today).days > 366 and (
+                not self.instance.pk or "starts_on" in self.changed_data
+            ):
                 self.add_warning(
                     _(
                         "Impressive planning skills or wrong date?"
