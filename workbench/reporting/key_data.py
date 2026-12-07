@@ -15,6 +15,7 @@ from workbench.reporting.models import Accruals
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.reporting.utils import sum_by_month, sum_of
 from workbench.tools.formats import Z1, Z2
+from workbench.tools.validation import month_range
 
 
 def gross_profit_by_month(date_range):
@@ -115,7 +116,10 @@ def gross_margin_by_month(date_range):
     accruals = accruals_by_month(date_range)
     fte = full_time_equivalents_by_month()
 
-    pgm = projected_gross_margin()
+    # The months' gross margin contains invoices dated later this month,
+    # their projections aren't projected anymore (the forecast matches
+    # projections with invoices up to today instead)
+    pgm = projected_gross_margin(invoiced_until=month_range()[1])
 
     first_of_months = list(
         takewhile(

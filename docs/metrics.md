@@ -173,7 +173,7 @@ One row per month (`key_data.py:gross_margin_by_month`); a month is **left out**
 | Accruals (muted value) | Accruals at month end: stored `Accruals.accruals` whose `cutoff_date` falls in the month; for the current month computed live with cutoff today. Value = `delta_negative` of project budget statistics over `Project.objects.open(on=cutoff).external()`. `key_data.py:accruals_by_month`, `reporting/models.py:AccrualsQuerySet.accruals` |
 | (delta column, unlabelled) | Accrual of this month − accrual of the previous existing record (any earlier month; the first record has no change). Months without a record: delta 0. |
 | Gross margin | Gross profit + third party costs (negative) + accrual delta. |
-| Projected (links to projected gross margin report) | `projected_gross_margin()["monthly_overall"]` for the month: projected gross margin not yet invoiced of all open projects (internal not excluded). Only shown if non-zero. |
+| Projected (links to projected gross margin report) | `projected_gross_margin(invoiced_until=end of the current month)["monthly_overall"]` for the month: projected gross margin not yet invoiced of all open projects (internal not excluded). Invoices dated later this month are in the month's gross margin already, so their projections don't count here (the forecast and the projected gross margin report match with invoices up to today). Only shown if non-zero. |
 | FTE | Σ over all `Employment` rows of percentage/100 × (employment days in month / days in month). `workbench/awt/reporting.py:full_time_equivalents_by_month` |
 | Margin / FTE | Gross margin / FTE (empty if FTE 0). |
 
