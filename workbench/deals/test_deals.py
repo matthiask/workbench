@@ -872,6 +872,48 @@ class DealsTest(TestCase):
         deal.refresh_from_db()
         self.assertEqual(deal.value, 300)
 
+    def test_changing_values_of_accepted_deals_warns(self):
+        """Values and contributions of accepted deals count in the accepted
+        deals report, also in past months: changing them warns"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-40),
+            closing_type=factories.ClosingTypeFactory.create(),
+        )
+        vt = factories.ValueTypeFactory.create()
+        deal.values.create(type=vt, value=200)
+        deal.save()
+        deal.contributions.create(user=deal.owned_by, weight=100)
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.get(deal.urls["update"])
+        data = loaded_form_data(response)
+
+        # Other fields don't warn
+        response = self.client.post(deal.urls["update"], data | {"title": "New"})
+        self.assertRedirects(response, deal.urls["detail"])
+
+        response = self.client.get(deal.urls["update"])
+        data = loaded_form_data(response, **{f"value_{vt.id}": "300"})
+        response = self.client.post(deal.urls["update"], data)
+        self.assertContains(response, 'value="deal-accepted"')
+
+        response = self.client.patch(
+            f"/api/deals/{deal.pk}/",
+            {"contributions": {deal.owned_by.get_short_name(): 50}},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["code"], "deal-accepted")
+
+        response = self.client.post(
+            deal.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "deal-accepted"},
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+        deal.refresh_from_db()
+        self.assertEqual(deal.value, 300)
+
     def test_update_with_archived_attribute(self):
         """Creating deals does not show archived attributes, but updating does"""
         group = factories.AttributeGroupFactory.create()

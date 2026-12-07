@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 13:59+0100\n"
+"POT-Creation-Date: 2026-12-07 14:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2142,6 +2142,10 @@ msgstr "Dieses Feld wird benötigt wenn die Wahrscheinlichkeit hoch ist."
 #: workbench/deals/forms.py
 msgid "The owner has to contribute to the deal."
 msgstr "Wer Owner ist, muss zum Geschäft beitragen."
+
+#: workbench/deals/forms.py
+msgid "This deal has been accepted, the accepted deals report counts its values and contributions, also in past months. Change them only to correct them."
+msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt seine Werte und Beiträge, auch in vergangenen Monaten. Ändere sie nur, um sie zu korrigieren."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html

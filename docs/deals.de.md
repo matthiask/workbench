@@ -96,4 +96,6 @@ warnt: Die Auswertungen zählen es, auch in vergangenen Monaten, und seine
 akzeptierten Offerten zählen danach als akzeptierte Offerten ohne
 Geschäft. Lösche nur Duplikate. Auch das Wiedereröffnen eines gewonnenen
 Geschäfts warnt: Bis es wieder abgeschlossen ist, zählen weder es noch
-seine akzeptierten Offerten, auch in vergangenen Monaten.
+seine akzeptierten Offerten, auch in vergangenen Monaten. Auch das
+Ändern der Werte, der Beiträge oder des Owners eines gewonnenen Geschäfts
+warnt, die vergangenen Monate der Auswertungen ändern sich.

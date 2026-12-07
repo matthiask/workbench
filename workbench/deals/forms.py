@@ -349,6 +349,20 @@ class DealForm(ModelForm):
             and not data.get(field)
         ):
             self.add_error("owned_by", _("The owner has to contribute to the deal."))
+        if self.instance.status == Deal.ACCEPTED and any(
+            name == "owned_by"
+            or name.startswith("value_")
+            or (name.startswith("user_") and name.endswith("_contribution"))
+            for name in self.changed_data
+        ):
+            self.add_warning(
+                _(
+                    "This deal has been accepted, the accepted deals report"
+                    " counts its values and contributions, also in past"
+                    " months. Change them only to correct them."
+                ),
+                code="deal-accepted",
+            )
         return data
 
     def save(self):
