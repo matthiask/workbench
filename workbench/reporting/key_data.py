@@ -41,6 +41,8 @@ def third_party_costs_by_month(date_range):
     for project, year, month, total in (
         LoggedCost.objects
         .filter(rendered_on__lte=date_range[1], third_party_costs__isnull=False)
+        # Overhead, left out like in accruals and the cash data
+        .exclude(service__project__type=Project.INTERNAL)
         .order_by()
         .annotate(year=ExtractYear("rendered_on"), month=ExtractMonth("rendered_on"))
         .values("service__project", "year", "month")

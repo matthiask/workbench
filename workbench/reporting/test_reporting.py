@@ -400,6 +400,28 @@ class ReportingTest(TestCase):
         )["projects"]
         self.assertEqual(data["monthly"], {(2026, 1): 500, (2026, 3): 300})
 
+    def test_third_party_costs_of_internal_projects(self):
+        """Logged third party costs of internal projects are overhead, key
+        data leaves them out like accruals and the cash data"""
+        internal = factories.ProjectFactory.create(type=Project.INTERNAL)
+        cost = factories.LoggedCostFactory.create(
+            service=factories.ServiceFactory.create(project=internal),
+            cost=500,
+            third_party_costs=500,
+            rendered_on=dt.date(2026, 3, 10),
+            description="Office chairs",
+        )
+
+        costs = key_data.third_party_costs_by_month([
+            dt.date(2026, 1, 1),
+            dt.date(2026, 12, 31),
+        ])
+        self.assertEqual({month: total for month, total in costs.items() if total}, {})
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/report/key-data/third-party-costs/2026.3/")
+        self.assertNotContains(response, cost.description)
+
     def test_third_party_costs_by_month_are_deducted_once(self):
         """A project's third party costs are deducted once: the larger of
         those on invoices and the logged ones, like in squeeze"""
