@@ -19,6 +19,26 @@ Round 24 (2026-12-07), untested risks still to decide:
   accruals the nightly task no longer recomputes; `docs/metrics.md` may
   need a note.
 
+Round 25 (2026-12-07), untested risks:
+
+- `last_activity()` (`projects/closing.py`) counts cancelled invoices: one
+  dated in the future (e.g. a cancelled recurring invoice) keeps a project
+  from being old until 120 days after its date.
+- Moving a single entry to another project (`PATCH service`,
+  `LoggedMoveForm`) has no `different-rate` or `logbook-locked` warning,
+  the bulk moves (reassigning, merging) have both.
+- The planning import with `dry_run` skips the saves instead of rolling
+  them back, database constraint errors don't show in a dry run.
+- Internal projects without internal type (allowed without the
+  `INTERNAL_TYPES` feature) count in "internal" and the total of
+  `hours_per_type()` but in no type column.
+- `GET /api/projects/stats/`: `hours.logged` (budget statistics, up to
+  today) and the `logged_hours` list (also future dates) can disagree.
+- Invoiced (archived) logged costs keep `are_expenses` and `description`
+  editable, an invoiced cost can still join an expense report.
+- No test changes an invoice of a project with budget transferred away in
+  an allowed way (`invoices/forms.py`, the check's "no error" path).
+
 ## Decided
 
 ### Users
@@ -244,6 +264,16 @@ Round 24 (2026-12-07), untested risks still to decide:
   directly; by hand with a warning (`deals-declined`) first. Not invoiced
   work on closed projects is reported to productivity: be careful while
   closing, not fearful.
+- Closing projects (by hand or the task) also declines open deals linking
+  the project directly without offers, unless they link another open
+  project (2026-12-07).
+- Budget transfers never count against accepted offers, also not for the
+  closing task's "accepted offers haven't been invoiced" blocker: a
+  project whose offer was paid by budget transferred in is closed by hand.
+  Neither does "work completed" settle an offer invoiced below its total
+  (cost ceilings) for the blocker (decided 2026-12-07).
+- Invoices of an offer take its VAT setting; other invoices start liable
+  to VAT (decided 2026-12-07).
 - Merging services into one which doesn't allow logging warns
   (`logging-not-allowed`), reassigning only offers services allowing
   logging; merging is a clean-up tool, e.g. services of a completed offer.
@@ -339,6 +369,10 @@ Round 24 (2026-12-07), untested risks still to decide:
   deal follow it: snapshots use current project types (decided
   2026-12-05). The key data's accruals are recomputed for the months it
   shows (this year and the three before); older changes land before them.
+- Key data leaves out third party costs logged on internal projects
+  (overhead), like accruals and the cash data; invoices of internal
+  projects count in the gross profit and with their third party costs
+  (2026-12-07).
 
 ### Time: logbook, timer, absences, working time
 
@@ -424,6 +458,11 @@ Round 24 (2026-12-07), untested risks still to decide:
   further (the day view then has no timeline).
 - Holidays created by `create_holidays` (years ahead) or
   `import_holidays` don't warn about absences, the admin does.
+- Deleting someone else's hours or absence warns in the API too
+  (`hours-of-others`, `absence-of-others`), like entering them (2026-12-07).
+- Expense reports and their history are visible to everyone: `EXPENSES` is
+  an installation-wide feature and expenses aren't sensitive (decided
+  2026-12-07).
 
 ### Planning
 
@@ -454,6 +493,10 @@ Round 24 (2026-12-07), untested risks still to decide:
 - Provisional work of declined offers stays in "needs action" until it's
   gone after the week (some work may still happen), marked with the
   offer's status; closed projects' work drops out at once.
+- Changing the milestone of planned work keeps the old milestone, also
+  when it's empty: a milestone with a date stands on its own, only
+  deleting work and batch moves to other projects clean up (decided
+  2026-12-07).
 
 ### Contacts and hosting
 
