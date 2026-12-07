@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:19+0100\n"
+"POT-Creation-Date: 2026-12-07 13:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1174,6 +1174,11 @@ msgstr "Diese Abwesenheiten brauchen vielleicht andere Tage, ihre Tage stehen fe
 msgid "%(absence)s: %(days)s days, the target counts %(suggested)s"
 msgstr "%(absence)s: %(days)s Tage, das Soll zählt %(suggested)s"
 
+#: workbench/awt/reporting.py
+#, python-format
+msgid "These absences are outside employments now, they count as working time anyway: %s"
+msgstr "Diese Abwesenheiten liegen jetzt ausserhalb von Anstellungen, sie zählen trotzdem als Arbeitszeit: %s"
+
 #: workbench/awt/views.py
 msgid "Filter invalid, no absences available."
 msgstr "Filter ungültig, keine Abwesenheiten verfügbar."
@@ -1816,7 +1821,6 @@ msgstr "NOCH KEIN DATUM"
 #: workbench/credit_control/forms.py workbench/invoices/models.py
 #: workbench/logbook/models.py workbench/projects/charts.py
 #: workbench/services/models.py
-#: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.html

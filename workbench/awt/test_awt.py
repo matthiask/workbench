@@ -1873,6 +1873,23 @@ class AbsenceChangesByOthersTest(TestCase):
         )
         self.assertContains(response, "5.00 days, the target counts 2.00")
 
+        # Absences ending up outside all employments, e.g. vacation entered
+        # after the last day of someone leaving
+        response = self.client.post(
+            f"/admin/awt/employment/{employment.pk}/change/",
+            {
+                "user": user.pk,
+                "date_from": "2026-01-01",
+                "date_until": "2026-10-30",
+                "percentage": "50",
+                "vacation_weeks": "5",
+                "notes": "",
+            },
+            follow=True,
+        )
+        self.assertContains(response, str(absence))
+        self.assertContains(response, "outside employments now")
+
     def test_deleting_employments_warns_about_gaps(self):
         """Deleting an employment which cut the previous one off warns that
         the previous one isn't extended"""

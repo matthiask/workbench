@@ -73,7 +73,9 @@ time models, employments and holidays are set up by the administrators.
 The days of absences are fixed when they are entered: changing or
 deleting holidays and employments warns about the absences whose days the
 change alters, adjust their days (a sick day on a new holiday would
-otherwise credit hours).
+otherwise credit hours). It also warns about absences which aren't in
+any employment anymore, e.g. vacation entered after the last day of
+someone leaving: they count as working time anyway.
 
 Ten years after someone was deactivated, Workbench anonymizes them.
 Personnel administration (or the admins, if nobody has it) gets a mail

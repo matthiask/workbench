@@ -753,8 +753,9 @@ def absence_suggestions(absences):
 def changed_absences_message(before, after):
     """Warning about absences whose suggested days a change of holidays or
     employments altered away from their days: their days are fixed when they
-    are entered (sickness would credit hours); None if there are none.
-    ``before`` and ``after`` are ``absence_suggestions()``."""
+    are entered (sickness would credit hours); also those which aren't in any
+    employment anymore, they count as working time anyway. None if there are
+    none. ``before`` and ``after`` are ``absence_suggestions()``."""
     rows = [
         (absence, suggested)
         for absence, suggested in after.items()
@@ -762,13 +763,33 @@ def changed_absences_message(before, after):
         and suggested != before.get(absence)
         and suggested != absence.days
     ]
-    if not rows:
-        return None
-    return _(
-        "These absences may need other days, their days are fixed when they"
-        " are entered: %s"
-    ) % "; ".join(
-        _("%(absence)s: %(days)s days, the target counts %(suggested)s")
-        % {"absence": absence, "days": absence.days, "suggested": suggested}
-        for absence, suggested in sorted(rows, key=lambda row: row[0].starts_on)
+    outside = sorted(
+        (
+            absence
+            for absence, suggested in after.items()
+            if suggested is None and before.get(absence) is not None
+        ),
+        key=lambda absence: absence.starts_on,
     )
+    messages = []
+    if rows:
+        messages.append(
+            _(
+                "These absences may need other days, their days are fixed when"
+                " they are entered: %s"
+            )
+            % "; ".join(
+                _("%(absence)s: %(days)s days, the target counts %(suggested)s")
+                % {"absence": absence, "days": absence.days, "suggested": suggested}
+                for absence, suggested in sorted(rows, key=lambda row: row[0].starts_on)
+            )
+        )
+    if outside:
+        messages.append(
+            _(
+                "These absences are outside employments now, they count as"
+                " working time anyway: %s"
+            )
+            % "; ".join(str(absence) for absence in outside)
+        )
+    return " ".join(messages) or None

@@ -80,7 +80,9 @@ sie erfasst sind: Das Ändern oder Löschen von Feiertagen und
 Anstellungen warnt vor den Abwesenheiten, deren Tage die Änderung
 verschiebt; passe
 ihre Tage an (ein Krankheitstag an einem neuen Feiertag würde sonst
-Stunden gutschreiben).
+Stunden gutschreiben). Sie warnt auch vor Abwesenheiten, die in keiner
+Anstellung mehr liegen, z.B. Ferien nach dem letzten Arbeitstag von
+jemandem, der geht: Sie zählen trotzdem als Arbeitszeit.
 
 Zehn Jahre nach der Deaktivierung anonymisiert Workbench Mitarbeiter:innen.
 Die Personaladministration (oder die Administrator:innen, falls niemand
