@@ -13,6 +13,7 @@ from ninja.pagination import paginate
 
 from workbench.accounts.models import User
 from workbench.api_keys import InvoiceStatus, key
+from workbench.awt.changes import HOURS_WARNING, reported_deletion
 from workbench.logbook.forms import (
     BreakForm,
     LogbookBatchForm,
@@ -37,6 +38,7 @@ from workbench.tools.api import (
     ShortName,
     TotalsPagination,
     check_allow_delete,
+    check_warning,
     delete_with_form,
     filter_date_range,
     form_data,
@@ -462,16 +464,28 @@ def logged_hours_update(
 
 
 @router.delete("/logbook/hours/{int:hours_id}/", response=LoggedHoursOut)
-def logged_hours_delete(request, hours_id: int, *, dry_run: DryRun = False):
+def logged_hours_delete(
+    request,
+    hours_id: int,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
+):
     """Delete logged hours like in the web interface: not when they have
     been invoiced or are from past weeks (except for people who may log
     late)
 
-    Returns the deleted entry."""
+    Deleting someone else's hours is reported to personnel administration
+    weekly, a warning (``hours-of-others``) like logging them. Returns the
+    deleted entry."""
     entry = get_object_or_404(
         LoggedHours.objects.select_related("service__project"), pk=hours_id
     )
     check_allow_delete(entry, request, ["path", "hours_id"])
+    if reported_deletion(entry, entry.rendered_by, request.user):
+        check_warning(
+            HOURS_WARNING, "hours-of-others", ignore_warnings, ["path", "hours_id"]
+        )
     result = _hours_out(entry, request)
     if not dry_run:
         entry.delete()

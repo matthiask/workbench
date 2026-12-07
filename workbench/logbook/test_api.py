@@ -416,7 +416,12 @@ class LogbookChangesAPITest(TestCase):
         )
 
         LoggedHours.objects.filter(pk=entry.pk).update(rendered_on=dt.date.today())
+        # Someone else's hours warn like logging them
+        self.client.force_login(entry.service.project.owned_by)
         response = self.client.delete(url)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "hours-of-others")
+        response = self.client.delete(f"{url}?ignore_warnings=hours-of-others")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["id"], entry.pk)
         self.assertFalse(LoggedHours.objects.filter(pk=entry.pk).exists())

@@ -1898,6 +1898,28 @@ planned_work:
         result = self.wb(*merge, "--ignore-warning", "other-organization")
         self.assertEqual(result.exit_code, 0, result.output)
 
+        # Deleting someone else's hours or absence is reported
+        hours = factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(
+                project=factories.ProjectFactory.create(owned_by=self.user)
+            )
+        )
+        result = self.wb("hours", "delete", hours.pk)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("--ignore-warning hours-of-others", result.output)
+        result = self.wb(
+            "hours", "delete", hours.pk, "--ignore-warning", "hours-of-others"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        absence = factories.AbsenceFactory.create(starts_on=weekday(), days=1)
+        result = self.wb("absences", "delete", absence.pk)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("--ignore-warning absence-of-others", result.output)
+        result = self.wb(
+            "absences", "delete", absence.pk, "--ignore-warning", "absence-of-others"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+
     def test_people_duplicates(self):
         """Possible duplicates are listed in groups"""
         keep = factories.PersonFactory.create(given_name="Anna", family_name="Muster")

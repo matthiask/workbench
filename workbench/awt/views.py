@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from workbench import generic
 from workbench.accounts.features import FEATURES, feature_required
 from workbench.accounts.models import User
-from workbench.awt.changes import is_reported, personnel_administration
+from workbench.awt.changes import reported_deletion
 from workbench.awt.charts import (
     BALANCE_LIMIT,
     balance_chart,
@@ -321,10 +321,8 @@ class ReportedDeleteView(generic.DeleteView):
     warning = None
 
     def get_context_data(self, **kwargs):
-        if (
-            getattr(self.object, self.owner_field) != self.request.user
-            and is_reported(self.object)
-            and personnel_administration()
+        if reported_deletion(
+            self.object, getattr(self.object, self.owner_field), self.request.user
         ):
             kwargs["reported_warning"] = self.warning
         return super().get_context_data(**kwargs)

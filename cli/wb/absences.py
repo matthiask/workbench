@@ -256,13 +256,17 @@ def update_absence(
 
 @absences.command("delete")
 @click.argument("absence_id", type=int)
-@change_options(warnings=False)
-def delete_absence(absence_id, dry_run, as_json):
+@change_options()
+def delete_absence(absence_id, ignore_warnings, dry_run, as_json):
     """Delete an absence, e.g. one entered twice
 
     Like in Workbench, only the absent person and personnel administration
-    delete absences."""
-    data = request("DELETE", f"absences/{absence_id}/", params=change_params(dry_run))
+    delete absences; deleting someone else's warns (absence-of-others)."""
+    data = request(
+        "DELETE",
+        f"absences/{absence_id}/",
+        params=change_params(dry_run, ignore_warnings),
+    )
     echo_deleted(
         data,
         _echo_absence,

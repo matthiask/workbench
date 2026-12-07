@@ -15,6 +15,7 @@ from workbench.accounts.api_auth import check_feature
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.api_keys import AbsenceReason
+from workbench.awt.changes import ABSENCE_WARNING, reported_deletion
 from workbench.awt.forms import AbsenceForm
 from workbench.awt.models import Absence
 from workbench.awt.reporting import (
@@ -35,6 +36,7 @@ from workbench.tools.api import (
     ShortName,
     any_user,
     check_allow_delete,
+    check_warning,
     date_range,
     delete_with_form,
     patch_with_form,
@@ -233,14 +235,27 @@ def absence_update(
 
 
 @router.delete("/absences/{int:absence_id}/", response=AbsenceOut)
-def absence_delete(request, absence_id: int, *, dry_run: DryRun = False):
+def absence_delete(
+    request,
+    absence_id: int,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
+):
     """Delete an absence like in the web interface: allowed for the same
     people as changing it
 
     Deleting the absence of someone else is listed in the weekly mail to
-    personnel administration, like all their changes. Returns the deleted
-    absence."""
+    personnel administration, like all their changes, a warning
+    (``absence-of-others``) like entering it. Returns the deleted absence."""
     absence = _absence(request, absence_id)
+    if reported_deletion(absence, absence.user, request.user):
+        check_warning(
+            ABSENCE_WARNING,
+            "absence-of-others",
+            ignore_warnings,
+            ["path", "absence_id"],
+        )
     result = _absence_out(absence, request)
     delete_with_form(absence, request, loc=["path", "absence_id"], dry_run=dry_run)
     return result

@@ -64,6 +64,12 @@ def personnel_administration():
     ]
 
 
+def reported_deletion(instance, owner, user):
+    """Whether deleting someone else's hours or absence (``owner`` is theirs)
+    is listed in ``changes_by_others_mails()``"""
+    return owner != user and is_reported(instance) and bool(personnel_administration())
+
+
 def _date(value):
     return dt.date.fromisoformat(value) if value else None
 

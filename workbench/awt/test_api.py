@@ -550,7 +550,12 @@ class AbsenceChangeAPITest(TestCase):
 
         self.client.force_login(hr)
         start = timezone.now()
+        # Like entering it, a warning first
         response = self.client.delete(url)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "absence-of-others")
+        self.assertTrue(Absence.objects.filter(pk=absence.pk).exists())
+        response = self.client.delete(url + "?ignore_warnings=absence-of-others")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["user"], "ab")
         self.assertFalse(Absence.objects.filter(pk=absence.pk).exists())
@@ -561,5 +566,5 @@ class AbsenceChangeAPITest(TestCase):
         )
         self.assertEqual(len(mail.outbox), 0)
 
-        response = self.client.delete(url)
+        response = self.client.delete(url + "?ignore_warnings=absence-of-others")
         self.assertEqual(response.status_code, 404)

@@ -80,7 +80,10 @@ anymore) can't be ignored: tell the user, don't work around them.
 
 The IDs are in `wb hours search` and `wb costs search`. Hours of past weeks
 and invoiced entries can't be changed or deleted anymore (except for their
-description); confirm deletions with the user first.
+description); confirm deletions with the user first. Deleting someone
+else's hours warns (`hours-of-others`, reported to personnel
+administration weekly); add `--ignore-warning hours-of-others` only once
+the user confirmed it.
 
 ## 6. Moving entries to another service
 

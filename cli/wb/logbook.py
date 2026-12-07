@@ -318,15 +318,16 @@ def update_hours(
 
 @hours.command("delete")
 @click.argument("hours_id", type=int)
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def delete_hours(hours_id, dry_run, as_json):
+@change_options()
+def delete_hours(hours_id, ignore_warnings, dry_run, as_json):
     """Delete logged hours
 
     Like in the web interface, not when they have been invoiced or are from
-    past weeks."""
+    past weeks. Deleting someone else's hours warns (hours-of-others)."""
     data = request(
-        "DELETE", f"logbook/hours/{hours_id}/", params=change_params(dry_run)
+        "DELETE",
+        f"logbook/hours/{hours_id}/",
+        params=change_params(dry_run, ignore_warnings),
     )
     _echo_hours(data, dry_run=dry_run, as_json=as_json, prefix="Deleted ")
 

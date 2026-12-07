@@ -125,6 +125,13 @@ def check_allow_delete(instance, request, loc, *, update=False):
     return allow
 
 
+def check_warning(warning, code, ignore_warnings, loc):
+    """Raise the warning (a web interface's confirmation page shows it)
+    with its code unless it's ignored"""
+    if code not in ignore_warnings:
+        raise NinjaValidationError([{"loc": loc, "msg": str(warning), "code": code}])
+
+
 def delete_with_form(
     instance,
     request,
