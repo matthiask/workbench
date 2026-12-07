@@ -21,6 +21,7 @@ from workbench.projects.closing import (
     old_project_ids,
     old_projects,
 )
+from workbench.projects.forms import offers_settled_by_closing
 from workbench.projects.models import Project
 from workbench.tools.testing import html_mail
 
@@ -556,6 +557,32 @@ class ClosingMailsTest(TestCase):
         close_old_projects(today=TWO_WEEKS_LATER)
         revised.refresh_from_db()
         self.assertEqual(revised.status, Offer.DECLINED)
+
+    def test_offers_of_accepted_deals_stay(self):
+        """Offers of accepted deals keep their status when the project is
+        closed, the deal counts (e.g. the detailed offer behind a contract)"""
+        project = old_project()
+        sent = offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 5, 31),
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        draft = offer(project)
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED, closed_on=dt.date(2026, 5, 15)
+        )
+        deal.related_offers.add(sent, draft)
+
+        self.assertEqual(offers_settled_by_closing(project), [])
+        settled = close(project, TWO_WEEKS_LATER)
+        self.assertEqual(settled["declined"], [])
+        self.assertEqual(settled["discarded"], [])
+        sent.refresh_from_db()
+        draft.refresh_from_db()
+        self.assertEqual(sent.status, Offer.OFFERED)
+        self.assertEqual(draft.status, Offer.IN_PREPARATION)
 
     @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
     def test_digest_only_lists_closed_projects(self):

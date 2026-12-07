@@ -42,7 +42,8 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
 
 - discards offers in preparation and declines those sent before
   (those accepted before and put back into preparation for editing are
-  accepted again),
+  accepted again; offers of accepted deals keep their status, the deal
+  counts),
 - declines open deals whose offers aren't pursued anymore then (with a
   warning first; deals linking another open project stay open; service
   groups stay as they are and don't keep deals open),
@@ -63,7 +64,8 @@ announced to their owner on Mondays and closed two weeks later. Projects
 paid in advance with down payments for a service period are announced as
 soon as the period has ended without activity since. The mail
 lists what closing does: offers in preparation are settled like above,
-sent offers nobody answered are declined, and deals whose offers are all
+sent offers nobody answered are declined (except those of accepted
+deals), and deals whose offers are all
 declined then too (unless they link another open project, e.g. its
 maintenance). Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the

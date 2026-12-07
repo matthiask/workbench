@@ -679,11 +679,14 @@ def add_delete_planned_work_field(form, project):
 
 def offers_settled_by_closing(project):
     """The offers ``discard_offers_in_preparation()`` discards or declines"""
+    from workbench.deals.models import Deal
     from workbench.offers.models import Offer
 
     return [
         offer
-        for offer in project.offers.filter(status=Offer.IN_PREPARATION)
+        for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
+            deals__status=Deal.ACCEPTED
+        )
         if not ((last := offer.last_closed()) and last[0] == Offer.ACCEPTED)
     ]
 
@@ -695,12 +698,16 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
     are accepted again, other ones which have been sent before are
     declined. Returns them; the web interface (``request``) gets messages
     too."""
+    from workbench.deals.models import Deal
     from workbench.offers.models import Offer
 
     if delete_planned_work:
         delete_future_planned_work(project)
     discarded, declined, accepted = [], [], []
-    for offer in project.offers.filter(status=Offer.IN_PREPARATION):
+    # Accepted deals take offers which keep their status, the deal counts
+    for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
+        deals__status=Deal.ACCEPTED
+    ):
         if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
             offer.status = Offer.ACCEPTED
             offer.closed_on = last[1]

@@ -243,9 +243,12 @@ def old_projects(today=None, *, projects=None):
     blockers = _blockers(projects, today)
     work = work_not_invoiced(projects)
     offers = defaultdict(list)
-    for offer in Offer.objects.filter(
-        project__in=projects, status__in=[Offer.IN_PREPARATION, Offer.OFFERED]
-    ).select_related("owned_by"):
+    for offer in (
+        Offer.objects
+        .filter(project__in=projects, status__in=[Offer.IN_PREPARATION, Offer.OFFERED])
+        .exclude(deals__status=Deal.ACCEPTED)
+        .select_related("owned_by")
+    ):
         offers[offer.project_id].append(offer)
 
     result = {"to_close": [], "stale": []}
@@ -344,7 +347,9 @@ def close(project, today):
             project, request=None, delete_planned_work=False
         )
         # After 120 days the chance has passed, unlike when closing by hand
-        for offer in project.offers.filter(status=Offer.OFFERED):
+        for offer in project.offers.filter(status=Offer.OFFERED).exclude(
+            deals__status=Deal.ACCEPTED
+        ):
             offer.status = Offer.DECLINED
             offer.closed_on = today
             offer.save()
