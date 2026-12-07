@@ -694,9 +694,15 @@ class LoggedHoursForm(ModelForm):
         if self._reported_to_personnel_administration(data):
             self.add_warning(HOURS_WARNING, code="hours-of-others")
 
+        # Only when they change, so that confirmed entries save unchanged
+        amounts_changed = not self.instance.pk or {
+            "hours",
+            "hours_for_invoicing",
+        } & set(self.changed_data)
         if (
             data.get("hours")
             and data.get("hours_for_invoicing") is not None
+            and amounts_changed
             and data["hours_for_invoicing"] < data["hours"]
         ):
             self.add_warning(
@@ -976,7 +982,15 @@ class LoggedCostForm(ModelForm):
             errors["third_party_costs"] = (
                 _("Providing third party costs is necessary for expenses."),
             )
-        if data.get("cost") and data.get("third_party_costs") is not None:
+        if (
+            data.get("cost")
+            and data.get("third_party_costs") is not None
+            # Only when they change, so that confirmed entries save unchanged
+            and (
+                not self.instance.pk
+                or {"cost", "third_party_costs"} & set(self.changed_data)
+            )
+        ):
             if data["cost"] < data["third_party_costs"]:
                 self.add_warning(
                     _("Third party costs shouldn't be higher than costs."),

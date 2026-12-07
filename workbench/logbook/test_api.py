@@ -360,6 +360,13 @@ class LogbookChangesAPITest(TestCase):
             ["hours-for-invoicing-lower"],
         )
         response = patch(
+            {"hours_for_invoicing": 0.5}, "?ignore_warnings=hours-for-invoicing-lower"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        # Confirmed once, other changes don't warn again
+        response = patch({"description": "Only the text"})
+        self.assertEqual(response.status_code, 200, response.content)
+        response = patch(
             {"hours_for_invoicing": None}, "?ignore_warnings=hours-for-invoicing-lower"
         )
         self.assertEqual(response.status_code, 200, response.content)
@@ -448,6 +455,14 @@ class LogbookChangesAPITest(TestCase):
         self.assertEqual(response.json()["cost"], "100.00")
         self.assertEqual(entry.rendered_by, user)
         self.assertEqual(entry.created_by, user)
+
+        # Confirmed once, other changes don't warn again
+        response = self.client.patch(
+            f"/api/logbook/costs/{entry.pk}/",
+            {"description": "Only the text"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(entry.rendered_on, dt.date.today())
         self.assertFalse(entry.are_expenses)
 
