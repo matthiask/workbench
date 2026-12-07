@@ -9,7 +9,29 @@ state.
 
 ## Open
 
-Nothing.
+Round 24 (2026-12-07), untested risks still to decide:
+
+- Ending an employment in the admin doesn't warn about planned work in
+  the weeks after the new end (`weeks-outside-employment` only runs in the
+  planned work form, the API, the import and batch moves); capacity shows
+  them as overbooked. The admin hook (`AbsencesCheck`) could cover it.
+- Logged hours outside every employment (e.g. before it starts) have no
+  counterpart to the absences' `outside-employment` warning; they count
+  against a target of zero.
+- The open items chart (`_open_items_chart()`, `reporting/views.py`)
+  compares `due_on` without a None check, the list falls back. Only
+  legacy or admin data could have sent invoices without `due_on`: check
+  `Invoice.objects.invoiced().filter(due_on__isnull=True)` on
+  workbench-fhag.
+- A sent invoice dated later this month is in the key data's gross profit
+  and its projection still counts as projected (invoices after today
+  aren't invoiced yet): the month's gross margin and projected bars both
+  contain it. Each half is decided, the combination isn't.
+- The key data API for months older than the key data window uses stored
+  accruals the nightly task no longer recomputes; `docs/metrics.md` may
+  need a note.
+- Merging services (`ServiceMergeForm`) into a service which doesn't allow
+  logging doesn't warn (clean-up tool, low risk).
 
 ## Decided
 
@@ -234,7 +256,13 @@ Nothing.
   work on closed projects is reported to productivity: be careful while
   closing, not fearful.
 - Reopening an accepted deal warns (`deal-accepted`) like deleting it:
-  past months of the accepted deals report change.
+  past months of the accepted deals report change. So does changing the
+  values, contributions or owner of an accepted deal (2026-12-07).
+- Closing projects (by hand or the task) leaves offers of accepted deals
+  alone, the deal counts (decided 2026-12-07). Accepted offers set back to
+  "offered" (resent) are declined by the task after 120 days like other
+  sent offers: invoices count, the accepted offers total in hindsight
+  doesn't matter much (decided 2026-12-07).
 - Offers accepted on a project an open or accepted deal links directly
   count with the deal, like linked offers.
 
@@ -325,6 +353,9 @@ Nothing.
 - The monthly annual working time warning to everyone with
   `AWT_WARNING_ALL` stays one mail in the default language (decided
   2026-12-05).
+- The vacation planning check's "two weeks in one piece" joins adjacent
+  absences and weekends, not public holidays: enter one absence across
+  them (decided 2026-12-07).
 
 - `LATE_LOGGING` applies to the hours of the person who has it
   (`rendered_by`): logging them in past weeks and changing or deleting them
