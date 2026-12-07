@@ -53,6 +53,9 @@ Change only what the user told you, one command per deal, first with
   one. The owner always contributes; a new owner (`--owned-by`) takes over
   the old owner's contribution unless you change either of them in the same
   command. Ask the user who contributed when a deal is won or changes hands.
+- Changing the values, contributions or owner of an accepted deal warns
+  (`deal-accepted`): past months of the report change. Only correct them
+  when the user asks, then add `--ignore-warning deal-accepted`.
 - Add what you learned as a note so others see it:
   `wb notes create --deal <deal_id> --title "<title>" --description "<text>"`.
   The deal's owner finds it in the daily notes digest mail (no mail of its
