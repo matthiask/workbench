@@ -147,6 +147,9 @@ Round 24 (2026-12-07), untested risks still to decide:
   fixed amount and services invoices (`type-change`) and hours logged on
   services without rate which are invoiced as logged
   (`hours-without-rate`, they're written off).
+- Sent invoices always have a due date (`Invoice.clean()`); the open items
+  chart doesn't guard against a missing one and there's no constraint: a
+  crash reports such data (decided 2026-12-07).
 
 ### Offers, deals, projects and services
 
@@ -241,9 +244,6 @@ Round 24 (2026-12-07), untested risks still to decide:
   directly; by hand with a warning (`deals-declined`) first. Not invoiced
   work on closed projects is reported to productivity: be careful while
   closing, not fearful.
-- Sent invoices always have a due date (`Invoice.clean()`); the open items
-  chart doesn't guard against a missing one and there's no constraint: a
-  crash reports such data (decided 2026-12-07).
 - Merging services into one which doesn't allow logging warns
   (`logging-not-allowed`), reassigning only offers services allowing
   logging; merging is a clean-up tool, e.g. services of a completed offer.
