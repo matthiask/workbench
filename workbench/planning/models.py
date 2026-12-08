@@ -100,6 +100,12 @@ class AbstractPlannedWork(Model):
     class Meta:
         abstract = True
 
+    def save(self, *args, **kwargs):
+        # Ranges and the planning expect them sorted, forms post them in any
+        # order
+        self.weeks = sorted(set(self.weeks or ()))
+        super().save(*args, **kwargs)
+
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)
         errors = {}

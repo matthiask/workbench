@@ -1079,6 +1079,24 @@ class PlanningTest(TestCase):
         self.assertIsNone(pw.offer)
         self.assertIsNone(pw.milestone)
 
+    def test_weeks_sorted(self):
+        """Weeks are stored sorted and once, whatever order they're posted in;
+        the ranges depend on it"""
+        week = monday()
+        work = factories.PlannedWorkFactory.create(
+            weeks=[
+                week + dt.timedelta(days=14),
+                week,
+                week + dt.timedelta(days=7),
+                week,
+            ]
+        )
+        work.refresh_from_db()
+        self.assertEqual(
+            work.weeks, [week + dt.timedelta(days=days) for days in (0, 7, 14)]
+        )
+        self.assertEqual(len(list(work.ranges)), 1)
+
 
 class CapacityTest(TestCase):
     def test_capacity(self):
