@@ -26,3 +26,15 @@
   </div>
   <!-- /container -->
 {% endblock body %}
+
+{% block js %}
+  <script>
+    // Another tab may have signed in meanwhile: the login page redirects
+    // then, to this tab's page
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible") return
+      const response = await fetch(location.href, { redirect: "manual" })
+      if (response.type === "opaqueredirect") location.reload()
+    })
+  </script>
+{% endblock js %}

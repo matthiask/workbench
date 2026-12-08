@@ -243,3 +243,18 @@ class LoginTestCase(TestCase):
             'href="/accounts/oauth2/?login_hint=&amp;prompt=consent+select_account'
             '&amp;next=%2Foffers%2F"',
         )
+
+    def test_signed_in_meanwhile(self):
+        """Tabs still showing the login page don't go through Google again
+        when another tab has signed in meanwhile"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/?next=/offers/"),
+            "/offers/",
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/"), "/", fetch_redirect_response=False
+        )

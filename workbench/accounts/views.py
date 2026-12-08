@@ -95,8 +95,12 @@ def login(request):
 @never_cache
 def oauth2(request):
     auth_params = request.GET.dict()
+    next = safe_next(request, auth_params.pop("next", None))
+    if request.user.is_authenticated and not request.GET.get("code"):
+        # Another tab has signed in meanwhile
+        return redirect(next or "/")
     # The OAuth2 state is in the session too: signing in is one tab at a time
-    if next := safe_next(request, auth_params.pop("next", None)):
+    if next:
         request.session[NEXT_SESSION_KEY] = next
     auth_params.setdefault("login_hint", request.COOKIES.get("login_hint", ""))
     client = GoogleOAuth2Client(request, authorization_params=auth_params)
