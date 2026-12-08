@@ -20,6 +20,7 @@ from workbench.deals.models import (
     Value,
     ValueType,
 )
+from workbench.deals.reporting import offers_without_deal
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.tools.formats import Z2, local_date_format
@@ -874,6 +875,20 @@ class RelatedOfferForm(Form):
                     "deals": ", ".join(f"{deal.code} {deal.title}" for deal in others),
                 },
                 code="other-open-deal",
+            )
+        if (
+            not self.remove
+            and "offer" not in self.errors
+            and offers_without_deal().filter(pk=offer.pk).exists()
+        ):
+            self.add_warning(
+                _(
+                    "The accepted deals report counts the offer %(offer)s on"
+                    " its own. Linked, it counts with this deal instead and"
+                    " leaves its month, also a past one."
+                )
+                % {"offer": offer.code},
+                code="counted-on-own",
             )
         return data
 

@@ -3646,6 +3646,8 @@ planned_work:
             other.code,
             "--ignore-warning",
             "other-customer",
+            "--ignore-warning",
+            "counted-on-own",
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(set(deal.related_offers.all()), {offer, other})

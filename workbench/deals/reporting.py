@@ -15,6 +15,19 @@ from workbench.tools.formats import Z2
 from workbench.tools.history import EVERYTHING, changes
 
 
+def offers_without_deal():
+    """Accepted offers without deal, e.g. follow-up orders, count as won too,
+    so do those whose deals have all been declined (else they'd count
+    nowhere); deals linking the offer's project directly cover it"""
+    return (
+        Offer.objects
+        .accepted()
+        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(project__type=Project.INTERNAL)
+    )
+
+
 def accepted_deals(date_range, *, users=None):
     queryset = (
         Deal.objects
@@ -29,16 +42,9 @@ def accepted_deals(date_range, *, users=None):
         .order_by("closed_on")
     )
 
-    # Accepted offers without deal, e.g. follow-up orders, count as won too,
-    # so do those whose deals have all been declined (else they'd count
-    # nowhere); deals linking the offer's project directly cover it
     offers = (
-        Offer.objects
-        .accepted()
+        offers_without_deal()
         .filter(closed_on__range=date_range)
-        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-        .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-        .exclude(project__type=Project.INTERNAL)
         .select_related("owned_by", "project__customer")
         .prefetch_related("services")
         .order_by("closed_on", "pk")

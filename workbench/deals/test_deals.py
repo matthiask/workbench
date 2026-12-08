@@ -1542,7 +1542,13 @@ class DealsTest(TestCase):
         self.assertEqual(offered.status, Offer.OFFERED)
         deal.related_offers.remove(offered)
 
-        response = self.client.post(deal.urls["add_offer"], {"modal-offer": offer.pk})
+        response = self.client.post(
+            deal.urls["add_offer"],
+            {
+                "modal-offer": offer.pk,
+                WarningsForm.ignore_warnings_id: "counted-on-own",
+            },
+        )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(deal.related_offers.get(), offer)
         offer.refresh_from_db()
@@ -1610,6 +1616,45 @@ class DealsTest(TestCase):
             deal.urls["add_project"], {"modal-project": project.pk}
         )
         self.assertContains(response, "open or accepted deals")
+
+    def test_related_offers_counted_on_their_own(self):
+        """Linking an accepted offer the accepted deals report counts on its
+        own to an accepted deal warns, it moves to the deal, also out of a
+        past month"""
+        deal = factories.DealFactory.create(status=Deal.ACCEPTED, closed_on=in_days(-1))
+        offer = factories.OfferFactory.create(
+            project__customer=deal.customer,
+            status=Offer.ACCEPTED,
+            closed_on=in_days(-60),
+        )
+        self.client.force_login(deal.owned_by)
+
+        response = self.client.post(deal.urls["add_offer"], {"modal-offer": offer.pk})
+        self.assertContains(response, 'value="counted-on-own"')
+        self.assertFalse(deal.related_offers.exists())
+
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/offers/",
+            {"offers": [offer.pk]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["code"], "counted-on-own")
+
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/offers/?ignore_warnings=counted-on-own",
+            {"offers": [offer.pk]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(deal.related_offers.get(), offer)
+
+        # Offers covered by another deal don't count on their own
+        other = factories.DealFactory.create(
+            customer=deal.customer, status=Deal.ACCEPTED, closed_on=in_days(-1)
+        )
+        response = self.client.post(other.urls["add_offer"], {"modal-offer": offer.pk})
+        self.assertEqual(response.status_code, 201)
 
     def test_related_projects_counted_on_their_own(self):
         """Linking a project whose accepted offers or invoiced maintenance the

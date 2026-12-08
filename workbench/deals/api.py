@@ -1095,8 +1095,9 @@ def deal_offers_add(
     nothing changes but the accepted deals report doesn't count them
     twice. Offers of other customers' projects are a warning in the web
     interface (``other-customer``, e.g. of the end client when the deal is
-    with an agency). Nothing is saved if anything is invalid or with
-    ``dry_run``."""
+    with an agency). Linking accepted offers the accepted deals report
+    counts on their own warns (``counted-on-own``), they leave their month.
+    Nothing is saved if anything is invalid or with ``dry_run``."""
     return _change_related_offers(
         request,
         deal_id,
