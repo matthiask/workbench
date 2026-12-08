@@ -64,6 +64,7 @@ class ChangesTest(TestCase):
         pw.milestone = m
         pw.save()
         m.date = dt.date.today() + dt.timedelta(days=1)
+        m.color = "#E03131"
         m.save()
 
         c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
@@ -87,6 +88,7 @@ class ChangesTest(TestCase):
             row["field"]: (row["old"], row["new"]) for row in milestone["changes"]
         }
         self.assertEqual(changed["date"], ("18.10.2021", "19.10.2021"))
+        self.assertEqual(changed["color"], ("<no value>", "red"))
 
         self.into_last_week()
         updates.changes_mails()
@@ -146,6 +148,36 @@ class ChangesTest(TestCase):
         [work] = c[new_project.owned_by][new_project]["objects"]
         changed = {row["field"]: (row["old"], row["new"]) for row in work["changes"]}
         self.assertEqual(changed["project_id"], (old_project, new_project))
+
+    @travel("2021-10-18")
+    def test_pretty_offer_provisional_and_gaps(self):
+        """Offers and booleans are shown readably, weeks with a gap too"""
+        self.set_current_user()
+        pw = factories.PlannedWorkFactory.create(
+            weeks=[in_days(d) for d in (0, 7, 14)], is_provisional=True
+        )
+        offer = factories.OfferFactory.create(project=pw.project)
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+
+        pw.offer = offer
+        pw.is_provisional = False
+        pw.weeks = [in_days(0), in_days(14)]
+        pw.save()
+
+        c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
+        [work] = c[pw.user][pw.project]["objects"]
+        changed = {row["field"]: (row["old"], row["new"]) for row in work["changes"]}
+        self.assertEqual(changed["offer_id"], ("<no value>", offer))
+        self.assertEqual(changed["is_provisional"], ("yes", "no"))
+        self.assertEqual(
+            changed["weeks"],
+            (
+                "18.10.2021 - 07.11.2021",
+                "18.10.2021 - 24.10.2021, 01.11.2021 - 07.11.2021",
+            ),
+        )
 
     @travel("2021-10-18")
     def test_own_changes(self):

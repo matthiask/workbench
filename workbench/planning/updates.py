@@ -15,7 +15,9 @@ from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction, audit_user_id
 from workbench.awt.models import Absence
 from workbench.logbook.models import LoggedHours
-from workbench.planning.models import Milestone, PlannedWork
+from workbench.offers.models import Offer
+from workbench.planning.forms import MILESTONE_COLORS
+from workbench.planning.models import Milestone, PlannedWork, week_ranges
 from workbench.projects.models import Project
 from workbench.tools.formats import days as days_format, local_date_format
 from workbench.tools.mails import render_mail
@@ -122,6 +124,12 @@ def _date(value):
     return local_date_format(parse_date(value)) if value else _("<no value>")
 
 
+def _color(value):
+    if not value:
+        return _("<no value>")
+    return dict(MILESTONE_COLORS).get(value.lower(), value)
+
+
 def pretty_changes_milestone():
     def prettifier(changes):
         def _row(row):
@@ -136,6 +144,10 @@ def pretty_changes_milestone():
                 row["old"] = _date(row["old"])
                 row["new"] = _date(row["new"])
 
+            elif row["field"] == "color":
+                row["old"] = _color(row["old"])
+                row["new"] = _color(row["new"])
+
             return row
 
         return [_row(row) for row in changes]
@@ -144,12 +156,23 @@ def pretty_changes_milestone():
 
 
 def _weeks(weeks):
-    w = weeks[1:-1].split(",")
-    start, end = parse_date(w[0]), parse_date(w[-1]) + dt.timedelta(days=6)
-    return f"{local_date_format(start)} - {local_date_format(end)}"
+    """The ranges of weeks, so that a week removed in the middle shows"""
+    w = [parse_date(week) for week in weeks[1:-1].split(",")]
+    return ", ".join(
+        f"{local_date_format(start)} - {local_date_format(end + dt.timedelta(days=6))}"
+        for start, end in week_ranges(w)
+    )
 
 
-def pretty_changes_work(*, users, milestones, projects):
+def _bool(value):
+    return {"t": _("yes"), "f": _("no")}.get(value, value)
+
+
+def _object(objects, value):
+    return objects.get(int(value), value) if value else _("<no value>")
+
+
+def pretty_changes_work(*, users, milestones, offers, projects):
     def prettifier(changes):
         def _row(row):
             try:
@@ -172,14 +195,16 @@ def pretty_changes_work(*, users, milestones, projects):
                 row["new"] = _weeks(row["new"])
 
             elif row["field"] == "milestone_id":
-                if row["old"]:
-                    row["old"] = milestones.get(int(row["old"]), row["old"])
-                else:
-                    row["old"] = _("<no value>")
-                if row["new"]:
-                    row["new"] = milestones.get(int(row["new"]), row["new"])
-                else:
-                    row["new"] = _("<no value>")
+                row["old"] = _object(milestones, row["old"])
+                row["new"] = _object(milestones, row["new"])
+
+            elif row["field"] == "offer_id":
+                row["old"] = _object(offers, row["old"])
+                row["new"] = _object(offers, row["new"])
+
+            elif row["field"] == "is_provisional":
+                row["old"] = _bool(row["old"])
+                row["new"] = _bool(row["new"])
 
             return row
 
@@ -269,6 +294,12 @@ def changes(*, since, until=None):
     project_milestones = {
         m.id: m for m in Milestone.objects.filter(project__in=projects.keys())
     }
+    project_offers = {
+        o.id: o
+        for o in Offer.objects.filter(project__in=projects.keys()).select_related(
+            "owned_by", "project"
+        )
+    }
 
     for key, actions in without_changed_back(actions_by_object):
         type = change_type(actions)
@@ -298,7 +329,10 @@ def changes(*, since, until=None):
                 actions,
                 aux={"object": work_by_id.get(key[1]), "by": by},
                 pretty_changes=pretty_changes_work(
-                    users=users, milestones=project_milestones, projects=projects
+                    users=users,
+                    milestones=project_milestones,
+                    offers=project_offers,
+                    projects=projects,
                 ),
                 pretty_deleted_object=partial(pretty_deleted_object_work, users=users),
             )

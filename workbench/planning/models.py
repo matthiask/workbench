@@ -143,19 +143,7 @@ class AbstractPlannedWork(Model):
 
     @property
     def ranges(self):
-        def _find_ranges(weeks):
-            start = weeks[0]
-            maybe_end = weeks[0]
-            for day in weeks[1:]:
-                if (day - maybe_end).days == 7:
-                    maybe_end = day
-                else:
-                    yield start, maybe_end
-                    start = maybe_end = day
-
-            yield start, maybe_end
-
-        for from_, until_ in _find_ranges(self.weeks):
+        for from_, until_ in week_ranges(self.weeks):
             yield {
                 "from": from_,
                 "until": until_,
@@ -169,6 +157,19 @@ class AbstractPlannedWork(Model):
             "weeks": len(self.weeks),
             "per_week": hours(self.planned_hours / len(self.weeks)),
         }
+
+
+def week_ranges(weeks):
+    """Consecutive weeks (sorted Mondays) as ``(first, last)`` Mondays"""
+    start = maybe_end = weeks[0]
+    for day in weeks[1:]:
+        if (day - maybe_end).days == 7:
+            maybe_end = day
+        else:
+            yield start, maybe_end
+            start = maybe_end = day
+
+    yield start, maybe_end
 
 
 def delete_emptied_milestones(milestone_ids):
