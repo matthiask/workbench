@@ -14,6 +14,7 @@ from workbench.contacts.forms import PostalAddressSelectionForm
 from workbench.contacts.models import Organization
 from workbench.deals.models import Deal
 from workbench.offers.models import Offer, OfferHeading
+from workbench.planning.models import delete_emptied_milestones
 from workbench.projects.models import Project, Service
 from workbench.services.models import ServiceType
 from workbench.tools.formats import Z2, local_date_format
@@ -795,5 +796,8 @@ class OfferDeleteForm(ModelForm):
         if self.cleaned_data.get("delete_services"):
             self.instance.services.all().delete()
         if self.cleaned_data.get("delete_planned_work"):
-            self.instance.planned_work.all().delete()
+            planned_work = self.instance.planned_work.all()
+            milestone_ids = set(planned_work.values_list("milestone", flat=True))
+            planned_work.delete()
+            delete_emptied_milestones(milestone_ids)
         self.instance.delete()

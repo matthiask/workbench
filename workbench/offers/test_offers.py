@@ -687,6 +687,25 @@ class OffersTest(TestCase):
 
         self.assertEqual(offer.project.services.count(), 0)
 
+    def test_offer_deletion_deletes_emptied_milestones(self):
+        """Deleting the offer's planned work deletes the milestones it
+        emptied, like deleting planned work elsewhere"""
+        offer = factories.OfferFactory.create()
+        milestone = factories.MilestoneFactory.create(
+            project=offer.project, date=in_days(30)
+        )
+        factories.PlannedWorkFactory.create(
+            project=offer.project,
+            offer=offer,
+            milestone=milestone,
+            weeks=[monday() + dt.timedelta(days=14)],
+        )
+        self.client.force_login(offer.owned_by)
+
+        response = self.client.post(offer.urls["delete"], {"delete_planned_work": "on"})
+        self.assertRedirects(response, offer.project.urls["detail"])
+        self.assertFalse(offer.project.milestones.exists())
+
     def test_offer_deletion_with_logbook(self):
         """Offers with some linked logged hours can be deleted, but the service stays"""
         offer = factories.OfferFactory.create()
