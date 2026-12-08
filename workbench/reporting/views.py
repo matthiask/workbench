@@ -286,6 +286,9 @@ def key_data_view(request):
     gross_margin_months = {
         row["month"]: row["gross_margin"] for row in gross_margin_by_month
     }
+    projected_months = {
+        row["month"]: row["projected_gross_margin"] for row in gross_margin_by_month
+    }
 
     projected_gross_margin = key_data.projected_gross_margin()
 
@@ -405,10 +408,9 @@ def key_data_view(request):
                     )
                     for year in range(date_range[0].year, date_range[1].year + 1)
                 ],
-                projected=[
-                    projected_gross_margin["monthly_overall"].get((today.year, i), Z2)
-                    for i in range(1, 13)
-                ],
+                # Like the table: invoices dated later this month aren't
+                # projected anymore, they're in the bars below already
+                projected=[projected_months.get((today.year, i)) for i in range(1, 13)],
             ),
             "invoiced_corrected_per_fte_chart": _years_chart(
                 ["Q1", "Q2", "Q3", "Q4"],

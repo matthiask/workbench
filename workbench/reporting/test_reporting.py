@@ -146,6 +146,13 @@ class ReportingTest(TestCase):
             key_data.projected_gross_margin()["monthly_overall"][2026, 12], 1000
         )
 
+        # The chart stacks the same projections on top of the gross margin
+        self.client.force_login(factories.UserFactory.create())
+        chart = self.client.get("/report/key-data/").context["invoiced_corrected_chart"]
+        gross_margin, projected = chart["bars"]
+        self.assertTrue(gross_margin["path"])
+        self.assertEqual(projected["path"], "")
+
     @travel("2026-11-15 12:00")
     def test_accruals_recomputed_for_the_key_data_window(self):
         """The task recomputes every month the key data shows (and the
