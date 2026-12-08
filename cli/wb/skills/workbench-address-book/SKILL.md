@@ -127,7 +127,8 @@ are reassigned by hand:
     wb people shared-emails
 
 Lists addresses which several active people of the same organization have,
-and central addresses of organizations which are still on people. Sort them:
+and central or accounts payable addresses of organizations which are still
+on people. Sort them:
 
 - Generic addresses (info@, kontakt@, contact@, office@, hello@, mail@,
   sekretariat@, empfang@) belong to the organization: set them as its

@@ -400,8 +400,8 @@ class SharedEmailOut(Schema):
     email: str
     organization: OrganizationOut | None
     is_organization_email: bool = Field(
-        description="The central address of the organization, it's shown on its"
-        " people and doesn't belong on them"
+        description="The central or accounts payable address of the organization,"
+        " it belongs to the organization and not on its people"
     )
     people: list[PersonSummary]
 
@@ -413,8 +413,8 @@ def _normalized(phone_number):
 
 def _shared_details(details, value, central):
     """``(value, organization, is_central, people)`` of contact details of
-    several active people of the same organization (or without one), or the
-    central value of their organization"""
+    several active people of the same organization (or without one), or one
+    of the central values of their organization (``central`` returns them)"""
     rows = defaultdict(list)
     for detail in (
         details
@@ -431,7 +431,7 @@ def _shared_details(details, value, central):
         rows.items(), key=lambda item: (item[0][0], item[0][1] or 0)
     ):
         organization = people[0].organization
-        is_central = bool(organization and central(organization) == detail)
+        is_central = bool(organization and detail in central(organization))
         if len(people) > 1 or is_central:
             yield detail, organization, is_central, people
 
@@ -449,15 +449,20 @@ def _shared_out(organization, people, request):
 @paginate
 def shared_email_addresses(request):
     """Email addresses of several active people of the same organization (or
-    without one), or the central address of their organization; usually
-    generic addresses like info@ which belong to the organization"""
+    without one), or the central or accounts payable address of their
+    organization; usually generic addresses like info@ which belong to the
+    organization"""
     return [
         {"email": email, "is_organization_email": is_central}
         | _shared_out(organization, people, request)
         for email, organization, is_central, people in _shared_details(
             EmailAddress.objects.all(),
             lambda detail: detail.email.strip().lower(),
-            lambda organization: organization.email.strip().lower(),
+            # The accounts payable address is the organization's too
+            lambda organization: {
+                organization.email.strip().lower(),
+                organization.accounts_payable_email.strip().lower(),
+            },
         )
     ]
 
@@ -487,7 +492,7 @@ def shared_phone_numbers(request):
             PhoneNumber.objects.all(),
             # Also numbers saved before they were normalized
             lambda detail: _normalized(detail.phone_number),
-            lambda organization: _normalized(organization.phone_number),
+            lambda organization: {_normalized(organization.phone_number)},
         )
     ]
 

@@ -256,6 +256,24 @@ class ContactsAPITest(TestCase):
             [("+41441234567", True)],
         )
 
+    def test_shared_accounts_payable_email(self):
+        """The accounts payable address of an organization is central too"""
+        organization = factories.OrganizationFactory.create(
+            accounts_payable_email="Kreditoren@example.com"
+        )
+        person = factories.PersonFactory.create(organization=organization)
+        person.emailaddresses.create(email="kreditoren@example.com")
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.get("/api/contacts/people/shared-email-addresses/")
+        self.assertEqual(
+            [
+                (row["email"], row["is_organization_email"])
+                for row in response.json()["items"]
+            ],
+            [("kreditoren@example.com", True)],
+        )
+
     def test_archive_outage_contact(self):
         """Archiving the last outage contact of an active site warns"""
         from workbench.hosting.models import SiteContact
