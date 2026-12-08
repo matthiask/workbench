@@ -136,10 +136,11 @@ def create_server(title, notes, dry_run, as_json):
     " server's sites.",
 )
 @click.option("--archived/--not-archived", "is_archived", default=None)
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def update_server(server, title, notes, is_archived, dry_run, as_json):
-    """Rename or archive a server (ID or title) or change its notes"""
+@change_options()
+def update_server(server, title, notes, is_archived, ignore_warnings, dry_run, as_json):
+    """Rename or archive a server (ID or title) or change its notes
+
+    Archiving a server with active sites warns (server-has-active-sites)."""
     data = {
         key: value
         for key, value in [
@@ -155,7 +156,7 @@ def update_server(server, title, notes, is_archived, dry_run, as_json):
         "PATCH",
         f"hosting/servers/{server}/",
         json=data,
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
     )
     if as_json:
         echo_json(data)

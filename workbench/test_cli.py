@@ -3310,6 +3310,26 @@ planned_work:
         result = self.wb("servers")
         self.assertIn("cluster", result.output)
 
+    def test_archive_server_with_active_sites(self):
+        """Archiving a server with active sites needs --ignore-warning"""
+        site = factories.SiteFactory.create()
+
+        result = self.wb("servers", "update", site.server.title, "--archived")
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("server-has-active-sites", result.output)
+
+        result = self.wb(
+            "servers",
+            "update",
+            site.server.title,
+            "--archived",
+            "--ignore-warning",
+            "server-has-active-sites",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        site.server.refresh_from_db()
+        self.assertTrue(site.server.is_archived)
+
     def test_sites_contact_roles_and_delete(self):
         """Changing the role of a site contact, deleting sites and servers"""
         site = factories.SiteFactory.create(title="www.beispiel.ch")

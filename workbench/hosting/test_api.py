@@ -43,6 +43,29 @@ class HostingAPITest(TestCase):
         response = self.client.get("/api/hosting/servers/unknown/")
         self.assertEqual(response.status_code, 404)
 
+    def test_archive_server_with_active_sites(self):
+        """Archiving a server with active sites warns like the web form"""
+        site = factories.SiteFactory.create()
+
+        response = self.client.patch(
+            f"/api/hosting/servers/{site.server.pk}/",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["code"], "server-has-active-sites"
+        )
+
+        response = self.client.patch(
+            f"/api/hosting/servers/{site.server.pk}/"
+            "?ignore_warnings=server-has-active-sites",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["is_archived"])
+
     def test_sites(self):
         server = factories.ServerFactory.create(title="cluster")
         organization = factories.OrganizationFactory.create()

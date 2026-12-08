@@ -189,7 +189,7 @@ class ServerPatch(InputSchema):
     is_archived: bool | None = None
 
 
-def _save_server(request, server, values, *, dry_run):
+def _save_server(request, server, values, *, dry_run, ignore_warnings=()):
     # The form has a prefix (it's shown in modals)
     prefix = ServerForm(request=request).add_prefix
     form = ServerForm(
@@ -197,8 +197,7 @@ def _save_server(request, server, values, *, dry_run):
         instance=server,
         request=request,
     )
-    if not form.is_valid(ignore_warnings=True):
-        raise_form_errors(form)
+    validate_form(form, ignore_warnings=ignore_warnings)
     with transaction.atomic():
         result = _server_out(form.save(), request)
         if dry_run:
@@ -221,12 +220,20 @@ def server_create(request, data: ServerIn, *, dry_run: DryRun = False):
 
 @router.patch("/hosting/servers/{server_id}/", response=ServerOut)
 def server_update(
-    request, server_id: str, data: ServerPatch, *, dry_run: DryRun = False
+    request,
+    server_id: str,
+    data: ServerPatch,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
-    """Rename or archive a server or change its notes"""
+    """Rename or archive a server or change its notes; archiving a server
+    with active sites warns (`server-has-active-sites`)"""
     server = _server(server_id)
     values = _server_values(server, request) | data.dict(exclude_unset=True)
-    return _save_server(request, server, values, dry_run=dry_run)
+    return _save_server(
+        request, server, values, dry_run=dry_run, ignore_warnings=ignore_warnings
+    )
 
 
 @router.delete("/hosting/servers/{server_id}/", response=ServerOut)
