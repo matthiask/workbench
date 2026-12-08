@@ -422,14 +422,11 @@ class ExternalWorkForm(ModelForm):
             except self.project.services.model.DoesNotExist, TypeError, ValueError:
                 pass
             else:
+                # External work has neither planned hours nor an offer
                 initial.update({
                     "title": f"{self.project.title}: {service.title}",
                     "notes": service.description,
-                    "planned_hours": service.service_hours,
                 })
-                # The offer's choices leave out declined offers
-                if service.offer and not service.offer.is_declined:
-                    initial["offer"] = service.offer_id
 
         # if pk := request.GET.get("copy"):
         #     try:
