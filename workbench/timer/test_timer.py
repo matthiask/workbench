@@ -414,6 +414,41 @@ class TimestampsTest(TestCase):
         self.assertEqual([slice["hours"] for slice in data["slices"]], ["0", "2.0"])
         self.assertEqual(dt.datetime.fromisoformat(data["running_since"]), today)
 
+    def test_break_moved_to_another_day(self):
+        """A timestamp linked to a break moved to another day is listed at
+        the end, the break's times don't affect the day's timeline"""
+        user = factories.UserFactory.create()
+        today = localtime(timezone.now()).replace(
+            hour=12, minute=0, second=0, microsecond=0
+        )
+        yesterday = today - dt.timedelta(days=1)
+        first = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=today.replace(hour=10)
+        )
+        brk = factories.BreakFactory.create(
+            user=user,
+            starts_at=yesterday.replace(hour=12),
+            ends_at=yesterday.replace(hour=13),
+        )
+        linked = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=today.replace(hour=13), logged_break=brk
+        )
+        later = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=today.replace(hour=14)
+        )
+
+        slices = Timestamp.objects.slices(user, day=today.date())
+        self.assertEqual(
+            [(s.get("timestamp_id"), s.elapsed_hours) for s in slices],
+            [(first.pk, 0), (later.pk, 4), (linked.pk, 1)],
+        )
+        self.assertIsNone(slices[-1].get("starts_at"))
+
+        # Yesterday shows the break in its timeline
+        [slice] = Timestamp.objects.slices(user, day=yesterday.date())
+        self.assertEqual(slice["logged_break"], brk)
+        self.assertEqual(slice["starts_at"], brk.starts_at)
+
     def test_day_total_without_hours_moved_to_another_day(self):
         """A timestamp linked to hours moved to another day shows on both
         days, but the hours only count on the day they were rendered on"""

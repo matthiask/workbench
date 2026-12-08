@@ -196,7 +196,8 @@ class TimestampQuerySet(models.QuerySet):
             e. Logged hours without a timestamp are treated as STOP timestamps,
                the ``created_at`` field of logged hours is treated as timestamp
                creation date. Those created on another day are added at the
-               end, without times.
+               end, without times, like timestamps linked to breaks on another
+               day.
         2. Merge overlapping slices or generate slices from gaps.
             a. A START timestamp opening a slice is merged with the next slice
                if the next timestamp wasn't a START and the START timestamp does
@@ -286,11 +287,34 @@ class TimestampQuerySet(models.QuerySet):
             if entry not in known_breaks
         )
 
+        # Like hours, breaks moved to another day don't say anything about the
+        # timeline of this day, their timestamps are listed at the end
+        logged_elsewhen.extend(
+            Slice(
+                day=day,
+                description=entry.logged_break,
+                logged_hours=None,
+                logged_break=entry.logged_break,
+                timestamp_id=entry.id,
+                is_start=False,
+                project=None,
+                service=None,
+            )
+            for entry in entries
+            if entry.logged_break
+            and timezone.localdate(entry.logged_break.starts_at) != day
+        )
+
         # Prefer the ends_at timestamp of breaks to the created_at value. The
         # created_at value of automatically created timestamps may be too
         # recent.
         entries = sorted(
-            entries,
+            (
+                entry
+                for entry in entries
+                if not entry.logged_break
+                or timezone.localdate(entry.logged_break.starts_at) == day
+            ),
             key=lambda timestamp: (
                 timestamp.logged_break.ends_at
                 if timestamp.logged_break
