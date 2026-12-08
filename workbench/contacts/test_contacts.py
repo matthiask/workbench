@@ -1899,6 +1899,43 @@ class ContactsTest(TestCase):
         organization.refresh_from_db()
         self.assertTrue(organization.is_archived)
 
+    def test_archive_organization_with_outage_contacts(self):
+        """Archiving an organization warns when its people are the last
+        active contacts for outages of active sites, like archiving them"""
+        from workbench.hosting.models import SiteContact
+
+        organization = factories.OrganizationFactory.create()
+        anna, bea = (
+            factories.PersonFactory.create(organization=organization) for _i in range(2)
+        )
+        site = factories.SiteFactory.create(title="example.com")
+        for person in [anna, bea]:
+            SiteContact.objects.create(
+                site=site, person=person, role=SiteContact.OUTAGE
+            )
+        self.client.force_login(anna.primary_contact)
+
+        data = {
+            "name": organization.name,
+            "primary_contact": organization.primary_contact_id,
+            "is_archived": "on",
+            WarningsForm.ignore_warnings_id: "archive-people",
+        }
+        response = self.client.post(organization.urls["update"], data)
+        self.assertContains(response, "last-outage-contact")
+        self.assertContains(
+            response,
+            "The people of this organization are the last active contacts"
+            " for outages of example.com.",
+        )
+
+        # Another active outage contact takes over
+        SiteContact.objects.create(
+            site=site, person=factories.PersonFactory.create(), role=SiteContact.OUTAGE
+        )
+        response = self.client.post(organization.urls["update"], data)
+        self.assertRedirects(response, organization.urls["detail"])
+
     def test_copy_postal_address_from_colleague(self):
         """The person form offers the distinct addresses of active colleagues
         which the person doesn't have yet"""

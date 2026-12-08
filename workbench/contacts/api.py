@@ -645,8 +645,9 @@ def organization_update(
     or archive it, with the rules of the organization form. The name of
     another active organization is a warning (``duplicate-name``). Archiving warns
     about active people (`archive-people`), ignoring the warning archives them
-    too, and about active sites and running recurring invoices
-    (`archive-running`)."""
+    too, about active sites and running recurring invoices
+    (`archive-running`) and about people who are the last active contacts
+    for outages of active sites (`last-outage-contact`)."""
     organization = get_object_or_404(Organization, pk=organization_id)
     errors = []
 

@@ -423,6 +423,8 @@ class OrganizationForm(ModelForm):
                 self.add_warning(warning, code="archive-people")
             if warning := self.instance.archive_running_warning(self.request.user):
                 self.add_warning(warning, code="archive-running")
+            if warning := organization_outage_contact_warning(self.instance):
+                self.add_warning(warning, code="last-outage-contact")
         return data
 
     def save(self, *, commit=True):
@@ -638,33 +640,50 @@ class PersonMergeForm(Form):
         return keep
 
 
-def last_outage_contact_warning(person):
-    """Warning (``last-outage-contact``) when archiving the only active contact
-    for outages of active sites, or None"""
+def _last_outage_sites(people):
+    """Titles of active sites whose active contacts for outages are all
+    among ``people`` (a queryset of people)"""
     from workbench.hosting.models import Site, SiteContact
 
-    sites = list(
+    return list(
         Site.objects
         .active()
-        .filter(contacts__person=person, contacts__role=SiteContact.OUTAGE)
+        .filter(contacts__person__in=people, contacts__role=SiteContact.OUTAGE)
         .exclude(
             Exists(
                 SiteContact.objects.filter(
                     site=OuterRef("pk"),
                     role=SiteContact.OUTAGE,
                     person__is_archived=False,
-                ).exclude(person=person)
+                ).exclude(person__in=people)
             )
         )
         .distinct()
         .values_list("title", flat=True)
     )
-    if not sites:
+
+
+def last_outage_contact_warning(person):
+    """Warning (``last-outage-contact``) when archiving the only active contact
+    for outages of active sites, or None"""
+    if not (sites := _last_outage_sites(Person.objects.filter(pk=person.pk))):
         return None
     return _("%(person)s is the last active contact for outages of %(sites)s.") % {
         "person": person,
         "sites": ", ".join(sites),
     }
+
+
+def organization_outage_contact_warning(organization):
+    """Warning (``last-outage-contact``) when archiving an organization
+    archives the last active contacts for outages of active sites (see
+    ``Organization.archive_people()``), or None"""
+    if not (sites := _last_outage_sites(organization.people.active())):
+        return None
+    return _(
+        "The people of this organization are the last active contacts for"
+        " outages of %(sites)s."
+    ) % {"sites": ", ".join(sites)}
 
 
 def organization_update_warning(person):
