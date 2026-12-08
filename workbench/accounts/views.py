@@ -12,6 +12,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
 
@@ -38,6 +39,25 @@ class UserUpdateView(UpdateView):
         raise Http404
 
 
+NEXT_SESSION_KEY = "login-next"
+
+
+def safe_next(request, url):
+    """The page to return to after signing in, only on this site"""
+    if url and url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return url
+    return None
+
+
+def login_url(request, **params):
+    """The login page, still returning to the page after signing in"""
+    if next := request.session.pop(NEXT_SESSION_KEY, None):
+        params["next"] = next
+    return reverse("login") + (f"?{urlencode(params)}" if params else "")
+
+
 @never_cache
 def login(request):
     if (
@@ -49,23 +69,35 @@ def login(request):
         if user:
             auth.login(request, user)
             return redirect("/")
+    next = safe_next(request, request.GET.get("next"))
     if request.user.is_authenticated:
-        return redirect("/")
+        return redirect(next or "/")
+    params = (
+        {"login_hint": "", "prompt": "consent select_account"}
+        if request.GET.get("error")
+        else {}
+    )
+    if next:
+        params["next"] = next
     return render(
         request,
         "accounts/login.html",
         {
-            "auth_params": "?login_hint=&prompt=consent+select_account",
-            "auth_button": _("Select Google account"),
-        }
-        if request.GET.get("error")
-        else {},
+            "auth_url": reverse("accounts_oauth2")
+            + (f"?{urlencode(params)}" if params else ""),
+            "auth_button": _("Select Google account")
+            if request.GET.get("error")
+            else None,
+        },
     )
 
 
 @never_cache
 def oauth2(request):
     auth_params = request.GET.dict()
+    # The OAuth2 state is in the session too: signing in is one tab at a time
+    if next := safe_next(request, auth_params.pop("next", None)):
+        request.session[NEXT_SESSION_KEY] = next
     auth_params.setdefault("login_hint", request.COOKIES.get("login_hint", ""))
     client = GoogleOAuth2Client(request, authorization_params=auth_params)
 
@@ -76,15 +108,14 @@ def oauth2(request):
         user_data = client.get_user_data()
     except Exception:  # noqa: BLE001
         messages.error(request, _("Error while fetching user data. Please try again."))
-        return redirect("login")
+        return redirect(login_url(request))
 
     email = user_data.get("email")
     user = auth.authenticate(request, email=email)
     if user and user.is_active:
+        next = request.session.pop(NEXT_SESSION_KEY, None)
         auth.login(request, user)
-        next = request.get_signed_cookie("next", default=None, salt="next")
         response = redirect(next or "/")
-        response.delete_cookie("next")
         response.set_cookie("login_hint", user.email, expires=180 * 86400)
         return response
 
@@ -92,12 +123,12 @@ def oauth2(request):
         messages.error(
             request, _("The user with email address %s is inactive.") % email
         )
-        response = HttpResponseRedirect("{}?error=1".format(reverse("login")))
+        response = HttpResponseRedirect(login_url(request, error=1))
         response.delete_cookie("login_hint")
         return response
 
     messages.error(request, _("No user with email address %s found.") % email)
-    response = HttpResponseRedirect("{}?error=1".format(reverse("login")))
+    response = HttpResponseRedirect(login_url(request, error=1))
     response.delete_cookie("login_hint")
     return response
 

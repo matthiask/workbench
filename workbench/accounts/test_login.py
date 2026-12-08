@@ -152,3 +152,94 @@ class LoginTestCase(TestCase):
         user.refresh_from_db()
         self.assertEqual(user._short_name, "T")
         self.assertNotEqual(user.working_time_model, wtm)  # Can only be set initially
+
+    def test_next(self):
+        """Signing in returns to the page which asked for it, in each tab;
+        scripts and fetches don't replace it"""
+        FakeFlow.EMAIL = "user@example.com"
+        FakeFlow.RAISE_EXCEPTION = False
+        factories.UserFactory.create(email=FakeFlow.EMAIL)
+
+        # Two tabs, each with its own page
+        self.assertRedirects(
+            self.client.get(
+                "/projects/?q=Test", headers={"sec-fetch-mode": "navigate"}
+            ),
+            "/accounts/login/?next=/projects/%3Fq%3DTest",
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            self.client.get("/offers/", headers={"sec-fetch-mode": "navigate"}),
+            "/accounts/login/?next=/offers/",
+            fetch_redirect_response=False,
+        )
+        # The login page's own scripts
+        self.assertEqual(self.client.get("/en/jsi18n/").status_code, 200)
+        self.assertEqual(self.client.get("/de/jsi18n/").status_code, 200)
+        # Fetches of a page which is open already, and posts
+        self.assertRedirects(
+            self.client.get("/notes/", headers={"sec-fetch-mode": "cors"}),
+            "/accounts/login/",
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            self.client.post("/projects/create/"),
+            "/accounts/login/",
+            fetch_redirect_response=False,
+        )
+
+        # The first tab signs in
+        response = self.client.get("/accounts/login/?next=/projects/%3Fq%3DTest")
+        self.assertContains(
+            response, 'href="/accounts/oauth2/?next=%2Fprojects%2F%3Fq%3DTest"'
+        )
+        self.client.get("/accounts/oauth2/?next=/projects/%3Fq%3DTest")
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/?code=x"),
+            "/projects/?q=Test",
+            fetch_redirect_response=False,
+        )
+        # The second tab reloads its login page
+        self.assertRedirects(
+            self.client.get("/accounts/login/?next=/offers/"),
+            "/offers/",
+            fetch_redirect_response=False,
+        )
+
+    def test_next_elsewhere(self):
+        """Signing in doesn't redirect to other sites"""
+        FakeFlow.EMAIL = "user@example.com"
+        FakeFlow.RAISE_EXCEPTION = False
+        factories.UserFactory.create(email=FakeFlow.EMAIL)
+
+        response = self.client.get("/accounts/login/?next=https://example.org/")
+        self.assertContains(response, 'href="/accounts/oauth2/"')
+        self.client.get("/accounts/oauth2/?next=//example.org/")
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/?code=x"),
+            "/",
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            self.client.get("/accounts/login/?next=https://example.org/"),
+            "/",
+            fetch_redirect_response=False,
+        )
+
+    def test_next_after_error(self):
+        """Choosing another account after an error still returns to the page"""
+        FakeFlow.EMAIL = "nobody@example.com"
+        FakeFlow.RAISE_EXCEPTION = False
+
+        self.client.get("/accounts/oauth2/?next=/offers/")
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/?code=x"),
+            "/accounts/login/?error=1&next=%2Foffers%2F",
+            fetch_redirect_response=False,
+        )
+        response = self.client.get("/accounts/login/?error=1&next=%2Foffers%2F")
+        self.assertContains(
+            response,
+            'href="/accounts/oauth2/?login_hint=&amp;prompt=consent+select_account'
+            '&amp;next=%2Foffers%2F"',
+        )

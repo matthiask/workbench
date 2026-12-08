@@ -5,6 +5,7 @@ import time_machine
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.utils.translation import deactivate_all
 
 from workbench import factories
@@ -233,9 +234,12 @@ class APITokenTest(TestCase):
         """The CLI is authorized through the browser"""
         url = "/cli-login/?port=8123&state=abcdefghijklmnop&name=laptop&access=read"
 
+        # Signing in returns here
         response = self.client.get(url)
         self.assertRedirects(
-            response, "/accounts/login/", fetch_redirect_response=False
+            response,
+            "/accounts/login/?" + urlencode({"next": url}),
+            fetch_redirect_response=False,
         )
 
         user = factories.UserFactory.create()

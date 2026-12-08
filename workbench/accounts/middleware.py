@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.db import connections
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import activate, gettext as _
 
 
@@ -20,6 +21,24 @@ def set_user_name(user, *, token=None):
     )
 
 
+# The JavaScript catalog has no data, and the login page loads it too
+LOGIN_REQUIRED_EXEMPT = (
+    *settings.LOGIN_REQUIRED_EXEMPT,
+    *(f"/{code}/jsi18n/" for code, _name in settings.LANGUAGES),
+)
+
+
+def is_navigation(request):
+    """Whether the browser shows the response as a page; signing in
+    shouldn't return to scripts, fetches of a page which is open already
+    (e.g. modals) or form posts"""
+    return (
+        request.method == "GET"
+        and request.headers.get("sec-fetch-mode", "navigate") == "navigate"
+        and "x-requested-with" not in request.headers
+    )
+
+
 def user_middleware(get_response):
     def middleware(request):
         if request.user.is_authenticated:
@@ -29,13 +48,15 @@ def user_middleware(get_response):
 
         set_user_name("user-0-anonymous")
 
-        if request.path.startswith(settings.LOGIN_REQUIRED_EXEMPT):
+        if request.path.startswith(LOGIN_REQUIRED_EXEMPT):
             return get_response(request)
 
         messages.info(request, _("Please authenticate."))
 
-        response = HttpResponseRedirect(reverse("login"))
-        response.set_signed_cookie("next", request.get_full_path(), salt="next")
-        return response
+        url = reverse("login")
+        if is_navigation(request) and (path := request.get_full_path()) != "/":
+            # In the URL, not in a cookie: each tab returns to its own page
+            url += "?" + urlencode({"next": path})
+        return HttpResponseRedirect(url)
 
     return middleware
