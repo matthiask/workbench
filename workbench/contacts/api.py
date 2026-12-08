@@ -61,8 +61,10 @@ from workbench.tools.api import (
     OrganizationID,
     SearchQuery,
     Serialized,
+    active_user,
     form_data,
     full_clean,
+    patch_with_form,
     raise_form_errors,
     validate_form,
 )
@@ -646,79 +648,48 @@ def organization_update(
     too, and about active sites and running recurring invoices
     (`archive-running`)."""
     organization = get_object_or_404(Organization, pk=organization_id)
-    name = organization.name
-    archiving = data.is_archived and not organization.is_archived
-    if archiving and (
-        warnings := [
-            {"loc": ["body", "data"], "msg": warning, "code": code}
-            for code, get in [
-                ("archive-people", organization.archive_warning),
-                (
-                    "archive-running",
-                    lambda: organization.archive_running_warning(request.user),
-                ),
-            ]
-            if code not in ignore_warnings and (warning := get())
-        ]
-    ):
-        raise ValidationError(warnings)
     errors = []
 
     def error(loc, msg):
         errors.append({"loc": ["body", "data", *loc], "msg": msg})
 
-    add, remove = _groups_to_change(
-        {group.pk for group in organization.groups.all()}, data, error
-    )
-    if data.primary_contact is not None:
-        user = (
-            User.objects
-            .by_short_name(data.primary_contact)
-            .filter(is_active=True)
-            .first()
-        )
-        if user:
-            organization.primary_contact = user
-        else:
-            error(
-                ["primary_contact"],
-                _("Unknown or inactive user %r.") % data.primary_contact,
-            )
-    for field in ["is_private_person", "is_archived"]:
-        if (value := getattr(data, field)) is not None:
-            setattr(organization, field, value)
-    for field in [
-        "name",
-        "notes",
-        "email",
-        "accounts_payable_email",
-        "phone_number",
-        "default_billing_address",
-    ]:
-        if (value := getattr(data, field)) is not None:
-            setattr(organization, field, value.strip())
-    full_clean(organization, ["body", "data"], errors)
+    current = {group.pk for group in organization.groups.all()}
+    add, remove = _groups_to_change(current, data, error)
     if errors:
         raise ValidationError(errors)
-    if organization.name != name:
+    # Fields which are null are left alone
+    patch = {
+        field: value
+        for field, value in data.model_dump(
+            exclude_unset=True, exclude={"add_groups", "remove_groups"}
+        ).items()
+        if value is not None
+    }
+    if add or remove:
+        # The form takes the groups as a whole
+        patch["groups"] = sorted(
+            (current | {group.pk for group in add}) - {group.pk for group in remove}
+        )
+    if (name := (patch.get("name") or "").strip()) and name != organization.name:
         _duplicate_name_warning(
             Organization.objects
             .active()
-            .filter(name__iexact=organization.name)
+            .filter(name__iexact=name)
             .exclude(pk=organization.pk),
             ignore_warnings,
         )
-    with transaction.atomic():
-        # Also updates the search texts of related objects when renamed
-        organization.save()
-        organization.groups.add(*add)
-        organization.groups.remove(*remove)
-        if archiving:
-            organization.archive_people()
-        result = _organization_detail_out(organization, request)
-        if dry_run:
-            transaction.set_rollback(True)
-    return result
+    # Saving also updates the search texts of related objects when renamed,
+    # archiving also archives the people (archive-people)
+    return patch_with_form(
+        OrganizationForm,
+        organization,
+        patch,
+        request,
+        out=lambda organization: _organization_detail_out(organization, request),
+        ignore_warnings=ignore_warnings,
+        dry_run=dry_run,
+        field_map={"primary_contact": active_user},
+    )
 
 
 class OrganizationIn(InputSchema):
