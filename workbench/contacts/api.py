@@ -646,7 +646,8 @@ def organization_update(
     another active organization is a warning (``duplicate-name``). Archiving warns
     about active people (`archive-people`), ignoring the warning archives them
     too, about active sites and running recurring invoices
-    (`archive-running`) and about people who are the last active contacts
+    (`archive-running`), about open projects and deals and external work on
+    open projects (`archive-open`) and about people who are the last active contacts
     for outages of active sites (`last-outage-contact`)."""
     organization = get_object_or_404(Organization, pk=organization_id)
     errors = []

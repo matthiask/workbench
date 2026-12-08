@@ -1899,6 +1899,54 @@ class ContactsTest(TestCase):
         organization.refresh_from_db()
         self.assertTrue(organization.is_archived)
 
+    def test_archive_organization_with_open_projects(self):
+        """Archiving an organization warns about its open projects and deals
+        and its external work on open projects, which keep it active"""
+        from workbench.planning.models import ExternalWork
+
+        project = factories.ProjectFactory.create()
+        organization = project.customer
+        factories.DealFactory.create(customer=organization, contact=None)
+        ExternalWork.objects.create(
+            project=factories.ProjectFactory.create(),
+            provided_by=organization,
+            created_by=project.owned_by,
+            title="Printing",
+            weeks=[dt.date(2026, 12, 7)],
+        )
+        self.client.force_login(project.owned_by)
+
+        data = {
+            "name": organization.name,
+            "primary_contact": organization.primary_contact_id,
+            "is_archived": "on",
+            WarningsForm.ignore_warnings_id: "archive-people",
+        }
+        response = self.client.post(organization.urls["update"], data)
+        self.assertContains(response, "archive-open")
+        self.assertContains(
+            response,
+            "This organization still has 1 open project, 1 open deal,"
+            " external work on 1 open project.",
+        )
+
+        url = f"/api/contacts/organizations/{organization.pk}/"
+        response = self.client.patch(
+            f"{url}?ignore_warnings=archive-people",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "archive-open")
+
+        response = self.client.post(
+            organization.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "archive-people archive-open"},
+        )
+        self.assertRedirects(response, organization.urls["detail"])
+        organization.refresh_from_db()
+        self.assertTrue(organization.is_archived)
+
     def test_archive_organization_with_outage_contacts(self):
         """Archiving an organization warns when its people are the last
         active contacts for outages of active sites, like archiving them"""

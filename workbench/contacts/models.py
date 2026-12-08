@@ -248,6 +248,44 @@ class Organization(Model):
             "related": ", ".join(related)
         }
 
+    def archive_open_warning(self):
+        """Archiving an organization warns about its open projects and deals
+        and its external work on open projects, see ``organization_in_use()``"""
+        from workbench.deals.models import Deal
+        from workbench.projects.models import Project
+
+        related = []
+        if count := Project.objects.open().filter(customer=self).count():
+            related.append(
+                ngettext("%(count)s open project", "%(count)s open projects", count)
+                % {"count": count}
+            )
+        if count := Deal.objects.filter(customer=self, status=Deal.OPEN).count():
+            related.append(
+                ngettext("%(count)s open deal", "%(count)s open deals", count)
+                % {"count": count}
+            )
+        if count := (
+            Project.objects
+            .open()
+            .filter(external_work__provided_by=self)
+            .distinct()
+            .count()
+        ):
+            related.append(
+                ngettext(
+                    "external work on %(count)s open project",
+                    "external work on %(count)s open projects",
+                    count,
+                )
+                % {"count": count}
+            )
+        if not related:
+            return None
+        return _("This organization still has %(related)s.") % {
+            "related": ", ".join(related)
+        }
+
     def archive_people(self):
         return self.people.active().update(is_archived=True)
 

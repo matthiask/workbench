@@ -423,6 +423,8 @@ class OrganizationForm(ModelForm):
                 self.add_warning(warning, code="archive-people")
             if warning := self.instance.archive_running_warning(self.request.user):
                 self.add_warning(warning, code="archive-running")
+            if warning := self.instance.archive_open_warning():
+                self.add_warning(warning, code="archive-open")
             if warning := organization_outage_contact_warning(self.instance):
                 self.add_warning(warning, code="last-outage-contact")
         return data

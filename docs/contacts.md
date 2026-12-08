@@ -73,7 +73,8 @@ fields follow for sorting and filtering.
   deal, unarchiving a site or letting a recurring invoice run again
   unarchives its customer and contact too.
   Archiving an organization offers to archive its people and warns about
-  its active sites and running recurring invoices; archiving its
+  its open projects and deals, its external work on open projects, its
+  active sites and running recurring invoices; archiving its
   last person (or moving it to another organization, or merging it into a
   person of another organization) archives the organization too, unless it has open projects
   or deals, external work on open projects, active sites or running
