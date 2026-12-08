@@ -152,11 +152,9 @@ Nothing.
   field, the lines after the town are remarks also when the payer fills
   in the debtor (decided 2026-12-08).
 
-- PostFinance statements: rows without bank reference get a reference
-  hashed from notice and day; a second same-day payment with the same
-  text but another amount, arriving in a later statement, is lost. Left
-  alone (decided 2026-12-08): changing the references would duplicate
-  rows of statements uploaded again.
+- PostFinance statements can't be uploaded anymore (the last import was
+  in January 2022, the parser was removed 2026-12-08); the parser choice
+  stays for the existing ledger and its entries.
 
 - Fixed amount and services invoices warn (`down-payments-not-applied`)
   when the project's invoiced down payments stay unapplied: when created,

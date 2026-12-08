@@ -151,11 +151,11 @@ class AccountStatementUploadForm(Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ledger"].choices = choices = [
-            (ledger.id, str(ledger)) for ledger in Ledger.objects.filter(is_active=True)
-        ]
-        if len(choices) == 1:
-            self.fields["ledger"].initial = choices[0][0]
+        self.fields["ledger"].queryset = queryset = Ledger.objects.filter(
+            is_active=True, parser__in=Ledger.PARSERS
+        )
+        if len(ledgers := list(queryset)) == 1:
+            self.fields["ledger"].initial = ledgers[0].pk
 
     def clean(self):
         data = super().clean()

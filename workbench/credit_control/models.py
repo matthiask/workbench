@@ -14,8 +14,11 @@ from workbench.tools.urls import model_urls
 class Ledger(Model):
     PARSER_CHOICES = [
         ("zkb-csv", _("ZKB CSV")),
+        # No parser anymore (last used in 2022), its ledger keeps its entries
         ("postfinance-csv", _("PostFinance CSV")),
     ]
+    #: Parsers of account statements, ledgers without one can't upload
+    PARSERS = {"zkb-csv": parsers.parse_zkb_csv}
 
     name = models.CharField(_("name"), max_length=100)
     parser = models.CharField(_("parser"), max_length=20, choices=PARSER_CHOICES)
@@ -31,10 +34,7 @@ class Ledger(Model):
 
     @property
     def parse_fn(self):
-        return {
-            "zkb-csv": parsers.parse_zkb_csv,
-            "postfinance-csv": parsers.parse_postfinance_csv,
-        }[self.parser]
+        return self.PARSERS[self.parser]
 
 
 class CreditEntryQuerySet(SearchQuerySet):

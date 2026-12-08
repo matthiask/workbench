@@ -14,12 +14,7 @@ from django.utils import timezone
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.credit_control.models import CreditEntry
-from workbench.credit_control.parsers import (
-    parse_postfinance_csv,
-    parse_zkb_csv,
-    postfinance_preprocess_notice,
-    postfinance_reference_number,
-)
+from workbench.credit_control.parsers import parse_zkb_csv
 from workbench.invoices.models import Invoice
 from workbench.reporting.models import FreezeDate
 from workbench.tools.forms import WarningsForm
@@ -243,6 +238,20 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, invoice.PAID)
         self.assertEqual(invoice.closed_on, entry.value_date)
+
+    def test_upload_without_parser(self):
+        """Ledgers whose parser was removed (PostFinance) keep their entries
+        but aren't offered for uploads anymore"""
+        self.client.force_login(factories.UserFactory.create())
+        ledger = factories.LedgerFactory.create(parser="postfinance-csv")
+        response = self.client.get("/credit-control/upload/")
+        self.assertNotContains(response, ledger.name)
+
+        response = self.client.post(
+            "/credit-control/upload/",
+            {"statement": io.BytesIO(b"a;b\n"), "ledger": ledger.pk},
+        )
+        self.assertContains(response, "Select a valid choice.")
 
     def test_upload_to_another_ledger(self):
         """Statements whose entries exist in another ledger are rejected
@@ -590,69 +599,6 @@ class CreditEntriesTest(TestCase):
         self.assertRedirects(response, entry.urls["detail"])
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.PAID)
-
-    def test_postfinance_utilities(self):
-        """Utilities for the PostFinance CSV export"""
-        self.assertEqual(
-            postfinance_preprocess_notice("bla 2019 -0001-0001 test"),
-            "bla 2019-0001-0001 test",
-        )
-        self.assertEqual(
-            postfinance_preprocess_notice("bla 2019-0001-0001 test"),
-            "bla 2019-0001-0001 test",
-        )
-        self.assertEqual(
-            postfinance_reference_number(
-                "bla bla 190630CH12345678", dt.date(2019, 6, 30)
-            ),
-            "pf-190630CH12345678",
-        )
-        self.assertEqual(
-            postfinance_reference_number(
-                "bla 2019-0001-0001 test", dt.date(2019, 6, 30)
-            ),
-            "pf-ef8792bffe6303d32130377399828a3f",
-        )
-
-    def test_postfinance_parse_csv(self):
-        """Generating PostFinance reference numbers when uploading acc. statements"""
-        with open(
-            os.path.join(
-                settings.BASE_DIR, "workbench", "test", "postfinance-export.csv"
-            ),
-            "rb",
-        ) as f:
-            entries = parse_postfinance_csv(f.read())
-
-        self.assertEqual(len(entries), 3)
-        self.assertEqual(entries[0]["total"], Decimal("1193.30"))
-        self.assertEqual(entries[0]["reference_number"], "pf-190618CH04D10XYZ")
-        self.assertEqual(entries[0]["value_date"], dt.date(2019, 6, 18))
-
-        self.assertEqual(
-            entries[1]["reference_number"], "pf-bad7372a51d085b97f7b0e782841490b"
-        )
-        self.assertIn("2019-0015-0002", entries[1]["payment_notice"])
-
-        self.assertEqual(
-            entries[2]["reference_number"], "pf-d0436a6497bf533d2ae49809169f5481"
-        )
-        self.assertIn("2019-0214-0001", entries[2]["payment_notice"])
-
-    def test_postfinance_same_notice_same_day(self):
-        """Payments with the same notice on the same day are kept apart,
-        malformed amounts skip their row"""
-        data = (
-            "Booking date;Notification text;Credit in CHF;Debit in CHF;Value;"
-            "Balance in CHF\n"
-            '2026-11-02;"Beispiel AG 2026-0001-0001";100.00;;2026-11-02;\n'
-            '2026-11-02;"Beispiel AG 2026-0001-0001";100.00;;2026-11-02;\n'
-            '2026-11-02;"Muster GmbH";abc;;2026-11-02;\n'
-        ).encode("latin-1")
-        entries = parse_postfinance_csv(data)
-        self.assertEqual(len(entries), 2)
-        first, second = (entry["reference_number"] for entry in entries)
-        self.assertEqual(second, f"{first}-2")
 
     def test_zkb_malformed_amount(self):
         """Malformed amounts skip their row instead of failing the upload"""
