@@ -669,8 +669,10 @@ class TimestampsTest(TestCase):
         response = self.client.get("/timestamps-controller/")
         self.assertContains(response, "Timestamps")
 
+    @travel("2026-12-08 10:00 +0100")
     def test_latest_created_at(self):
-        """User.latest_created_at takes logged hours AND timestamps into account"""
+        """User.latest_created_at takes logged hours AND timestamps into account,
+        also those later today"""
         user = factories.UserFactory.create()
         self.assertEqual(user.latest_created_at, None)
 

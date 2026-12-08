@@ -419,6 +419,36 @@ class HoursSinceLatestTest(TestCase):
         past = timezone.now() - dt.timedelta(hours=3)
         self.assertGreater(self._make_user(past), Decimal("0.0"))
 
+    @travel("2026-12-08 10:00 +0100")
+    def test_entries_of_later_days_dont_count(self):
+        """Breaks and timestamps logged for later days (e.g. tomorrow's
+        lunch) don't make the time since the latest entry zero, those later
+        today do (e.g. a stop set a few minutes ahead)"""
+        from django.utils import timezone
+
+        from workbench.timer.models import Timestamp
+
+        user = factories.UserFactory.create()
+        now = timezone.now()
+        user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=now - dt.timedelta(hours=2)
+        )
+        factories.BreakFactory.create(
+            user=user,
+            starts_at=now + dt.timedelta(days=1),
+            ends_at=now + dt.timedelta(days=1, hours=1),
+        )
+        user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=now + dt.timedelta(days=1)
+        )
+        self.assertEqual(user.hours_since_latest, Decimal("2.0"))
+
+        user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=now + dt.timedelta(minutes=5)
+        )
+        user = type(user).objects.get(pk=user.pk)
+        self.assertEqual(user.hours_since_latest, Decimal("0.0"))
+
 
 class ShortNameTest(TestCase):
     def test_unique_short_names(self):

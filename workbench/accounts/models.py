@@ -422,6 +422,11 @@ class User(Model, AbstractBaseUser):
 
     @cached_property
     def latest_created_at(self):
+        # Entries logged ahead count until the end of today (e.g. a stop
+        # set a few minutes ahead), not those of later days
+        until = timezone.make_aware(
+            dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time.min)
+        )
         with connections["default"].cursor() as cursor:
             cursor.execute(
                 """
@@ -436,17 +441,17 @@ with sq as (
 
     union all
 
-    -- the end of the latest break
+    -- the end of the latest break (not of those of later days)
     select max(ends_at) as created_at
     from logbook_break
-    where user_id=%s
+    where user_id=%s and ends_at < %s
 
     union all
 
-    -- the latest timestamp
+    -- the latest timestamp (not of those of later days)
     select max(created_at) as created_at
     from timer_timestamp
-    where user_id=%s
+    where user_id=%s and created_at < %s
 
     union all
 
@@ -454,11 +459,20 @@ with sq as (
     select max(ts.created_at + make_interval(secs => 3600 * lh.hours))
     from timer_timestamp ts
     left join logbook_loggedhours lh on ts.logged_hours_id=lh.id
-    where ts.user_id=%s and ts.type='start'
+    where ts.user_id=%s and ts.type='start' and ts.created_at < %s
 )
 select max(created_at) from sq
                 """,
-                [dt.date.today(), self.id, self.id, self.id, self.id],
+                [
+                    dt.date.today(),
+                    self.id,
+                    self.id,
+                    until,
+                    self.id,
+                    until,
+                    self.id,
+                    until,
+                ],
             )
             return next(iter(cursor))[0]
 
