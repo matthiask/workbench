@@ -453,8 +453,13 @@ class SetStatusForm(ModelForm):
         status_changes = self.status_before != status
         instance.status = status
         if instance.status in {Deal.ACCEPTED, Deal.DECLINED}:
-            # Closed deals keep their date when changing the closing
-            instance.closed_on = instance.closed_on or dt.date.today()
+            # Closed deals keep their date when changing the closing, a
+            # change between accepted and declined happens today
+            instance.closed_on = (
+                dt.date.today()
+                if status_changes or not instance.closed_on
+                else instance.closed_on
+            )
         elif instance.status == Deal.OPEN:
             instance.closed_on = None
             instance.closing_type = None
@@ -585,6 +590,15 @@ class SetStatusForm(ModelForm):
                     " counts it, also in past months. Reopened, it counts"
                     " nowhere until it's closed again, nor do its accepted"
                     " offers."
+                ),
+                code="deal-accepted",
+            )
+        if data["status"] == Deal.DECLINED and self.status_before == Deal.ACCEPTED:
+            self.add_warning(
+                _(
+                    "This deal has been accepted, the accepted deals report"
+                    " counts it, also in past months. Declined, it doesn't"
+                    " count there anymore."
                 ),
                 code="deal-accepted",
             )

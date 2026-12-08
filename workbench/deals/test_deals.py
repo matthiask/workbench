@@ -220,6 +220,55 @@ class DealsTest(TestCase):
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.OPEN)
 
+    def test_declining_accepted_deals_warns_and_dates_today(self):
+        """Declining an accepted deal removes it from the accepted deals of
+        its month, also past ones; it warns, and a change between accepted
+        and declined happens today"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-40),
+            closing_type=factories.ClosingTypeFactory.create(
+                title="Won", represents_a_win=True
+            ),
+        )
+        lost = factories.ClosingTypeFactory.create(title="Lost", represents_a_win=False)
+        self.client.force_login(deal.owned_by)
+        url = deal.urls["set_status"] + f"?status={Deal.DECLINED}"
+
+        response = self.client.get(url)
+        self.assertEqual(response.context["form"]["closed_on"].value(), dt.date.today())
+
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/",
+            {"status": "declined", "closing_type": lost.title},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["code"], "deal-accepted")
+
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/?ignore_warnings=deal-accepted",
+            {"status": "declined", "closing_type": lost.title},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
+        self.assertEqual(deal.closed_on, dt.date.today())
+
+        # Accepting the declined deal again happens today too, no warning
+        deal.closed_on = in_days(-40)
+        deal.save()
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/",
+            {"status": "accepted", "closing_type": "Won"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.ACCEPTED)
+        self.assertEqual(deal.closed_on, dt.date.today())
+
     def test_protected_m2m(self):
         """Deleting an attribute group where attributes exist already does not work"""
         deal = factories.DealFactory.create()
@@ -440,11 +489,13 @@ class DealsTest(TestCase):
             ).pk,
         }
         response = self.client.post(url, data)
-        self.assertContains(response, 'value="accepted-offers-stay"')
+        self.assertContains(response, 'value="accepted-offers-stay deal-accepted"')
         self.assertContains(response, str(offer))
 
         response = self.client.post(
-            url, data | {WarningsForm.ignore_warnings_id: "accepted-offers-stay"}
+            url,
+            data
+            | {WarningsForm.ignore_warnings_id: "accepted-offers-stay deal-accepted"},
         )
         self.assertRedirects(response, deal.urls["detail"])
         offer.refresh_from_db()
@@ -704,12 +755,10 @@ class DealsTest(TestCase):
         response = self.client.get(deal.urls["set_status"] + f"?status={Deal.ACCEPTED}")
         self.assertContains(response, in_days(-30).isoformat())
 
-        factories.ClosingTypeFactory.create(
-            title="Too expensive", represents_a_win=False
-        )
+        factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
         response = self.client.post(
             f"/api/deals/{deal.pk}/status/",
-            {"status": "declined", "closing_type": "Too expensive"},
+            {"status": "accepted", "closing_type": "Won"},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)

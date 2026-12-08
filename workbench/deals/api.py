@@ -875,7 +875,8 @@ class DealStatusIn(InputSchema):
     closing_notice: str = ""
     closed_on: dt.date | None = Field(
         default=None,
-        description="Defaults to today, or the date the deal has been closed on.",
+        description="Defaults to today, or the date the deal has been closed"
+        " on when the status stays the same.",
     )
     offers: list[int | str] | None = Field(
         default=None,

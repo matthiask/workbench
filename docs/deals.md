@@ -74,7 +74,10 @@ the current week, and warns about accepted offers staying accepted: they
 count as accepted offers without deal afterwards.
 
 On closed deals, the button of their status changes the date, type and
-notice without reopening, **Open** reopens them. Reopening a deal clears its closing date, type and notice, but leaves the
+notice without reopening, **Open** reopens them. Changing a deal from
+accepted to declined or back is dated today unless you enter another
+date; declining an accepted deal warns, it leaves the accepted deals of
+its month, also in past months. Reopening a deal clears its closing date, type and notice, but leaves the
 offers as they are; closing it again offers its last closing date. Offers
 can only be unlinked from open deals. Deleting an accepted deal warns:
 the reports count it, also in past months, and its accepted offers count

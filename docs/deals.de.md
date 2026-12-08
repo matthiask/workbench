@@ -91,7 +91,10 @@ zählen danach als akzeptierte Offerten ohne Geschäft.
 
 Bei abgeschlossenen Geschäften ändert der Knopf ihres Status Datum, Typ
 und Notiz, ohne das Geschäft wieder zu öffnen, **Offen** öffnet sie
-wieder. Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
+wieder. Wechselt ein Geschäft von akzeptiert zu abgelehnt oder zurück,
+gilt das heutige Datum, ausser du gibst ein anderes ein; das Ablehnen
+eines gewonnenen Geschäfts warnt, es verschwindet aus den gewonnenen
+Geschäften seines Monats, auch in vergangenen Monaten. Ein wieder geöffnetes Geschäft verliert Abschlussdatum, -typ und -notiz,
 die Offerten bleiben aber, wie sie sind; beim erneuten Abschliessen
 schlägt Workbench das letzte Abschlussdatum vor. Offerten lassen sich nur
 von offenen Geschäften lösen. Das Löschen eines gewonnenen Geschäfts
