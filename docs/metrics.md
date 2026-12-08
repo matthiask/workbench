@@ -159,7 +159,7 @@ Period: 1 Jan of (current year − 3) to 31 Dec of the current year. `workbench/
 | Logged hours in open orders | Σ LoggedHours.hours (time, not hours_for_invoicing; all dates) on services of open `order` projects. `key_data.py:logged_hours_in_open_orders` |
 | Sent invoices total excl. tax | Σ Invoice.total_excl_tax with status `SENT` (any invoiced_on, any project/none). `key_data.py:sent_invoices_total` |
 | Total excl. tax of all invoices due today or earlier | Σ Invoice.total_excl_tax with status `SENT` and `due_on <= today`. `key_data.py:due_invoices_total` |
-| Open offers total excl. tax | Σ Offer.total_excl_tax with status `OFFERED` on open projects (no valid_until check, internal projects not excluded). `key_data.py:open_offers_total`, `OfferQuerySet.offered` |
+| Open offers total excl. tax | Σ Offer.total_excl_tax with status `OFFERED` on open projects (no valid_until check, internal projects not excluded), without offers of accepted deals (won already, they may keep their status). `key_data.py:open_offers_total`, `OfferQuerySet.offered` |
 | Average employment duration of current users | SQL: per active user Σ (min(date_until, current_date) − date_from) over their `Employment` rows which have started (only the past part counts, open ends included); average over users / 365.24, in years, 2 decimals. `workbench/accounts/reporting.py:average_employment_duration` |
 | Average employment duration of all users | Same over all users (active or not). |
 

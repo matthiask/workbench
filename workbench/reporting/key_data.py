@@ -6,6 +6,7 @@ from django.db.models import Q, Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
 
 from workbench.awt.reporting import full_time_equivalents_by_month
+from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.invoices.utils import recurring
 from workbench.logbook.models import LoggedCost, LoggedHours
@@ -273,4 +274,6 @@ def due_invoices_total():
 
 
 def open_offers_total():
-    return sum_of(Offer.objects.offered())
+    # Offers of accepted deals have been won already (closing their projects
+    # leaves them alone)
+    return sum_of(Offer.objects.offered().exclude(deals__status=Deal.ACCEPTED))

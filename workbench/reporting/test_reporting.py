@@ -5,7 +5,9 @@ from django.test import RequestFactory, TestCase
 from time_machine import travel
 
 from workbench import factories
+from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
+from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.reporting import key_data
 from workbench.reporting.labor_costs import labor_costs_by_cost_center
@@ -113,6 +115,17 @@ class ReportingTest(TestCase):
         self.assertEqual(months[2026, 8], (-10000, 0))
         self.assertEqual(months[2026, 9], (5000, 10000))
         self.assertEqual(months[2026, 10], (5000, 5000))
+
+    def test_open_offers_total_without_accepted_deals(self):
+        """Offers of accepted deals have been won already, even while they're
+        still offered"""
+        offered = factories.OfferFactory.create()
+        won = factories.OfferFactory.create()
+        Offer.objects.update(status=Offer.OFFERED, total_excl_tax=1000)
+        factories.DealFactory.create(status=Deal.OPEN).related_offers.add(offered)
+        factories.DealFactory.create(status=Deal.ACCEPTED).related_offers.add(won)
+
+        self.assertEqual(key_data.open_offers_total(), 1000)
 
     @travel("2026-12-07 12:00")
     def test_invoices_later_this_month_count_once(self):
