@@ -111,10 +111,12 @@ def prune_api_tokens():
 
 
 def coffee_invites():
-    _year, week, weekday = dt.date.today().isocalendar()
-    if weekday != 1 or week % 2 == 0:
+    today = dt.date.today()
+    # Every other Monday: ISO week numbers would send two weeks in a row
+    # after years with 53 weeks, weeks counted since 0001-01-01 (a Monday)
+    # don't
+    if today.weekday() != 0 or today.toordinal() // 7 % 2 == 0:
         return
-    # It is a monday in an odd ISO calendar week
     users = [user for user in User.objects.active() if user.features[FEATURES.COFFEE]]
 
     if len(users) < 2:

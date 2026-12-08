@@ -57,6 +57,25 @@ class CoffeeTest(TestCase):
             coffee_invites()
             self.assertEqual(len(mail.outbox), 4)
 
+    def test_every_other_week_across_years(self):
+        """Invites go out every other Monday, also after years with 53 ISO
+        weeks, the current schedule continues"""
+        factories.UserFactory.create(_features=[FEATURES.COFFEE])
+        factories.UserFactory.create(_features=[FEATURES.COFFEE])
+        sent = []
+        for day in [
+            "2026-12-07",
+            "2026-12-14",
+            "2026-12-21",
+            "2026-12-28",
+            "2027-01-04",
+            "2027-01-11",
+        ]:
+            with travel(day):
+                coffee_invites()
+            sent.append(len(mail.outbox))
+        self.assertEqual(sent, [0, 1, 1, 2, 2, 3])
+
     def test_random_wish(self):
         """Wishes everyone has read many times appear less often"""
         random.seed(42)
