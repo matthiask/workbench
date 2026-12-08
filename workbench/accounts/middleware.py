@@ -51,12 +51,13 @@ def user_middleware(get_response):
         if request.path.startswith(LOGIN_REQUIRED_EXEMPT):
             return get_response(request)
 
-        messages.info(request, _("Please authenticate."))
-
         url = reverse("login")
-        if is_navigation(request) and (path := request.get_full_path()) != "/":
-            # In the URL, not in a cookie: each tab returns to its own page
-            url += "?" + urlencode({"next": path})
+        if is_navigation(request):
+            # Messages of scripts' requests would add up on the login page
+            messages.info(request, _("Please authenticate."))
+            if (path := request.get_full_path()) != "/":
+                # In the URL, not in a cookie: each tab returns to its own page
+                url += "?" + urlencode({"next": path})
         return HttpResponseRedirect(url)
 
     return middleware

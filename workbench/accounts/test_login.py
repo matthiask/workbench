@@ -273,3 +273,12 @@ class LoginTestCase(TestCase):
             "/",
             fetch_redirect_response=False,
         )
+
+    def test_please_authenticate_once(self):
+        """Only pages ask to authenticate, requests of scripts don't add up
+        on the login page"""
+        for _i in range(2):
+            self.client.get("/notes/", headers={"sec-fetch-mode": "cors"})
+        self.client.get("/offers/", headers={"sec-fetch-mode": "navigate"})
+        response = self.client.get("/accounts/login/?next=/offers/")
+        self.assertEqual(len(messages(response)), 1)
