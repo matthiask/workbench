@@ -9,7 +9,34 @@ state.
 
 ## Open
 
-Nothing.
+Round 27 (2026-12-08), bugs and decisions to do:
+
+- Planning changes mail: offer and "is provisional" show raw audit values
+  (`None ==> 1`, `t ==> f`); removing a week in the middle lists the same
+  range on both sides (`pretty_changes_work()`, `_weeks()`).
+- Timer: a timestamp linked to a break moved to another day breaks that
+  day's slices (21h prefilled).
+- Sechseläuten moves a week earlier when the third Monday of April is in
+  Holy Week (2030: 8 April, not 15).
+- Archiving an organization archives its people without the
+  `last-outage-contact` warning.
+- `shared-phone-numbers` misses central numbers stored before the
+  normalization; `shared-email-addresses` ignores the accounts payable
+  address.
+- Coffee invites go out two Mondays in a row after ISO week 53
+  (2026-12-28 and 2027-01-04).
+- Cancelling a sent final invoice in its form can drop its down payments,
+  after which it can be reopened at the full amount.
+- Deleting an offer leaves milestones emptied of planned work behind.
+- `wb timestamps delete` and `undo` have no `--dry-run`.
+- Decided, to do: changing a deal directly between accepted and declined
+  warns (`deal-accepted`) and dates the new status today; linking an
+  offer counting on its own to an accepted deal warns (`counted-on-own`);
+  the projected invoices warning counts budget transferred in as covering
+  logged work; archiving an organization with open projects or deals
+  warns; fixed amount and services invoices warn when the project's
+  invoiced down payments stay unapplied; invoice PDFs with nothing due
+  don't ask for payment; work anniversaries are announced once.
 
 ## Decided
 
@@ -152,6 +179,12 @@ Nothing.
   field, the lines after the town are remarks also when the payer fills
   in the debtor (decided 2026-12-08).
 
+- PostFinance statements: rows without bank reference get a reference
+  hashed from notice and day; a second same-day payment with the same
+  text but another amount, arriving in a later statement, is lost. Left
+  alone (decided 2026-12-08): changing the references would duplicate
+  rows of statements uploaded again.
+
 ### Offers, deals, projects and services
 
 - Service groups aren't linked to deals anymore (existing links stay);
@@ -280,6 +313,12 @@ Nothing.
   the future kept a project open, 2026-12-07).
 - Unlinking a project from an accepted deal warns (`deal-accepted`), the
   web interface asks in a modal (decided 2026-12-08).
+- Offered offers linked to an accepted deal stay in "Needs action" until
+  they're settled, although key data counts them as won (decided
+  2026-12-08). Projects stay stale for an accepted offer put back into
+  preparation also when it belongs to an accepted deal: it's being
+  revised. Changing an accepted deal's closing date moves it between
+  months without warning, that's what the dialog is for.
 - Open deals whose projects are all closed aren't settled automatically
   (an accepted offer keeps them pursued): they're listed on their own in
   "Needs action" and in `/api/me/overview/` (decided 2026-12-08).
@@ -378,6 +417,10 @@ Nothing.
   they may keep their status, but they've been won (decided 2026-12-08).
 
 ### Time: logbook, timer, absences, working time
+
+- Hours someone else moves within a week across the end of a year (31.12.
+  to 2.1.) aren't in the weekly mail to personnel administration, like
+  moves within a week across the end of a month (decided 2026-12-08).
 
 - The monthly annual working time warning to everyone with
   `AWT_WARNING_ALL` stays one mail in the default language (decided
@@ -606,7 +649,10 @@ Nothing.
   owners who left (needs action covers those).
 - Brevo only receives new people and email addresses; the upload window
   stays.
-- The work anniversaries mail goes to personnel administration.
+- The work anniversaries mail goes to personnel administration, in the
+  PDF language; without anyone with `PERSONNEL_ADMINISTRATION` it isn't
+  sent. Teams and servers named only with digits can't be looked up by
+  name (IDs win), unlike groups.
 - Mails to colleagues are in their language (except the recurring
   invoices mail, in the PDF language); mails and documents to customers in
   the PDF language.
