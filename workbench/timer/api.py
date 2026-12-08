@@ -201,7 +201,7 @@ def timestamp_create(request, data: TimestampIn):
 
 
 @router.delete("/timestamps/latest/", response=TimestampOut)
-def timestamp_delete_latest(request):
+def timestamp_delete_latest(request, *, dry_run: DryRun = False):
     """Delete the latest timestamp of today, e.g. to undo a typo"""
     timestamp = (
         Timestamp.objects
@@ -212,7 +212,8 @@ def timestamp_delete_latest(request):
     if not timestamp:
         raise HttpError(404, _("There are no timestamps today."))
     result = _timestamp_out(timestamp, request, with_slice=False)
-    timestamp.delete()
+    if not dry_run:
+        timestamp.delete()
     return result
 
 
@@ -235,12 +236,15 @@ def _timestamp(request, timestamp, day):
 
 
 @router.delete("/timestamps/{timestamp}/", response=TimestampOut)
-def timestamp_delete(request, timestamp: str, day: TimestampDay = None):
+def timestamp_delete(
+    request, timestamp: str, day: TimestampDay = None, *, dry_run: DryRun = False
+):
     """Delete a timestamp by its code (T1, T2, ... of the day, today by
     default) or its ID, both are in the list of slices"""
     timestamp = _timestamp(request, timestamp, day)
     result = _timestamp_out(timestamp, request, with_slice=False)
-    timestamp.delete()
+    if not dry_run:
+        timestamp.delete()
     return result
 
 

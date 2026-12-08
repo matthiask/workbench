@@ -4421,6 +4421,20 @@ planned_work:
         self.assertEqual(result.exit_code, 1)
         self.assertIn("There are no timestamps today", result.output)
 
+    def test_timestamps_delete_dry_run(self):
+        """Deleting and undoing timestamps show what they'd delete only"""
+        self.wb("timestamps", "start")
+        self.wb("timestamps", "stop")
+
+        result = self.wb("timestamps", "undo", "--dry-run")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("T2: stop at", result.output)
+        self.assertIn("Dry run, nothing has been deleted.", result.output)
+        result = self.wb("timestamps", "delete", "T1", "--dry-run", "--json")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(json.loads(result.output)["code"], "T1")
+        self.assertEqual(Timestamp.objects.count(), 2)
+
     def test_timestamps_split(self):
         """Slices are split into parts, a dry run shows them only"""
         nine = dt.datetime.combine(dt.date.today(), dt.time(9), tzinfo=dt.UTC)

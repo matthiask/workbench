@@ -162,10 +162,15 @@ def _echo_timestamps(data):
         )
 
 
-def _echo_deleted(timestamp, as_json):
+def _echo_deleted(timestamp, dry_run, as_json):
     """The deleted timestamp and the day's renumbered timestamps"""
     if as_json:
         echo_json(timestamp)
+        return
+    if dry_run:
+        _echo_timestamp(timestamp)
+        console.print()
+        console.print("Dry run, nothing has been deleted.")
         return
     _echo_timestamp(timestamp, "Deleted ")
     day = dt.datetime.fromisoformat(timestamp["created_at"]).date().isoformat()
@@ -179,24 +184,31 @@ def _echo_deleted(timestamp, as_json):
     type=click.DateTime(formats=["%Y-%m-%d"]),
     help="Day of the code, defaults to today.",
 )
-@click.option("--json", "as_json", is_flag=True)
-def delete_timestamp(timestamp, day, as_json):
+@change_options(warnings=False)
+def delete_timestamp(timestamp, day, dry_run, as_json):
     """Delete a timestamp by its code (T1, T2, ...) or its ID
 
     `wb timestamps list` shows the codes. Deleting a timestamp renumbers the
     following ones, the new codes are shown afterwards."""
-    params = {"day": day.date().isoformat()} if day else {}
+    params = change_params(dry_run)
+    if day:
+        params["day"] = day.date().isoformat()
     _echo_deleted(
         request("DELETE", f"timestamps/{quote(timestamp, safe='')}/", params=params),
+        dry_run,
         as_json,
     )
 
 
 @timestamps.command()
-@click.option("--json", "as_json", is_flag=True)
-def undo(as_json):
+@change_options(warnings=False)
+def undo(dry_run, as_json):
     """Delete the latest timestamp of today"""
-    _echo_deleted(request("DELETE", "timestamps/latest/"), as_json)
+    _echo_deleted(
+        request("DELETE", "timestamps/latest/", params=change_params(dry_run)),
+        dry_run,
+        as_json,
+    )
 
 
 @timestamps.command("split")
