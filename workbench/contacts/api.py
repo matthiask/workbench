@@ -1208,20 +1208,15 @@ def _central_phone_errors(details, organization_id):
         if organization_id
         else None
     )
-    if not (organization and organization.phone_number):
-        return []
     return [
-        {
-            "loc": ["body", "data", "phone_numbers", index, "phone_number"],
-            "msg": _(
-                "The central phone number of %(organization)s (ID %(id)s), it's"
-                " shown on its people."
-            )
-            % {"organization": organization, "id": organization.pk},
-        }
+        {"loc": ["body", "data", "phone_numbers", index, "phone_number"], "msg": error}
         for index, detail in enumerate(d for d in details if isinstance(d, PhoneNumber))
         # Phone numbers have been normalized by full_clean()
-        if detail.phone_number == organization.phone_number
+        if (
+            error := central_detail_error(
+                organization, phone_number=detail.phone_number
+            )
+        )
     ]
 
 

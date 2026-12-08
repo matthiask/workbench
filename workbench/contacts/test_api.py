@@ -593,6 +593,37 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(errors(response), [None])
 
+    def test_central_phone_number_before_normalization(self):
+        """Organizations' phone numbers stored before they were normalized
+        are central numbers too, also when adding people and details"""
+        organization = factories.OrganizationFactory.create()
+        Organization.objects.update(phone_number="044 555 12 01")
+        person = factories.PersonFactory.create(organization=organization)
+        self.client.force_login(factories.UserFactory.create())
+
+        for path, data in [
+            (
+                f"/api/contacts/people/{person.pk}/details/",
+                {"phone_numbers": [{"phone_number": "+41 44 555 12 01"}]},
+            ),
+            (
+                "/api/contacts/people/",
+                {
+                    "given_name": "Hans",
+                    "family_name": "Muster",
+                    "salutation": "Lieber Hans",
+                    "organization": organization.pk,
+                    "phone_numbers": [{"phone_number": "+41 44 555 12 01"}],
+                },
+            ),
+        ]:
+            with self.subTest(path=path):
+                response = self.client.post(path, data, content_type="application/json")
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertIn(
+                    "The central phone number", response.json()["detail"][0]["msg"]
+                )
+
     def test_change_email_address_and_phone_number(self):
         """Email addresses and phone numbers are changed with the forms of
         the person form's formsets: phone numbers are normalized, types keep
