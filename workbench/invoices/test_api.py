@@ -1297,7 +1297,11 @@ class InvoicesAPITest(TestCase):
         self.assertFalse(invoice.liable_to_vat)
         self.assertEqual(invoice.down_payment_total, 1000)
 
-        response = patch(invoice, {"down_payments": []})
+        response = self.client.patch(
+            f"/api/invoices/{invoice.pk}/?ignore_warnings=down-payments-not-applied",
+            {"down_payments": []},
+            content_type="application/json",
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["total"], "3900.00")
 

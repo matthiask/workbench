@@ -2242,6 +2242,7 @@ class InvoicesTest(TestCase):
                 "third_party_costs": 0,
                 "apply_down_payment": [],
                 "status": Invoice.IN_PREPARATION,
+                WarningsForm.ignore_warnings_id: "down-payments-not-applied",
             },
         )
         self.assertRedirects(response, invoice.urls["detail"])
@@ -2645,6 +2646,68 @@ class InvoicesTest(TestCase):
         self.assertRedirects(response, final.urls["detail"])
         final.refresh_from_db()
         self.assertEqual(list(final.down_payment_invoices.all()), [other])
+
+    def test_warn_about_down_payments_not_applied(self):
+        """Fixed amount and services invoices warn when none of the project's
+        invoiced down payments which haven't been applied yet is ticked"""
+        project = factories.ProjectFactory.create()
+        down_payment = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        self.client.force_login(project.owned_by)
+        data = {
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "tax_rate": "8.10",
+            "postal_address": "Anything\nStreet\nCity",
+            "subtotal": 2500,
+            "third_party_costs": 0,
+        }
+        url = project.urls["createinvoice"] + "?type=fixed"
+
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="down-payments-not-applied"')
+
+        response = self.client.post(
+            "/api/invoices/",
+            {"project": project.pk, "subtotal": 5000, "postal_address": "A\nB\nC"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["code"], "down-payments-not-applied"
+        )
+
+        response = self.client.post(url, data | {"apply_down_payment": down_payment.pk})
+        invoice = Invoice.objects.get(type=Invoice.FIXED)
+        self.assertRedirects(response, invoice.urls["detail"])
+
+        # Unticking it again warns too, other changes of the draft don't
+        response = self.client.post(
+            invoice.urls["update"], invoice_to_dict(invoice, apply_down_payment=[])
+        )
+        self.assertContains(response, 'value="down-payments-not-applied"')
+        response = self.client.post(
+            invoice.urls["update"],
+            invoice_to_dict(
+                invoice,
+                apply_down_payment=[],
+                **{WarningsForm.ignore_warnings_id: "down-payments-not-applied"},
+            ),
+        )
+        self.assertRedirects(response, invoice.urls["detail"])
+        response = self.client.post(
+            invoice.urls["update"],
+            invoice_to_dict(invoice, title="Phase 2", apply_down_payment=[]),
+        )
+        self.assertRedirects(response, invoice.urls["detail"])
 
     def test_cancel_sent_final_invoice_keeps_its_down_payments(self):
         """Cancelling a sent final invoice doesn't drop its down payments,

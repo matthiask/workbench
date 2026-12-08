@@ -89,7 +89,9 @@ keinen Rabatt: Ihre Basis ist schon nach den Rabatten der Offerten.
 
 Fixbetrags- und Leistungsrechnungen auf einem Projekt mit Anzahlungen
 bieten «Anzahlungen anwenden» an: Die versandten oder bezahlten und noch
-nicht angewendeten Anzahlungen werden abgezogen. Eine auf eine versandte
+nicht angewendeten Anzahlungen werden abgezogen. Workbench warnt, wenn
+keine davon angekreuzt ist, beim Erstellen der Rechnung, beim
+Entfernen der Häkchen oder beim Versenden. Eine auf eine versandte
 Rechnung angewendete Anzahlung lässt sich nicht mehr ändern; storniere
 zuerst jene Rechnung. Ebenso zieht eine versandte Rechnung weiterhin
 dieselben Anzahlungen ab: Sie ändern sich erst, wenn sie wieder in

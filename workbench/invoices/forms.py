@@ -1207,6 +1207,36 @@ class InvoiceForm(PostalAddressSelectionForm):
                     code="down-payments-exceed-total",
                 )
 
+        elif (
+            "apply_down_payment" in data
+            # Sent invoices keep their down payments (see above)
+            and self.instance._orig_status == Invoice.IN_PREPARATION
+            # Not on every change of a draft: when creating it, unticking
+            # them or sending it
+            and (
+                not self.instance.pk
+                or "apply_down_payment" in self.changed_data
+                or data.get("status") in {Invoice.SENT, Invoice.PAID}
+            )
+            # Without any ticked, all of them stay (or become) unapplied
+            and (
+                not_applied := self.fields["apply_down_payment"].queryset.order_by(
+                    "_code"
+                )
+            )
+        ):
+            # Like when closing the project, down payments are easily
+            # forgotten
+            self.add_warning(
+                _(
+                    "Down payments of this project haven't been applied to any"
+                    " invoice: %(invoices)s. Are you sure you don't want to"
+                    " deduct them from this invoice?"
+                )
+                % {"invoices": ", ".join(invoice.code for invoice in not_applied)},
+                code="down-payments-not-applied",
+            )
+
         return data
 
     def services_subtotal(self):
