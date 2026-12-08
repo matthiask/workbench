@@ -1545,8 +1545,13 @@ class DealsTest(TestCase):
         )
         self.assertContains(response, "belongs to")
 
+        # Accepted deals warn (test_unlink_project_from_accepted_deal)
         response = self.client.post(
-            deal.urls["remove_project"], {"modal-project": project.pk}
+            deal.urls["remove_project"],
+            {
+                "modal-project": project.pk,
+                WarningsForm.ignore_warnings_id: "deal-accepted",
+            },
         )
         self.assertRedirects(response, deal.urls["detail"])
         self.assertFalse(deal.related_projects.exists())
@@ -1756,3 +1761,40 @@ class DealsTest(TestCase):
         )
 
         self.assertEqual(gross_margin_projection([project.id])[project.id], 400)
+
+    def test_unlink_project_from_accepted_deal(self):
+        """Unlinking a project from an accepted deal warns: its accepted
+        offers or invoiced maintenance count on their own again, also in past
+        months; open deals unlink at once"""
+        project = factories.ProjectFactory.create()
+        accepted = factories.DealFactory.create(status=Deal.ACCEPTED)
+        accepted.related_projects.add(project)
+        self.client.force_login(project.owned_by)
+        url = accepted.urls["remove_project"]
+        modal = {"x-requested-with": "XMLHttpRequest"}
+
+        # The modal shows the warning
+        response = self.client.get(f"{url}?modal-project={project.pk}", headers=modal)
+        self.assertContains(response, "This deal has been accepted")
+        response = self.client.post(url, {"modal-project": project.pk}, headers=modal)
+        self.assertContains(response, "This deal has been accepted")
+        self.assertTrue(accepted.related_projects.exists())
+
+        response = self.client.post(
+            url,
+            {
+                "modal-project": project.pk,
+                WarningsForm.ignore_warnings_id: "deal-accepted",
+            },
+            headers=modal,
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertFalse(accepted.related_projects.exists())
+
+        open = factories.DealFactory.create(status=Deal.OPEN)
+        open.related_projects.add(project)
+        response = self.client.post(
+            open.urls["remove_project"], {"modal-project": project.pk}
+        )
+        self.assertRedirects(response, open.urls["detail"])
+        self.assertFalse(open.related_projects.exists())

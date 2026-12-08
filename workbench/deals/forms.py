@@ -925,6 +925,18 @@ class RelatedProjectForm(Form):
                     _("The project %(project)s isn't linked to this deal.")
                     % {"project": project.code},
                 )
+            elif self.deal.status == Deal.ACCEPTED:
+                self.add_warning(
+                    _(
+                        "This deal has been accepted. Unlinked, the accepted"
+                        " deals report counts the accepted offers or the"
+                        " invoiced maintenance of %(project)s on their own"
+                        " again, also in past months. Unlink it only to"
+                        " correct a mistake."
+                    )
+                    % {"project": project.code},
+                    code="deal-accepted",
+                )
         elif linked:
             self.add_error(
                 "project",

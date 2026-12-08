@@ -501,14 +501,16 @@ def add_deal_projects(deal_id, projects, ignore_warnings, dry_run, as_json):
 @deal_projects.command("remove")
 @click.argument("deal_id", type=int)
 @click.argument("projects", nargs=-1, required=True)
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def remove_deal_projects(deal_id, projects, dry_run, as_json):
-    """Unlink projects from an open or accepted deal"""
+@change_options()
+def remove_deal_projects(deal_id, projects, ignore_warnings, dry_run, as_json):
+    """Unlink projects from an open or accepted deal
+
+    Accepted deals warn (deal-accepted): the projects' accepted offers or
+    invoiced maintenance count on their own again, also in past months."""
     data = request(
         "POST",
         f"deals/{deal_id}/projects/remove/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json={"projects": list(projects)},
     )
     _echo_saved_deal(data, dry_run=dry_run, as_json=as_json)

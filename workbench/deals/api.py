@@ -1172,12 +1172,24 @@ def deal_projects_add(
 
 @router.post("/deals/{deal_id}/projects/remove/", response=DealOut)
 def deal_projects_remove(
-    request, deal_id: int, data: RelatedProjects, *, dry_run: DryRun = False
+    request,
+    deal_id: int,
+    data: RelatedProjects,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Unlink projects from an open or accepted deal
 
-    Projects which aren't linked are rejected. Nothing is saved if anything
-    is invalid or with ``dry_run``."""
+    Projects which aren't linked are rejected. Unlinking from accepted deals
+    warns (``deal-accepted``): the project's accepted offers or invoiced
+    maintenance count on their own again, also in past months. Nothing is
+    saved if anything is invalid or with ``dry_run``."""
     return _change_related_projects(
-        request, deal_id, data, remove=True, ignore_warnings=(), dry_run=dry_run
+        request,
+        deal_id,
+        data,
+        remove=True,
+        ignore_warnings=ignore_warnings,
+        dry_run=dry_run,
     )

@@ -98,4 +98,6 @@ Geschäft. Lösche nur Duplikate. Auch das Wiedereröffnen eines gewonnenen
 Geschäfts warnt: Bis es wieder abgeschlossen ist, zählen weder es noch
 seine akzeptierten Offerten, auch in vergangenen Monaten. Auch das
 Ändern der Werte, der Beiträge oder des Owners eines gewonnenen Geschäfts
-warnt, die vergangenen Monate der Auswertungen ändern sich.
+warnt, die vergangenen Monate der Auswertungen ändern sich, ebenso das
+Lösen eines Projekts von einem gewonnenen Geschäft: Seine akzeptierten
+Offerten oder seine verrechnete Wartung zählen wieder separat.

@@ -144,6 +144,10 @@ time; this also works for accepted deals and changes nothing else:
     wb deals projects add <deal_id> <project> ... --dry-run
     wb deals projects remove <deal_id> <project> ... --dry-run
 
+Unlinking a project from an accepted deal warns (`deal-accepted`): its
+accepted offers or invoiced maintenance count on their own again, also in
+past months. Only unlink to correct a mistake the user confirmed.
+
 To find maintenance which a deal already covers, compare the projects of
 `wb deals stats --period <period> --json` (`maintenance_without_deal`) with
 the accepted deals of the same customers which have no offers and no

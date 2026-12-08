@@ -80,4 +80,6 @@ as accepted offers without deal afterwards. Delete only duplicates.
 Reopening an accepted deal warns too: until it's closed again, neither
 it nor its accepted offers count, also in past months. Changing the
 values, the contributions or the owner of an accepted deal warns as well,
-the reports' past months change.
+the reports' past months change, and so does unlinking a project from an
+accepted deal: its accepted offers or invoiced maintenance count on their
+own again.

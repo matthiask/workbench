@@ -66,17 +66,36 @@ def add_project(request, pk):
     )
 
 
-@require_POST
 def remove_project(request, pk):
+    """Unlink a project: at once from open deals, in a modal showing the
+    warning from accepted deals"""
     deal = get_object_or_404(Deal, pk=pk)
-    form = RelatedProjectForm(request.POST, deal=deal, remove=True, request=request)
-    if form.is_valid():
+    modal = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    if request.method != "POST" and not modal:
+        return redirect(deal)
+    form = RelatedProjectForm(
+        request.POST if request.method == "POST" else request.GET,
+        deal=deal,
+        remove=True,
+        request=request,
+    )
+    if request.method == "POST" and form.is_valid():
         project = form.save()
         messages.success(
             request,
             _("Successfully unlinked the project %(project)s.") % {"project": project},
         )
-    else:
-        for error in form.errors.values():
-            messages.error(request, " ".join(error))
+        return HttpResponse("OK", status=201) if modal else redirect(deal)
+    if modal:
+        if request.method != "POST":
+            form.is_valid()
+        return render(
+            request,
+            "generic/select_object.html",
+            {"form": form, "title": _("Unlink project from %(deal)s") % {"deal": deal}},
+        )
+    for error in form.errors.values():
+        messages.error(request, " ".join(error))
+    for warning in form.warnings.values():
+        messages.warning(request, warning)
     return redirect(deal)

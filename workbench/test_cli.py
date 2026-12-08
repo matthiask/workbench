@@ -3655,12 +3655,26 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(deal.related_projects.get(), offer.project)
         self.assertIn(offer.project.code, self.wb("deals", "show", deal.pk).output)
+        # The deal has been accepted, its projects' offers and maintenance
+        # would count on their own again
+        result = self.wb("deals", "projects", "remove", deal.pk, offer.project.pk)
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("deal-accepted", result.output)
+        ignore = ["--ignore-warning", "deal-accepted"]
         result = self.wb(
-            "deals", "projects", "remove", deal.pk, offer.project.code, "--dry-run"
+            "deals",
+            "projects",
+            "remove",
+            deal.pk,
+            offer.project.code,
+            "--dry-run",
+            *ignore,
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(deal.related_projects.count(), 1)
-        result = self.wb("deals", "projects", "remove", deal.pk, offer.project.pk)
+        result = self.wb(
+            "deals", "projects", "remove", deal.pk, offer.project.pk, *ignore
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertFalse(deal.related_projects.exists())
 
