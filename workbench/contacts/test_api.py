@@ -236,6 +236,26 @@ class ContactsAPITest(TestCase):
         self.assertEqual(list(organization.groups.all()), [industry])
         self.assertEqual(list(person.groups.all()), [])
 
+    def test_shared_central_phone_number_stored_before_normalization(self):
+        """Central numbers of organizations stored before they were
+        normalized are found on their people too"""
+        organization = factories.OrganizationFactory.create()
+        Organization.objects.filter(pk=organization.pk).update(
+            phone_number="044 123 45 67"
+        )
+        person = factories.PersonFactory.create(organization=organization)
+        person.phonenumbers.create(phone_number="+41441234567")
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.get("/api/contacts/people/shared-phone-numbers/")
+        self.assertEqual(
+            [
+                (row["phone_number"], row["is_organization_phone_number"])
+                for row in response.json()["items"]
+            ],
+            [("+41441234567", True)],
+        )
+
     def test_archive_outage_contact(self):
         """Archiving the last outage contact of an active site warns"""
         from workbench.hosting.models import SiteContact

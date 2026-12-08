@@ -487,7 +487,7 @@ def shared_phone_numbers(request):
             PhoneNumber.objects.all(),
             # Also numbers saved before they were normalized
             lambda detail: _normalized(detail.phone_number),
-            lambda organization: organization.phone_number,
+            lambda organization: _normalized(organization.phone_number),
         )
     ]
 
