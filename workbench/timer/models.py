@@ -225,7 +225,8 @@ class TimestampQuerySet(models.QuerySet):
             "logged_break",
             "project__owned_by",
             "project__customer",
-            "service",
+            "service__project__owned_by",
+            "service__project__customer",
         ):
             timestamps[timezone.localdate(entry.created_at)].append(entry)
         logged_hours = defaultdict(list)
@@ -309,6 +310,9 @@ class TimestampQuerySet(models.QuerySet):
                 is_start=entry.type == entry.START,
                 project=entry.logged_hours.service.project
                 if entry.logged_hours
+                # The service may have moved to another project
+                else entry.service.project
+                if entry.service
                 else entry.project,
                 service=None if entry.logged_hours else entry.service,
             )

@@ -704,6 +704,26 @@ class TimestampsTest(TestCase):
         user = User.objects.get(id=user.id)
         self.assertEqual(user.latest_created_at, t.created_at)
 
+    def test_service_moved_to_another_project(self):
+        """Timestamps of a service which moved to another project log the
+        hours on its new project"""
+        service = factories.ServiceFactory.create()
+        user = service.project.owned_by
+        user.timestamp_set.create(
+            created_at=timezone.now() - dt.timedelta(seconds=99),
+            type=Timestamp.STOP,
+            project=service.project,
+            service=service,
+        )
+        service.project = factories.ProjectFactory.create()
+        service.save()
+
+        [slice] = Timestamp.objects.slices(user)
+        self.assertTrue(
+            slice.hours_create_url.startswith(service.project.urls["createhours"])
+        )
+        self.assertIn(f"service={service.pk}", slice.hours_create_url)
+
     def test_link_timestamps(self):
         """Linking logged hours to timestamps"""
         service = factories.ServiceFactory.create()
