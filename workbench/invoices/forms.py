@@ -1116,10 +1116,11 @@ class InvoiceForm(PostalAddressSelectionForm):
             "apply_down_payment" in self.changed_data
             and self.instance._orig_status in {Invoice.SENT, Invoice.PAID}
             and data.get("status", self.instance._orig_status)
-            in {Invoice.SENT, Invoice.PAID}
+            in {Invoice.SENT, Invoice.PAID, Invoice.CANCELED}
         ):
             # The total the customer has received stays, like the down
-            # payments' side refuses changing them
+            # payments' side refuses changing them. Cancelling releases them
+            # (Invoice.save()) but the invoice keeps deducting them
             self.add_error(
                 "apply_down_payment",
                 _(

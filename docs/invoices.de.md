@@ -93,7 +93,7 @@ nicht angewendeten Anzahlungen werden abgezogen. Eine auf eine versandte
 Rechnung angewendete Anzahlung lässt sich nicht mehr ändern; storniere
 zuerst jene Rechnung. Ebenso zieht eine versandte Rechnung weiterhin
 dieselben Anzahlungen ab: Sie ändern sich erst, wenn sie wieder in
-Vorbereitung ist.
+Vorbereitung ist, auch beim Stornieren.
 
 ## Versenden, Zahlungen und Stornieren
 

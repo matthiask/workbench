@@ -2646,6 +2646,53 @@ class InvoicesTest(TestCase):
         final.refresh_from_db()
         self.assertEqual(list(final.down_payment_invoices.all()), [other])
 
+    def test_cancel_sent_final_invoice_keeps_its_down_payments(self):
+        """Cancelling a sent final invoice doesn't drop its down payments,
+        reopened it would ask for the whole amount"""
+        project = factories.ProjectFactory.create()
+        kwargs = {
+            "project": project,
+            "customer": project.customer,
+            "contact": project.contact,
+            "postal_address": "Anything\nStreet\nCity",
+            "invoiced_on": in_days(0),
+            "due_on": in_days(15),
+            "status": Invoice.SENT,
+        }
+        down_payment = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT, subtotal=1000, **kwargs
+        )
+        final = factories.InvoiceFactory.create(subtotal=5000, **kwargs)
+        down_payment.down_payment_applied_to = final
+        down_payment.save()
+        final.down_payment_total = down_payment.total_excl_tax
+        final.save()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            final.urls["update"],
+            invoice_to_dict(
+                final,
+                status=Invoice.CANCELED,
+                closed_on=in_days(0).isoformat(),
+                payment_notice="Wrong amount",
+                apply_down_payment=[],
+                **{
+                    WarningsForm.ignore_warnings_id: (
+                        "maybe-unintentional-invoice-change status-unexpected"
+                    )
+                },
+            ),
+        )
+        self.assertContains(
+            response,
+            "The down payments of a sent invoice can only change when"
+            " it is back in preparation.",
+        )
+        final.refresh_from_db()
+        self.assertEqual(final.status, Invoice.SENT)
+        self.assertEqual(final.down_payment_total, 1000)
+
     def test_change_cancelled_invoice_with_down_payment(self):
         """Changing a cancelled invoice keeps the down payments it deducted,
         it can't be reopened"""

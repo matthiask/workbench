@@ -84,7 +84,7 @@ offer "Apply down payment invoices": the down payments sent or paid and
 not applied yet are deducted. A down payment applied to a sent invoice
 can't be changed anymore; cancel that invoice first. Likewise, a sent
 invoice keeps deducting the same down payments: they only change when
-it's back in preparation.
+it's back in preparation, also when cancelling it.
 
 ## Sending, payments and cancelling
 
