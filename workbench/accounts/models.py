@@ -333,7 +333,11 @@ class User(Model, AbstractBaseUser):
         per_day = {
             row["rendered_on"]: row["hours__sum"]
             for row in self.loggedhours
-            .filter(rendered_on__gte=week_from)
+            # Hours may be logged ahead, next week's don't count
+            .filter(
+                rendered_on__gte=week_from,
+                rendered_on__lt=week_from + dt.timedelta(days=7),
+            )
             .order_by()
             .values("rendered_on")
             .annotate(Sum("hours"))

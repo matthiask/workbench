@@ -6,7 +6,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.models import User
-from workbench.logbook.celebrations import SESSION_KEY, project_emoji
+from workbench.logbook.celebrations import SESSION_KEY, celebrate, project_emoji
 from workbench.projects.models import InternalType, Project
 from workbench.tools.forms import WarningsForm
 
@@ -161,3 +161,34 @@ class CelebrationsTest(TestCase):
         celebration = send("21", rendered_on=dt.date(2026, 9, 28))
         self.assertEqual(celebration["message"], "Week complete 🏁")
         self.assertTrue(celebration["confetti"])
+
+    @travel("2026-12-11 12:00")
+    def test_next_week_not_this_week(self):
+        """Hours logged ahead for next week don't count for this week, nor
+        complete it"""
+        user = factories.UserFactory.create()
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 11), hours=2
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 14), hours=5
+        )
+        self.assertEqual(User.objects.get(pk=user.pk).hours["week"], 2)
+
+        request = type("Request", (), {"session": {}})()
+        hours = factories.LoggedHoursFactory.build(
+            rendered_on=dt.date(2026, 12, 14),
+            hours=40,
+            service=factories.ServiceFactory.create(),
+        )
+        celebrate(
+            request,
+            hours,
+            hours_before={
+                "today": Decimal(0),
+                "week": Decimal(2),
+                "today_target": Decimal(8),
+                "week_target": Decimal(40),
+            },
+        )
+        self.assertIsNone(request.session[SESSION_KEY]["message"])

@@ -57,7 +57,9 @@ def celebrate(request, logged_hours, *, hours_before):
         logged_hours.hours if logged_hours.rendered_on == dt.date.today() else Z1
     )
     week = hours_before["week"] + (
-        logged_hours.hours if logged_hours.rendered_on >= monday() else Z1
+        logged_hours.hours
+        if monday() <= logged_hours.rendered_on < monday() + dt.timedelta(days=7)
+        else Z1
     )
 
     message = None
