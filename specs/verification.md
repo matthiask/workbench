@@ -418,9 +418,10 @@ Round 27 (2026-12-08), bugs and decisions to do:
 
 ### Time: logbook, timer, absences, working time
 
-- Hours someone else moves within a week across the end of a year (31.12.
-  to 2.1.) aren't in the weekly mail to personnel administration, like
-  moves within a week across the end of a month (decided 2026-12-08).
+- Moves within a week across the end of a year (31.12. to 2.1.) aren't
+  in the weekly mail to personnel administration, like across the end of a
+  month: `logbook_lock()` locks the past year on 1 January, so only a year
+  still running can change.
 
 - The monthly annual working time warning to everyone with
   `AWT_WARNING_ALL` stays one mail in the default language (decided
