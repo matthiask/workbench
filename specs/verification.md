@@ -9,7 +9,22 @@ state.
 
 ## Open
 
-Nothing.
+Round 26 (2026-12-08), decided, to do:
+
+- Sent and paid final invoices refuse changing the down payments they
+  deduct (form and API), like the down payment's side.
+- The key data's open offers total leaves out offers of accepted deals.
+- Unlinking a project from an accepted deal warns (`deal-accepted`).
+- Open deals whose projects are all closed are flagged for a decision
+  (not settled automatically).
+- QR bill debtor addresses: post office box lines stay whole in the street
+  (no house number); remarks after the town are kept when the debtor stays
+  empty.
+- Debtors export: prove whether an invoice back in preparation without
+  date can get there (freezing should prevent it), guard anyway.
+- Organizations and people: why the API's updates don't go through the
+  web forms; switch to the forms if nothing prevents it.
+- Delete the unused `workbench/accounts/backends.py`.
 
 ## Decided
 
