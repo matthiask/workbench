@@ -70,11 +70,44 @@ class FairyTasksTest(TestCase):
         }
     )
     def test_work_anniversaries(self):
-        """Upcoming work anniversaries go to personnel administration"""
+        """Upcoming work anniversaries go to personnel administration, each
+        once, two to three months ahead"""
         hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
         factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
         factories.UserFactory.create(date_of_employment=dt.date(2016, 12, 15))
-        with travel("2026-12-01 03:00"):
+        factories.UserFactory.create(date_of_employment=dt.date(2017, 3, 1))
+        # Four years only
+        factories.UserFactory.create(date_of_employment=dt.date(2023, 1, 15))
+        mentioned = {}
+        for month in [
+            (2026, 8),
+            (2026, 9),
+            (2026, 10),
+            (2026, 11),
+            (2026, 12),
+            (2027, 1),
+        ]:
+            with travel(f"{month[0]}-{month[1]:02d}-01 03:00"):
+                work_anniversaries_notice()
+            mentioned[month] = [
+                date
+                for date in ["15.12.2016", "01.03.2017", "15.01.2023"]
+                if mail.outbox and date in html_mail(mail.outbox[-1])
+            ]
+            mail.outbox.clear()
+        self.assertEqual(
+            mentioned,
+            {
+                (2026, 8): [],
+                (2026, 9): [],
+                (2026, 10): ["15.12.2016"],
+                (2026, 11): [],
+                (2026, 12): ["01.03.2017"],
+                (2027, 1): [],
+            },
+        )
+
+        with travel("2026-10-01 03:00"):
             work_anniversaries_notice()
         self.assertEqual([m.to for m in mail.outbox], [[hr.email]])
-        self.assertIn("15.12.2016", html_mail(mail.outbox[0]))
+        self.assertIn(": 10 ", mail.outbox[0].body)

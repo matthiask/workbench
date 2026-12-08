@@ -159,21 +159,35 @@ def coffee_invites():
         ).send()
 
 
+def _first_of_month(day, months):
+    month = day.month - 1 + months
+    return dt.date(day.year + month // 12, month % 12 + 1, 1)
+
+
+def _anniversary(date_of_employment, year):
+    try:
+        return date_of_employment.replace(year=year)
+    except ValueError:  # 29th of February
+        return dt.date(year, 2, 28)
+
+
 def work_anniversaries_notice():
+    """5/10/15/etc work anniversaries, each announced once: in the mail of
+    the 1st of the month whose following three months first contain it,
+    that is after the 1st of the month after next until the 1st of the
+    month three months ahead (inclusive)"""
     today = dt.date.today()
     if today.day != 1:
         return
 
+    after, until = _first_of_month(today, 2), _first_of_month(today, 3)
     users = [
-        (user, (today - user.date_of_employment).days / 365.24 + (3 / 12))
+        (user, years)
         for user in User.objects.active().filter(date_of_employment__isnull=False)
-    ]
-
-    # 5/10/15/etc work anniversary upcoming in the next three months
-    users = [
-        (user, int(years))
-        for user, years in users
-        if years >= 5 and 0 <= years % 5 <= 3 / 12
+        for year in sorted({after.year, until.year})
+        if after < _anniversary(user.date_of_employment, year) <= until
+        and (years := year - user.date_of_employment.year) >= 5
+        and years % 5 == 0
     ]
 
     if users:
