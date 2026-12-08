@@ -433,9 +433,12 @@ class TimestampsTest(TestCase):
             today = self.client.get("/api/timestamps/").json()
             before = self.client.get(f"/api/timestamps/?day={yesterday}").json()
             page = self.client.get("/timestamps/")
+            # The controller's list
+            controller = self.client.get(f"/list-timestamps/?token={user.token}")
         self.assertEqual(today["logged_hours"], "0.0")
         self.assertEqual(before["logged_hours"], "3.0")
         self.assertEqual(page.context["hours"], 0)
+        self.assertEqual(controller.json()["hours"], "0.0")
 
     def test_split_timestamp(self):
         """Unassigned timestamp slices can be split into decimal hour parts"""

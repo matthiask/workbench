@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from workbench.accounts.models import User
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
-from workbench.tools.formats import Z1, hours, local_date_format
+from workbench.tools.formats import hours, local_date_format
 from workbench.tools.forms import Form, ModelForm
 from workbench.tools.validation import filter_form, monday
 
@@ -165,11 +165,9 @@ def list_timestamps(request):
         return JsonResponse({"errors": form.errors.as_json()}, status=400)
 
     user = form.cleaned_data["user"]
-    slices = Timestamp.objects.slices(user)
-    daily_hours = sum(
-        (slice["logged_hours"].hours for slice in slices if slice.get("logged_hours")),
-        Z1,
-    )
+    today = dt.date.today()
+    slices = Timestamp.objects.slices(user, day=today)
+    daily_hours = logged_hours_of_day(slices, today)
 
     return JsonResponse({
         "success": True,
