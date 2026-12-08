@@ -9,22 +9,25 @@ state.
 
 ## Open
 
-Round 26 (2026-12-08), decided, to do:
-
-- Sent and paid final invoices refuse changing the down payments they
-  deduct (form and API), like the down payment's side.
-- The key data's open offers total leaves out offers of accepted deals.
-- Unlinking a project from an accepted deal warns (`deal-accepted`).
-- Open deals whose projects are all closed are flagged for a decision
-  (not settled automatically).
-- QR bill debtor addresses: post office box lines stay whole in the street
-  (no house number); remarks after the town are kept when the debtor stays
-  empty.
-- Debtors export: prove whether an invoice back in preparation without
-  date can get there (freezing should prevent it), guard anyway.
-- Organizations and people: why the API's updates don't go through the
-  web forms; switch to the forms if nothing prevents it.
-- Delete the unused `workbench/accounts/backends.py`.
+- People: `person_update` (`workbench/contacts/api.py`) copies the rules
+  of `PersonForm` by hand. Going through the form needs
+  `patch_with_form()` / `form_data()` to handle its detail formsets
+  (removing, retyping and reordering details become formset data).
+  Organizations go through their form since round 26.
+- Minor risks of round 26, not decided yet:
+  - "Please authenticate." is added for fetches without session too,
+    messages can pile up on the login page across tabs.
+  - Breaks or timestamps logged ahead (allowed) make
+    `User.latest_created_at` lie in the future: the hours and break
+    prefills propose 0h or a wrong start.
+  - Timestamps keep their project when their service moves to another
+    project; the hours form opens on the old project.
+  - `PlannedWork.ranges` and `planning/updates.py:_weeks()` assume sorted
+    weeks (only crafted POSTs send them unsorted).
+  - `ExternalWorkForm` sets initial values for fields it doesn't have
+    (`?service=`).
+  - Repeating `DELETE /api/tokens/current/` with the same idempotency key
+    answers 401: the token is gone.
 
 ## Decided
 
@@ -157,6 +160,15 @@ Round 26 (2026-12-08), decided, to do:
 - Sent invoices always have a due date (`Invoice.clean()`); the open items
   chart doesn't guard against a missing one and there's no constraint: a
   crash reports such data (decided 2026-12-07).
+- Sent and paid final invoices keep deducting the same down payments
+  (form and API); they change only when the invoice is back in
+  preparation, like the down payment's side (decided 2026-12-08).
+- Invoices set back into preparation without date (possible until their
+  date is frozen, by ignoring four warnings) keep their payment; the
+  debtors export lists the payment without the invoice's PDF.
+- QR bill debtor addresses: post office boxes stay whole in the street
+  field, the lines after the town are remarks also when the payer fills
+  in the debtor (decided 2026-12-08).
 
 ### Offers, deals, projects and services
 
@@ -284,6 +296,11 @@ Round 26 (2026-12-08), decided, to do:
   dragging can't confirm warnings.
 - Closing old projects: cancelled invoices aren't activity (one dated in
   the future kept a project open, 2026-12-07).
+- Unlinking a project from an accepted deal warns (`deal-accepted`), the
+  web interface asks in a modal (decided 2026-12-08).
+- Open deals whose projects are all closed aren't settled automatically
+  (an accepted offer keeps them pursued): they're listed on their own in
+  "Needs action" and in `/api/me/overview/` (decided 2026-12-08).
 
 ### Reports and key figures
 
@@ -375,6 +392,8 @@ Round 26 (2026-12-08), decided, to do:
   hours per type and squeeze but in no type column; the form requires a
   type with `INTERNAL_TYPES` and workbench-fhag has none (checked
   2026-12-07, old data was converted to an internal type).
+- The key data's open offers total leaves out offers of accepted deals:
+  they may keep their status, but they've been won (decided 2026-12-08).
 
 ### Time: logbook, timer, absences, working time
 
