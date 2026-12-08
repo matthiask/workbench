@@ -38,11 +38,24 @@ DEBTOR_ADDRESSES = [
         "Musterfirma\nHans Muster\nMusterstrasse 42\nPostfach 686\n1234 Musterstadt",
         address(
             "Musterfirma Hans Muster Musterstrasse 42",
-            "Postfach",
-            "686",
+            "Postfach 686",
+            "",
             "1234",
             "Musterstadt",
         ),
+    ),
+    # Post office boxes stay whole, their number isn't a house number
+    (
+        "Beispiel SA\nCase postale 12\n1200 Genève",
+        address("Beispiel SA", "Case postale 12", "", "1200", "Genève"),
+    ),
+    (
+        "Beispiel SA\nCasella postale 3\n6900 Lugano",
+        address("Beispiel SA", "Casella postale 3", "", "6900", "Lugano"),
+    ),
+    (
+        "Beispiel AG\nP.O. Box 7\n8000 Zürich",
+        address("Beispiel AG", "P.O. Box 7", "", "8000", "Zürich"),
     ),
     (
         (
@@ -130,6 +143,12 @@ REMARKS = [
         "Referenz: 42\nBeispiel AG\nMusterweg 1\n3000 Bern",
         address("Beispiel AG", "Musterweg", "1", "3000", "Bern"),
         ["Referenz: 42"],
+    ),
+    # Also when the payer fills in the debtor
+    (
+        "Beispiel AG\nMusterweg 1\nQQ-1234 Musterstadt\nBestellnummer 42",
+        None,
+        ["Bestellnummer 42"],
     ),
     # Labelled lines are remarks also without postal code and town
     (

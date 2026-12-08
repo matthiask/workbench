@@ -924,6 +924,10 @@ POSTAL_CODE_AND_CITY = re.compile(
 # E.g. "Referenz: PO 4711", "Bestellt von: Hans Muster"
 LABELLED = re.compile(r"^[^\d:]{2,40}:\s*\S")
 STREET_AND_HOUSE_NUMBER = re.compile(r"^(?P<street>.*?\D)\s+(?P<house_num>\d+\s?\w?)$")
+# Their number isn't a house number, the line stays whole
+POST_OFFICE_BOX = re.compile(
+    r"^(?:postfach|case postale|casella postale|p\.?\s?o\.?\s?box)\b", re.IGNORECASE
+)
 
 
 def _country(line):
@@ -972,8 +976,9 @@ def get_debtor_address(postal_address):
 
     The address is the last line with a postal code and town (also after a
     post office box, ``Postfach, 3000 Bern``), the country's name below it
-    for foreign addresses, street and house number above it and the name
-    lines. Without postal code and town there's no debtor, the payer fills
+    for foreign addresses, street and house number above it (post office
+    boxes stay whole) and the name lines; the lines after it are remarks,
+    also when the payer fills in the debtor. Without postal code and town there's no debtor, the payer fills
     it in then."""
     lines = [line.strip() for line in postal_address.splitlines() if line.strip()]
     # The whole address on one line
@@ -1002,11 +1007,13 @@ def get_debtor_address(postal_address):
         if not country:
             # Unknown prefix or a foreign postal code without country, the
             # payer fills in the debtor
-            return None, labelled
+            return None, remarks
     street = house_num = ""
     if len(before) > 1:
         street = before.pop()
-        if number := STREET_AND_HOUSE_NUMBER.match(street):
+        if not POST_OFFICE_BOX.match(street) and (
+            number := STREET_AND_HOUSE_NUMBER.match(street)
+        ):
             street, house_num = number["street"], number["house_num"]
     elif match["before"]:
         # E.g. a post office box, without street
