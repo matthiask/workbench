@@ -9,25 +9,7 @@ state.
 
 ## Open
 
-- People: `person_update` (`workbench/contacts/api.py`) copies the rules
-  of `PersonForm` by hand. Going through the form needs
-  `patch_with_form()` / `form_data()` to handle its detail formsets
-  (removing, retyping and reordering details become formset data).
-  Organizations go through their form since round 26.
-- Minor risks of round 26, not decided yet:
-  - "Please authenticate." is added for fetches without session too,
-    messages can pile up on the login page across tabs.
-  - Breaks or timestamps logged ahead (allowed) make
-    `User.latest_created_at` lie in the future: the hours and break
-    prefills propose 0h or a wrong start.
-  - Timestamps keep their project when their service moves to another
-    project; the hours form opens on the old project.
-  - `PlannedWork.ranges` and `planning/updates.py:_weeks()` assume sorted
-    weeks (only crafted POSTs send them unsorted).
-  - `ExternalWorkForm` sets initial values for fields it doesn't have
-    (`?service=`).
-  - Repeating `DELETE /api/tokens/current/` with the same idempotency key
-    answers 401: the token is gone.
+Nothing.
 
 ## Decided
 
@@ -489,6 +471,9 @@ state.
   ticking it later is a correction. Moving a single entry needs no
   `different-rate` or `logbook-locked` warning: invoiced and archived
   entries and closed projects are refused.
+- The hours since the latest entry (hours prefill) count breaks and
+  timestamps up to the end of today, not those of later days; a stop set a
+  few minutes ahead still counts (decided 2026-12-08).
 
 ### Planning
 
@@ -573,6 +558,11 @@ state.
   accounts payable address counts as central. Merging organizations also
   drops the kept organization's central details from the people moved in
   (its own people are only checked against details taken over).
+- Changing an organization through the API goes through
+  `OrganizationForm`; changing a person stays hand-written
+  (`person_update`): the API's operations on details (remove, retype,
+  reorder by value) and groups (add, remove) don't map onto the person
+  form's formsets (decided 2026-12-08).
 
 ### API and CLI
 
@@ -602,6 +592,10 @@ state.
   by service ID, `wb invoices create --lines FILE`); hours and costs left
   out come from the source. Closing projects through invoice creation
   isn't needed (the checkbox is gone).
+- Repeating `DELETE /api/tokens/current/` with the same idempotency key
+  answers 401 (the token is gone, the middleware can't identify the
+  user). Harmless: `wb logout` sends no key, doesn't retry and counts 401
+  as revoked.
 
 ### Nightly tasks and mails
 
