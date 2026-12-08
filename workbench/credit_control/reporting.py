@@ -140,8 +140,13 @@ def paid_debtors_zip(date_range, *, file, qr=False):
                     entry.notes,
                 ))
 
-                if entry.invoice and entry.invoice not in invoices:
-                    print(entry.invoice)
+                if (
+                    entry.invoice
+                    and entry.invoice not in invoices
+                    # Back in preparation (ignoring the warnings), without
+                    # date, it hasn't been sent as it is now
+                    and entry.invoice.status != Invoice.IN_PREPARATION
+                ):
                     append_invoice(
                         zf=zf,
                         invoice=entry.invoice,

@@ -28,6 +28,55 @@ from workbench.tools.validation import in_days
 
 
 class CreditEntriesTest(TestCase):
+    @override_settings(
+        FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS, FEATURES.CONTROLLING: F.ALWAYS}
+    )
+    def test_export_debtors_payment_of_invoice_in_preparation(self):
+        """A payment of an invoice which went back into preparation (not
+        frozen yet) is listed, the invoice has no PDF without its date"""
+        from workbench.invoices.test_invoices import invoice_to_dict
+
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.PAID,
+            invoiced_on=in_days(-20),
+            due_on=in_days(10),
+            closed_on=in_days(-1),
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        factories.CreditEntryFactory.create(
+            total=100, invoice=invoice, value_date=in_days(-1)
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["update"],
+            invoice_to_dict(
+                invoice,
+                status=Invoice.IN_PREPARATION,
+                invoiced_on="",
+                due_on="",
+                closed_on="",
+                **{
+                    WarningsForm.ignore_warnings_id: (
+                        "maybe-unintentional-invoice-change status-unexpected"
+                        " status-change-but-already-closed has-payment"
+                    )
+                },
+            ),
+        )
+        self.assertRedirects(response, invoice.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertIsNone(invoice.invoiced_on)
+
+        response = self.client.post(
+            "/credit-control/export-debtors/", {"year": in_days(-1).year}
+        )
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as zf:
+            pdfs = [name for name in zf.namelist() if name.endswith(".pdf")]
+        self.assertEqual(pdfs, [])
+
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
     def test_export_debtors(self):
         """The export has the PDFs and a list of the year's invoices except
