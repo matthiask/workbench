@@ -27,6 +27,28 @@ class DealsTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_create_prefills_contact_and_customer(self):
+        """New deals take the customer and contact of the link they were
+        created from, invalid IDs are ignored"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(person.primary_contact)
+
+        def initial(query):
+            response = self.client.get(f"/deals/create/?{query}")
+            form = response.context["form"]
+            return form.initial.get("customer"), form.initial.get("contact")
+
+        self.assertEqual(initial(f"contact={person.pk}"), (person.organization, person))
+        self.assertEqual(
+            initial(f"customer={person.organization.pk}"),
+            (person.organization, None),
+        )
+        self.assertEqual(initial("contact=0"), (None, None))
+        self.assertEqual(initial("contact=x"), (None, None))
+        self.assertEqual(initial("customer=x"), (None, None))
+
     @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
     def test_dates_after_midnight(self):
         """Creation dates are local: after midnight it's the next day"""
