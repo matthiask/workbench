@@ -204,6 +204,30 @@ class ReportingTest(TestCase):
         self.client.force_login(factories.UserFactory.create())
         self.assertEqual(self.client.get("/report/key-data/").status_code, 200)
 
+    @travel("2026-03-15 12:00")
+    def test_key_data_green_hours(self):
+        """The key data sum up the green hours of each year, overdrawn
+        projects count with the share of their budget"""
+        green = factories.ServiceFactory.create(effort_hours=20)
+        overdrawn = factories.ServiceFactory.create(effort_hours=10)
+        for service, hours in [(green, 10), (overdrawn, 20)]:
+            for month in [1, 2]:
+                factories.LoggedHoursFactory.create(
+                    service=service,
+                    hours=hours / 2,
+                    rendered_on=dt.date(2026, month, 1),
+                )
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/report/key-data/")
+        [(year, totals, months)] = list(response.context["green_hours"])
+        self.assertEqual(year, 2026)
+        self.assertEqual(len(months), 2)
+        self.assertEqual(totals["total"], Decimal(30))
+        self.assertAlmostEqual(totals["profitable"], Decimal(20))
+        self.assertAlmostEqual(totals["overdrawn"], Decimal(10))
+        self.assertEqual(totals["percentage"], 67)
+
     @travel("2027-01-03 12:00")
     def test_key_data_new_year(self):
         """The current year has its own row before anything happened in it"""

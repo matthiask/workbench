@@ -420,7 +420,7 @@ def key_data_view(request):
                 ],
                 height=200,
             ),
-            "green_hours": yearly_headline(gh),
+            "green_hours": list(yearly_headline(gh)),
             "hours_distribution_chart": bar_chart(
                 [local_date_format(row["month"], fmt="M Y") for row in gh],
                 bars=[
