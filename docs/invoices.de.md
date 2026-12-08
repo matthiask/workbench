@@ -95,7 +95,9 @@ Entfernen der Häkchen oder beim Versenden. Eine auf eine versandte
 Rechnung angewendete Anzahlung lässt sich nicht mehr ändern; storniere
 zuerst jene Rechnung. Ebenso zieht eine versandte Rechnung weiterhin
 dieselben Anzahlungen ab: Sie ändern sich erst, wenn sie wieder in
-Vorbereitung ist, auch beim Stornieren.
+Vorbereitung ist, auch beim Stornieren. Decken die Anzahlungen das
+ganze Total, verlangen PDF und Mail keine Zahlung und es gibt keinen
+QR-Einzahlungsschein.
 
 ## Versenden, Zahlungen und Stornieren
 

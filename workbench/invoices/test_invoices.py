@@ -2709,6 +2709,53 @@ class InvoicesTest(TestCase):
         )
         self.assertRedirects(response, invoice.urls["detail"])
 
+    def test_pdf_without_amount_due(self):
+        """Invoices whose down payments cover the total don't ask for
+        payment in their PDF"""
+        project = factories.ProjectFactory.create()
+        kwargs = {
+            "project": project,
+            "customer": project.customer,
+            "status": Invoice.SENT,
+            "invoiced_on": in_days(0),
+            "due_on": in_days(15),
+        }
+        down_payment = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT, subtotal=1000, **kwargs
+        )
+        final = factories.InvoiceFactory.create(subtotal=1000, **kwargs)
+        down_payment.down_payment_applied_to = final
+        down_payment.save()
+        final.down_payment_total = down_payment.total_excl_tax
+        final.save()
+        self.client.force_login(project.owned_by)
+
+        paragraphs = []
+        original = PDFDocument.p
+
+        def p(self, text, *args, **kwargs):
+            paragraphs.append(text)
+            return original(self, text, *args, **kwargs)
+
+        with (
+            mock.patch.object(
+                settings.WORKBENCH,
+                "PDF_INVOICE_PAYMENT",
+                "Please pay %(code)s by %(due)s.",
+            ),
+            mock.patch.object(PDFDocument, "p", p),
+        ):
+            for invoice, asks in [(down_payment, True), (final, False)]:
+                with self.subTest(code=invoice.code):
+                    paragraphs.clear()
+                    response = self.client.get(invoice.urls["pdf"])
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(
+                        f"Please pay {invoice.code} by"
+                        f" {local_date_format(invoice.due_on)}." in paragraphs,
+                        asks,
+                    )
+
     def test_cancel_sent_final_invoice_keeps_its_down_payments(self):
         """Cancelling a sent final invoice doesn't drop its down payments,
         reopened it would ask for the whole amount"""

@@ -85,7 +85,9 @@ not applied yet are deducted. Workbench warns when none of them is
 ticked while creating the invoice, unticking them or sending it. A down payment applied to a sent invoice
 can't be changed anymore; cancel that invoice first. Likewise, a sent
 invoice keeps deducting the same down payments: they only change when
-it's back in preparation, also when cancelling it.
+it's back in preparation, also when cancelling it. When the down
+payments cover the whole total, the PDF and the mail don't ask for
+payment and there's no QR bill.
 
 ## Sending, payments and cancelling
 

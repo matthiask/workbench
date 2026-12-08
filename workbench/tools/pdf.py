@@ -658,22 +658,25 @@ class PDFDocument(_PDFDocument):
             show_details=invoice.show_service_details,
         )
         self.table_total(invoice)
-        self.spacer(2 * mm)
-        self.p(
-            (
-                settings.WORKBENCH.PDF_CREDIT
-                if invoice.type == invoice.CREDIT
-                else settings.WORKBENCH.PDF_INVOICE_PAYMENT
+        # Nothing to pay when down payments cover the total (like the mail
+        # proposal's is_due and the QR bill below)
+        if invoice.type == invoice.CREDIT or invoice.total > 0:
+            self.spacer(2 * mm)
+            self.p(
+                (
+                    settings.WORKBENCH.PDF_CREDIT
+                    if invoice.type == invoice.CREDIT
+                    else settings.WORKBENCH.PDF_INVOICE_PAYMENT
+                )
+                % {
+                    "code": invoice.code,
+                    "due": (
+                        local_date_format(invoice.due_on)
+                        if invoice.due_on
+                        else _("NO DATE YET")
+                    ),
+                },
             )
-            % {
-                "code": invoice.code,
-                "due": (
-                    local_date_format(invoice.due_on)
-                    if invoice.due_on
-                    else _("NO DATE YET")
-                ),
-            },
-        )
 
         if (
             qr
