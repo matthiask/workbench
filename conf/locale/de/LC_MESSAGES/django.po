@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 11:02+0100\n"
+"POT-Creation-Date: 2026-12-08 11:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8289,8 +8289,16 @@ msgid "Provisional planned work in the near future"
 msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 
 #: workbench/views.py
+msgid "Deals of closed projects"
+msgstr "Geschäfte geschlossener Projekte"
+
+#: workbench/views.py
 msgid "Deals of people who left"
 msgstr "Geschäfte von Mitarbeiter:innen, die gegangen sind"
+
+#: workbench/views.py
+msgid "Deals of closed projects of people who left"
+msgstr "Geschäfte geschlossener Projekte von Mitarbeiter:innen, die gegangen sind"
 
 #: workbench/views.py
 msgid "Offers of people who left"

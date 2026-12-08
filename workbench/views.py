@@ -62,12 +62,20 @@ def _needs_action(user, *, viewer=None, shared=True):
             "objects": PlannedWork.objects.maybe_actionable(user=user),
         })
     if has(FEATURES.DEALS):
-        rows.append({
-            "type": "deals",
-            "verbose_name_plural": Deal._meta.verbose_name_plural,
-            "url": Deal.urls["list"],
-            "objects": Deal.objects.maybe_actionable(user=user, shared=shared),
-        })
+        rows.extend((
+            {
+                "type": "deals",
+                "verbose_name_plural": Deal._meta.verbose_name_plural,
+                "url": Deal.urls["list"],
+                "objects": Deal.objects.maybe_actionable(user=user, shared=shared),
+            },
+            {
+                "type": "deals",
+                "verbose_name_plural": _("Deals of closed projects"),
+                "url": Deal.urls["list"],
+                "objects": Deal.objects.projects_closed(user=user, shared=shared),
+            },
+        ))
     if has(FEATURES.CONTROLLING):
         rows.extend((
             {
@@ -109,12 +117,20 @@ def _shared_needs_action(viewer):
     confirm"""
     rows = []
     if viewer.features[FEATURES.DEALS]:
-        rows.append({
-            "type": "deals",
-            "verbose_name_plural": _("Deals of people who left"),
-            "url": Deal.urls["list"],
-            "objects": Deal.objects.maybe_actionable(),
-        })
+        rows.extend((
+            {
+                "type": "deals",
+                "verbose_name_plural": _("Deals of people who left"),
+                "url": Deal.urls["list"],
+                "objects": Deal.objects.maybe_actionable(),
+            },
+            {
+                "type": "deals",
+                "verbose_name_plural": _("Deals of closed projects of people who left"),
+                "url": Deal.urls["list"],
+                "objects": Deal.objects.projects_closed(shared=True),
+            },
+        ))
     if viewer.features[FEATURES.CONTROLLING]:
         rows.extend((
             {

@@ -203,7 +203,12 @@ def overview(request):
         else None,
         "deals": [
             deal_out(deal, request)
-            for deal in with_related(Deal.objects.maybe_actionable(user=user))
+            for queryset in [
+                Deal.objects.maybe_actionable(user=user),
+                # Their projects are closed, decide whether won or lost
+                Deal.objects.projects_closed(user=user, shared=True),
+            ]
+            for deal in with_related(queryset)
         ]
         if features[FEATURES.DEALS]
         else None,

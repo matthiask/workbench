@@ -31,7 +31,10 @@ normale und tiefe Wahrscheinlichkeit, jeweils mit ihrer Summe. Filtere
 nach Beitragenden, um deine Geschäfte zu sehen. Das Abzeichen eines
 Geschäfts wird orange, wenn der Entscheid überfällig ist oder es lange
 offen ist. Die Startseite führt offene Geschäfte auf, zu denen du
-beiträgst, ihre Offerten nicht noch einmal.
+beiträgst, ihre Offerten nicht noch einmal. Offene Geschäfte, deren
+Projekte alle geschlossen sind, stehen separat: Das Schliessen eines
+Projekts lehnt seine noch nicht akzeptierten Offerten ab, das Geschäft
+schliesst dabei aber nichts; entscheide, ob es gewonnen oder verloren ist.
 
 ## Offerten
 

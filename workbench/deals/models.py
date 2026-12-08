@@ -2,7 +2,7 @@ import datetime as dt
 from functools import total_ordering
 
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _
@@ -100,23 +100,32 @@ class ClosingType(models.Model):
 
 
 class DealQuerySet(SearchQuerySet):
+    def _of(self, *, user=None, shared=True):
+        """Deals of the user (or those they contribute to) and, if
+        ``shared``, those of people who left (``user=None``: only those)"""
+        return self.filter(
+            (
+                Q(owned_by=user, owned_by__is_active=True)
+                | Q(
+                    id__in=user.contribution_set.values("deal"),
+                    owned_by__is_active=True,
+                )
+                if user
+                else Q(pk__in=[])
+            )
+            | (Q(owned_by__is_active=False) if shared else Q(pk__in=[]))
+        )
+
     def maybe_actionable(self, *, user=None, shared=True):
         """Open deals of the user (or those they contribute to) and, if
-        ``shared``, those of people who left (``user=None``: only those)"""
+        ``shared``, those of people who left (``user=None``: only those);
+        deals of closed projects are listed on their own
+        (``projects_closed()``)"""
         return (
             self
+            ._of(user=user, shared=shared)
             .filter(
                 Q(status=Deal.OPEN),
-                (
-                    Q(owned_by=user, owned_by__is_active=True)
-                    | Q(
-                        id__in=user.contribution_set.values("deal"),
-                        owned_by__is_active=True,
-                    )
-                    if user
-                    else Q(pk__in=[])
-                )
-                | (Q(owned_by__is_active=False) if shared else Q(pk__in=[])),
                 Q(probability__gte=Deal.HIGH)
                 | (
                     Q(probability__lt=Deal.HIGH)
@@ -126,6 +135,7 @@ class DealQuerySet(SearchQuerySet):
                     )
                 ),
             )
+            .exclude(pk__in=self.projects_closed().values("pk"))
             .select_related("owned_by")
             .order_by(
                 # The decisions which are due first
@@ -134,6 +144,26 @@ class DealQuerySet(SearchQuerySet):
                 "pk",
             )
         )
+
+    def projects_closed(self, *, user=None, shared=None):
+        """Open deals whose projects (linked directly or through their
+        offers) are all closed: closing them may have declined their other
+        offers, nothing settles the deal then. Of the user and people who
+        left like ``maybe_actionable()`` if ``user`` or ``shared`` are given"""
+        offers = Deal.related_offers.through.objects.filter(deal=OuterRef("pk"))
+        projects = Deal.related_projects.through.objects.filter(deal=OuterRef("pk"))
+        queryset = (
+            self
+            .filter(status=Deal.OPEN)
+            .filter(Exists(offers) | Exists(projects))
+            .exclude(
+                Exists(offers.filter(offer__project__closed_on__isnull=True))
+                | Exists(projects.filter(project__closed_on__isnull=True))
+            )
+        )
+        if user or shared is not None:
+            queryset = queryset._of(user=user, shared=bool(shared))
+        return queryset.select_related("owned_by").order_by("created_at", "pk")
 
     def with_archived_valuestypes(self):
         return self.filter(

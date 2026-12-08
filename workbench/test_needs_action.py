@@ -154,6 +154,46 @@ class NeedsActionTest(TestCase):
         deal.save()
         self.assertEqual(list(Offer.objects.maybe_actionable(user=user)), [offer])
 
+    @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
+    def test_deals_of_closed_projects(self):
+        """Open deals whose projects are all closed (e.g. after closing
+        declined their other offers) need a decision, also when they
+        wouldn't be listed otherwise; they're listed once"""
+        user = factories.UserFactory.create()
+        closed = factories.ProjectFactory.create(closed_on=in_days(-1))
+        accepted = factories.OfferFactory.create(project=closed, status=Offer.ACCEPTED)
+        stale = factories.DealFactory.create(
+            owned_by=user,
+            probability=Deal.LOW,
+            decision_expected_on=in_days(-200),
+        )
+        stale.related_offers.add(accepted)
+        # Projects linked directly count too
+        maintenance = factories.DealFactory.create(owned_by=user)
+        maintenance.related_projects.add(closed)
+        # Still something to win
+        running = factories.DealFactory.create(owned_by=user)
+        running.related_offers.add(factories.OfferFactory.create(status=Offer.OFFERED))
+        running.related_projects.add(closed)
+        # No projects at all
+        empty = factories.DealFactory.create(owned_by=user)
+
+        self.assertEqual(set(Deal.objects.projects_closed()), {stale, maintenance})
+        self.client.force_login(user)
+        rows = {
+            row["verbose_name_plural"]: set(row["objects"])
+            for row in self.client.get("/").context["needs_action"]
+        }
+        self.assertEqual(rows["Deals of closed projects"], {stale, maintenance})
+        self.assertEqual(rows["deals"], {running, empty})
+
+        # wb me and wb deals list them too
+        deals = self.client.get("/api/me/overview/").json()["deals"]
+        self.assertEqual(
+            {deal["id"] for deal in deals},
+            {stale.pk, maintenance.pk, running.pk, empty.pk},
+        )
+
     def test_invoices_of_inactive_users(self):
         """Invoices of people who left are listed for those who worked on
         the open project during the last 30 days, not for everyone"""
@@ -302,5 +342,6 @@ class NeedsActionTest(TestCase):
 
         before = queries()
         factories.UserFactory.create_batch(4)
-        # Planned work, deals, offers, invoices and old projects per user
-        self.assertEqual(queries() - before, 4 * 5)
+        # Planned work, deals, deals of closed projects, offers, invoices
+        # and old projects per user
+        self.assertEqual(queries() - before, 4 * 6)
