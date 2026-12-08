@@ -2579,6 +2579,73 @@ class InvoicesTest(TestCase):
             " cancelled, create a new invoice instead.",
         )
 
+    def test_sent_final_invoice_keeps_its_down_payments(self):
+        """A sent final invoice deducts the same down payments until it is
+        back in preparation, also through the API"""
+        project = factories.ProjectFactory.create()
+        kwargs = {
+            "project": project,
+            "customer": project.customer,
+            "contact": project.contact,
+            "postal_address": "Anything\nStreet\nCity",
+            "invoiced_on": in_days(0),
+            "due_on": in_days(15),
+            "status": Invoice.SENT,
+        }
+        down_payment = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT, subtotal=1000, **kwargs
+        )
+        other = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT, subtotal=500, **kwargs
+        )
+        final = factories.InvoiceFactory.create(subtotal=2500, **kwargs)
+        down_payment.down_payment_applied_to = final
+        down_payment.save()
+        final.down_payment_total = down_payment.total_excl_tax
+        final.save()
+        self.client.force_login(project.owned_by)
+        ignore = {WarningsForm.ignore_warnings_id: "maybe-unintentional-invoice-change"}
+
+        for applied in [[], [down_payment.pk, other.pk]]:
+            with self.subTest(applied=applied):
+                response = self.client.post(
+                    final.urls["update"],
+                    invoice_to_dict(final, apply_down_payment=applied, **ignore),
+                )
+                self.assertContains(
+                    response,
+                    "The down payments of a sent invoice can only change when"
+                    " it is back in preparation.",
+                )
+                response = self.client.patch(
+                    f"/api/invoices/{final.pk}/"
+                    "?ignore_warnings=maybe-unintentional-invoice-change",
+                    {"down_payments": applied},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422)
+        final.refresh_from_db()
+        self.assertEqual(final.down_payment_total, 1000)
+        self.assertEqual(list(final.down_payment_invoices.all()), [down_payment])
+
+        # Back in preparation, they change
+        response = self.client.post(
+            final.urls["update"],
+            invoice_to_dict(
+                final,
+                status=Invoice.IN_PREPARATION,
+                apply_down_payment=[other.pk],
+                **{
+                    WarningsForm.ignore_warnings_id: (
+                        "maybe-unintentional-invoice-change status-unexpected"
+                    )
+                },
+            ),
+        )
+        self.assertRedirects(response, final.urls["detail"])
+        final.refresh_from_db()
+        self.assertEqual(list(final.down_payment_invoices.all()), [other])
+
     def test_change_cancelled_invoice_with_down_payment(self):
         """Changing a cancelled invoice keeps the down payments it deducted,
         it can't be reopened"""

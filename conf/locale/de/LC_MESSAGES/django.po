@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 14:29+0100\n"
+"POT-Creation-Date: 2026-12-08 10:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1242,11 +1242,6 @@ msgstr "%(person)s (ID %(id)s) wurde archiviert. Hole die Person aus dem Archiv,
 msgid "Listed twice."
 msgstr "Doppelt aufgeführt."
 
-#: workbench/contacts/api.py workbench/contacts/forms.py
-#, python-format
-msgid "The central phone number of %(organization)s (ID %(id)s), it's shown on its people."
-msgstr "Die zentrale Telefonnummer von %(organization)s (ID %(id)s), sie wird bei deren Personen angezeigt."
-
 #: workbench/contacts/api.py
 msgid "Either use an existing organization or create a new one."
 msgstr "Verwende entweder eine existierende Organisation oder erstelle eine neue."
@@ -1439,6 +1434,11 @@ msgstr "Die zentrale Adresse von %(organization)s (ID %(id)s), sie wird bei dere
 #, python-format
 msgid "The accounts payable address of %(organization)s (ID %(id)s), it belongs to the organization."
 msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s), sie gehört zur Organisation."
+
+#: workbench/contacts/forms.py
+#, python-format
+msgid "The central phone number of %(organization)s (ID %(id)s), it's shown on its people."
+msgstr "Die zentrale Telefonnummer von %(organization)s (ID %(id)s), sie wird bei deren Personen angezeigt."
 
 #: workbench/contacts/forms.py
 msgid "This does not look right. Please add a full salutation."
@@ -3097,6 +3097,10 @@ msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistun
 #: workbench/invoices/forms.py
 msgid "Invoices which haven't been sent are deleted, not cancelled."
 msgstr "Rechnungen, die nicht versendet wurden, werden gelöscht, nicht storniert."
+
+#: workbench/invoices/forms.py
+msgid "The down payments of a sent invoice can only change when it is back in preparation."
+msgstr "Die Anzahlungen einer versandten Rechnung ändern sich erst, wenn sie wieder in Vorbereitung ist."
 
 #: workbench/invoices/forms.py
 msgid "The down payments of this invoice have been released when it was cancelled, create a new invoice instead."

@@ -51,7 +51,8 @@ Contents:
   invoiced and the final invoice deducts them; applied down payments can only
   be cancelled or change their amount after the final invoice has been
   cancelled, which releases them, or while it is in preparation, which
-  then deducts the new amount). `total` adds VAT if
+  then deducts the new amount; likewise, the final invoice only changes
+  which down payments it applies while in preparation). `total` adds VAT if
   `liable_to_vat`, rounded to 5 cents (exact halves up); the tax amount
   is `total − total_excl_tax`, so it absorbs the rounding and the printed
   lines add up.

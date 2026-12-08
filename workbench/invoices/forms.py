@@ -1113,6 +1113,22 @@ class InvoiceForm(PostalAddressSelectionForm):
             )
 
         if (
+            "apply_down_payment" in self.changed_data
+            and self.instance._orig_status in {Invoice.SENT, Invoice.PAID}
+            and data.get("status", self.instance._orig_status)
+            in {Invoice.SENT, Invoice.PAID}
+        ):
+            # The total the customer has received stays, like the down
+            # payments' side refuses changing them
+            self.add_error(
+                "apply_down_payment",
+                _(
+                    "The down payments of a sent invoice can only change when"
+                    " it is back in preparation."
+                ),
+            )
+
+        if (
             final := self.instance.down_payment_applied_to
         ) and final.status > Invoice.IN_PREPARATION:
             # The final invoice deducts the down payment, it can neither be

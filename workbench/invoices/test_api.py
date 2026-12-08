@@ -1130,12 +1130,17 @@ class InvoicesAPITest(TestCase):
         response = send(credit)
         self.assertEqual(response.status_code, 200, response.content)
 
-        # Sent invoices don't become negative later either
-        sent = invoice(subtotal=100, status=Invoice.SENT, invoiced_on=in_days(-5))
+        # Sent invoices don't become negative later either (their down
+        # payments don't change anymore, their amount does)
+        sent = invoice(subtotal=1100, status=Invoice.SENT, invoiced_on=in_days(-5))
+        down_payment.down_payment_applied_to = sent
+        down_payment.save()
+        sent.down_payment_total = down_payment.total_excl_tax
+        sent.save()
         response = self.client.patch(
             f"/api/invoices/{sent.pk}/?ignore_warnings=down-payments-exceed-total"
             "&ignore_warnings=maybe-unintentional-invoice-change",
-            {"down_payments": [down_payment.pk]},
+            {"subtotal": "100.00"},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 422, response.content)
