@@ -99,13 +99,13 @@ def oauth2(request):
     if request.user.is_authenticated and not request.GET.get("code"):
         # Another tab has signed in meanwhile
         return redirect(next or "/")
-    # The OAuth2 state is in the session too: signing in is one tab at a time
-    if next:
-        request.session[NEXT_SESSION_KEY] = next
     auth_params.setdefault("login_hint", request.COOKIES.get("login_hint", ""))
     client = GoogleOAuth2Client(request, authorization_params=auth_params)
 
     if not request.GET.get("code"):
+        # The OAuth2 state is in the session too: signing in is one tab at a
+        # time, and each attempt replaces the page of an abandoned one
+        request.session[NEXT_SESSION_KEY] = next
         return redirect(client.get_authentication_url())
 
     try:

@@ -258,3 +258,18 @@ class LoginTestCase(TestCase):
         self.assertRedirects(
             self.client.get("/accounts/oauth2/"), "/", fetch_redirect_response=False
         )
+
+    def test_next_abandoned(self):
+        """A sign-in abandoned at Google doesn't decide where the next one
+        goes"""
+        FakeFlow.EMAIL = "user@example.com"
+        FakeFlow.RAISE_EXCEPTION = False
+        factories.UserFactory.create(email=FakeFlow.EMAIL)
+
+        self.client.get("/accounts/oauth2/?next=/offers/")
+        self.client.get("/accounts/oauth2/")
+        self.assertRedirects(
+            self.client.get("/accounts/oauth2/?code=x"),
+            "/",
+            fetch_redirect_response=False,
+        )
