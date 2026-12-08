@@ -24,20 +24,6 @@ from workbench.tools.reporting import query
 from workbench.tools.validation import in_days, monday
 
 
-def _period(weeks, min, max):
-    try:
-        start = weeks.index(min)
-    except ValueError:
-        start = 0
-
-    try:
-        end = weeks.index(max)
-    except ValueError:
-        end = len(weeks) - 1
-
-    return [start, end]
-
-
 def _sorted_work(work_list):
     return sorted(
         work_list,
