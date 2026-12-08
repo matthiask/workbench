@@ -102,18 +102,27 @@ class ProjectDetailView(generic.DetailView):
         projection_basis = (
             squeeze["offered"] if projection_basis_is_sold else services_gross_margin
         )
+        # Budget transferred in covers work like invoices, projections only
+        # concern this project's invoices; transfers out leave less covered
+        # (the budget of the services stays, it's invoiced here)
+        budget_adjustment = squeeze["budget_adjustment"]
+        projection_left = projection_basis - max(budget_adjustment, Z2)
         projected_warning = None
         if not self.object.closed_on and (
             grouped_services["total_service_cost"] or has_retainer
         ):
-            if not projected_invoices_total and not squeeze["invoiced"]:
+            if (
+                not projected_invoices_total
+                and not squeeze["invoiced"]
+                and projection_left > 0
+            ):
                 projected_warning = "no_projected"
             # What has been invoiced beyond the budget may have been projected
-            elif projected_invoices_total > max(projection_basis, squeeze["invoiced"]):
+            elif projected_invoices_total > max(projection_left, squeeze["invoiced"]):
                 projected_warning = "exceeds_service_cost"
             elif (
-                projection_basis - projected_invoices_total > PROJECTED_INVOICE_LEEWAY
-                and projection_basis > squeeze["invoiced"]
+                projection_left - projected_invoices_total > PROJECTED_INVOICE_LEEWAY
+                and projection_left > squeeze["invoiced"]
             ):
                 projected_warning = "incomplete"
             elif (
@@ -129,6 +138,7 @@ class ProjectDetailView(generic.DetailView):
             and self.object.type != Project.INTERNAL
             and grouped_services["total_logged_cost"]
             - max(squeeze["invoiced"], projected_invoices_total)
+            - budget_adjustment
             > PROJECTED_INVOICE_LEEWAY
         ):
             projected_warning = "no_projected_unbudgeted"

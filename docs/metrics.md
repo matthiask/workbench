@@ -416,12 +416,14 @@ Projected invoices warnings (open projects, at most one, the first which applies
 
 Projects with an accepted budget retainer compare the projections to what has been sold instead (`project_gross_margin(project)["offered"]`, the accepted offers including the retainer minus their third party costs) when that's larger than the services' gross margin, also before anything has been released: releasing the retainer is internal, the projections are about money. The warnings below then show the accepted offers' gross margin, "exceed" reads "Projected invoices exceed what has been sold".
 
-- "No projected invoices have been entered": no projections and nothing invoiced.
-- "Projected invoices exceed the budgeted work and costs": larger than the larger of the services' and the invoiced gross margin (what has been invoiced beyond the budget may have been projected).
-- "Projected invoices appear to be incomplete": fall short of the services' gross margin by more than 1,000 (`PROJECTED_INVOICE_LEEWAY`) while the services' gross margin exceeds the invoiced gross margin.
+Budget transferred in (net, `project_gross_margin(project)["budget_adjustment"]` when positive) covers that much of the basis like an invoice: the warnings below compare the projections to the basis minus it (projections only concern the project's own invoices, transfers never use them up, so projections on top would count the budget twice). Transfers out don't raise the basis, the services are still invoiced on this project. The warnings show the budget transferred in.
+
+- "No projected invoices have been entered": no projections and nothing invoiced, and budget transferred in doesn't cover the basis.
+- "Projected invoices exceed the budgeted work and costs": larger than the larger of the services' gross margin (minus budget transferred in) and the invoiced gross margin (what has been invoiced beyond the budget may have been projected).
+- "Projected invoices appear to be incomplete": fall short of the services' gross margin (minus budget transferred in) by more than 1,000 (`PROJECTED_INVOICE_LEEWAY`) while that exceeds the invoiced gross margin.
 - "Projected invoices exceed the accepted offer total" (projects with accepted offers): larger than the larger of `project_gross_margin(project)["offered"]` and the invoiced gross margin by more than 1,000; the third party costs it shows are the total of the counting side of `accepted_offers_by_project()` minus `offered`.
 
-Without budgeted services (not internal projects): "Projected invoice total isn't large enough to cover logged work" when the logbook value (`gs.total_logged_cost`) exceeds the larger of the invoiced gross margin and the projections by more than 1,000.
+Without budgeted services (not internal projects): "Projected invoice total isn't large enough to cover logged work" when the logbook value (`gs.total_logged_cost`) exceeds the larger of the invoiced gross margin and the projections plus the net budget transfers (`budget_adjustment`: in − out, also reserved ones, like the project's gross margin) by more than 1,000; budget transferred in covers logged work like invoices, transfers out leave less.
 
 ---
 

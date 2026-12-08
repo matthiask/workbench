@@ -15,4 +15,5 @@
       &minus; {{ gs.total_service_third_party_costs|currency }}
       {% translate "third party costs" %}{% endif %})
   {% endif %}
-{% endif %}
+{% endif %}{% if squeeze.budget_adjustment > 0 %}, {% translate "budget transfers" %}:
+  {{ squeeze.budget_adjustment|currency }}{% endif %}

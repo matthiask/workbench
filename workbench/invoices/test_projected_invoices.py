@@ -13,6 +13,7 @@ from workbench.accounts.models import User
 from workbench.invoices.models import Invoice
 from workbench.invoices.tasks import send_unsent_projected_invoices_reminders
 from workbench.offers.models import Offer
+from workbench.projects.models import BudgetTransfer
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.models import FreezeDate
 from workbench.tools.testing import html_mail
@@ -371,3 +372,46 @@ class ProjectedInvoicesTest(TestCase):
         self.assertRegex(
             response.content.decode(), r"\(20’000.00\s+&minus; 2’000.00\s+discount\)"
         )
+
+    def test_projected_warning_budget_transfers(self):
+        """Budget transferred in covers work like invoices, projections on
+        top would count it twice; transfers out leave less"""
+        source = factories.ProjectFactory.create()
+        project = factories.ProjectFactory.create()
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=project,
+            title="Budget",
+            amount=Decimal(5000),
+            created_by=project.owned_by,
+        )
+        self.client.force_login(project.owned_by)
+
+        def projected_warning(project):
+            response = self.client.get(project.get_absolute_url())
+            return response.context["projected_warning"]
+
+        # Unbudgeted work
+        factories.LoggedCostFactory.create(service__project=project, cost=Decimal(5000))
+        self.assertIsNone(projected_warning(project))
+        factories.LoggedCostFactory.create(service__project=source, cost=5000)
+        self.assertEqual(projected_warning(source), "no_projected_unbudgeted")
+        response = self.client.get(source.get_absolute_url())
+        self.assertRegex(response.content.decode(), r"Budget transfers:\s+-5’000.00")
+
+        # Budgeted work
+        factories.ServiceFactory.create(project=project, cost=Decimal(5000))
+        self.assertIsNone(projected_warning(project))
+        transfer.amount = Decimal(2000)
+        transfer.save()
+        self.assertEqual(projected_warning(project), "no_projected")
+        factories.ProjectedInvoiceFactory.create(
+            project=project, gross_margin=Decimal(3000)
+        )
+        self.assertIsNone(projected_warning(project))
+        factories.ProjectedInvoiceFactory.create(
+            project=project, gross_margin=Decimal(2000)
+        )
+        self.assertEqual(projected_warning(project), "exceeds_service_cost")
+        response = self.client.get(project.get_absolute_url())
+        self.assertRegex(response.content.decode(), r"budget transfers:\s+2’000.00")

@@ -357,7 +357,9 @@
                   <br>
                   <small>
                     {% translate "logged cost"|capfirst %}: {{ gs.total_logged_cost|currency }},
-                    {% translate "invoiced"|capfirst %}: {{ squeeze.invoiced|currency }}
+                    {% translate "invoiced"|capfirst %}:
+                    {{ squeeze.invoiced|currency }}{% if squeeze.budget_adjustment %},
+                      {% translate "budget transfers"|capfirst %}: {{ squeeze.budget_adjustment|currency }}{% endif %}
                   </small>
                 </div>
               {% endif %}
