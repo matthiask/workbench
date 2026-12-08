@@ -9,34 +9,7 @@ state.
 
 ## Open
 
-Round 27 (2026-12-08), bugs and decisions to do:
-
-- Planning changes mail: offer and "is provisional" show raw audit values
-  (`None ==> 1`, `t ==> f`); removing a week in the middle lists the same
-  range on both sides (`pretty_changes_work()`, `_weeks()`).
-- Timer: a timestamp linked to a break moved to another day breaks that
-  day's slices (21h prefilled).
-- Sechseläuten moves a week earlier when the third Monday of April is in
-  Holy Week (2030: 8 April, not 15).
-- Archiving an organization archives its people without the
-  `last-outage-contact` warning.
-- `shared-phone-numbers` misses central numbers stored before the
-  normalization; `shared-email-addresses` ignores the accounts payable
-  address.
-- Coffee invites go out two Mondays in a row after ISO week 53
-  (2026-12-28 and 2027-01-04).
-- Cancelling a sent final invoice in its form can drop its down payments,
-  after which it can be reopened at the full amount.
-- Deleting an offer leaves milestones emptied of planned work behind.
-- `wb timestamps delete` and `undo` have no `--dry-run`.
-- Decided, to do: changing a deal directly between accepted and declined
-  warns (`deal-accepted`) and dates the new status today; linking an
-  offer counting on its own to an accepted deal warns (`counted-on-own`);
-  the projected invoices warning counts budget transferred in as covering
-  logged work; archiving an organization with open projects or deals
-  warns; fixed amount and services invoices warn when the project's
-  invoiced down payments stay unapplied; invoice PDFs with nothing due
-  don't ask for payment; work anniversaries are announced once.
+Nothing.
 
 ## Decided
 
@@ -185,6 +158,12 @@ Round 27 (2026-12-08), bugs and decisions to do:
   alone (decided 2026-12-08): changing the references would duplicate
   rows of statements uploaded again.
 
+- Fixed amount and services invoices warn (`down-payments-not-applied`)
+  when the project's invoiced down payments stay unapplied: when created,
+  when the ticked down payments change and when sent, not on every edit
+  of a draft (a partial invoice may leave them for the final one).
+  Invoices with nothing due ask for no payment (decided 2026-12-08).
+
 ### Offers, deals, projects and services
 
 - Service groups aren't linked to deals anymore (existing links stay);
@@ -322,6 +301,17 @@ Round 27 (2026-12-08), bugs and decisions to do:
 - Open deals whose projects are all closed aren't settled automatically
   (an accepted offer keeps them pursued): they're listed on their own in
   "Needs action" and in `/api/me/overview/` (decided 2026-12-08).
+
+- Changing a deal directly between accepted and declined dates the new
+  status today; declining an accepted deal warns (`deal-accepted`),
+  accepting a declined one doesn't (it counts in the current month).
+  Linking an offer counting on its own to an accepted deal warns
+  (`counted-on-own`), like linking a project (decided 2026-12-08).
+- The projected invoices warnings count budget transferred in as covering
+  work: without budgeted services the net transfers, with budgeted
+  services only transfers in (also for `exceeds_service_cost`, which
+  catches projections on top of a transfer); `exceeds_accepted_offer`
+  ignores transfers (decided 2026-12-08).
 
 ### Reports and key figures
 
@@ -608,6 +598,11 @@ Round 27 (2026-12-08), bugs and decisions to do:
   reorder by value) and groups (add, remove) don't map onto the person
   form's formsets (decided 2026-12-08).
 
+- Archiving an organization warns about the outage contacts its people
+  are the last for (`last-outage-contact`) and about its open projects,
+  open deals and external work on open projects (`archive-open`, decided
+  2026-12-08).
+
 ### API and CLI
 
 - `dry_run` only rolls back the database; the rule for side effects while
@@ -650,6 +645,8 @@ Round 27 (2026-12-08), bugs and decisions to do:
   owners who left (needs action covers those).
 - Brevo only receives new people and email addresses; the upload window
   stays.
+- Work anniversaries are announced once, in the mail two to three months
+  ahead (decided 2026-12-08).
 - The work anniversaries mail goes to personnel administration, in the
   PDF language; without anyone with `PERSONNEL_ADMINISTRATION` it isn't
   sent. Teams and servers named only with digits can't be looked up by
