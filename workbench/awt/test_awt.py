@@ -177,6 +177,38 @@ class AWTTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
 
+    def test_absences_across_months(self):
+        """Absences spanning several months are split by calendar days, the
+        vacation days correction is computed per month"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(
+            year=2018, working_time_model=user.working_time_model
+        )
+        user.employments.create(
+            date_from=dt.date(2018, 1, 1), percentage=100, vacation_weeks=5
+        )
+        user.absences.create(starts_on=dt.date(2018, 4, 2), days=22, reason="vacation")
+        # 30.7. - 5.8.: two of seven calendar days in July, five in August
+        user.absences.create(
+            starts_on=dt.date(2018, 7, 30),
+            ends_on=dt.date(2018, 8, 5),
+            days=7,
+            reason="vacation",
+        )
+
+        awt = annual_working_time(2018, users=[user])["statistics"][0]
+        vacation = awt["months"]["absence_vacation"]
+        self.assertAlmostEqual(vacation[6], Decimal(2))
+        self.assertAlmostEqual(vacation[7], Decimal(5))
+        self.assertAlmostEqual(awt["totals"]["absence_vacation"], Decimal(29))
+
+        # 25 available, 22 taken in April: July's 2 days are covered, 1 of
+        # August's 5 days too
+        correction = awt["months"]["vacation_days_correction"]
+        self.assertAlmostEqual(correction[6], Decimal(0))
+        self.assertAlmostEqual(correction[7], Decimal(-4))
+        self.assertAlmostEqual(awt["totals"]["vacation_days_correction"], Decimal(-4))
+
     @travel("2026-05-13 12:00")
     def test_as_of(self):
         """Balance at the end of the last month, vacation taken and planned"""
