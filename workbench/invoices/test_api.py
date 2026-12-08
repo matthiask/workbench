@@ -879,6 +879,53 @@ class InvoicesAPITest(TestCase):
         self.assertIn("attachment", response["content-disposition"])
         self.assertTrue(b"".join(response).startswith(b"%PDF"))
 
+    def test_create_errors(self):
+        """Creating invoices refuses unknown and contradicting sources with
+        an error at the field"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create()
+        self.client.force_login(project.owned_by)
+
+        def errors(data):
+            response = self.client.post(
+                "/api/invoices/", data, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            return [(e["loc"][-1], e["msg"]) for e in response.json()["detail"]]
+
+        self.assertEqual(errors({"offer": 0}), [("offer", "Unknown offer 0.")])
+        self.assertEqual(
+            errors({"offer": offer.pk, "project": project.pk}),
+            [("project", "The offer belongs to a different project.")],
+        )
+        self.assertEqual(
+            errors({"offer": offer.pk, "type": "fixed"}),
+            [("type", "Invoices of an offer are services invoices.")],
+        )
+        self.assertEqual(
+            errors({"project": 0, "subtotal": 100}),
+            [("project", "Unknown project 0.")],
+        )
+        self.assertEqual(
+            errors({"subtotal": 100}),
+            [("contact", "Invoices without project need a contact.")],
+        )
+        self.assertEqual(
+            errors({"contact": 0, "subtotal": 100}),
+            [("contact", "Unknown person 0.")],
+        )
+        self.assertEqual(
+            errors({"type": "services", "contact": project.contact.pk}),
+            [
+                ("type", "Invoices without project are fixed amount invoices."),
+            ],
+        )
+        self.assertEqual(
+            errors({"project": project.pk, "subtotal": 100, "owned_by": "nobody"}),
+            [("owned_by", "Unknown or inactive user 'nobody'.")],
+        )
+        self.assertFalse(Invoice.objects.exists())
+
     def test_create_draft_with_lines(self):
         """The lines of services invoices can differ from their services and
         sources, like in the web form; hours and costs left out come from
