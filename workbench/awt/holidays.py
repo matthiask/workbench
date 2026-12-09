@@ -184,8 +184,9 @@ def get_zurich_holidays(year):
     - Sechseläuten: 3rd Monday of April, moved to the 4th Monday if it falls
       on Easter Monday and to the 2nd Monday if it falls on the Monday of
       Holy Week (e.g. 2011, 2019 and 2030).
-    - Knabenschiessen: Monday after the 2nd Saturday of September
-      (the Saturday marks the start of the festival weekend)
+    - Knabenschiessen: Monday after the 2nd Sunday of September (the
+      festival weekend is the second weekend of September counted by its
+      Sunday, e.g. 7 to 9 September 2024)
     """
     easter_monday = EasterDay(year).get_date() + dt.timedelta(days=1)
     sechselaeuten = _nth_weekday(year, 4, 0, 3)
@@ -193,7 +194,7 @@ def get_zurich_holidays(year):
         sechselaeuten = _nth_weekday(year, 4, 0, 4)
     elif sechselaeuten == easter_monday - dt.timedelta(days=7):
         sechselaeuten = _nth_weekday(year, 4, 0, 2)
-    knabenschiessen = _nth_weekday(year, 9, 5, 2) + dt.timedelta(days=2)
+    knabenschiessen = _nth_weekday(year, 9, 6, 2) + dt.timedelta(days=1)
     return {
         sechselaeuten: ["Sechseläuten", D("0.5")],
         knabenschiessen: ["Knabenschiessen", D("0.5")],
