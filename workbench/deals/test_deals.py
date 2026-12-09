@@ -1925,6 +1925,30 @@ class DealsTest(TestCase):
 
         self.assertEqual(gross_margin_projection([project.id])[project.id], 400)
 
+    def test_unlink_project_accepted_offers_count_on_own(self):
+        """Unlinking a project from an open deal warns when its accepted
+        offers then count on their own, in a modal"""
+        offer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED, closed_on=in_days(-40)
+        )
+        deal = factories.DealFactory.create(customer=offer.project.customer)
+        deal.related_projects.add(offer.project)
+        self.client.force_login(deal.owned_by)
+
+        xhr = {"x-requested-with": "XMLHttpRequest"}
+        response = self.client.get(deal.urls["detail"])
+        self.assertContains(
+            response, f"{deal.urls['remove_project']}?modal-project={offer.project.pk}"
+        )
+        response = self.client.post(
+            deal.urls["remove_project"],
+            {"modal-project": offer.project.pk},
+            headers=xhr,
+        )
+        self.assertContains(response, 'value="offers-count-on-own"')
+        self.assertContains(response, offer.code)
+        self.assertTrue(deal.related_projects.exists())
+
     def test_unlink_project_from_accepted_deal(self):
         """Unlinking a project from an accepted deal warns: its accepted
         offers or invoiced maintenance count on their own again, also in past

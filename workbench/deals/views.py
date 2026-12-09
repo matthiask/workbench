@@ -85,8 +85,8 @@ def add_project(request, pk):
 
 
 def remove_project(request, pk):
-    """Unlink a project: at once from open deals, in a modal showing the
-    warning from accepted deals"""
+    """Unlink a project in a modal showing the warnings: from accepted deals,
+    and from open deals when its accepted offers then count on their own"""
     deal = get_object_or_404(Deal, pk=pk)
     modal = request.headers.get("x-requested-with") == "XMLHttpRequest"
     if request.method != "POST" and not modal:

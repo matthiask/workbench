@@ -976,6 +976,16 @@ class RelatedProjectForm(Form):
                     % {"project": project.code},
                     code="deal-accepted",
                 )
+            # Still covered when the deal links the offers directly
+            elif offers := (
+                offers_without_deal(ignore=self.deal)
+                .filter(project=project)
+                .exclude(deals=self.deal)
+                .order_by("_code")
+            ):
+                self.add_warning(
+                    count_on_own_warning(offers), code="offers-count-on-own"
+                )
         elif linked:
             self.add_error(
                 "project",

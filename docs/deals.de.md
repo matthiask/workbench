@@ -56,8 +56,8 @@ akzeptierte Offerten ohne Geschäft separat dazu, eine fehlende Verbindung
 zählt die Arbeit also doppelt. Workbench warnt beim Verbinden einer
 Offerte, die separat zählt: Sie zählt von da an mit dem Geschäft und
 verschwindet aus ihrem Monat, auch einem vergangenen. Umgekehrt warnt
-Workbench beim Lösen einer akzeptierten Offerte von einem offenen
-Geschäft und beim Löschen des Geschäfts: Die Offerte zählt danach separat
+Workbench beim Lösen einer akzeptierten Offerte oder ihres Projekts von
+einem offenen Geschäft und beim Löschen des Geschäfts: Die Offerte zählt danach separat
 im Monat, in dem sie akzeptiert wurde. Akzeptierte Offerten, deren Geschäfte alle
 abgelehnt wurden, zählen wie Offerten ohne Geschäft; Workbench warnt beim
 Akzeptieren einer solchen Offerte. Wurde das Geschäft doch gewonnen,
