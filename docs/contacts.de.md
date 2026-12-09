@@ -125,8 +125,8 @@ Zugangsdaten selbst).
   Notizen sagen, wie man die Sites auf ihm auflistet (Befehl, wo
   ausführen), nie Zugangsdaten.
 - Sites, die nicht mehr laufen, archivieren statt löschen, und ihre
-  Stapelrechnungen beenden: Das Archivieren einer Site mit laufenden
-  Stapelrechnungen warnt, ebenso der Wechsel zu einer anderen Kundschaft
+  Stapelrechnungen beenden: Das Archivieren oder Löschen einer Site mit
+  laufenden Stapelrechnungen warnt, ebenso der Wechsel zu einer anderen Kundschaft
   (die Rechnungen gehen weiter an die bisherige) und das Archivieren
   eines Servers mit aktiven Sites. Ein Titel, den schon eine andere Site hat, gibt
   eine Warnung: Läuft eine Site wieder, hebe stattdessen ihre Archivierung

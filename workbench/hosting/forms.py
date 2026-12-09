@@ -174,12 +174,7 @@ class SiteForm(ModelForm):
             and (running := self.instance.running_invoices())
         ):
             self.add_warning(
-                _(
-                    "The site has running recurring invoices: %s. End them or"
-                    " change them too."
-                )
-                % ", ".join(str(invoice) for invoice in running),
-                code="site-has-recurring-invoices",
+                running_invoices_warning(running), code="site-has-recurring-invoices"
             )
         return data
 
@@ -189,6 +184,31 @@ class SiteForm(ModelForm):
             for name in self.cleaned_data["domains"].splitlines()
             if name.strip()
         )
+
+
+def running_invoices_warning(running):
+    return _(
+        "The site has running recurring invoices: %s. End them or change them too."
+    ) % ", ".join(str(invoice) for invoice in running)
+
+
+class SiteDeleteForm(ModelForm):
+    """Deleting a site with running recurring invoices warns, they only lose
+    their site"""
+
+    class Meta:
+        model = Site
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if running := self.instance.running_invoices():
+            self.add_warning(
+                running_invoices_warning(running), code="site-has-recurring-invoices"
+            )
+
+    def delete(self):
+        self.instance.delete()
 
 
 @add_prefix("modal")

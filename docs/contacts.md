@@ -114,8 +114,8 @@ credentials themselves).
   notes say how to list the sites running on it (command, where to run
   it), never credentials.
 - Archive sites which don't run anymore instead of deleting them, and end
-  their recurring invoices: archiving a site with running recurring
-  invoices warns, so does moving it to another customer (the invoices
+  their recurring invoices: archiving or deleting a site with running
+  recurring invoices warns, so does moving it to another customer (the invoices
   keep billing the old one), and archiving a server with active sites.
   A title which another site has already is a
   warning: unarchive the site instead if it runs again.

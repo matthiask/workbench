@@ -297,14 +297,18 @@ def update_site(
 
 @sites.command("delete")
 @click.argument("site")
-@change_options(warnings=False)
-def delete_site(site, dry_run, as_json):
+@change_options()
+def delete_site(site, ignore_warnings, dry_run, as_json):
     """Delete a site (ID or title), e.g. one created by mistake
 
     Sites which don't run anymore are archived instead (`wb sites update
     SITE --archived`). Its contacts are deleted too, its recurring invoices
-    only lose their site."""
-    data = request("DELETE", f"hosting/sites/{site}/", params=change_params(dry_run))
+    only lose their site; running ones warn."""
+    data = request(
+        "DELETE",
+        f"hosting/sites/{site}/",
+        params=change_params(dry_run, ignore_warnings),
+    )
     echo_deleted(data, _echo_site, what=data["title"], dry_run=dry_run, as_json=as_json)
 
 

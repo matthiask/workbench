@@ -54,6 +54,21 @@ class SiteTest(TestCase):
         self.assertEqual(site.problems(), [])
         self.assertEqual(list(Site.objects.with_problems()), [])
 
+    def test_delete_with_running_invoices(self):
+        """Deleting a site with running recurring invoices warns"""
+        site = factories.SiteFactory.create()
+        factories.RecurringInvoiceFactory.create(customer=site.customer, site=site)
+        self.client.force_login(site.owned_by)
+        response = self.client.post(site.urls["delete"])
+        self.assertContains(response, 'value="site-has-recurring-invoices"')
+        self.assertTrue(Site.objects.filter(pk=site.pk).exists())
+        response = self.client.post(
+            site.urls["delete"],
+            {WarningsForm.ignore_warnings_id: "site-has-recurring-invoices"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Site.objects.filter(pk=site.pk).exists())
+
     def test_owner_left(self):
         """Active sites whose owner has left have a problem"""
         site = factories.SiteFactory.create(no_invoice_reason="Maintenance contract")

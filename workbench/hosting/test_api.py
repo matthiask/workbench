@@ -237,7 +237,7 @@ class HostingAPITest(TestCase):
 
     def test_site_delete(self):
         """Deleting a site like in the web interface: its contacts go with it,
-        recurring invoices only lose their site"""
+        recurring invoices only lose their site; running ones warn"""
         site = factories.SiteFactory.create(title="www.example.com")
         site.contacts.create(person=factories.PersonFactory.create(), role="outage")
         invoice = factories.RecurringInvoiceFactory.create(
@@ -247,12 +247,22 @@ class HostingAPITest(TestCase):
         )
 
         response = self.client.delete("/api/hosting/sites/www.example.com/?dry_run=1")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            response.json()["detail"][0]["code"], "site-has-recurring-invoices"
+        )
+        response = self.client.delete(
+            "/api/hosting/sites/www.example.com/?dry_run=1"
+            "&ignore_warnings=site-has-recurring-invoices"
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["id"], site.pk)
         self.assertEqual(response.json()["recurring_invoices"][0]["id"], invoice.pk)
         self.assertTrue(Site.objects.filter(pk=site.pk).exists())
 
-        response = self.client.delete(f"/api/hosting/sites/{site.pk}/")
+        response = self.client.delete(
+            f"/api/hosting/sites/{site.pk}/?ignore_warnings=site-has-recurring-invoices"
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["title"], "www.example.com")
         self.assertFalse(Site.objects.filter(pk=site.pk).exists())

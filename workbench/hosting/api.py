@@ -23,6 +23,7 @@ from workbench.hosting.forms import (
     ServerForm,
     ServerSearchForm,
     SiteContactForm,
+    SiteDeleteForm,
     SiteForm,
     SiteSearchForm,
 )
@@ -491,16 +492,30 @@ def site_update(
 
 
 @router.delete("/hosting/sites/{site_id}/", response=SiteOut)
-def site_delete(request, site_id: str, *, dry_run: DryRun = False):
+def site_delete(
+    request,
+    site_id: str,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
+):
     """Delete a site (by ID or title) like in the web interface, e.g. one
     created by mistake; sites which don't run anymore are archived instead
 
     Its contacts are deleted too, its recurring invoices stay and only lose
     their site (they're in the returned site, with the controlling
-    feature). Returns the deleted site."""
+    feature); running ones warn (``site-has-recurring-invoices``). Returns
+    the deleted site."""
     site = _site(site_id)
     result = _site_out(site, request)
-    delete_with_form(site, request, loc=["path", "site_id"], dry_run=dry_run)
+    delete_with_form(
+        site,
+        request,
+        loc=["path", "site_id"],
+        delete_form_class=SiteDeleteForm,
+        ignore_warnings=ignore_warnings,
+        dry_run=dry_run,
+    )
     return result
 
 

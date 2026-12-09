@@ -6,6 +6,7 @@ from workbench.hosting.forms import (
     ServerForm,
     ServerSearchForm,
     SiteContactForm,
+    SiteDeleteForm,
     SiteForm,
     SiteSearchForm,
 )
@@ -45,7 +46,9 @@ urlpatterns = [
     ),
     path(
         "sites/<int:pk>/delete/",
-        hosting_only(generic.DeleteView.as_view(model=Site)),
+        hosting_only(
+            generic.DeleteView.as_view(model=Site, delete_form_class=SiteDeleteForm)
+        ),
         name="hosting_site_delete",
     ),
     path(
