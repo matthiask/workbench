@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
-from django.utils.translation import deactivate_all
+from django.utils.translation import deactivate_all, override
 from time_machine import travel
 
 from workbench import factories
@@ -93,7 +93,10 @@ class OldProjectsTest(TestCase):
         self.assertEqual(
             {row["project"] for row in rows["to_close"]}, {old, maintenance}
         )
-        stale = {row["project"]: row["reasons"] for row in rows["stale"]}
+        stale = {
+            row["project"]: [str(reason) for reason in row["reasons"]]
+            for row in rows["stale"]
+        }
         self.assertEqual(set(stale), {in_preparation, planned, not_invoiced})
         self.assertEqual(stale[in_preparation], ["An invoice is in preparation."])
         self.assertIn("1’000.00 of accepted offers", stale[not_invoiced][0])
@@ -174,7 +177,9 @@ class OldProjectsTest(TestCase):
 
         rows = old_projects()
         self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
+        ]
         self.assertIn(str(deal), reason)
 
         # Not when the deal's other offers aren't pursued anymore
@@ -197,7 +202,9 @@ class OldProjectsTest(TestCase):
         )
         rows = old_projects()
         self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
+        ]
         self.assertIn("30.11.2026", reason)
 
     def test_paid_service_periods(self):
@@ -257,7 +264,9 @@ class OldProjectsTest(TestCase):
         deal.related_offers.add(sent)
         rows = old_projects()
         self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
+        ]
         self.assertIn(str(deal), reason)
 
         deal.decision_expected_on = dt.date(2026, 10, 1)
@@ -274,7 +283,10 @@ class OldProjectsTest(TestCase):
         self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
         deal.related_projects.add(project)
         self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
-        ((reason,),) = [row["reasons"] for row in old_projects()["stale"]]
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]]
+            for row in old_projects()["stale"]
+        ]
         self.assertIn(str(deal), reason)
 
         deal.decision_expected_on = dt.date(2026, 10, 1)
@@ -300,7 +312,9 @@ class OldProjectsTest(TestCase):
         deal.related_offers.add(group)
         rows = old_projects()
         self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
+        ]
         self.assertIn(str(deal), reason)
 
     def test_accepted_offer_back_in_preparation(self):
@@ -545,6 +559,22 @@ class ClosingMailsTest(TestCase):
         url = Project.urls["list"] + "?s=to-be-closed"
         self.assertIn(url, message.body)
         self.assertIn(url, html_mail(message))
+
+    def test_reasons_in_owners_language(self):
+        """The reasons keeping projects open are in the owner's language,
+        also when the task runs in the installation's language"""
+        project = old_project()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            status=Invoice.IN_PREPARATION,
+            invoiced_on=dt.date(2026, 6, 1),
+        )
+        with override("de"):
+            close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        self.assertIn("An invoice is in preparation.", message.body)
 
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_owners_who_left(self):

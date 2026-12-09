@@ -6,6 +6,7 @@ people with PRODUCTIVITY get a digest of what has been closed."""
 
 import datetime as dt
 from collections import defaultdict
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.cache import cache
@@ -13,7 +14,7 @@ from django.db import transaction
 from django.db.models import F, Max, Q
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.utils import timezone
-from django.utils.translation import gettext as _, override
+from django.utils.translation import gettext as _, gettext_noop, override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
@@ -124,6 +125,39 @@ def work_not_invoiced(projects):
     }
 
 
+DECISION_EXPECTED = gettext_noop(
+    "The decision on the deal %(deal)s is expected on %(date)s."
+)
+
+
+class Reason:
+    """A reason keeping a project open, translated when rendered (in the
+    language of the mail's recipient, not the task's)"""
+
+    def __init__(self, message, **params):
+        self.message = message
+        self.params = params
+
+    def __eq__(self, other):
+        return isinstance(other, Reason) and (self.message, self.params) == (
+            other.message,
+            other.params,
+        )
+
+    __hash__ = None
+
+    def __str__(self):
+        params = {
+            key: local_date_format(value)
+            if isinstance(value, dt.date)
+            else f"{settings.WORKBENCH.CURRENCY} {currency(value)}"
+            if isinstance(value, Decimal)
+            else value
+            for key, value in self.params.items()
+        }
+        return _(self.message) % params if params else _(self.message)
+
+
 def _blockers(projects, today):
     """What keeps projects open, as ``{project_id: [reason, ...]}``"""
     ids = [project.id for project in projects]
@@ -133,7 +167,9 @@ def _blockers(projects, today):
             project__in=ids, status=Invoice.IN_PREPARATION
         ).values_list("project", flat=True)
     ):
-        reasons[project_id].append(_("An invoice is in preparation."))
+        reasons[project_id].append(
+            Reason(gettext_noop("An invoice is in preparation."))
+        )
     this_week = monday(today)
     planned = {
         work.project_id
@@ -149,7 +185,11 @@ def _blockers(projects, today):
     }
     for project_id in planned:
         reasons[project_id].append(
-            _("Work is planned in the future or projected invoices are open.")
+            Reason(
+                gettext_noop(
+                    "Work is planned in the future or projected invoices are open."
+                )
+            )
         )
     # Closing would accept them again without invoicing them
     for offer in Offer.objects.filter(
@@ -157,8 +197,13 @@ def _blockers(projects, today):
     ).order_by("pk"):
         if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
             reasons[offer.project_id].append(
-                _("The accepted offer %(offer)s has been put back into preparation.")
-                % {"offer": offer}
+                Reason(
+                    gettext_noop(
+                        "The accepted offer %(offer)s has been put back into"
+                        " preparation."
+                    ),
+                    offer=offer,
+                )
             )
     # Closing would decline sent offers which are still valid (offers of
     # accepted deals keep their status)
@@ -169,8 +214,11 @@ def _blockers(projects, today):
         .order_by("pk")
     ):
         reasons[offer.project_id].append(
-            _("The offer %(offer)s is valid until %(date)s.")
-            % {"offer": offer, "date": local_date_format(offer.valid_until)}
+            Reason(
+                gettext_noop("The offer %(offer)s is valid until %(date)s."),
+                offer=offer,
+                date=offer.valid_until,
+            )
         )
     # Offers (also service groups) of open deals with their decision ahead,
     # sent offers of open deals still pursued with offers elsewhere: the
@@ -184,11 +232,7 @@ def _blockers(projects, today):
                 continue
             if deal.decision_expected_on and deal.decision_expected_on >= today:
                 reasons[offer.project_id].append(
-                    _("The decision on the deal %(deal)s is expected on %(date)s.")
-                    % {
-                        "deal": deal,
-                        "date": local_date_format(deal.decision_expected_on),
-                    }
+                    Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
                 )
             elif (
                 offer.status == Offer.OFFERED
@@ -198,8 +242,13 @@ def _blockers(projects, today):
                 .exists()
             ):
                 reasons[offer.project_id].append(
-                    _("The offer %(offer)s belongs to the open deal %(deal)s.")
-                    % {"offer": offer, "deal": deal}
+                    Reason(
+                        gettext_noop(
+                            "The offer %(offer)s belongs to the open deal %(deal)s."
+                        ),
+                        offer=offer,
+                        deal=deal,
+                    )
                 )
     # Deals linking projects directly (maintenance, mandates) likewise
     for deal in Deal.objects.filter(
@@ -207,10 +256,7 @@ def _blockers(projects, today):
         status=Deal.OPEN,
         decision_expected_on__gte=today,
     ).annotate(project_id=F("related_projects")):
-        reason = _("The decision on the deal %(deal)s is expected on %(date)s.") % {
-            "deal": deal,
-            "date": local_date_format(deal.decision_expected_on),
-        }
+        reason = Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
         if reason not in reasons[deal.project_id]:  # Also linked by offers
             reasons[deal.project_id].append(reason)
     offered = accepted_offers_by_project(ids)
@@ -218,8 +264,12 @@ def _blockers(projects, today):
     for project_id, row in offered.items():
         if (missing := row["total"] - invoiced[project_id]) > 0:
             reasons[project_id].append(
-                _("%(amount)s of accepted offers haven't been invoiced.")
-                % {"amount": f"{settings.WORKBENCH.CURRENCY} {currency(missing)}"}
+                Reason(
+                    gettext_noop(
+                        "%(amount)s of accepted offers haven't been invoiced."
+                    ),
+                    amount=missing,
+                )
             )
     return reasons
 
