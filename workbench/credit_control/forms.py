@@ -151,6 +151,11 @@ class CreditEntryForm(ModelForm):
             and invoice.closed_on == self.initial.get("value_date")
         ):
             invoice.closed_on = instance.value_date
+            # The details mark_invoice_as_paid() added
+            invoice.payment_notice = invoice.payment_notice.replace(
+                f"{local_date_format(self.initial['value_date'])}, {instance.ledger.name},",
+                f"{local_date_format(instance.value_date)}, {instance.ledger.name},",
+            )
             invoice.save()
         return instance
 

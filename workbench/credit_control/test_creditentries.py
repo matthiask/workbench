@@ -17,6 +17,7 @@ from workbench.credit_control.models import CreditEntry
 from workbench.credit_control.parsers import parse_zkb_csv
 from workbench.invoices.models import Invoice
 from workbench.reporting.models import FreezeDate
+from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import check_code, messages
 from workbench.tools.validation import in_days
@@ -529,7 +530,8 @@ class CreditEntriesTest(TestCase):
 
     def test_correct_value_date(self):
         """Correcting the value date of a payment moves its invoice's payment
-        date, unless that has been changed since"""
+        date (also of frozen invoices) and the date in its payment notice,
+        unless that has been changed since"""
         invoice = factories.InvoiceFactory.create(
             subtotal=100,
             liable_to_vat=False,
@@ -556,9 +558,19 @@ class CreditEntriesTest(TestCase):
                 },
             )
 
+        # Also of frozen invoices, and in the details of the payment notice
+        invoice.archived_at = timezone.now()
+        invoice.payment_notice = (
+            f"{local_date_format(in_days(-2))}, {entry.ledger.name}, 100.00: Rechnung"
+        )
+        invoice.save()
         self.assertRedirects(post(in_days(-3)), entry.urls["detail"])
         invoice.refresh_from_db()
         self.assertEqual(invoice.closed_on, in_days(-3))
+        self.assertEqual(
+            invoice.payment_notice,
+            f"{local_date_format(in_days(-3))}, {entry.ledger.name}, 100.00: Rechnung",
+        )
 
         invoice.closed_on = in_days(-1)
         invoice.save()
