@@ -672,6 +672,9 @@ class LastMonthDateRangeFilterForm(DateRangeFilterForm):
 class DateRangeAndTeamFilterForm(DateRangeFilterForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Anonymized users only when filtering by them (links)
+        team = str(self.data.get("team") or "")
+        include = -int(team) if team.startswith("-") and team[1:].isdigit() else None
 
         self.fields["team"] = forms.TypedChoiceField(
             choices=[
@@ -691,7 +694,9 @@ class DateRangeAndTeamFilterForm(DateRangeFilterForm):
                     _("Inactive users"),
                     [
                         (-user.id, str(user))
-                        for user in User.objects.filter(is_active=False)
+                        for user in User.objects.filter(
+                            Q(anonymized_on=None) | Q(pk=include), is_active=False
+                        )
                     ],
                 ],
             ],

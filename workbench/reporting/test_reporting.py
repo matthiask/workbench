@@ -461,6 +461,29 @@ class ReportingTest(TestCase):
         self.assertTrue(form.is_valid())
         self.assertEqual(set(form.users()), {user2})
 
+    def test_teams_filter_anonymized_users(self):
+        """Anonymized users aren't listed, except when filtering by them"""
+        req = RequestFactory().get("/")
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today()
+        )
+        inactive = factories.UserFactory.create(is_active=False)
+
+        def users(form):
+            return {
+                value
+                for _group, choices in form.fields["team"].choices[1:]
+                for value, _label in choices
+            }
+
+        form = DateRangeAndTeamFilterForm({}, request=req)
+        self.assertIn(-inactive.id, users(form))
+        self.assertNotIn(-anonymized.id, users(form))
+
+        form = DateRangeAndTeamFilterForm({"team": -anonymized.id}, request=req)
+        self.assertTrue(form.is_valid())
+        self.assertEqual(set(form.users()), {anonymized})
+
     def test_projected_gross_margin_skips_empty_projections(self):
         """Projections of zero don't keep the open amount from older ones"""
         project = factories.ProjectFactory.create()
