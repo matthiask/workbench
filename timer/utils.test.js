@@ -4,6 +4,7 @@ import { test } from "node:test"
 import {
   arrange,
   breakFields,
+  breakTooShort,
   colorClass,
   formatDate,
   formatTime,
@@ -44,6 +45,13 @@ test("breaks are local and can't span midnight", () => {
     if (tz === undefined) delete process.env.TZ
     else process.env.TZ = tz
   }
+})
+
+test("breaks within a minute are too short to save", () => {
+  const startedAt = new Date("2021-10-18T12:00:10+02:00").getTime() / 1000
+  const fields = (end) => breakFields(startedAt, new Date(end))
+  assert.equal(breakTooShort(fields("2021-10-18T12:00:50+02:00")), true)
+  assert.equal(breakTooShort(fields("2021-10-18T12:01:05+02:00")), false)
 })
 
 test("time input: h:m:s, m:s, seconds or hours with decimals", () => {

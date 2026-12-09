@@ -26,6 +26,12 @@ export function breakFields(startedAt, endedAt) {
   }
 }
 
+// Breaks are saved in minutes: one ending in the minute it started (e.g.
+// clicked by mistake) would be rejected, it's dropped instead.
+export function breakTooShort(fields) {
+  return fields.starts_at === fields.ends_at
+}
+
 // Seconds from what's entered when overwriting a time: h:m:s, m:s (one
 // colon is NOT interpreted as h:m), hours with a decimal point or comma
 // ("1.5", "1,5") or seconds. Anything else, also negative values, is NaN.

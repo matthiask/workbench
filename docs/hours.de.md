@@ -192,7 +192,8 @@ Ein Klick auf die Zeit einer Aktivität oder einer laufenden Pause
 oder 1,5) oder Sekunden.
 
 Eine Pause im Timer endet, wenn du sie speicherst oder eine andere
-Aktivität startest. Pausen können nicht über Mitternacht gehen: Eine
+Aktivität startest; endet sie in der Minute, in der sie begonnen hat,
+wird sie verworfen. Pausen können nicht über Mitternacht gehen: Eine
 Pause, die an einem anderen Tag begonnen hat, wird nicht gespeichert,
 sondern bleibt im Timer. Öffne ihr Formular, um sie mit dem richtigen
 Ende zu erfassen, oder setze sie zurück.

@@ -1,6 +1,7 @@
 import { gettext } from "./i18n.js"
 import {
   breakFields,
+  breakTooShort,
   containsJSON,
   createIdentifier,
   formatDate,
@@ -97,6 +98,14 @@ export async function saveBreak(dispatch, activity, { reload = true } = {}) {
   const fields = breakFields(activity.startedAt, new Date())
   if (!fields) {
     alert(BREAK_SPANS_DAYS())
+    return
+  }
+  if (breakTooShort(fields)) {
+    dispatch({
+      type: "UPDATE_ACTIVITY",
+      id: activity.id,
+      fields: { startedAt: null, description: "" },
+    })
     return
   }
 
