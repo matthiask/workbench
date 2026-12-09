@@ -864,6 +864,16 @@ class InvoicesAPITest(TestCase):
         credit = Invoice.objects.get(pk=response.json()["id"])
         self.assertEqual(credit.type, Invoice.CREDIT)
         self.assertEqual(credit.subtotal, Decimal("-100.00"))
+        # Services invoices calculate their subtotal
+        service = factories.ServiceFactory.create(project=project, cost=500)
+        response = create(
+            {"project": project.pk, "services": [service.pk], "subtotal": 999},
+            "?ignore_warnings=already-one-in-preparation",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "subtotal"]
+        )
 
         # Warnings are errors unless forced
         address = {"postal_address": "Short\nAddress"}
