@@ -650,6 +650,21 @@ class CreditEntriesTest(TestCase):
         entries = parse_zkb_csv(data)
         self.assertEqual([entry["reference_number"] for entry in entries], ["Z1"])
 
+    def test_zkb_long_payment_notice(self):
+        """Payment notices are cut to their field's length, e.g. of
+        collective credits listing many payers"""
+        details = ", ".join(f"Muster {i} AG Rechnung {i}" for i in range(60))
+        data = (
+            b"Datum;Buchungstext;Zahlungszweck;Details;ZKB-Referenz;Referenznummer;"
+            b"Belastung CHF;Gutschrift CHF;Valuta;Saldo CHF\n"
+            b"02.11.2026;Sammelgutschrift;;"
+            + details.encode()
+            + b";Z1;;;100.00;02.11.2026;\n"
+        )
+        [entry] = parse_zkb_csv(data)
+        self.assertEqual(len(entry["payment_notice"]), 1000)
+        self.assertTrue(entry["payment_notice"].startswith("Sammelgutschrift; Muster"))
+
     def test_zkb_empty_reference(self):
         """Rows without ZKB reference get a stable reference derived from
         the row, identical rows on the same day are kept apart"""

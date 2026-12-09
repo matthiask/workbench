@@ -6,6 +6,7 @@ from collections import Counter
 from decimal import Decimal, InvalidOperation
 
 from django.utils.encoding import force_str
+from django.utils.text import Truncator
 
 
 def parse_zkb_csv(data):
@@ -61,6 +62,7 @@ def parse_zkb_csv(data):
                 "reference_number": reference,
                 "value_date": day,
                 "total": amount,
-                "payment_notice": payment_notice,
+                # The reference above uses the whole text
+                "payment_notice": Truncator(payment_notice).chars(1000),
             })
     return entries
