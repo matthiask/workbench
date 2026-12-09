@@ -689,20 +689,8 @@ class SetStatusForm(ModelForm):
                 % {"offers": ", ".join(str(offer) for offer in copies)},
                 code="offer-and-copy",
             )
-        if data.get("status") == Deal.DECLINED and (
-            staying := self.instance.related_offers.filter(
-                status=Offer.ACCEPTED
-            ).exclude(pk__in=[offer.pk for offer in data.get("related_offers", ())])
-        ):
-            self.add_warning(
-                _(
-                    "These offers stay accepted and count as accepted offers"
-                    " without deal afterwards: %(offers)s. Select them to"
-                    " decline them too."
-                )
-                % {"offers": ", ".join(str(offer) for offer in staying)},
-                code="accepted-offers-stay",
-            )
+        if data.get("status") == Deal.DECLINED:
+            self._warn_about_offers_staying_accepted(data)
         if (closed_on := data.get("closed_on")) and closed_on > in_days(90):
             self.add_warning(
                 _(
@@ -712,6 +700,29 @@ class SetStatusForm(ModelForm):
             )
 
         return data
+
+    def _warn_about_offers_staying_accepted(self, data):
+        """Accepted offers count on their own after declining the deal"""
+        if staying := self.instance.related_offers.filter(
+            status=Offer.ACCEPTED
+        ).exclude(pk__in=[offer.pk for offer in data.get("related_offers", ())]):
+            self.add_warning(
+                _(
+                    "These offers stay accepted and count as accepted offers"
+                    " without deal afterwards: %(offers)s. Select them to"
+                    " decline them too."
+                )
+                % {"offers": ", ".join(str(offer) for offer in staying)},
+                code="accepted-offers-stay",
+            )
+        # Offers covered only by linking their project directly
+        if (
+            offers := offers_without_deal(ignore=self.instance)
+            .filter(project__deals=self.instance)
+            .exclude(deals=self.instance)
+            .order_by("_code")
+        ):
+            self.add_warning(count_on_own_warning(offers), code="offers-count-on-own")
 
     def _offers_and_copies(self, selected):
         """Selected offers sharing their project and title with another

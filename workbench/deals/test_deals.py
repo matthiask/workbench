@@ -1949,6 +1949,34 @@ class DealsTest(TestCase):
         self.assertContains(response, offer.code)
         self.assertTrue(deal.related_projects.exists())
 
+    def test_declining_open_deal_project_accepted_offers_count_on_own(self):
+        """Declining an open deal linking a project directly warns when the
+        project's accepted offers then count on their own"""
+        offer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED, closed_on=in_days(-40)
+        )
+        deal = factories.DealFactory.create(customer=offer.project.customer)
+        deal.related_projects.add(offer.project)
+        self.client.force_login(deal.owned_by)
+
+        url = deal.urls["set_status"] + f"?status={Deal.DECLINED}"
+        data = {
+            "closed_on": dt.date.today().isoformat(),
+            "closing_type": factories.ClosingTypeFactory.create(
+                represents_a_win=False
+            ).pk,
+        }
+        response = self.client.post(url, data)
+        self.assertContains(response, 'value="offers-count-on-own"')
+        self.assertContains(response, offer.code)
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.OPEN)
+
+        response = self.client.post(
+            url, data | {WarningsForm.ignore_warnings_id: "offers-count-on-own"}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+
     def test_unlink_project_from_accepted_deal(self):
         """Unlinking a project from an accepted deal warns: its accepted
         offers or invoiced maintenance count on their own again, also in past
