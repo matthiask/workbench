@@ -1925,6 +1925,20 @@ class DealsTest(TestCase):
 
         self.assertEqual(gross_margin_projection([project.id])[project.id], 400)
 
+    def test_link_offer_of_internal_project(self):
+        """Offers of internal projects can't be linked to deals, like the
+        internal projects themselves"""
+        offer = factories.OfferFactory.create(
+            project=factories.ProjectFactory.create(type=Project.INTERNAL)
+        )
+        deal = factories.DealFactory.create(customer=offer.project.customer)
+        self.client.force_login(deal.owned_by)
+        response = self.client.post(deal.urls["add_offer"], {"modal-offer": offer.pk})
+        self.assertContains(
+            response, "Offers of internal projects can&#x27;t be linked"
+        )
+        self.assertFalse(deal.related_offers.exists())
+
     def test_unlink_project_accepted_offers_count_on_own(self):
         """Unlinking a project from an open deal warns when its accepted
         offers then count on their own, in a modal"""

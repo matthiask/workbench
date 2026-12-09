@@ -854,6 +854,10 @@ class RelatedOfferForm(Form):
                 )
                 % {"offer": offer.code, "status": offer.get_status_display()},
             )
+        elif offer.project.type == Project.INTERNAL:
+            self.add_error(
+                "offer", _("Offers of internal projects can't be linked to deals.")
+            )
         elif not late and offer.status not in LINKABLE_OFFER_STATUSES:
             self.add_error(
                 "offer",

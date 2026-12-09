@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 13:32+0100\n"
+"POT-Creation-Date: 2026-12-09 13:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2266,6 +2266,10 @@ msgstr "Die Offerte %(offer)s ist bereits mit diesem Geschäft verbunden."
 #, python-format
 msgid "The offer %(offer)s is %(status)s, declined and discarded offers and service groups can't be linked to accepted deals."
 msgstr "Die Offerte %(offer)s hat den Status «%(status)s», abgelehnte und verworfene Offerten und Leistungsgruppen lassen sich nicht mit akzeptierten Geschäften verbinden."
+
+#: workbench/deals/forms.py
+msgid "Offers of internal projects can't be linked to deals."
+msgstr "Offerten interner Projekte lassen sich nicht mit Geschäften verbinden."
 
 #: workbench/deals/forms.py
 #, python-format
