@@ -271,7 +271,7 @@ def timestamp_split(
     itself ends (STOP); a START starts the first part, new STARTs the
     others. All of them get the timestamp's notes and the slice's
     project and service. Slices whose hours have been logged can't be
-    split. Returns the parts' timestamps."""
+    split. Returns the parts' timestamps, chronological."""
     timestamp = _timestamp(request, timestamp, day)
     if not (slice := splittable_slice(timestamp)):
         raise ValidationError([
@@ -283,7 +283,9 @@ def timestamp_split(
     form = SplitTimestampForm({"parts": data.parts}, request=request, slice=slice)
     validate_form(form)
     with transaction.atomic():
-        parts = [*form.save(timestamp), timestamp]
+        parts = sorted(
+            [*form.save(timestamp), timestamp], key=lambda part: part.created_at
+        )
         day = localdate(timestamp.created_at)
         codes = _codes(timestamp.user, day)
         slices = {

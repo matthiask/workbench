@@ -329,6 +329,30 @@ class TimestampsAPITest(TestCase):
         self.assertEqual(split(other.pk, parts=2).status_code, 404)
         self.assertEqual(split("T2", "?day=2020-01-01", parts=2).status_code, 404)
 
+    def test_split_start(self):
+        """The parts of a split START are chronological too, the START itself
+        starts the first one"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        start = Timestamp.objects.create(
+            user=user,
+            type=Timestamp.START,
+            created_at=dt.datetime.fromisoformat("2026-10-30T09:00:00+01:00"),
+            notes="A",
+        )
+        Timestamp.objects.create(
+            user=user,
+            type=Timestamp.START,
+            created_at=dt.datetime.fromisoformat("2026-10-30T10:00:00+01:00"),
+        )
+        data = self.client.post(
+            f"/api/timestamps/{start.pk}/split/",
+            {"parts": 2},
+            content_type="application/json",
+        ).json()
+        self.assertEqual([part["code"] for part in data], ["T1", "T2"])
+        self.assertEqual(data[0]["id"], start.pk)
+
     def test_split_logged(self):
         """Timestamps linked to logged hours cannot be split"""
         hours = factories.LoggedHoursFactory.create()

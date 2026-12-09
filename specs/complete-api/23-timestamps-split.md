@@ -22,7 +22,8 @@ decisions first.
   `day`, today by default) or an ID like for `DELETE
   /api/timestamps/{timestamp}/` (the lookup is shared now). Only the own
   timestamps (others are 404). Returns the parts' timestamps
-  (`list[TimestampOut]`, chronological, the original timestamp last),
+  (`list[TimestampOut]`, chronological: the original timestamp is the
+  last part of a STOP and the first of a START),
   each with its slice; codes are renumbered.
 - `SplitTimestampForm` validates `parts` (at least 2, at most the slice's
   tenths of an hour) and now does the splitting (`save(timestamp)`) for
