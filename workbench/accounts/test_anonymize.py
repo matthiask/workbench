@@ -398,6 +398,33 @@ class AnonymizeTest(TestCase):
         self.assertFalse(shared.is_archived)
         self.assertFalse(unrelated.is_archived)
 
+    def test_keeps_contacts_in_use(self):
+        """Organizations in use (e.g. an active site, a running recurring
+        invoice or an open project) and the last contacts for outages of
+        active sites stay; organizations left without active people of
+        others are archived"""
+        user = deactivated()
+        other = factories.UserFactory.create()
+        hosting = factories.OrganizationFactory.create(primary_contact=user)
+        outage = factories.PersonFactory.create(
+            primary_contact=user, organization=hosting
+        )
+        site = factories.SiteFactory.create(customer=hosting, owned_by=other)
+        site.contacts.create(person=outage, role="outage")
+        customer = factories.OrganizationFactory.create(primary_contact=user)
+        factories.ProjectFactory.create(customer=customer, owned_by=other)
+        left = factories.OrganizationFactory.create(primary_contact=other)
+        last = factories.PersonFactory.create(primary_contact=user, organization=left)
+
+        anonymize(user)
+        for obj in [hosting, outage, customer, left, last]:
+            obj.refresh_from_db()
+        self.assertFalse(hosting.is_archived)
+        self.assertFalse(outage.is_archived)
+        self.assertFalse(customer.is_archived)
+        self.assertTrue(last.is_archived)
+        self.assertTrue(left.is_archived)
+
     def test_failing_part_way(self):
         """Users anonymized before a failure lose their initials in the audit
         log too"""

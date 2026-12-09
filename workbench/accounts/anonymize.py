@@ -21,7 +21,11 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import APIToken, User
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import Absence, Employment, VacationDaysOverride
-from workbench.contacts.models import Organization, Person
+from workbench.contacts.models import (
+    Organization,
+    Person,
+    archive_organization_without_people,
+)
 from workbench.logbook.models import Break
 from workbench.projects.models import InternalTypeUser
 from workbench.timer.models import Timestamp
@@ -103,6 +107,31 @@ def anonymize_users():
             forget_audit_user_names([user.pk])
 
 
+def _archive_contacts(user):
+    """Nobody reassigned them in ten years: archived, using them unarchives
+    them. The last contacts for outages of active sites stay, so do
+    organizations with active people of others or in use (open projects or
+    deals, active sites, running recurring invoices), like when archiving
+    contacts by hand; organizations left without active people are archived
+    too"""
+    from workbench.contacts.forms import last_outage_contact_warning
+
+    organizations = set(
+        Organization.objects.filter(primary_contact=user, is_archived=False)
+    )
+    for person in Person.objects.filter(
+        primary_contact=user, is_archived=False
+    ).select_related("organization"):
+        if last_outage_contact_warning(person):
+            continue
+        person.is_archived = True
+        person.save()
+        if person.organization:
+            organizations.add(person.organization)
+    for organization in sorted(organizations, key=lambda o: o.pk):
+        archive_organization_without_people(organization)
+
+
 def anonymize(user):
     # Admin log entries by the user and about the user and their rows
     about = Q(
@@ -121,14 +150,7 @@ def anonymize(user):
         model.objects.filter(user=user).delete()
     APIToken.objects.filter(user=user).delete()
     Employment.objects.filter(user=user).update(notes="")
-    # Nobody reassigned them in ten years: archived, using them unarchives
-    # them; organizations with active people of others stay
-    Person.objects.filter(primary_contact=user, is_archived=False).update(
-        is_archived=True
-    )
-    Organization.objects.filter(primary_contact=user, is_archived=False).exclude(
-        people__is_archived=False
-    ).update(is_archived=True)
+    _archive_contacts(user)
     user.pinned_projects.clear()
     user.pinned_services.clear()
     user.teams.clear()

@@ -92,7 +92,10 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
   People and organizations still having them as their primary contact
   are archived (reassigning needs a short name, suggestions still
   work; using them unarchives them; organizations with active people
-  of others stay), decided 2026-12-04.
+  of others stay), decided 2026-12-04. Like when archiving by hand, the
+  last contacts for outages of active sites and organizations in use
+  (`organization_in_use()`) stay, organizations left without active
+  people are archived, decided 2026-12-09.
   Squeeze's expected figures read the absences and internal types (and
   the specialist field), so squeeze refuses periods starting more than
   ten years ago (decided 2026-12-04).
