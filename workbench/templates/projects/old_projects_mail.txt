@@ -17,6 +17,7 @@
 {{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
   {% translate "Closes on" %} {{ row.closes_on|local_date_format }}, {% translate "last activity" %} {{ row.last_activity|local_date_format }}
 {% if row.offers %}  {% translate "Offers which will be declined or discarded" %}: {{ row.offers|plain_list }}
+{% endif %}{% if row.deals %}  {% translate "Deals which will be declined" %}: {{ row.deals|plain_list }}
 {% endif %}{% include "projects/_work_not_invoiced.txt" %}{% if row.heads_up %}  {% blocktranslate with date=row.closes_on|local_date_format %}Invoice it by {{ date }}, else it's written off.{% endblocktranslate %}
 {% endif %}{% endfor %}
 {% translate "To keep a project open, work on it: log the time you spend (also a short follow-up mail or a call), invoice what’s left or check the open to-dos." %}

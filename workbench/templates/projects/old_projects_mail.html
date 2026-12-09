@@ -26,6 +26,9 @@
       {% if row.offers %}<div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
           {% translate "Offers which will be declined or discarded" %}: {{ row.offers|plain_list }}
         </div>{% endif %}
+      {% if row.deals %}<div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+          {% translate "Deals which will be declined" %}: {{ row.deals|plain_list }}
+        </div>{% endif %}
       {% if row.heads_up %}
         {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY date=row.closes_on|local_date_format %}{{ currency }} {{ amount }} not invoiced: invoice it by {{ date }}, else it's written off.{% endblocktranslate %}
         {% include "mails/_note.html" %}

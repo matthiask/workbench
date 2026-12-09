@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 13:52+0100\n"
+"POT-Creation-Date: 2026-12-09 17:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4489,7 +4489,7 @@ msgstr "%s zu Projekt kopieren"
 msgid "The period may cover at most ten years."
 msgstr "Der Zeitraum darf höchstens zehn Jahre umfassen."
 
-#: workbench/planning/api.py
+#: workbench/planning/api.py workbench/tools/api.py
 msgid "This field cannot be null."
 msgstr "Dieses Feld darf nicht leer sein."
 
@@ -4920,6 +4920,11 @@ msgid "accepted offers"
 msgstr "akzeptierte Offerten"
 
 #: workbench/projects/closing.py
+#, python-format
+msgid "The decision on the deal %(deal)s is expected on %(date)s."
+msgstr "Der Entscheid zum Geschäft %(deal)s wird am %(date)s erwartet."
+
+#: workbench/projects/closing.py
 msgid "An invoice is in preparation."
 msgstr "Eine Rechnung ist in Vorbereitung."
 
@@ -4936,11 +4941,6 @@ msgstr "Die akzeptierte Offerte %(offer)s wurde zurück in Vorbereitung gesetzt.
 #, python-format
 msgid "The offer %(offer)s is valid until %(date)s."
 msgstr "Die Offerte %(offer)s ist gültig bis %(date)s."
-
-#: workbench/projects/closing.py
-#, python-format
-msgid "The decision on the deal %(deal)s is expected on %(date)s."
-msgstr "Der Entscheid zum Geschäft %(deal)s wird am %(date)s erwartet."
 
 #: workbench/projects/closing.py
 #, python-format
@@ -7236,6 +7236,11 @@ msgstr "letzte Aktivität"
 #: workbench/templates/projects/old_projects_mail.txt
 msgid "Offers which will be declined or discarded"
 msgstr "Offerten, die abgelehnt oder verworfen werden"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "Deals which will be declined"
+msgstr "Geschäfte, die abgelehnt werden"
 
 #: workbench/templates/projects/old_projects_mail.html
 #, python-format

@@ -504,6 +504,8 @@ def close_old_projects(*, today=None):
         row["closes_on"] = row["project"].close_announced_on + dt.timedelta(
             days=WAIT_DAYS
         )
+        # What closing will decline, like close()
+        row["deals"] = deals_settled_by(row["offers"], projects=[row["project"]])
     cache.set(_cache_key(today), _summary(rows), CACHE_TIMEOUT)
 
     _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"])

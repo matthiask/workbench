@@ -560,6 +560,20 @@ class ClosingMailsTest(TestCase):
         self.assertIn(url, message.body)
         self.assertIn(url, html_mail(message))
 
+    def test_announcement_lists_deals(self):
+        """The announcement lists the deals closing will decline too, also
+        those linking the project directly"""
+        project = old_project()
+        deal = factories.DealFactory.create(
+            created_at=LONG_AGO, title="Wartung Beispiel AG"
+        )
+        deal.related_projects.add(project)
+        close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        self.assertIn("Deals which will be declined: ", message.body)
+        self.assertIn("Wartung Beispiel AG", message.body)
+        self.assertIn("Wartung Beispiel AG", html_mail(message))
+
     def test_closing_type_in_installations_language(self):
         """The closing type of closed projects is created in the
         installation's language, also when someone closing a project by
