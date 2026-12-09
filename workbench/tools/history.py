@@ -301,6 +301,9 @@ def _accounts_user_cfg(user):
         "_features",
         "date_of_employment",
         "specialist_field",
+        "deactivated_on",
+        "anonymize_on",
+        "anonymized_on",
     }
     related = [
         (Employment, "user_id"),
@@ -498,6 +501,7 @@ def _logbook_loggedhours_cfg(user):
         "rendered_on",
         "rendered_by",
         "hours",
+        "hours_for_invoicing",
         "description",
     }
     if user.features[FEATURES.CONTROLLING]:
@@ -552,6 +556,7 @@ def _projects_project_cfg(user):
         "type",
         "created_at",
         "closed_on",
+        "close_announced_on",
         "budget_alert_at",
         "budget_alert_sent_at",
     }

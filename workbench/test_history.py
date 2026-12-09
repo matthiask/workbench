@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 from types import SimpleNamespace
 
 from django.test import TestCase
@@ -437,6 +438,27 @@ class HistoryTest(TestCase):
         self.client.force_login(hours.rendered_by)
         url = f"/history/logbook_loggedhours/id/{hours.pk}/"
         self.assert_only_visible_with(url, "'Archived at'", FEATURES.CONTROLLING)
+
+    def test_dates_and_hours_for_invoicing(self):
+        """Changes of the hours for invoicing, of the announced closing and of
+        the deactivation are in the history"""
+        hours = factories.LoggedHoursFactory.create()
+        hours.hours_for_invoicing = Decimal("0.5")
+        hours.save()
+        project = hours.service.project
+        project.close_announced_on = dt.date.today()
+        project.save()
+        user = hours.rendered_by
+        user.is_active = False
+        user.save()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(f"/history/logbook_loggedhours/id/{hours.pk}/")
+        self.assertContains(response, "Hours for invoicing")
+        response = self.client.get(f"/history/projects_project/id/{project.pk}/")
+        self.assertContains(response, "Closing announced on")
+        response = self.client.get(f"/history/accounts_user/id/{user.pk}/")
+        self.assertContains(response, "Deactivated on")
 
     def test_project_visibility(self):
         """Project flat rates are only visible with CONTROLLING"""
