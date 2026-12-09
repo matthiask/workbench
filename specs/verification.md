@@ -9,7 +9,35 @@ state.
 
 ## Open
 
-Nothing.
+Round 28 (2026-12-09), bugs and decisions to do:
+
+- The send dialog doesn't warn about unapplied down payments
+  (`SendInvoiceForm.clean()`), only the invoice form does.
+- Times with a UTC offset crash `POST /api/timestamps/` and the breaks
+  routes (`make_aware`), instead of a field error.
+- The offers API's `without_deal` lists offers on projects linked to open
+  or accepted deals and on internal projects (`offers_without_deal()`
+  doesn't).
+- The history leaves out `LoggedHours.hours_for_invoicing`,
+  `Project.close_announced_on` and the users' `deactivated_on`,
+  `anonymize_on` and `anonymized_on`.
+- The annual working time rounds vacation weeks to whole numbers.
+- The absence calendar's scale deduplicates weeks and months without the
+  year.
+- Correcting an assigned payment's value date leaves the invoice's
+  `closed_on`.
+- `docs/metrics.md` heads the weekly balances "API only", the web report's
+  chart uses them too.
+- Decided, to do: anonymizing skips organizations in use and people who
+  are the last outage contacts of active sites, and archives organizations
+  left without active people; deleting a site with running recurring
+  invoices warns (`site-has-recurring-invoices`); the recurring invoice
+  backlog warning mentions that sent or marked invoices are overdue at
+  once; offers still valid block closing old projects; deleting an open
+  deal or unlinking an accepted offer from it warns when the offer then
+  counts on its own; changes of only the notes or the service type of
+  planned work aren't mailed; working time corrections aren't in the
+  absence calendar, also not for personnel administration.
 
 ## Decided
 
@@ -161,6 +189,9 @@ Nothing.
   when the ticked down payments change and when sent, not on every edit
   of a draft (a partial invoice may leave them for the final one).
   Invoices with nothing due ask for no payment (decided 2026-12-08).
+- Final invoices whose down payments cover everything stay sent: their
+  owner marks them paid or doesn't create them, nothing reminds of them
+  (decided 2026-12-09).
 
 ### Offers, deals, projects and services
 
@@ -403,6 +434,10 @@ Nothing.
   2026-12-07, old data was converted to an internal type).
 - The key data's open offers total leaves out offers of accepted deals:
   they may keep their status, but they've been won (decided 2026-12-08).
+- Left as they are (decided 2026-12-09): the open offers total keeps
+  offered offers on projects an accepted deal links directly; the funnel
+  counts open deals of closed projects; deals whose decision date is long
+  past stay in "next 4 weeks".
 
 ### Time: logbook, timer, absences, working time
 
