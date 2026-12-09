@@ -89,6 +89,13 @@ class ServerForm(ModelForm):
         fields = ["title", "notes", "is_archived"]
         widgets = {"notes": Textarea}
 
+    def clean_title(self):
+        """The APIs find servers by their title"""
+        title = self.cleaned_data["title"]
+        if Server.objects.filter(title__iexact=title).exclude(pk=self.instance.pk):
+            raise forms.ValidationError(_("A server with this title exists already."))
+        return title
+
     def clean(self):
         data = super().clean()
         if (

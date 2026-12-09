@@ -2,6 +2,7 @@ import datetime as dt
 
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
+from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
 from workbench.accounts.models import User
@@ -25,13 +26,17 @@ class ServerQuerySet(SearchQuerySet):
 
 @model_urls
 class Server(Model):
-    title = models.CharField(_("title"), max_length=100, unique=True)
+    title = models.CharField(_("title"), max_length=100)
     notes = models.TextField(_("notes"), blank=True)
     is_archived = models.BooleanField(_("is archived"), default=False)
 
     objects = ServerQuerySet.as_manager()
 
     class Meta:
+        constraints = [
+            # The APIs find servers by their title, ServerForm validates it
+            models.UniqueConstraint(Lower("title"), name="hosting_server_unique_title")
+        ]
         ordering = ["is_archived", "title"]
         verbose_name = _("server")
         verbose_name_plural = _("servers")

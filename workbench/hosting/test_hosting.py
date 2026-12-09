@@ -215,6 +215,14 @@ class ViewsTest(TestCase):
         self.user = factories.UserFactory.create()
         self.client.force_login(self.user)
 
+    def test_server_title_unique(self):
+        """Server titles are unique case-insensitively, the API and wb find
+        servers by their title"""
+        Server.objects.create(title="web01")
+        response = self.client.post(Server.urls["create"], {"modal-title": "WEB01"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Server.objects.count(), 1)
+
     def test_server_list_search(self):
         """The search's link to all matching servers lists them"""
         from workbench.search import list_url
