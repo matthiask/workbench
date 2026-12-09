@@ -1876,13 +1876,13 @@ class ProjectsAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
-        # null empties the fields
+        # null empties the fields, yes/no fields need false
         response = patch({
             "campaign": None,
             "cost_center": None,
             "flat_rate": None,
             "budget_alert_at": None,
-            "suppress_planning_update_mails": None,
+            "suppress_planning_update_mails": False,
         })
         self.assertEqual(response.status_code, 200, response.content)
         project.refresh_from_db()

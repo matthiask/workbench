@@ -2,7 +2,7 @@ import copy
 import datetime as dt
 import re
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Annotated
+from typing import Annotated, get_args
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import transaction
@@ -13,7 +13,14 @@ from django.utils.translation import gettext as _
 from ninja import P, Query, Schema
 from ninja.errors import ValidationError as NinjaValidationError
 from ninja.pagination import LimitOffsetPagination
-from pydantic import AfterValidator, ConfigDict, Field, PlainSerializer
+from pydantic import (
+    AfterValidator,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    field_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
@@ -431,9 +438,23 @@ ProjectID = Annotated[int | None, Field(description="ID of the project.")]
 
 class InputSchema(Schema):
     """Request bodies reject unknown fields: data under a wrong key (often
-    from LLMs) would be lost silently"""
+    from LLMs) would be lost silently. Yes/no fields reject null, which is
+    neither (it would empty the field, i.e. mean no)"""
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _no_null_booleans(cls, value, info):
+        # Unanswered questions are null
+        if (
+            value is None
+            and info.field_name not in SOMETIMES_ASKED
+            and set(get_args(cls.model_fields[info.field_name].annotation))
+            == {bool, type(None)}
+        ):
+            raise PydanticCustomError("null", _("This field cannot be null."))
+        return value
 
 
 class DateRangeFilter(Schema):

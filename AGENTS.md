@@ -148,6 +148,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   `Client(enforce_csrf_checks=True)` to test them.
 - Request bodies derive from `InputSchema` (`workbench/tools/api.py`) and
   reject unknown fields, so data under a wrong key isn't lost silently.
+  null empties a field, except yes/no fields: they reject it (unanswered
+  questions like `delete_planned_work` excepted).
 - Web forms validate the API too (`validate_form()`): their warnings are
   errors carrying a code, ignored only when listed in `ignore_warnings`.
   Changes go through the web form with `patch_with_form()`, deletions

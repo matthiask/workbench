@@ -252,6 +252,25 @@ class HostingAPITest(TestCase):
         )
         self.assertIsNone(response.json()["site"])
 
+    def test_null_booleans(self):
+        """null isn't yes or no: request bodies refuse it for yes/no fields
+        instead of archiving or unarchiving"""
+        site = factories.SiteFactory.create(is_archived=True)
+        server = site.server
+        for url in [
+            f"/api/hosting/sites/{site.pk}/",
+            f"/api/hosting/servers/{server.pk}/",
+        ]:
+            response = self.client.patch(
+                url, {"is_archived": None}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            self.assertEqual(
+                response.json()["detail"][0]["loc"], ["body", "data", "is_archived"]
+            )
+        site.refresh_from_db()
+        self.assertTrue(site.is_archived)
+
     def test_site_customer_change_contacts(self):
         """Changing the customer warns about contacts of the old customer"""
         site = factories.SiteFactory.create()
