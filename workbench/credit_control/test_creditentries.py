@@ -527,6 +527,45 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.CANCELED)
 
+    def test_correct_value_date(self):
+        """Correcting the value date of a payment moves its invoice's payment
+        date, unless that has been changed since"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.PAID,
+            due_on=in_days(30),
+            closed_on=in_days(-2),
+        )
+        entry = factories.CreditEntryFactory.create(
+            total=100, invoice=invoice, value_date=in_days(-2)
+        )
+        self.client.force_login(factories.UserFactory.create())
+
+        def post(value_date):
+            return self.client.post(
+                entry.urls["update"],
+                {
+                    "ledger": entry.ledger_id,
+                    "reference_number": entry.reference_number,
+                    "value_date": value_date,
+                    "total": entry.total,
+                    "payment_notice": entry.payment_notice,
+                    "invoice": invoice.pk,
+                    "notes": "",
+                },
+            )
+
+        self.assertRedirects(post(in_days(-3)), entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.closed_on, in_days(-3))
+
+        invoice.closed_on = in_days(-1)
+        invoice.save()
+        self.assertRedirects(post(in_days(-4)), entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.closed_on, in_days(-1))
+
     def test_delete(self):
         """Only pending credit entries can be deleted; they warn that entries
         of account statements come back with the next upload containing them"""

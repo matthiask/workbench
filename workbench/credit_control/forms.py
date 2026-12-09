@@ -142,6 +142,16 @@ class CreditEntryForm(ModelForm):
         # back to sent since
         if "invoice" in self.changed_data:
             instance.mark_invoice_as_paid()
+        # Corrected value dates move the payment date of the invoice, unless
+        # it has been changed since
+        elif (
+            "value_date" in self.changed_data
+            and (invoice := instance.invoice)
+            and invoice.status == Invoice.PAID
+            and invoice.closed_on == self.initial.get("value_date")
+        ):
+            invoice.closed_on = instance.value_date
+            invoice.save()
         return instance
 
 
