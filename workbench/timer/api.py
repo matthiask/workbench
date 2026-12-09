@@ -24,7 +24,7 @@ from workbench.timer.models import (
     timestamp_project,
 )
 from workbench.timer.views import SplitTimestampForm, splittable_slice
-from workbench.tools.api import DryRun, InputSchema, validate_form
+from workbench.tools.api import DryRun, InputSchema, LocalTime, validate_form
 from workbench.tools.formats import Z1
 from workbench.tools.validation import monday
 
@@ -84,7 +84,7 @@ def _slice_out(slice, request, *, codes):
 class TimestampIn(InputSchema):
     type: Literal["start", "stop"]
     notes: str = Field(default="", max_length=500)
-    time: dt.time | None = Field(
+    time: LocalTime | None = Field(
         default=None, description="Today at this time instead of now."
     )
     minutes: int | None = Field(

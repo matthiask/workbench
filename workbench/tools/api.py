@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from ninja import P, Query, Schema
 from ninja.errors import ValidationError as NinjaValidationError
 from ninja.pagination import LimitOffsetPagination
-from pydantic import ConfigDict, Field, PlainSerializer
+from pydantic import AfterValidator, ConfigDict, Field, PlainSerializer
 
 from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
@@ -400,6 +400,16 @@ def dates_error(loc):
             % {"min": DATES[0], "max": DATES[1]},
         }
     ])
+
+
+def _naive_time(value):
+    if value.tzinfo is not None:
+        raise ValueError(_("A local time of the day without a UTC offset, e.g. 13:30."))
+    return value
+
+
+# Times of the day are combined with a day in the local time zone
+LocalTime = Annotated[dt.time, AfterValidator(_naive_time)]
 
 
 # Common filters, with descriptions for the OpenAPI document

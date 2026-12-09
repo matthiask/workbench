@@ -30,6 +30,7 @@ from workbench.tools.api import (
     DateRangeFilter,
     DryRun,
     InputSchema,
+    LocalTime,
     Number,
     OrganizationID,
     ProjectID,
@@ -768,16 +769,16 @@ def break_list(request, filters: Query[BreakFilter]):
 
 class BreakFields(InputSchema):
     day: dt.date | None = Field(default=None, description="Defaults to today.")
-    starts_at: dt.time | None = Field(default=None, description="Time of the day.")
-    ends_at: dt.time | None = Field(
+    starts_at: LocalTime | None = Field(default=None, description="Time of the day.")
+    ends_at: LocalTime | None = Field(
         default=None, description="Time of the day, the same day as the start."
     )
     description: str | None = None
 
 
 class BreakCreate(BreakFields):
-    starts_at: dt.time = Field(description="Time of the day.")
-    ends_at: dt.time = Field(description="Time of the day.")
+    starts_at: LocalTime = Field(description="Time of the day.")
+    ends_at: LocalTime = Field(description="Time of the day.")
 
 
 class BreakPatch(BreakFields):

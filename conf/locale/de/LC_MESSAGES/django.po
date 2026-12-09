@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 21:48+0100\n"
+"POT-Creation-Date: 2026-12-09 09:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2950,6 +2950,11 @@ msgid "Only invoices in preparation can be sent."
 msgstr "Nur Rechnungen in Vorbereitung können versendet werden."
 
 #: workbench/invoices/forms.py
+#, python-format
+msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you don't want to deduct them from this invoice?"
+msgstr "Anzahlungen dieses Projekts wurden noch auf keine Rechnung angewendet: %(invoices)s. Willst Du sie wirklich nicht von dieser Rechnung abziehen?"
+
+#: workbench/invoices/forms.py
 #, python-brace-format
 msgid "Cannot create an invoice with a date of {} or earlier anymore."
 msgstr "Kann Rechnungen mit einem Datum von {} oder früher nicht mehr erstellen."
@@ -3159,11 +3164,6 @@ msgstr "Die erfassten Stunden und Kosten dieser Rechnung wurden beim Stornieren 
 #, python-format
 msgid "The down payments (%(down_payments)s) exceed this invoice, its total would be negative."
 msgstr "Die Anzahlungen (%(down_payments)s) übersteigen diese Rechnung, ihr Total wäre negativ."
-
-#: workbench/invoices/forms.py
-#, python-format
-msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you don't want to deduct them from this invoice?"
-msgstr "Anzahlungen dieses Projekts wurden noch auf keine Rechnung angewendet: %(invoices)s. Willst Du sie wirklich nicht von dieser Rechnung abziehen?"
 
 #: workbench/invoices/forms.py
 msgid "Logbook cutoff date"
@@ -8126,6 +8126,10 @@ msgstr "Erlaubt sind: %s."
 #, python-format
 msgid "Dates have to be between %(min)s and %(max)s."
 msgstr "Das Datum muss zwischen %(min)s und %(max)s liegen."
+
+#: workbench/tools/api.py
+msgid "A local time of the day without a UTC offset, e.g. 13:30."
+msgstr "Eine lokale Uhrzeit ohne Abweichung von UTC, z.B. 13:30."
 
 #: workbench/tools/api.py
 msgid "Expected a year, a month or a quarter like 2026-Q3, or a relative period like last-month."

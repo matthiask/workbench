@@ -900,6 +900,12 @@ class BreaksAPITest(TestCase):
         )
         response = post({"starts_at": "12:00"})
         self.assertEqual(response.status_code, 422)
+        # Times of the day are local, not with a UTC offset
+        response = post({**data, "starts_at": "12:00+02:00"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "starts_at"]
+        )
         response = post({**data, "user": "ab"})
         self.assertEqual(response.status_code, 422)
 
