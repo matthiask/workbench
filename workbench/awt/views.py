@@ -189,9 +189,12 @@ def absence_calendar(request, form):
 
     absences = defaultdict(list)
     cutoff = form.cutoff()
+    # Working time corrections aren't absences anyone plans around, like in
+    # the planning
     queryset = (
         Absence.objects
         .visible_to(request.user)
+        .exclude(reason=Absence.CORRECTION)
         .annotate(_ends_on=Coalesce("ends_on", "starts_on"))
         .filter(
             starts_on__lte=cutoff + dt.timedelta(days=366),
@@ -243,7 +246,11 @@ def absence_calendar(request, form):
         {
             "absences_data": {
                 "absencesByPerson": absences,
-                "reasonList": Absence.REASON_CHOICES,
+                "reasonList": [
+                    choice
+                    for choice in Absence.REASON_CHOICES
+                    if choice[0] != Absence.CORRECTION
+                ],
                 "timeBoundaries": {
                     "start": time.mktime(monday(min(dates)).timetuple()) * 1000,
                     "end": time.mktime(max(dates).timetuple()) * 1000,

@@ -41,7 +41,8 @@ except for corrections.
 
 The **absence calendar** ("Reports" → "Absence calendar", also on teams)
 shows everybody's absences on a timeline, for the next twelve months or
-a year, filtered by team. Clicking an absence opens it.
+a year, filtered by team. Clicking an absence opens it. Working time
+corrections aren't in it, like in the planning.
 
 ## Annual working time
 

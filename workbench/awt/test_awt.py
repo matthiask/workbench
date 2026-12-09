@@ -1407,7 +1407,6 @@ class AWTTest(TestCase):
             absence.urls["detail"],
             "/absences/",
             "/absences/?reason=correction",
-            "/report/absence-calendar/",
             "/api/absences/",
             "/api/absences/?reason=correction",
         ]:
@@ -1415,6 +1414,14 @@ class AWTTest(TestCase):
                 self.assertTrue(visible(user, url))
                 self.assertTrue(visible(hr, url))
                 self.assertFalse(visible(colleague, url))
+
+        # They aren't absences anyone plans around, the calendar leaves them
+        # out for everyone (also in its legend)
+        for viewer in [user, hr]:
+            self.assertFalse(visible(viewer, "/report/absence-calendar/"))
+            self.assertFalse(
+                visible(viewer, "/report/absence-calendar/", "Working time correction")
+            )
 
         # Also in the history of the absence and of the user's absences
         for url in [

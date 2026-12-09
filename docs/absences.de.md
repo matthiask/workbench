@@ -44,7 +44,8 @@ bei Korrekturen.
 Der **Abwesenheitskalender** («Berichte» → «Abwesenheitskalender», auch
 bei den Teams) zeigt die Abwesenheiten aller auf einer Zeitachse, für
 die nächsten zwölf Monate oder ein Jahr, gefiltert nach Team. Ein Klick
-öffnet die Abwesenheit.
+öffnet die Abwesenheit. Arbeitszeit-Korrekturen erscheinen darin nicht,
+wie in der Planung.
 
 ## Jahresarbeitszeit
 
