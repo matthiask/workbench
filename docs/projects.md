@@ -57,7 +57,9 @@ Set "closed on" in the project's form ("today" fills it in). Closing:
   still in preparation and about projected invoices not invoiced yet
   (closed projects leave the planned invoicing).
 
-Clear the date to reopen the project. The project list shows open
+Clear the date to reopen the project; its projected invoices not
+invoiced yet count again, also those planned for past months (with a
+warning). The project list shows open
 projects by default; "Old projects" lists those without activity for 60
 days, which the start page also suggests closing.
 

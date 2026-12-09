@@ -1,3 +1,4 @@
+import datetime as dt
 from collections import defaultdict
 
 from django import forms
@@ -23,8 +24,8 @@ from workbench.projects.models import (
     budget_available,
 )
 from workbench.reporting.models import FreezeDate
-from workbench.reporting.squeeze import project_gross_margin
-from workbench.reporting.utils import accepted_offers_by_project
+from workbench.reporting.squeeze import gross_margin_components, project_gross_margin
+from workbench.reporting.utils import accepted_offers_by_project, sum_of
 from workbench.services.models import ServiceType
 from workbench.tools.formats import Z2, currency, local_date_format
 from workbench.tools.forms import (
@@ -499,6 +500,7 @@ class ProjectForm(ModelForm):
             )
 
         self._closing_warnings(data)
+        self._reopening_warnings(data)
 
         if (
             set(self.changed_data) & {"closed_on"}
@@ -529,6 +531,36 @@ class ProjectForm(ModelForm):
             )
 
         return data
+
+    def _reopening_warnings(self, data):
+        """Projected invoices of closed projects count nowhere, reopened they
+        count again (also overdue ones, in their month)"""
+        if not (
+            self.instance.pk
+            and "closed_on" in self.changed_data
+            and not data.get("closed_on")
+            and self.instance.closed_on
+        ):
+            return
+        # Like gross_margin_components() for open projects
+        projected = sum_of(
+            ProjectedInvoice.objects.filter(project=self.instance),
+            field="gross_margin",
+        )
+        invoiced = gross_margin_components(
+            [self.instance.pk], invoiced_until=dt.date.today()
+        )[self.instance.pk]["invoiced"]
+        if (delta := projected - invoiced) > 0:
+            self.add_warning(
+                _(
+                    "Projected invoices of %(amount)s haven't been invoiced,"
+                    " reopening adds them to the planned invoicing again, also"
+                    " those planned for past months. Update or delete them if"
+                    " they're outdated."
+                )
+                % {"amount": currency(delta)},
+                code="projected-invoices-reopened",
+            )
 
     def _closing_warnings(self, data):
         """Like final invoices closing the project"""

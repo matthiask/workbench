@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 13:48+0100\n"
+"POT-Creation-Date: 2026-12-09 13:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5053,6 +5053,11 @@ msgstr "Dieses Projekt wurde am oder vor dem {} geschlossen. Wenn Du es wieder �
 #, python-brace-format
 msgid "Cannot close a project with a date of {} or earlier anymore."
 msgstr "Kann Projekte nicht mehr mit einem Datum von {} oder früher schliessen."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Projected invoices of %(amount)s haven't been invoiced, reopening adds them to the planned invoicing again, also those planned for past months. Update or delete them if they're outdated."
+msgstr "Geplante Rechnungen von %(amount)s wurden nicht verrechnet, das Wiedereröffnen nimmt sie wieder in die Rechnungsplanung auf, auch die für vergangene Monate geplanten. Passe sie an oder lösche sie, wenn sie überholt sind."
 
 #: workbench/projects/forms.py
 #, python-format

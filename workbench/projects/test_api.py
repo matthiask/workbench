@@ -132,7 +132,7 @@ class ProjectsAPITest(TestCase):
 
     def test_close_with_projected_invoices(self):
         """Closing a project with projected invoices not invoiced yet warns,
-        they leave the planned invoicing"""
+        they leave the planned invoicing; reopening it warns, they're back"""
         project = factories.ProjectFactory.create()
         factories.ProjectedInvoiceFactory.create(
             project=project, invoiced_on=in_days(30), gross_margin=5000
@@ -152,6 +152,23 @@ class ProjectsAPITest(TestCase):
         response = self.client.patch(
             f"/api/projects/{project.pk}/?ignore_warnings=projected-invoices",
             {"closed_on": in_days(0).isoformat()},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # Reopened, they count again, overdue ones in their month
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            {"closed_on": None},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        (error,) = response.json()["detail"]
+        self.assertEqual(error["code"], "projected-invoices-reopened")
+        self.assertIn("5’000.00", error["msg"])
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/?ignore_warnings=projected-invoices-reopened",
+            {"closed_on": None},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)

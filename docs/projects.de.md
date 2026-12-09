@@ -67,7 +67,9 @@ Das Schliessen:
   die noch nicht verrechnet wurden (geschlossene Projekte fallen aus der
   Rechnungsplanung).
 
-Leere das Datum, um das Projekt wieder zu öffnen. Die Projektliste zeigt
+Leere das Datum, um das Projekt wieder zu öffnen; seine noch nicht
+verrechneten geplanten Rechnungen zählen dann wieder, auch die für
+vergangene Monate (mit einer Warnung). Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
 Aktivität seit 60 Tagen auf, deren Schliessen auch die Startseite
 vorschlägt.
