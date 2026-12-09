@@ -82,4 +82,5 @@ On Mondays, people involved get a mail with last week's changes to the
 planned work and milestones of their projects and with the absences of
 people in their projects (working time corrections aren't absences:
 an absence changed into one is listed as deleted; confirming paid leave
-isn't a change). Nobody gets a mail listing only their own changes. A project can turn these mails off for everybody.
+isn't a change, neither are the notes or the service type of planned
+work). Nobody gets a mail listing only their own changes. A project can turn these mails off for everybody.

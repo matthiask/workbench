@@ -91,6 +91,7 @@ Woche an geplanter Arbeit und Meilensteinen ihrer Projekte und mit den
 Abwesenheiten von Personen in ihren Projekten (Arbeitszeit-Korrekturen
 sind keine Abwesenheiten: Eine in eine Korrektur geänderte Abwesenheit
 erscheint als gelöscht; bezahlten Urlaub zu bestätigen ist keine
-Änderung). Niemand erhält eine Mail,
+Änderung, ebensowenig die Notizen oder der Leistungstyp geplanter
+Arbeit). Niemand erhält eine Mail,
 die nur eigene Änderungen aufführt. Ein Projekt kann diese Mails für
 alle abschalten.

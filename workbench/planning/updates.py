@@ -58,19 +58,28 @@ def updated_fields(actions):
     return reduce(operator.or_, (a.changed_fields for a in actions), {})
 
 
-def changed_back(actions):
-    """Whether updates changed all values back to what they were"""
+def changed_back(actions, *, ignore=()):
+    """Whether updates changed all values back to what they were, apart from
+    the ignored fields"""
     return all(
         actions[0].row_data[field] == updated
         for field, updated in updated_fields(actions).items()
+        if field not in ignore
     )
+
+
+# Fields whose changes alone aren't mailed (``pretty_changes_work()`` leaves
+# them out)
+NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id"}}
 
 
 def without_changed_back(actions_by_object):
     """The objects and their actions, except for updates changing all values
-    back to what they were"""
+    back to what they were or changing only fields which aren't mailed"""
     for key, actions in actions_by_object.items():
-        if change_type(actions) != UPDATE or not changed_back(actions):
+        if change_type(actions) != UPDATE or not changed_back(
+            actions, ignore=NOT_MAILED.get(key[0], ())
+        ):
             yield key, actions
 
 
@@ -211,7 +220,7 @@ def pretty_changes_work(*, users, milestones, offers, projects):
         return [
             _row(row)
             for row in changes
-            if row["field"] not in {"notes", "service_type_id"}
+            if row["field"] not in NOT_MAILED["planning_plannedwork"]
         ]
 
     return prettifier

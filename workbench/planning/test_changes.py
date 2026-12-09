@@ -101,11 +101,15 @@ class ChangesTest(TestCase):
     @travel("2021-10-18")
     def test_changes_back(self):
         """Values changed back to what they were aren't changes, work
-        changed back entirely isn't listed"""
+        changed back entirely isn't listed, neither is work whose notes only
+        changed"""
         self.set_current_user()
         pw = factories.PlannedWorkFactory.create(weeks=[in_days(0)], planned_hours=20)
         other = factories.PlannedWorkFactory.create(
             project=pw.project, weeks=[in_days(0)], planned_hours=10
+        )
+        notes = factories.PlannedWorkFactory.create(
+            project=pw.project, weeks=[in_days(0)]
         )
         LoggedAction.objects.all().update(
             created_at=timezone.now() - dt.timedelta(days=14)
@@ -120,11 +124,14 @@ class ChangesTest(TestCase):
         other.save()
         other.planned_hours = 10
         other.save()
+        notes.notes = "Changed"
+        notes.save()
 
         c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
         [work] = c[pw.user][pw.project]["objects"]
         self.assertEqual([row["field"] for row in work["changes"]], ["weeks"])
         self.assertNotIn(other.user, c)
+        self.assertNotIn(notes.user, c)
 
     @travel("2021-10-18")
     def test_moved_work(self):
