@@ -29,6 +29,7 @@ from workbench.contacts.forms import (
     last_outage_contact_warning,
     organization_update_warning,
     recent_projects_or_deals,
+    recurring_invoice_contact_warning,
     short_salutation_warning,
 )
 from workbench.contacts.merge import (
@@ -1681,6 +1682,19 @@ def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
                 "loc": ["body", "data", "is_archived"],
                 "msg": warning,
                 "code": "last-outage-contact",
+            }
+        ])
+    if (
+        data.is_archived
+        and not person.is_archived
+        and "archive-running" not in ignore_warnings
+        and (warning := recurring_invoice_contact_warning(person))
+    ):
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "is_archived"],
+                "msg": warning,
+                "code": "archive-running",
             }
         ])
 

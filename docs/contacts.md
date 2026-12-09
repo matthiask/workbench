@@ -82,7 +82,8 @@ fields follow for sorting and filtering.
   organization with any of those or with active people into an archived one
   unarchives it. Archiving the last
   contact for outages of an active site warns, also when archiving its
-  organization archives it.
+  organization archives it, and so does archiving the contact of running
+  recurring invoices.
 - Contacts unused for five years are archived automatically (open
   invoices keep them however old they are). So are those whose primary
   contact left ten years ago and is anonymized (organizations with

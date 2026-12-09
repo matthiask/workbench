@@ -676,6 +676,26 @@ def last_outage_contact_warning(person):
     }
 
 
+def recurring_invoice_contact_warning(person):
+    """Warning (``archive-running``) when archiving the contact of running
+    recurring invoices, their invoices keep going to them, or None"""
+    from workbench.invoices.models import RecurringInvoice
+
+    if not (
+        titles := list(
+            RecurringInvoice.objects
+            .open()
+            .filter(contact=person)
+            .order_by("title")
+            .values_list("title", flat=True)
+        )
+    ):
+        return None
+    return _(
+        "%(person)s is the contact of running recurring invoices: %(invoices)s."
+    ) % {"person": person, "invoices": ", ".join(titles)}
+
+
 def organization_outage_contact_warning(organization):
     """Warning (``last-outage-contact``) when archiving an organization
     archives the last active contacts for outages of active sites (see
@@ -847,6 +867,13 @@ class PersonForm(ModelForm):
             and (warning := last_outage_contact_warning(self.instance))
         ):
             self.add_warning(warning, code="last-outage-contact")
+        if (
+            self.instance.pk
+            and data.get("is_archived")
+            and "is_archived" in self.changed_data
+            and (warning := recurring_invoice_contact_warning(self.instance))
+        ):
+            self.add_warning(warning, code="archive-running")
         # The central details of the organization the person (now) works at
         organization = data.get("organization", self.instance.organization)
         for name, field in [

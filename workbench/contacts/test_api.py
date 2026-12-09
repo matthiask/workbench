@@ -300,6 +300,32 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_archive_recurring_invoice_contact(self):
+        """Archiving the contact of a running recurring invoice warns, its
+        invoices keep going to them"""
+        recurring = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date.today() - dt.timedelta(days=30)
+        )
+        person = recurring.contact
+        self.client.force_login(person.primary_contact)
+        url = f"/api/contacts/people/{person.pk}/"
+
+        response = self.client.patch(
+            url, {"is_archived": True}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["archive-running"]
+        )
+        self.assertIn(recurring.title, response.json()["detail"][0]["msg"])
+
+        response = self.client.patch(
+            f"{url}?ignore_warnings=archive-running",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_update_person(self):
         """People get a primary contact, are added to and removed from groups
         with the rules of the person form (groups which apply to organizations

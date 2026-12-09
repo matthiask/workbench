@@ -1540,6 +1540,22 @@ class ContactsTest(TestCase):
             possible_organization_duplicates(), [[feinheit, same_email], archived]
         )
 
+    def test_archive_recurring_invoice_contact(self):
+        """Archiving the contact of a running recurring invoice warns"""
+        recurring = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date.today() - dt.timedelta(days=30)
+        )
+        person = recurring.contact
+        self.client.force_login(person.primary_contact)
+        response = self.client.post(
+            person.urls["update"],
+            person_to_dict(person, is_archived=True, salutation="Dear Anna"),
+        )
+        self.assertContains(response, 'value="archive-running"')
+        self.assertContains(response, recurring.title)
+        person.refresh_from_db()
+        self.assertFalse(person.is_archived)
+
     def test_archive_organization_with_last_person(self):
         """Archiving the last active person archives the organization unless
         it has open projects or deals, unarchiving unarchives it"""
