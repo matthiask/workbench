@@ -260,7 +260,11 @@ class AnonymizeTest(TestCase):
         other = factories.UserFactory.create()
         set_user_name(user)
         employment = factories.EmploymentFactory.create(
-            user=user, date_from=dt.date(2008, 1, 1), notes="Raise in March"
+            user=user,
+            date_from=dt.date(2008, 1, 1),
+            notes="Raise in March",
+            hourly_labor_costs=80,
+            green_hours_target=70,
         )
         employment.date_until = dt.date(2016, 6, 30)
         employment.save()
@@ -325,6 +329,8 @@ class AnonymizeTest(TestCase):
         employment.refresh_from_db()
         self.assertEqual(employment.notes, "")
         self.assertEqual(employment.percentage, 100)
+        self.assertIsNone(employment.hourly_labor_costs)
+        self.assertIsNone(employment.green_hours_target)
         self.assertTrue(
             LoggedHours.objects.filter(pk=hours.pk, rendered_by=user).exists()
         )

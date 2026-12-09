@@ -699,7 +699,7 @@ and project, against a rough revenue.
 Basis: `LoggedHours` with `rendered_on` in the period, joined to the person's
 `Employment` valid on `rendered_on` (`date_from ≤ rendered_on ≤ date_until`),
 which supplies `hourly_labor_costs` (HLC) and `green_hours_target` (GHT, both set
-or both empty). Uses `hours`, not `hours_for_invoicing`. Raw SQL in
+or both empty; anonymizing users empties them). Uses `hours`, not `hours_for_invoicing`. Raw SQL in
 `LABOR_COSTS_SQL` / `REVENUE_SQL`.
 
 | Label | Computation |

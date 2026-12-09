@@ -91,7 +91,7 @@ sie hat) erhält ein Mail mit den Betroffenen und dem Datum, mindestens 30
 Tage im Voraus; wer bis dahin reaktiviert wird, wird nicht anonymisiert.
 Name, Kürzel, E-Mail-Adresse, Abwesenheiten, manuell definierte Ferientage,
 Pausen und Verlauf werden entfernt, die Anstellungen verlieren ihre
-Notizen. Erfasste Stunden, Projekte, Offerten und Rechnungen bleiben und
+Notizen, den Personalaufwand pro Stunde und den Grüne Stunden-Zielwert. Erfasste Stunden, Projekte, Offerten und Rechnungen bleiben und
 zeigen «Anonymisierte:r Mitarbeiter:in» mit einer Nummer. Anonymisierte
 Mitarbeiter:innen können nicht reaktiviert werden, sie fehlen in den
 Filtern und in der Jahresarbeitszeit: Jahre, in denen sie fehlen, zeigen

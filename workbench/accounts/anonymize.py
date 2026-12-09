@@ -149,7 +149,11 @@ def anonymize(user):
     for model in [Absence, Break, InternalTypeUser, Timestamp, VacationDaysOverride]:
         model.objects.filter(user=user).delete()
     APIToken.objects.filter(user=user).delete()
-    Employment.objects.filter(user=user).update(notes="")
+    # Percentages stay (full time equivalents), labor costs go: the rest of
+    # the data for reports of their time is gone after ten years anyway
+    Employment.objects.filter(user=user).update(
+        notes="", hourly_labor_costs=None, green_hours_target=None
+    )
     _archive_contacts(user)
     user.pinned_projects.clear()
     user.pinned_services.clear()

@@ -20,7 +20,7 @@ are archived after five years (`archive_unused_contacts()`).
 |---|---|---|
 | Name, initials, email, password, language, start date, features, specialist field | `accounts_user` | logging in, mails, showing who did what |
 | Linked contact (`User.person`) | `PROTECT` | private address and birthday in the address book |
-| Employments (percentage, vacation weeks, notes), vacation day overrides | `CASCADE` | annual working time, utilization, planning capacity |
+| Employments (percentage, vacation weeks, notes, labor costs), vacation day overrides | `CASCADE` | annual working time, utilization, planning capacity |
 | Absences | `CASCADE` | annual working time, planning |
 | Breaks, timer timestamps | `CASCADE` | logging the current day; nothing reads old ones |
 | API tokens, admin log entries, pinned projects and services, teams, internal type users | `CASCADE` or m2m | the user's own work while employed |
@@ -68,7 +68,9 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
 1. **Delete their working time data:** absences, vacation day overrides
    and breaks (timestamps are gone after a year already). Its purpose
    ended after 5 years at the latest. Employments stay with their dates
-   and percentages, their notes are emptied (decided 2026-12-03): the
+   and percentages, their notes, hourly labor costs and green hours
+   targets are emptied (decided 2026-12-03, labor costs in round 30: the
+   rest of the data for reports of that time is gone too): the
    full time equivalents of key data and squeeze's employment percentages
    need them, and a percentage of a placeholder doesn't identify anyone
    by itself.
