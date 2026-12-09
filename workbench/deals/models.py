@@ -1,11 +1,12 @@
 import datetime as dt
 from functools import total_ordering
 
+from django.conf import settings
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from django.utils.html import format_html
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _, override
 
 from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
@@ -66,13 +67,12 @@ class ClosingTypeQuerySet(models.QuerySet):
     def project_closed(self):
         """Deals declined with their project's old offers, when Workbench
         closes old projects; created when it's needed the first time"""
+        # In the installation's language, whoever needs it first
+        with override(settings.WORKBENCH.PDF_LANGUAGE):
+            title = gettext("Project closed without answer")
         instance, _created = self.get_or_create(
             key=ClosingType.PROJECT_CLOSED,
-            defaults={
-                "title": gettext("Project closed without answer"),
-                "represents_a_win": False,
-                "position": 1000,
-            },
+            defaults={"title": title, "represents_a_win": False, "position": 1000},
         )
         return instance
 

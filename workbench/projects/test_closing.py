@@ -560,6 +560,14 @@ class ClosingMailsTest(TestCase):
         self.assertIn(url, message.body)
         self.assertIn(url, html_mail(message))
 
+    def test_closing_type_in_installations_language(self):
+        """The closing type of closed projects is created in the
+        installation's language, also when someone closing a project by
+        hand needs it first"""
+        with override("en"):
+            closing_type = ClosingType.objects.project_closed()
+        self.assertEqual(closing_type.title, "Projekt ohne Antwort geschlossen")
+
     def test_reasons_in_owners_language(self):
         """The reasons keeping projects open are in the owner's language,
         also when the task runs in the installation's language"""
