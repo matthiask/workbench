@@ -118,7 +118,12 @@ Present the likely pairs to the user, the clear ones (same customer, amounts
 within a few percent, closed within days) first, and link each pair only
 after the user confirmed it:
 
-    wb deals offers add <deal_id> <offer> ... --dry-run
+    wb deals offers add <deal_id> <offer> ... --ignore-warning counted-on-own --dry-run
+
+Linking an offer the report counts on its own warns (`counted-on-own`):
+it counts with the deal from then on and leaves its month, also a past
+one. That's the point of linking, so ignore it once the user confirmed the
+pair, and say in the summary which months lose the offer.
 
 Never link on your own: an offer for the same customer may well be a
 follow-up order which is won business of its own.
@@ -139,9 +144,14 @@ accepted offer and without deal, credited to the project owner. Catch-all
 deals summing up such work for the statistics aren't needed anymore; don't
 create new ones. A deal which sells maintenance or a mandate without offer
 links its project instead, so that its invoices aren't counted a second
-time; this also works for accepted deals and changes nothing else:
+time; this also works for accepted deals:
 
-    wb deals projects add <deal_id> <project> ... --dry-run
+    wb deals projects add <deal_id> <project> ... --ignore-warning counted-on-own --dry-run
+
+Linking a project whose accepted offers or invoiced maintenance the report
+counts on their own warns (`counted-on-own`): they count with the deal
+instead and leave their months, also past ones. Ignore it once the user
+confirmed the link, and say in the summary which months change.
     wb deals projects remove <deal_id> <project> ... --dry-run
 
 Unlinking a project from an accepted deal warns (`deal-accepted`): its
@@ -216,6 +226,10 @@ warns (`no-contact`); pass `--ignore-warning no-contact` only after the user
 confirmed that the deal has no contact.
 
 Accepted deals take accepted offers, so close the deal before linking.
+Linking warns that the offer counted on its own (`counted-on-own`): that's
+what the new deal is for, add `--ignore-warning counted-on-own` to the last
+command and say in the summary that the offer's value moves to the deal's
+month if their dates differ.
 The closing date is about when the work can start: usually the offer's
 closing date, but mandates and maintenance for a period (a year, a quarter,
 "… 2027") are closed on the start of that period, even when the offer was

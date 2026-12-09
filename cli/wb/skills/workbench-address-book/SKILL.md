@@ -236,7 +236,11 @@ the rest:
 
 Active sites and running recurring invoices are a warning
 (`archive-running`): ask the user instead of ignoring it, the sites and
-invoices probably need a new customer or an end first.
+invoices probably need a new customer or an end first. Likewise open
+projects, open deals and external work on open projects (`archive-open`),
+and people who are the last contacts for outages of active sites
+(`last-outage-contact`, a site of another customer may depend on them):
+ask the user, don't ignore them on your own.
 
 People who left an organization but are still worth keeping (e.g. former
 employees) aren't archived: move them to their new organization, or to none
