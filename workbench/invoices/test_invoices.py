@@ -3650,6 +3650,42 @@ class InvoicesTest(TestCase):
         self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_send_down_payments_not_applied(self):
+        """Sending warns when the project's invoiced down payments stay
+        unapplied, like the invoice form"""
+        project = factories.ProjectFactory.create()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            subtotal=3000,
+            postal_address="A\nStreet\nCity",
+        )
+        self.client.force_login(invoice.owned_by)
+        headers = {"x-requested-with": "XMLHttpRequest"}
+        response = self.client.post(
+            invoice.urls["send"], self.send_data(), headers=headers
+        )
+        self.assertContains(response, 'value="down-payments-not-applied"')
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+        self.assertEqual(len(mail.outbox), 0)
+
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data()
+            | {WarningsForm.ignore_warnings_id: "down-payments-not-applied"},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_send_proposal_without_amount_due(self):
         """Credits and invoices without an amount due aren't payable"""
         credit = factories.InvoiceFactory.create(type=Invoice.CREDIT, subtotal=-100)

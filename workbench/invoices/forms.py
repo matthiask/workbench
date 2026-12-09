@@ -262,6 +262,34 @@ class SendInvoiceForm(ModelForm):
         if error := budget_transferred_error(self.instance, status=Invoice.SENT):
             raise forms.ValidationError(error)
         if (
+            self.instance.type in {Invoice.FIXED, Invoice.SERVICES}
+            and self.instance.project_id
+            # Without any applied, all of them stay unapplied, like in
+            # InvoiceForm.clean()
+            and not Invoice.objects.filter(
+                down_payment_applied_to=self.instance
+            ).exists()
+            and (
+                not_applied := Invoice.objects
+                .invoiced()
+                .filter(
+                    project=self.instance.project_id,
+                    type=Invoice.DOWN_PAYMENT,
+                    down_payment_applied_to__isnull=True,
+                )
+                .order_by("_code")
+            )
+        ):
+            self.add_warning(
+                _(
+                    "Down payments of this project haven't been applied to any"
+                    " invoice: %(invoices)s. Are you sure you don't want to"
+                    " deduct them from this invoice?"
+                )
+                % {"invoices": ", ".join(invoice.code for invoice in not_applied)},
+                code="down-payments-not-applied",
+            )
+        if (
             (invoiced_on := data.get("invoiced_on"))
             and (freeze := FreezeDate.objects.up_to())
             and invoiced_on <= freeze
