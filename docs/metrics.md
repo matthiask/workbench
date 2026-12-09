@@ -783,7 +783,7 @@ Vacation planning warning ("Vacation planning!", `vacation_planning_warnings`, o
 
 Monthly warning mails (`annual_working_time_warnings`, `workbench/awt/tasks.py:annual_working_time_warnings_mails`) go out on the day the previous month gets locked. They cover active users without `DISABLE_AWT_MONITORING` whose `|running balance at the end of last month| > 40 h`.
 
-#### Weekly view (API `weekly=true` only, `working_time_by_week`)
+#### Weekly view (API `weekly=true` and the web report's balance chart, `working_time_by_week`)
 This view covers January 1 up to today, per Monday-week. Each weekday contributes `target = wtpd × percentage/100 × (1 − min(Σ holiday fractions that day, 1))` per employment that covers it. Hours are logged hours. Absences (`is_working_time`) are spread evenly over the weekdays they span, `days / n_weekdays × wtpd`, and only days ≤ today count. `delta = hours + absences − target`, and `running_delta` is its cumulative sum. There is no vacation correction or credit, and the view uses weekdays instead of `Year.months`.
 
 #### Worked example (made-up)
