@@ -611,24 +611,27 @@ class OrganizationPatch(InputSchema):
     remove_groups: list[str] = Field(default=[], description="Titles or IDs of groups")
 
 
-def _duplicate_name_warning(duplicates, ignore_warnings):
+def _duplicate_name_warnings(duplicates, ignore_warnings):
     """Renaming to the name of someone else is a warning, the API rejects
-    creating duplicates"""
+    creating duplicates; returns the errors"""
     if "duplicate-name" in ignore_warnings:
-        return
-    if messages := [
-        _("%(name)s (ID %(id)s) has the same name. Merge them if they are the same.")
-        % {
-            "name": getattr(duplicate, "name_with_organization", None)
-            or str(duplicate),
-            "id": duplicate.pk,
+        return []
+    return [
+        {
+            "loc": ["body", "data"],
+            "msg": _(
+                "%(name)s (ID %(id)s) has the same name. Merge them if they are"
+                " the same."
+            )
+            % {
+                "name": getattr(duplicate, "name_with_organization", None)
+                or str(duplicate),
+                "id": duplicate.pk,
+            },
+            "code": "duplicate-name",
         }
         for duplicate in duplicates
-    ]:
-        raise ValidationError([
-            {"loc": ["body", "data"], "msg": msg, "code": "duplicate-name"}
-            for msg in messages
-        ])
+    ]
 
 
 def _organization_detail_out(organization, request):
@@ -679,13 +682,14 @@ def organization_update(
             (current | {group.pk for group in add}) - {group.pk for group in remove}
         )
     if (name := (patch.get("name") or "").strip()) and name != organization.name:
-        _duplicate_name_warning(
+        if warnings := _duplicate_name_warnings(
             Organization.objects
             .active()
             .filter(name__iexact=name)
             .exclude(pk=organization.pk),
             ignore_warnings,
-        )
+        ):
+            raise ValidationError(warnings)
     # Saving also updates the search texts of related objects when renamed,
     # archiving also archives the people (archive-people)
     return patch_with_form(
@@ -1638,65 +1642,54 @@ def _update_organizations_archival(person, *, previous, archival_changed, moving
 
 def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
     """Warnings of the person form (and for duplicate names) are errors
-    unless they are ignored; ``name`` is the name before the update"""
+    unless they are ignored, all at once like the forms; ``name`` is the name
+    before the update"""
+    warnings = []
     if (person.given_name, person.family_name) != name:
-        _duplicate_name_warning(
-            Person.objects
-            .active()
-            .filter(
-                given_name__iexact=person.given_name,
-                family_name__iexact=person.family_name,
+        warnings.extend(
+            _duplicate_name_warnings(
+                Person.objects
+                .active()
+                .filter(
+                    given_name__iexact=person.given_name,
+                    family_name__iexact=person.family_name,
+                )
+                .exclude(pk=person.pk)
+                .select_related("organization"),
+                ignore_warnings,
             )
-            .exclude(pk=person.pk)
-            .select_related("organization"),
-            ignore_warnings,
         )
-    if (
-        data.salutation is not None
-        and "short-salutation" not in ignore_warnings
-        and (warning := short_salutation_warning(person.salutation))
-    ):
-        raise ValidationError([
-            {
-                "loc": ["body", "data", "salutation"],
-                "msg": warning,
-                "code": "short-salutation",
-            }
-        ])
-    if (
-        moving
-        and "organization-update" not in ignore_warnings
-        and (warning := organization_update_warning(person))
-    ):
-        raise ValidationError([
-            {"loc": ["body", "data"], "msg": warning, "code": "organization-update"}
-        ])
-    if (
-        data.is_archived
-        and not person.is_archived
-        and "last-outage-contact" not in ignore_warnings
-        and (warning := last_outage_contact_warning(person))
-    ):
-        raise ValidationError([
-            {
-                "loc": ["body", "data", "is_archived"],
-                "msg": warning,
-                "code": "last-outage-contact",
-            }
-        ])
-    if (
-        data.is_archived
-        and not person.is_archived
-        and "archive-running" not in ignore_warnings
-        and (warning := recurring_invoice_contact_warning(person))
-    ):
-        raise ValidationError([
-            {
-                "loc": ["body", "data", "is_archived"],
-                "msg": warning,
-                "code": "archive-running",
-            }
-        ])
+    archiving = data.is_archived and not person.is_archived
+    for applies, loc, code, warning in [
+        (
+            data.salutation is not None,
+            ["salutation"],
+            "short-salutation",
+            lambda: short_salutation_warning(person.salutation),
+        ),
+        (
+            moving,
+            [],
+            "organization-update",
+            lambda: organization_update_warning(person),
+        ),
+        (
+            archiving,
+            ["is_archived"],
+            "last-outage-contact",
+            lambda: last_outage_contact_warning(person),
+        ),
+        (
+            archiving,
+            ["is_archived"],
+            "archive-running",
+            lambda: recurring_invoice_contact_warning(person),
+        ),
+    ]:
+        if applies and code not in ignore_warnings and (msg := warning()):
+            warnings.append({"loc": ["body", "data", *loc], "msg": msg, "code": code})
+    if warnings:
+        raise ValidationError(warnings)
 
 
 @router.patch("/contacts/people/{int:person_id}/", response=PersonDetailOut)

@@ -387,6 +387,24 @@ class ContactsAPITest(TestCase):
         organization.refresh_from_db()
         self.assertFalse(organization.is_archived)
 
+    def test_update_person_warnings_at_once(self):
+        """The person API reports all its warnings at once, like the forms"""
+        factories.PersonFactory.create(given_name="Hans", family_name="Muster")
+        person = factories.PersonFactory.create(
+            given_name="Peter", family_name="Muster"
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.patch(
+            f"/api/contacts/people/{person.pk}/",
+            {"given_name": "Hans", "salutation": "Hallo"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            {error["code"] for error in response.json()["detail"]},
+            {"duplicate-name", "short-salutation"},
+        )
+
     def test_update_person_fields(self):
         """Names, the salutation, the address and the notes of people are
         changed like in the person form, short salutations are a warning"""
