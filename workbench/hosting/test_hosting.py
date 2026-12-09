@@ -215,6 +215,16 @@ class ViewsTest(TestCase):
         self.user = factories.UserFactory.create()
         self.client.force_login(self.user)
 
+    def test_server_list_search(self):
+        """The search's link to all matching servers lists them"""
+        from workbench.search import list_url
+
+        Server.objects.create(title="web01")
+        Server.objects.create(title="db01")
+        response = self.client.get(list_url(Server, "web01"))
+        self.assertContains(response, "web01")
+        self.assertNotContains(response, "db01")
+
     def test_crud(self):
         """Servers, sites and their contacts are managed in the web interface"""
         response = self.client.post(Server.urls["create"], {"modal-title": "server01"})

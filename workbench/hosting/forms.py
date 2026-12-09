@@ -59,6 +59,13 @@ class SiteSearchForm(Form):
 
 
 class ServerSearchForm(Form):
+    q = forms.CharField(
+        required=False,
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": _("Search")}
+        ),
+        label="",
+    )
     s = forms.ChoiceField(
         choices=[("", _("Active")), ("archived", _("Archived")), ("all", _("All"))],
         required=False,
@@ -67,6 +74,7 @@ class ServerSearchForm(Form):
     )
 
     def filter(self, queryset):
+        queryset = queryset.search(self.cleaned_data.get("q") or "")
         if self.cleaned_data.get("s") == "archived":
             return queryset.filter(is_archived=True)
         if self.cleaned_data.get("s") != "all":
