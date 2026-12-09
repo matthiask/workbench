@@ -1470,15 +1470,24 @@ class CreateProjectInvoiceForm(InvoiceForm):
         releases_retainer = self.project.offers.filter(
             is_budget_retainer=True, status=Offer.ACCEPTED
         ).exists()
+        # Offers which haven't been sent haven't been offered; offers put
+        # back into preparation for editing keep their offered on date
+        in_preparation = set(
+            self.project.offers.filter(
+                status=Offer.IN_PREPARATION, offered_on__isnull=True
+            ).values_list("id", flat=True)
+        )
 
         def default_source(service):
             """Services which have been invoiced are invoiced as logged (after
             invoicing the offer everything logged afterwards is the surplus),
-            others as offered if something has been offered (and not
-            declined), except for services releasing a budget retainer"""
+            others as offered if something has been offered (sent and not
+            declined, or budgeted without offer), except for services
+            releasing a budget retainer"""
             if (
                 service.id not in invoiced
                 and not service.is_declined
+                and service.offer_id not in in_preparation
                 and (service.effort_hours or service.cost)
                 and not (releases_retainer and not service.offer_id)
             ):

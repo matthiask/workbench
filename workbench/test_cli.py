@@ -695,7 +695,9 @@ class CLITest(TestCase):
         """Invoices in preparation are created from offers or with amounts"""
         project = factories.ProjectFactory.create(owned_by=self.user)
         factories.PostalAddressFactory.create(person=project.contact)
-        offer = factories.OfferFactory.create(project=project, title="Phase 1")
+        offer = factories.OfferFactory.create(
+            project=project, title="Phase 1", status=Offer.OFFERED
+        )
         factories.ServiceFactory.create(
             project=project, offer=offer, title="Design", cost=1000
         )
@@ -785,7 +787,9 @@ class CLITest(TestCase):
         use it up"""
         project = factories.ProjectFactory.create(owned_by=self.user)
         factories.PostalAddressFactory.create(person=project.contact)
-        offer = factories.OfferFactory.create(project=project, discount=100)
+        offer = factories.OfferFactory.create(
+            project=project, discount=100, status=Offer.OFFERED
+        )
         first, second = [
             factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
             for _i in range(2)

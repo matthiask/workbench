@@ -459,7 +459,9 @@ class InvoicesTest(TestCase):
         """The offer's discount is only proposed when invoicing it the first
         time"""
         project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project, discount=100)
+        offer = factories.OfferFactory.create(
+            project=project, discount=100, status=Offer.OFFERED
+        )
         service = factories.ServiceFactory.create(
             project=project, offer=offer, cost=1000
         )
@@ -480,7 +482,9 @@ class InvoicesTest(TestCase):
         services carries a discount, also after a partial invoice without
         one; cancelled invoices don't count"""
         project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project, discount=100)
+        offer = factories.OfferFactory.create(
+            project=project, discount=100, status=Offer.OFFERED
+        )
         first, _second = [
             factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
             for _i in range(2)
@@ -1012,12 +1016,45 @@ class InvoicesTest(TestCase):
             (1000, 600, Decimal("648.60")),
         )
 
+    def test_services_of_offers_in_preparation_default_to_logbook(self):
+        """Offers which haven't been sent haven't been offered: their
+        services default to the logbook"""
+        project = factories.ProjectFactory.create()
+        draft = factories.OfferFactory.create(
+            project=project, status=Offer.IN_PREPARATION
+        )
+        offered = factories.OfferFactory.create(project=project, status=Offer.OFFERED)
+        in_draft = factories.ServiceFactory.create(
+            project=project, offer=draft, cost=100
+        )
+        sent = factories.ServiceFactory.create(project=project, offer=offered, cost=100)
+        without_offer = factories.ServiceFactory.create(project=project, cost=100)
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(project.urls["createinvoice"] + "?type=services")
+        f = response.context["form"]
+        self.assertEqual(f[f"source_{in_draft.pk}"].value(), "logbook")
+        self.assertEqual(f[f"source_{sent.pk}"].value(), "offer")
+        self.assertEqual(f[f"source_{without_offer.pk}"].value(), "offer")
+
+        # Offers put back into preparation for editing have been sent
+        draft.offered_on = in_days(-10)
+        draft.save()
+        response = self.client.get(project.urls["createinvoice"] + "?type=services")
+        f = response.context["form"]
+        self.assertEqual(f[f"source_{in_draft.pk}"].value(), "offer")
+
     def test_create_service_invoice_for_one_offer(self):
         """The menu of an offer creates invoices with its title, description and
         services with something to invoice, each with its default source"""
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(
-            project=project, title="Phase 2", description="Scope of phase 2"
+            project=project,
+            title="Phase 2",
+            description="Scope of phase 2",
+            status=Offer.OFFERED,
+            offered_on=in_days(-1),
+            valid_until=in_days(30),
         )
         logged = factories.ServiceFactory.create(
             project=project, offer=offer, effort_type="Programming", effort_rate=180

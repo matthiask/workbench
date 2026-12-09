@@ -12,6 +12,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice, RecurringInvoice
+from workbench.offers.models import Offer
 from workbench.reporting.models import FreezeDate
 from workbench.services.models import ServiceType
 from workbench.tools.formats import local_date_format
@@ -737,7 +738,9 @@ class InvoicesAPITest(TestCase):
         self.assertIn(project.contact.family_name, invoice.postal_address)
 
         # The offer's services
-        offer = factories.OfferFactory.create(project=project, title="Phase 1")
+        offer = factories.OfferFactory.create(
+            project=project, title="Phase 1", status=Offer.OFFERED
+        )
         factories.ServiceFactory.create(
             project=project, offer=offer, title="Design", cost=1000
         )
@@ -758,7 +761,9 @@ class InvoicesAPITest(TestCase):
         self.assertEqual([s["title"] for s in data["services"]], ["Design", "Hosting"])
 
         # Invoices of offers take their VAT setting (e.g. foreign customers)
-        foreign = factories.OfferFactory.create(project=project, liable_to_vat=False)
+        foreign = factories.OfferFactory.create(
+            project=project, liable_to_vat=False, status=Offer.OFFERED
+        )
         factories.ServiceFactory.create(project=project, offer=foreign, cost=100)
         self.client.force_login(project.owned_by)
         response = self.client.get(
