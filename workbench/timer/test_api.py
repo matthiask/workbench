@@ -1,6 +1,7 @@
 import datetime as dt
 
 from django.test import TestCase
+from django.utils import timezone
 from django.utils.translation import deactivate_all
 from time_machine import travel
 
@@ -196,7 +197,11 @@ class TimestampsAPITest(TestCase):
         """The day's slices, unlogged ones link to the logbook form"""
         user = factories.UserFactory.create()
         self.client.force_login(user)
-        Timestamp.objects.create(user=user, type=Timestamp.START)
+        Timestamp.objects.create(
+            user=user,
+            type=Timestamp.START,
+            created_at=timezone.now() - dt.timedelta(minutes=1),
+        )
         Timestamp.objects.create(user=user, type=Timestamp.STOP, notes="Wireframes")
         hours = factories.LoggedHoursFactory.create(rendered_by=user, hours=2)
 

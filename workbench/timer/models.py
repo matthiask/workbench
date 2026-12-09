@@ -360,68 +360,7 @@ class TimestampQuerySet(models.QuerySet):
             slices.append(slice)
 
         # 2. Merge overlapping slices or generate slices from gaps
-        previous = None
-        result = []
-        for slice in slices:
-            if previous is None:
-                result.append(slice)
-                previous = slice
-                continue
-
-            if (
-                previous["is_start"]
-                and not previous.has_associated_log
-                and not slice["is_start"]
-            ):
-                if not slice.has_associated_log:
-                    # The stop's project and service win, the start's are
-                    # kept if the stop has none
-                    if slice["project"]:
-                        previous.update({
-                            "project": slice["project"],
-                            "service": slice["service"],
-                        })
-                    previous.update({
-                        "timestamp_id": slice["timestamp_id"],
-                        "logged_hours": slice["logged_hours"],
-                        "logged_break": slice["logged_break"],
-                        "is_start": False,  # Not anymore
-                        "description": "; ".join(
-                            filter(
-                                None,
-                                [
-                                    str(previous["description"]),
-                                    str(slice["description"]),
-                                ],
-                            )
-                        ),
-                        "ends_at": slice["ends_at"],
-                    })
-                    previous = slice
-                    continue
-
-                gap = (slice["starts_at"] - previous["starts_at"]).total_seconds()
-                if gap <= TIMESTAMPS_DETECT_GAP:
-                    result[-1] = slice
-                    previous = slice
-                    continue
-
-            if slice.get("starts_at") and previous.get("ends_at"):
-                gap = (slice["starts_at"] - previous["ends_at"]).total_seconds()
-                if gap > TIMESTAMPS_DETECT_GAP:
-                    result.append(
-                        Slice(
-                            day=day,
-                            description="",
-                            comment=gettext("<detected>"),
-                            starts_at=previous["ends_at"],
-                            ends_at=slice["starts_at"],
-                            is_start=False,
-                        )
-                    )
-
-            result.append(slice)
-            previous = slice
+        result = _merged(slices, day)
 
         # 3. Fill in boundaries
         for previous, slice in itertools.pairwise(result):
@@ -429,6 +368,82 @@ class TimestampQuerySet(models.QuerySet):
             slice["starts_at"] = previous["ends_at"] = boundary
 
         return result + logged_elsewhen
+
+
+def _merged(slices, day):
+    """Merges overlapping slices, generates slices for gaps"""
+    previous = None
+    result = []
+    for slice in slices:
+        if previous is None:
+            result.append(slice)
+            previous = slice
+            continue
+
+        if (
+            previous["is_start"]
+            and not previous.has_associated_log
+            and not slice["is_start"]
+        ):
+            if not slice.has_associated_log:
+                # The stop's project and service win, the start's are
+                # kept if the stop has none
+                if slice["project"]:
+                    previous.update({
+                        "project": slice["project"],
+                        "service": slice["service"],
+                    })
+                previous.update({
+                    "timestamp_id": slice["timestamp_id"],
+                    "logged_hours": slice["logged_hours"],
+                    "logged_break": slice["logged_break"],
+                    "is_start": False,  # Not anymore
+                    "description": "; ".join(
+                        filter(
+                            None,
+                            [
+                                str(previous["description"]),
+                                str(slice["description"]),
+                            ],
+                        )
+                    ),
+                    "ends_at": slice["ends_at"],
+                })
+                previous = slice
+                continue
+
+            gap = (slice["starts_at"] - previous["starts_at"]).total_seconds()
+            after = (slice["ends_at"] - previous["starts_at"]).total_seconds()
+            if gap <= TIMESTAMPS_DETECT_GAP:
+                if after > -gap:
+                    # The START's own task, logged without linking the
+                    # START (rounded hours may begin a bit earlier)
+                    result[-1] = slice
+                    previous = slice
+                else:
+                    # Hours or a break logged later which mostly lie
+                    # before the START: they go before it, the START
+                    # still runs until the next STOP
+                    result.insert(-1, slice)
+                continue
+
+        if slice.get("starts_at") and previous.get("ends_at"):
+            gap = (slice["starts_at"] - previous["ends_at"]).total_seconds()
+            if gap > TIMESTAMPS_DETECT_GAP:
+                result.append(
+                    Slice(
+                        day=day,
+                        description="",
+                        comment=gettext("<detected>"),
+                        starts_at=previous["ends_at"],
+                        ends_at=slice["starts_at"],
+                        is_start=False,
+                    )
+                )
+
+        result.append(slice)
+        previous = slice
+    return result
 
 
 class Timestamp(models.Model):

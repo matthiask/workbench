@@ -617,6 +617,30 @@ class TimestampsTest(TestCase):
         self.assertEqual(response.status_code, 404)
 
     @travel("2026-11-27 12:00")  # Timestamps an hour ago are on the same day
+    @travel("2026-12-09 12:00")
+    def test_hours_logged_later_starting_earlier(self):
+        """Hours logged after a START which began before it (e.g. logged
+        through the API for the previous task) don't swallow the START"""
+        nine = localtime(timezone.now()).replace(hour=9, minute=0)
+        user = factories.UserFactory.create()
+        user.timestamp_set.create(type=Timestamp.START, created_at=nine, notes="A")
+        user.timestamp_set.create(
+            type=Timestamp.START, created_at=nine + dt.timedelta(hours=1), notes="B"
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=user,
+            rendered_on=nine.date(),
+            created_at=nine + dt.timedelta(hours=1, minutes=1),
+            hours=1,
+        )
+        stop = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=nine + dt.timedelta(hours=2), notes="done"
+        )
+
+        slices = Timestamp.objects.slices(user)
+        self.assertEqual(slices[-1]["timestamp_id"], stop.pk)
+        self.assertEqual(str(slices[-1]["description"]), "B; done")
+
     def test_latest_logbook_entry(self):
         """Timestamps are automatically created for logged hours"""
         now = timezone.now()
