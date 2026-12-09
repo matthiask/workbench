@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 09:45+0100\n"
+"POT-Creation-Date: 2026-12-09 09:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4903,6 +4903,11 @@ msgstr "Arbeit ist in der Zukunft geplant oder geplante Rechnungen sind offen."
 #, python-format
 msgid "The accepted offer %(offer)s has been put back into preparation."
 msgstr "Die akzeptierte Offerte %(offer)s wurde zurück in Vorbereitung gesetzt."
+
+#: workbench/projects/closing.py
+#, python-format
+msgid "The offer %(offer)s is valid until %(date)s."
+msgstr "Die Offerte %(offer)s ist gültig bis %(date)s."
 
 #: workbench/projects/closing.py
 #, python-format

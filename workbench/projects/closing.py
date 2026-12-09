@@ -160,6 +160,18 @@ def _blockers(projects, today):
                 _("The accepted offer %(offer)s has been put back into preparation.")
                 % {"offer": offer}
             )
+    # Closing would decline sent offers which are still valid (offers of
+    # accepted deals keep their status)
+    for offer in (
+        Offer.objects
+        .filter(project__in=ids, status=Offer.OFFERED, valid_until__gte=today)
+        .exclude(deals__status=Deal.ACCEPTED)
+        .order_by("pk")
+    ):
+        reasons[offer.project_id].append(
+            _("The offer %(offer)s is valid until %(date)s.")
+            % {"offer": offer, "date": local_date_format(offer.valid_until)}
+        )
     # Offers (also service groups) of open deals with their decision ahead,
     # sent offers of open deals still pursued with offers elsewhere: the
     # deal decides, not closing the project

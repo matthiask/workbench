@@ -87,7 +87,8 @@ rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
 Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch
 ein kurzes Nachfass-Mail oder einen Anruf), verrechne, was noch offen ist,
 oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, offenen Geschäften mit
-anstehendem Entscheid (über Offerten oder direkt verknüpft, z.B. Wartung), geplanter Arbeit
+anstehendem Entscheid (über Offerten oder direkt verknüpft, z.B. Wartung),
+versandten, noch gültigen Offerten, geplanter Arbeit
 in der Zukunft, noch nicht verrechneten geplanten Rechnungen (auch
 überfälligen) oder nicht ganz
 verrechneten akzeptierten Offerten werden nie automatisch geschlossen;

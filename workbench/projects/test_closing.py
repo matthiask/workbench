@@ -185,6 +185,21 @@ class OldProjectsTest(TestCase):
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
 
+    def test_offers_still_valid(self):
+        """Sent offers still valid keep the project open, closing would decline
+        them"""
+        project = old_project()
+        offer(
+            project,
+            status=Offer.OFFERED,
+            offered_on=dt.date(2026, 5, 1),
+            valid_until=dt.date(2026, 11, 30),
+        )
+        rows = old_projects()
+        self.assertEqual(rows["to_close"], [])
+        ((reason,),) = [row["reasons"] for row in rows["stale"]]
+        self.assertIn("30.11.2026", reason)
+
     def test_paid_service_periods(self):
         """Projects paid in advance for a service period (e.g. by recurring
         invoices) stay open while it runs and are old as soon as it ended"""
