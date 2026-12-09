@@ -1110,14 +1110,26 @@ def deal_offers_add(
 
 @router.post("/deals/{deal_id}/offers/remove/", response=DealOut)
 def deal_offers_remove(
-    request, deal_id: int, data: RelatedOffers, *, dry_run: DryRun = False
+    request,
+    deal_id: int,
+    data: RelatedOffers,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Unlink offers from an open deal like in the web interface
 
-    Offers which aren't linked are rejected. Nothing is saved if anything is
-    invalid or with ``dry_run``."""
+    Offers which aren't linked are rejected. Unlinking accepted offers warns
+    that the accepted deals report counts them on their own again
+    (``offers-count-on-own``). Nothing is saved if anything is invalid or
+    with ``dry_run``."""
     return _change_related_offers(
-        request, deal_id, data, remove=True, ignore_warnings=(), dry_run=dry_run
+        request,
+        deal_id,
+        data,
+        remove=True,
+        ignore_warnings=ignore_warnings,
+        dry_run=dry_run,
     )
 
 

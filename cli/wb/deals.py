@@ -453,14 +453,16 @@ def add_deal_offers(deal_id, offers, ignore_warnings, dry_run, as_json):
 @deal_offers.command("remove")
 @click.argument("deal_id", type=int)
 @click.argument("offers", nargs=-1, required=True)
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def remove_deal_offers(deal_id, offers, dry_run, as_json):
-    """Unlink offers from an open deal"""
+@change_options()
+def remove_deal_offers(deal_id, offers, ignore_warnings, dry_run, as_json):
+    """Unlink offers from an open deal
+
+    Unlinking accepted offers warns (offers-count-on-own): the accepted
+    deals report counts them on their own again."""
     data = request(
         "POST",
         f"deals/{deal_id}/offers/remove/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json={"offers": list(offers)},
     )
     _echo_saved_deal(data, dry_run=dry_run, as_json=as_json)

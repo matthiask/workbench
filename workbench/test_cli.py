@@ -3614,6 +3614,32 @@ planned_work:
         self.assertIsNone(deal.contact)
         self.assertIsNone(deal.decision_expected_on)
 
+    def test_deal_offers_remove_accepted(self):
+        """Unlinking an accepted offer from an open deal warns that it counts
+        on its own again, the warning can be ignored like in the web
+        interface"""
+        offer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED, closed_on=dt.date.today()
+        )
+        deal = factories.DealFactory.create(
+            owned_by=self.user, customer=offer.project.customer
+        )
+        deal.related_offers.add(offer)
+        result = self.wb("deals", "offers", "remove", deal.pk, offer.code)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("offers-count-on-own", result.output)
+        result = self.wb(
+            "deals",
+            "offers",
+            "remove",
+            deal.pk,
+            offer.code,
+            "--ignore-warning",
+            "offers-count-on-own",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertFalse(deal.related_offers.exists())
+
     def test_deal_offers(self):
         """Offers are linked to deals and unlinked by ID or code"""
         offer = factories.OfferFactory.create(status=Offer.OFFERED)
