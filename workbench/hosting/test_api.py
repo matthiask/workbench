@@ -126,6 +126,23 @@ class HostingAPITest(TestCase):
         self.assertEqual(response.json()["problems"], [])
         self.assertEqual(response.json()["domains"], [])
 
+        # Host names are separated by lines or spaces
+        response = self.client.patch(
+            f"/api/hosting/sites/{site.pk}/",
+            {"domains": ["a.example.com b.example.com"]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.json()["domains"], ["a.example.com", "b.example.com"])
+        self.assertEqual(
+            response.json()["host_names"],
+            [site.title, "a.example.com", "b.example.com"],
+        )
+        response = self.client.patch(
+            f"/api/hosting/sites/{site.pk}/",
+            {"domains": []},
+            content_type="application/json",
+        )
+
         response = self.client.post(
             f"/api/hosting/sites/{site.pk}/contacts/remove/",
             {"person": person.pk},

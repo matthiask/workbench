@@ -218,11 +218,8 @@ class SiteForm(ModelForm):
         return data
 
     def clean_domains(self):
-        return "\n".join(
-            name.strip().lower()
-            for name in self.cleaned_data["domains"].splitlines()
-            if name.strip()
-        )
+        """One host name per line, also those separated by spaces"""
+        return "\n".join(self.cleaned_data["domains"].lower().split())
 
 
 def running_invoices_warning(running):

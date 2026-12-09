@@ -176,9 +176,7 @@ class Site(Model):
     def host_names(self):
         """The title and the further domains, lowercased"""
         return [
-            name.strip().lower()
-            for name in [self.title, *self.domains.splitlines()]
-            if name.strip()
+            name.lower() for name in [self.title.strip(), *self.domains.split()] if name
         ]
 
     def running_invoices(self):
