@@ -9,35 +9,7 @@ state.
 
 ## Open
 
-Round 28 (2026-12-09), bugs and decisions to do:
-
-- The send dialog doesn't warn about unapplied down payments
-  (`SendInvoiceForm.clean()`), only the invoice form does.
-- Times with a UTC offset crash `POST /api/timestamps/` and the breaks
-  routes (`make_aware`), instead of a field error.
-- The offers API's `without_deal` lists offers on projects linked to open
-  or accepted deals and on internal projects (`offers_without_deal()`
-  doesn't).
-- The history leaves out `LoggedHours.hours_for_invoicing`,
-  `Project.close_announced_on` and the users' `deactivated_on`,
-  `anonymize_on` and `anonymized_on`.
-- The annual working time rounds vacation weeks to whole numbers.
-- The absence calendar's scale deduplicates weeks and months without the
-  year.
-- Correcting an assigned payment's value date leaves the invoice's
-  `closed_on`.
-- `docs/metrics.md` heads the weekly balances "API only", the web report's
-  chart uses them too.
-- Decided, to do: anonymizing skips organizations in use and people who
-  are the last outage contacts of active sites, and archives organizations
-  left without active people; deleting a site with running recurring
-  invoices warns (`site-has-recurring-invoices`); the recurring invoice
-  backlog warning mentions that sent or marked invoices are overdue at
-  once; offers still valid block closing old projects; deleting an open
-  deal or unlinking an accepted offer from it warns when the offer then
-  counts on its own; changes of only the notes or the service type of
-  planned work aren't mailed; working time corrections aren't in the
-  absence calendar, also not for personnel administration.
+Nothing.
 
 ## Decided
 
@@ -342,6 +314,13 @@ Round 28 (2026-12-09), bugs and decisions to do:
   catches projections on top of a transfer); `exceeds_accepted_offer`
   ignores transfers (decided 2026-12-08).
 
+- Deleting an open deal or unlinking an accepted offer from it warns when
+  the offer then counts on its own (`offers-count-on-own`); the deal's
+  page unlinks accepted offers in a modal. Sent offers still valid keep
+  projects from being closed automatically (decided 2026-12-09).
+- Offer codes with a letter from before Workbench (2008-0001a) can't be
+  looked up by code in the deals API, only by ID: negligible (2026-12-09).
+
 ### Reports and key figures
 
 - Invoiced third party costs are the larger of the down payments' and the
@@ -542,6 +521,12 @@ Round 28 (2026-12-09), bugs and decisions to do:
   timestamps up to the end of today, not those of later days; a stop set a
   few minutes ahead still counts (decided 2026-12-08).
 
+- Working time corrections aren't in the absence calendar, also not for
+  the person and personnel administration (decided 2026-12-09). The
+  calendar may end an absence ending on the Sunday the clocks go back a
+  column early, and the balance chart draws the week spanning the month
+  end as complete: cosmetic, left alone (2026-12-09).
+
 ### Planning
 
 - Planned work of closed projects can still be changed (not extended
@@ -578,6 +563,9 @@ Round 28 (2026-12-09), bugs and decisions to do:
 - The planning import's `dry_run` skips the saves instead of rolling them
   back: planned work and milestones have no database constraints and no
   validation while saving, nothing would show.
+
+- Changes of only the notes or the service type of planned work aren't
+  mailed (decided 2026-12-09).
 
 ### Contacts and hosting
 
@@ -635,6 +623,17 @@ Round 28 (2026-12-09), bugs and decisions to do:
   are the last for (`last-outage-contact`) and about its open projects,
   open deals and external work on open projects (`archive-open`, decided
   2026-12-08).
+
+- Deleting a site with running recurring invoices warns
+  (`site-has-recurring-invoices`), like archiving it. Anonymizing a user
+  keeps their contacts still in use, like archiving by hand (decided
+  2026-12-09).
+- The history now shows `hours_for_invoicing`; migration 0024 renamed
+  `invoiced_hours` without updating the audit keys, which only matters if
+  0022 or 0023 ran in production without 0024 (nothing suggests it). The
+  project history links projected invoices with `PROJECTED_GROSS_MARGIN`,
+  their own history needs `CONTROLLING` too: a 404, cosmetic
+  (2026-12-09).
 
 ### API and CLI
 
