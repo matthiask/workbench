@@ -730,6 +730,29 @@ class StatisticsTest(TestCase):
         self.assertEqual(offered_row[-1], 500)
         self.assertEqual(extra_row[-1], 100)
 
+    def test_cost_by_month_budget_retainer(self):
+        """Services without offer release a budget retainer's budget, the
+        project's budget counts it once and adds only what goes beyond"""
+        project = factories.ProjectFactory.create()
+        retainer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, is_budget_retainer=True
+        )
+        factories.ServiceFactory.create(project=project, offer=retainer, cost=10000)
+        retainer.save()
+        factories.ServiceFactory.create(project=project, cost=4000)
+        self.client.force_login(project.owned_by)
+
+        def budgeted():
+            response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
+            rows = load_workbook(io.BytesIO(response.content)).active.iter_rows(
+                values_only=True
+            )
+            return next(row for row in rows if row[0] == str(project))[-2]
+
+        self.assertEqual(budgeted(), 10000)
+        factories.ServiceFactory.create(project=project, cost=7000)
+        self.assertEqual(budgeted(), 11000)
+
     def test_third_party_costs_at_a_past_cutoff_date(self):
         """Third party costs which have been invoiced after the cutoff date
         weren't invoiced yet at the cutoff date, nor are those on invoices in

@@ -501,6 +501,15 @@ def cost_by_month_and_service_xlsx(request, pk):
         offers[cost.service.offer].add(cost.service)
 
     months = sorted(months)
+    # Services without offer release budget retainers first
+    released = sum(
+        (budget for service, budget in service_budget.items() if not service.offer),
+        Z2,
+    )
+    retained = sum(
+        (budget for offer, budget in offer_budget.items() if offer.is_budget_retainer),
+        Z2,
+    )
 
     rows = []
     rows.extend((
@@ -512,15 +521,7 @@ def cost_by_month_and_service_xlsx(request, pk):
         [project, sum(project_costs.values()), "", ""]
         + [project_costs.get(month) for month in months]
         + [
-            sum(offer_budget.values())
-            + sum(
-                (
-                    budget
-                    for service, budget in service_budget.items()
-                    if not service.offer
-                ),
-                Z2,
-            ),
+            sum(offer_budget.values()) + max(released - retained, Z2),
             sum(service_invoiced.values()),
         ],
         [],
