@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.html import strip_tags
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 from ninja import Field, Query, Router, Schema
 from ninja.errors import ValidationError
 from ninja.pagination import paginate
@@ -21,6 +21,7 @@ from workbench.awt.models import Absence
 from workbench.awt.reporting import (
     active_users,
     annual_working_time,
+    anonymized_users_count,
     working_time_by_week,
 )
 from workbench.tools.api import (
@@ -421,6 +422,15 @@ def working_time(request, filters: Query[WorkingTimeFilter]):
         % {"user": user, "working_time_model": user.working_time_model}
         for user in statistics["months"].users_without_wtm
     ]
+    if filters.all and (count := anonymized_users_count(year)):
+        warnings.append(
+            ngettext(
+                "%(count)s anonymized user isn't listed, their absences are gone.",
+                "%(count)s anonymized users aren't listed, their absences are gone.",
+                count,
+            )
+            % {"count": count}
+        )
 
     def _user(row):
         months = row["months"]

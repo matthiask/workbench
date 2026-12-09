@@ -179,6 +179,26 @@ class WorkingTimeAPITest(TestCase):
         response = self.client.get(url, {"all": True, "year": this_year - 2})
         self.assertEqual(response.status_code, 200)
 
+    def test_all_without_anonymized_users(self):
+        """Everyone's working time says how many anonymized users it leaves
+        out, like the web interface"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today()
+        )
+        factories.EmploymentFactory.create(
+            user=anonymized, date_from=dt.date(2026, 1, 1)
+        )
+        self.client.force_login(user)
+        response = self.client.get(
+            "/api/reports/working-time/", {"all": True, "year": 2026}
+        )
+        self.assertIn(
+            "1 anonymized user isn't listed, their absences are gone.",
+            response.json()["warnings"],
+        )
+
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS})
     def test_permissions_personnel_administration(self):
         """Personnel administration sees everyone's annual working time"""

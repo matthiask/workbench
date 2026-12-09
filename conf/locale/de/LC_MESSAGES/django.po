@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:05+0100\n"
+"POT-Creation-Date: 2026-12-09 17:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -615,6 +615,13 @@ msgstr "Die Jahresarbeitszeit %(year)s des Arbeitszeitmodells %(working_time_mod
 #, python-format
 msgid "No annual working time defined for user %(user)s with working time model %(working_time_model)s."
 msgstr "Keine Jahresarbeitszeit definiert für Mitarbeiter:in %(user)s mit Arbeitszeitmodell %(working_time_model)s."
+
+#: workbench/awt/api.py
+#, python-format
+msgid "%(count)s anonymized user isn't listed, their absences are gone."
+msgid_plural "%(count)s anonymized users aren't listed, their absences are gone."
+msgstr[0] "%(count)s anonymisierte:r Mitarbeiter:in ist nicht aufgeführt, die Absenzen sind gelöscht."
+msgstr[1] "%(count)s anonymisierte Mitarbeiter:innen sind nicht aufgeführt, ihre Absenzen sind gelöscht."
 
 #: workbench/awt/apps.py workbench/awt/pdf.py
 #: workbench/templates/awt/individual_awt_warning_mail.html
