@@ -179,9 +179,12 @@ class UserAdmin(UserAdmin):
             warn_about_cut_off_employments(request, formset.deleted_objects)
 
     def save_related(self, request, form, formsets, change):
+        from workbench.awt.admin import warn_about_planned_work
+
         super().save_related(request, form, formsets, change)
         if check := getattr(request, "_absences_check", None):
             check.warn(request)
+        warn_about_planned_work(request, form.instance)
 
 
 admin.site.unregister(Group)  # We are not using stock users or groups.

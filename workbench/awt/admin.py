@@ -54,6 +54,49 @@ def warn_about_cut_off_employments(request, deleted):
             )
 
 
+def planned_work_after_last_day(user):
+    """The last day of someone leaving (the end of the last employment, today
+    for inactive users) and their planned work in weeks starting after it, as
+    ``(last_day, [work, ...])``; ``(None, [])`` while they stay"""
+    from workbench.planning.models import PlannedWork
+
+    ends = [employment.date_until for employment in user.employments.all()]
+    last_day = max(ends) if ends and max(ends) < dt.date.max else None
+    if not user.is_active:
+        last_day = min(last_day or dt.date.today(), dt.date.today())
+    if last_day is None:
+        return None, []
+    return last_day, [
+        work
+        for work in PlannedWork.objects
+        .filter(user=user)
+        .select_related("project__owned_by")
+        .order_by("pk")
+        if max(work.weeks) > last_day
+    ]
+
+
+def warn_about_planned_work(request, user):
+    """Planned work after the last day stays (someone may take it over), but
+    shouldn't go unnoticed"""
+    last_day, work = planned_work_after_last_day(user)
+    if work:
+        messages.warning(
+            request,
+            _(
+                "%(user)s has planned work after their last day %(date)s:"
+                " %(projects)s. Move or delete it in the planning."
+            )
+            % {
+                "user": user,
+                "date": local_date_format(last_day),
+                "projects": ", ".join(
+                    sorted({str(planned.project) for planned in work})
+                ),
+            },
+        )
+
+
 def overlapping_absences(starts_on, ends_on, **kwargs):
     return models.Absence.objects.alias(
         last_day=Coalesce("ends_on", "starts_on")
@@ -134,6 +177,7 @@ class EmploymentAdmin(admin.ReadWriteModelAdmin):
         check = AbsencesCheck(lambda: employment_absences(*filter(None, [old, obj])))
         super().save_model(request, obj, form, change)
         check.warn(request)
+        warn_about_planned_work(request, obj.user)
 
     def delete_model(self, request, obj):
         check = AbsencesCheck(lambda: employment_absences(obj))

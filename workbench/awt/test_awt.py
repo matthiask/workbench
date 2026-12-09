@@ -14,6 +14,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
+from workbench.awt.admin import planned_work_after_last_day
 from workbench.awt.changes import changes_by_others_mails
 from workbench.awt.models import (
     Absence,
@@ -1966,6 +1967,47 @@ class AbsenceChangesByOthersTest(TestCase):
             follow=True,
         )
         self.assertNotContains(response, "isn&#x27;t extended")
+
+    @travel("2026-12-09 12:00")
+    def test_leaving_warns_about_planned_work(self):
+        """Ending an employment or deactivating someone warns about their
+        planned work after the last day; nothing is deleted"""
+        user = factories.UserFactory.create()
+        employment = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 1, 1)
+        )
+        work = factories.PlannedWorkFactory.create(
+            user=user, weeks=[dt.date(2026, 12, 14), dt.date(2027, 1, 11)]
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        self.client.force_login(admin)
+
+        data = {
+            "user": user.pk,
+            "date_from": "2026-01-01",
+            "date_until": "2026-12-31",
+            "percentage": "100",
+            "vacation_weeks": "5",
+            "notes": "",
+        }
+        url = f"/admin/awt/employment/{employment.pk}/change/"
+        response = self.client.post(url, data, follow=True)
+        self.assertContains(response, "has planned work after their last day")
+        self.assertContains(response, str(work.project))
+        self.assertEqual(len(work.__class__.objects.get(pk=work.pk).weeks), 2)
+
+        # Not when the planned work ends before
+        response = self.client.post(
+            url, data | {"date_until": "2027-01-31"}, follow=True
+        )
+        self.assertNotContains(response, "has planned work after their last day")
+
+        # Deactivated users have no work after today
+        user.is_active = False
+        user.save()
+        self.assertEqual(
+            planned_work_after_last_day(user), (dt.date(2026, 12, 9), [work])
+        )
 
     def test_working_time_model_change_checks_absences(self):
         """Changing a user's working time model (other holidays) warns about

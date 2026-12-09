@@ -70,7 +70,9 @@ die provisorische. Negative Kapazität erscheint orange: Jemand ist
 haben keine Kapazität; Workbench warnt, wenn dort Arbeit geplant wird.
 Die Teamplanung führt auch Mitglieder auf, die gegangen sind, solange sie
 in den gezeigten Wochen geplante Arbeit haben, damit diese übergeben
-wird. Die Startseite führt provisorische Arbeit der nächsten Wochen
+wird. Wer eine Anstellung beendet oder eine:n Mitarbeiter:in deaktiviert,
+wird auf geplante Arbeit nach dem letzten Arbeitstag hingewiesen; sie
+bleibt, bis jemand sie verschiebt. Die Startseite führt provisorische Arbeit der nächsten Wochen
 auf, damit sie entschieden wird, nicht aber auf geschlossenen Projekten;
 Arbeit abgelehnter Offerten ist als solche markiert.
 
