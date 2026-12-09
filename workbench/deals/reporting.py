@@ -15,15 +15,21 @@ from workbench.tools.formats import Z2
 from workbench.tools.history import EVERYTHING, changes
 
 
-def offers_without_deal():
+def offers_without_deal(*, ignore=None):
     """Accepted offers without deal, e.g. follow-up orders, count as won too,
     so do those whose deals have all been declined (else they'd count
-    nowhere); deals linking the offer's project directly cover it"""
+    nowhere); deals linking the offer's project directly cover it
+
+    ``ignore`` leaves out a deal, e.g. one being deleted: the offers which
+    would count on their own without it"""
+    deals = Deal.objects.filter(status__in=[Deal.OPEN, Deal.ACCEPTED])
+    if ignore:
+        deals = deals.exclude(pk=ignore.pk)
     return (
         Offer.objects
         .accepted()
-        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-        .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(deals__in=deals)
+        .exclude(project__deals__in=deals)
         .exclude(project__type=Project.INTERNAL)
     )
 

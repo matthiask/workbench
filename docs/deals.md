@@ -45,7 +45,9 @@ nothing changes, the offer keeps its status. The accepted deals report
 counts accepted offers without deal on their own, so a missing link
 counts the work twice. Linking an offer which counts on its own warns:
 it counts with the deal from then on and leaves its month, also a past
-one. Accepted offers whose deals have all been declined
+one. Unlinking an accepted offer from an open deal or deleting the deal
+warns the other way round: the offer then counts on its own in the month
+it was accepted. Accepted offers whose deals have all been declined
 count like offers without deal; accepting such an offer warns, reopen and
 accept the deal instead if it has been won after all. Accepting an offer
 without deal also warns when other offers of its project are linked to an

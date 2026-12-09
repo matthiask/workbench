@@ -2,7 +2,6 @@ from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_POST
 
 from workbench.deals.forms import RelatedOfferForm, RelatedProjectForm
 from workbench.deals.models import Deal
@@ -29,20 +28,39 @@ def add_offer(request, pk):
     )
 
 
-@require_POST
 def remove_offer(request, pk):
+    """Unlink an offer: at once, in a modal showing the warning for accepted
+    offers"""
     deal = get_object_or_404(Deal, pk=pk)
-    form = RelatedOfferForm(request.POST, deal=deal, remove=True, request=request)
-    if form.is_valid():
+    modal = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    if request.method != "POST" and not modal:
+        return redirect(deal)
+    form = RelatedOfferForm(
+        request.POST if request.method == "POST" else request.GET,
+        deal=deal,
+        remove=True,
+        request=request,
+    )
+    if request.method == "POST" and form.is_valid():
         offer = form.save()
         messages.success(
             request,
             _("Successfully removed the offer %(offer)s as a related offer.")
             % {"offer": offer},
         )
-    else:
-        for error in form.errors.values():
-            messages.error(request, " ".join(error))
+        return HttpResponse("OK", status=201) if modal else redirect(deal)
+    if modal:
+        if request.method != "POST":
+            form.is_valid()
+        return render(
+            request,
+            "generic/select_object.html",
+            {"form": form, "title": _("Unlink offer from %(deal)s") % {"deal": deal}},
+        )
+    for error in form.errors.values():
+        messages.error(request, " ".join(error))
+    for warning in form.warnings.values():
+        messages.warning(request, warning)
     return redirect(deal)
 
 

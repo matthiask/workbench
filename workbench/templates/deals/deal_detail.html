@@ -131,7 +131,16 @@
             {% for offer in object.get_related_offers %}
               <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
                 <div class="min-w-0">{% link_or_none offer with_badge=True %}</div>
-                {% if object.status == object.OPEN %}
+                {% if object.status == object.OPEN and offer.status == offer.ACCEPTED %}
+                  <a
+                    href="{{ object.urls.remove_offer }}?modal-offer={{ offer.pk }}"
+                    title="{% translate 'Unlink offer' %}"
+                    class="btn btn-quiet btn-sm btn-icon"
+                    data-ajaxmodal
+                  >
+                    {% include 'svg/x.svg' %}
+                  </a>
+                {% elif object.status == object.OPEN %}
                   <form method="post" action="{{ object.urls.remove_offer }}">
                     {% csrf_token %}
                     <input type="hidden" name="modal-offer" value="{{ offer.pk }}">

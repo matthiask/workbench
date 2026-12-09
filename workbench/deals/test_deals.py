@@ -585,6 +585,53 @@ class DealsTest(TestCase):
         response = self.client.post(deal.urls["delete"])
         self.assertRedirects(response, Deal.urls["list"])
 
+    def test_open_deal_accepted_offers_count_on_own(self):
+        """Deleting an open deal or unlinking an accepted offer from it warns
+        when the offer then counts on its own, also in a past month"""
+        offer = factories.OfferFactory.create(
+            status=Offer.ACCEPTED, closed_on=in_days(-40)
+        )
+        deal = factories.DealFactory.create(customer=offer.project.customer)
+        deal.related_offers.add(offer)
+        self.client.force_login(deal.owned_by)
+        ignore = {WarningsForm.ignore_warnings_id: "offers-count-on-own"}
+        xhr = {"x-requested-with": "XMLHttpRequest"}
+
+        response = self.client.post(deal.urls["delete"])
+        self.assertContains(response, 'value="offers-count-on-own"')
+        # The deal's page unlinks accepted offers in a modal
+        response = self.client.get(deal.urls["detail"])
+        self.assertContains(
+            response, f"{deal.urls['remove_offer']}?modal-offer={offer.pk}"
+        )
+        response = self.client.get(
+            f"{deal.urls['remove_offer']}?modal-offer={offer.pk}", headers=xhr
+        )
+        self.assertContains(response, 'value="offers-count-on-own"')
+        response = self.client.post(
+            deal.urls["remove_offer"], {"modal-offer": offer.pk}, headers=xhr
+        )
+        self.assertContains(response, 'value="offers-count-on-own"')
+        self.assertEqual(deal.related_offers.get(), offer)
+
+        # Not while another deal covers it, e.g. by linking its project
+        other = factories.DealFactory.create(customer=offer.project.customer)
+        other.related_projects.add(offer.project)
+        response = self.client.post(
+            deal.urls["remove_offer"], {"modal-offer": offer.pk}
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+        other.delete()
+
+        deal.related_offers.add(offer)
+        response = self.client.post(
+            deal.urls["remove_offer"], {"modal-offer": offer.pk} | ignore, headers=xhr
+        )
+        self.assertEqual(response.status_code, 201)
+        deal.related_offers.add(offer)
+        response = self.client.post(deal.urls["delete"], ignore)
+        self.assertRedirects(response, Deal.urls["list"])
+
     def test_set_status(self):
         """The deal status modal works"""
         deal = factories.DealFactory.create()

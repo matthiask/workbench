@@ -813,6 +813,16 @@ class RelatedOfferForm(Form):
                     _("The offer %(offer)s isn't linked to this deal.")
                     % {"offer": offer.code},
                 )
+            # Still covered when the deal links the project directly
+            elif (
+                offers_without_deal(ignore=self.deal)
+                .filter(pk=offer.pk)
+                .exclude(project__deals=self.deal)
+                .exists()
+            ):
+                self.add_warning(
+                    count_on_own_warning([offer]), code="offers-count-on-own"
+                )
         elif linked:
             self.add_error(
                 "offer",
@@ -1014,6 +1024,16 @@ class RelatedProjectForm(Form):
         return project
 
 
+def count_on_own_warning(offers):
+    """Offers linked to open deals count nowhere, without the deal they
+    count on their own"""
+    return _(
+        "The accepted deals report counts the accepted offers %(offers)s on"
+        " their own afterwards, in the month they were accepted, also a past"
+        " one."
+    ) % {"offers": ", ".join(offer.code for offer in offers)}
+
+
 class DealDeleteForm(ModelForm):
     class Meta:
         model = Deal
@@ -1021,6 +1041,13 @@ class DealDeleteForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.status == Deal.OPEN and (
+            offers := offers_without_deal(ignore=self.instance)
+            .filter(Q(deals=self.instance) | Q(project__deals=self.instance))
+            .distinct()
+            .order_by("_code")
+        ):
+            self.add_warning(count_on_own_warning(offers), code="offers-count-on-own")
         if self.instance.status == Deal.ACCEPTED:
             self.add_warning(
                 _(
