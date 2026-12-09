@@ -9,24 +9,7 @@ state.
 
 ## Open
 
-Round 29 (2026-12-09), untested risks for a later round (not verified):
-
-- Planning capacity is computed twice, in SQL and in
-  `absence_week_shares()`; no test compares both for absences over a
-  weekend or a holiday.
-- `null` unarchives sites and servers in `PATCH`, while the organization
-  and group routes leave nulls alone.
-- Site domains are split by whitespace in the API output
-  (`_site_out()`), by lines in `host_names()` and the form.
-- `Group.move_organizations_to_people()` adds archived people as members.
-- The invoice API shows neither the discount nor the applied down
-  payments of final invoices, `InvoicePatch` replaces them blindly.
-- Correcting a payment's value date moves `closed_on` of frozen invoices
-  too (`CreditEntryForm.save()`).
-- `ServiceMoveForm` refuses services of offers only on GET, a POST relies
-  on `Service.clean_fields()`.
-- `hours_per_type_distribution()` indexes employment percentages
-  directly, users without employment may raise `KeyError`.
+Nothing.
 
 ## Decided
 
@@ -180,6 +163,9 @@ Round 29 (2026-12-09), untested risks for a later round (not verified):
   Invoices with nothing due ask for no payment (decided 2026-12-08).
 - Final invoices whose down payments cover everything stay sent: their
   owner marks them paid or doesn't create them, nothing reminds of them
+  (decided 2026-12-09).
+- Correcting a payment's value date moves the paid date of its invoice
+  also when the invoice is frozen: freezing is about invoiced amounts
   (decided 2026-12-09).
 - Switching `create_project` on for a running recurring invoice doesn't
   warn, although later periods then become down payments on a new
@@ -663,6 +649,9 @@ Round 29 (2026-12-09), untested risks for a later round (not verified):
 
 ### API and CLI
 
+- Yes/no fields of request bodies refuse null, which isn't yes or no
+  (decided 2026-12-09); unanswered questions (`delete_planned_work`) may
+  be null. Other fields: null empties them.
 - `dry_run` only rolls back the database; the rule for side effects while
   saving is in `AGENTS.md`, fixed when a form needs it.
   `allow_delete()` refusing without a message is a `RuntimeError` in the
