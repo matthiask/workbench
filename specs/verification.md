@@ -9,7 +9,36 @@ state.
 
 ## Open
 
-Nothing.
+Round 30 (2026-12-09), to fix one commit each:
+
+- Closing old projects: the reasons of stale projects are translated in
+  the installation's language, not the owner's (`_blockers()`).
+- The closing type `PROJECT_CLOSED` takes the language of whoever needs it
+  first; it should use the installation's language.
+- The announcement of projects to be closed doesn't list the deals closing
+  will decline.
+- Offers which were sent, are being revised and are still valid keep the
+  project open too (decided), like sent ones.
+- The team select of reports lists anonymized users.
+- Deactivating a user or ending an employment warns about planned work
+  after the last day (decided; nothing is deleted).
+- Anonymizing removes hourly labor costs and green hours targets too
+  (decided: after ten years the rest of the data for reports is gone).
+- `/api/reports/working-time/?all=true` says how many anonymized users it
+  leaves out, like the web page.
+- Timer: hours or a break logged later which begin before a START
+  timestamp replace that START's slice (negative gap in `_slices()`).
+- Splitting a START through the API returns the parts out of order.
+- Timer: breaks shorter than a minute are dropped instead of failing
+  (decided).
+- `deals offers remove` can't ignore `offers-count-on-own` (API and `wb`).
+- `wb invoices create` always sends `liable_to_vat`, overriding the
+  offer's setting.
+- The deals skill doesn't mention `counted-on-own`: agents ignore it and
+  say the values move to the deal's month (decided); the address book
+  skill only names `archive-running`.
+- The person API reports its warnings one at a time instead of all
+  together (decided).
 
 ## Decided
 
