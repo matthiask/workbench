@@ -17,7 +17,7 @@ Contents:
 4. [Profitability](#profitability): squeeze, project profitability, labor costs
 5. [Time and people](#time-and-people): annual working time,
    green hours, hours per customer and type, logging, planning vs. logbook,
-   planning capacity
+   planning capacity, workload report
 6. [Deals](#deals): accepted and declined deals, deal history
 7. [Known inconsistencies](#known-inconsistencies)
 
@@ -919,6 +919,15 @@ working days `0.8 × (5 − 1) = 3.2`, `3.2 × 8 = 25.6` − `30 / 3 = 10` − `
 
 The display rows "absences" and "by week" in the same planning (`add_absences`, `add_public_holidays`) are computed in Python and distribute absences over their weeks the same way, also over the weeks which aren't shown.
 Code: `workbench/planning/reporting.py:Planning.capacity`, `Planning.add_absences`, `Planning.add_public_holidays`, `user_planning`, `team_planning`. API: `workbench/planning/api.py:planning_export`.
+
+### Workload report
+
+- Where: the `workload` management command mails a spreadsheet (`--mailto`) for the active users, this week and the next 26 weeks, per user and per specialist field, also averaged over four weeks. No feature.
+- Per user and week: external and internal planned work (`planned_hours / len(weeks)`, internal = projects of type internal), absences and holidays in planning hours, plus `5 × employment % × (8 − planning_hours_per_day)` internal hours (the rest of an 8-hour day).
+- Absences are spread over their weeks by weekdays and working time corrections left out, holidays on weekends don't count and a day is free at most once, like the planning capacity (`absence_week_shares()`).
+- workload = 100 × (external + internal + absences) / (5 × employment % of the week's month × 8); empty without employment. Specialist fields sum hours and capacities of their users.
+
+Code: `workbench/management/commands/workload.py`.
 
 ## Deals
 

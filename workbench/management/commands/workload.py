@@ -10,21 +10,37 @@ from workbench.awt.models import Absence, Holiday
 from workbench.awt.reporting import employment_percentages
 from workbench.invoices.utils import recurring
 from workbench.planning.models import PlannedWork
+from workbench.planning.reporting import absence_week_shares
 from workbench.tools.formats import Z1
 from workbench.tools.mails import xlsx_mail
 from workbench.tools.validation import monday
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
 
-def weeks_range(start, end):
-    end = end or start
-    return list(takewhile(lambda x: x <= end, recurring(monday(start), "weekly")))
+def absence_hours_by_week(absences):
+    """Planning hours of absences per user and week, spread over their weeks
+    by weekdays like the planning; corrections of the working time aren't
+    absences"""
+    hours_by_week = defaultdict(lambda: Z1)
+    for absence in absences.exclude(reason=Absence.CORRECTION).select_related("user"):
+        hours = absence.days * absence.user.planning_hours_per_day
+        for week, (count, total) in absence_week_shares(
+            absence.starts_on, absence.ends_on
+        ).items():
+            hours_by_week[absence.user, week] += hours * count / total
+    return dict(hours_by_week)
 
 
-def hours_per_week_for_absence(absence):
-    hours = absence.days * absence.user.planning_hours_per_day
-    weeks = weeks_range(absence.starts_on, absence.ends_on)
-    return {week: hours / len(weeks) for week in weeks}
+def holiday_fractions(start, end):
+    """Fractions of holidays on weekdays per working time model and day; a
+    public and a company holiday on the same day free it only once, like in
+    the planning and the annual working time"""
+    fractions = defaultdict(lambda: defaultdict(lambda: Z1))
+    for holiday in Holiday.objects.filter(date__range=[start, end]):
+        if holiday.date.weekday() < 5:
+            day = fractions[holiday.working_time_model_id]
+            day[holiday.date] = min(day[holiday.date] + holiday.fraction, 1)
+    return {wtm: dict(days) for wtm, days in fractions.items()}
 
 
 def hours_per_week_for_planned_work(pw):
@@ -73,9 +89,10 @@ class Command(BaseCommand):
             )
         )
 
-        for absence in Absence.objects.filter(user__in=users).select_related("user"):
-            for week, hours in hours_per_week_for_absence(absence).items():
-                hours_per_week_and_user[week][absence.user]["absences"] += hours
+        for (user, week), hours in absence_hours_by_week(
+            Absence.objects.filter(user__in=users)
+        ).items():
+            hours_per_week_and_user[week][user]["absences"] += hours
 
         for pw in PlannedWork.objects.filter(user__in=users).select_related(
             "project", "user"
@@ -85,15 +102,13 @@ class Command(BaseCommand):
                 hours_per_week_and_user[week][pw.user][type] += hours
 
         ep = employment_percentages(until_year=end.year)
-        holidays_by_wtm = defaultdict(list)
-        for ph in Holiday.objects.filter(date__range=[start, end]):
-            holidays_by_wtm[ph.working_time_model_id].append(ph)
+        holidays = holiday_fractions(start, end)
         for user in users:
-            for ph in holidays_by_wtm.get(user.working_time_model_id, []):
-                week = monday(ph.date)
-                month = ph.date.replace(day=1)
+            for date, fraction in holidays.get(user.working_time_model_id, {}).items():
+                week = monday(date)
+                month = date.replace(day=1)
                 hours_per_week_and_user[week][user]["absences"] += (
-                    ph.fraction * ep[user][month] / 100 * user.planning_hours_per_day
+                    fraction * ep[user][month] / 100 * user.planning_hours_per_day
                 )
 
         for user in users:
