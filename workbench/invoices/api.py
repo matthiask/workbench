@@ -217,7 +217,9 @@ class InvoiceFilter(DateRangeFilter):
         default=False, description="Only invoices which are in preparation or sent."
     )
     overdue: bool = Field(
-        default=False, description="Only sent invoices past their due date."
+        default=False,
+        description="Only invoices to remind: sent, overdue for more than two"
+        " weeks, reminders not postponed, with an amount to pay (no credits).",
     )
 
 
