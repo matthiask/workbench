@@ -9,36 +9,35 @@ state.
 
 ## Open
 
-Round 30 (2026-12-09), to fix one commit each:
+Round 30's untested risks (2026-12-09), to verify:
 
-- Closing old projects: the reasons of stale projects are translated in
-  the installation's language, not the owner's (`_blockers()`).
-- The closing type `PROJECT_CLOSED` takes the language of whoever needs it
-  first; it should use the installation's language.
-- The announcement of projects to be closed doesn't list the deals closing
-  will decline.
-- Offers which were sent, are being revised and are still valid keep the
-  project open too (decided), like sent ones.
-- The team select of reports lists anonymized users.
-- Deactivating a user or ending an employment warns about planned work
-  after the last day (decided; nothing is deleted).
-- Anonymizing removes hourly labor costs and green hours targets too
-  (decided: after ten years the rest of the data for reports is gone).
-- `/api/reports/working-time/?all=true` says how many anonymized users it
-  leaves out, like the web page.
-- Timer: hours or a break logged later which begin before a START
-  timestamp replace that START's slice (negative gap in `_slices()`).
-- Splitting a START through the API returns the parts out of order.
-- Timer: breaks shorter than a minute are dropped instead of failing
-  (decided).
-- `deals offers remove` can't ignore `offers-count-on-own` (API and `wb`).
-- `wb invoices create` always sends `liable_to_vat`, overriding the
-  offer's setting.
-- The deals skill doesn't mention `counted-on-own`: agents ignore it and
-  say the values move to the deal's month (decided); the address book
-  skill only names `archive-running`.
-- The person API reports its warnings one at a time instead of all
-  together (decided).
+- `_blockers()` (`workbench/projects/closing.py`) computes projected
+  invoices with `invoiced_until=dt.date.today()` instead of the `today`
+  passed in (tests, catch-up runs).
+- The mails of closing old projects say "no activity for 120 days" also
+  for projects paid in advance announced as soon as their period ended.
+- Admin log entries keep names of anonymized users in their object
+  descriptions (contributions, planned work, deals; `READ_WRITE_ADMIN`
+  only) and notes of vacation day overrides deleted before
+  (`anonymize.py`).
+- Squeeze accepts periods after the deactivation date of someone
+  deactivated before their employment ended, whose absences and internal
+  types are gone once anonymized (`reporting/squeeze.py`).
+- Hours per type reads the current internal types; anonymized users have
+  none, old periods show 0% expected internal work for them
+  (`projects/reporting.py`).
+- The employment, vacation day override and team admins can still change
+  anonymized users (`awt/admin.py`, `accounts/admin.py`).
+- Anonymizing deletes audit rows by `row_data.user_id`: absences moved
+  from or to the user lose or keep parts of their history.
+- `celebrate()` in `LoggedHoursForm.save()` writes the session during
+  `dry_run` requests with a browser session.
+- `Break.timedelta` is off by an hour across the DST switch in memory
+  (values loaded from the database are right).
+- Hours logged just after midnight for the previous evening make the next
+  morning's first STOP span from 00:30.
+- The hosting skill doesn't mention `--postal-address` for recurring
+  invoices of contacts without address.
 
 ## Decided
 
@@ -61,6 +60,12 @@ Round 30 (2026-12-09), to fix one commit each:
   address), active or not: the initials identify them in the API, the
   planning import and `wb`. Only anonymized users have blank names, their
   getters return placeholders.
+- Anonymizing empties the hourly labor costs and green hours targets of
+  employments too (decided 2026-12-09): after ten years the rest of the
+  data for reports of that time is gone anyway.
+- Ending an employment or deactivating someone warns about their planned
+  work after the last day and deletes nothing (decided 2026-12-09):
+  someone may take it over.
 
 ### Invoices and payments
 
@@ -455,6 +460,8 @@ Round 30 (2026-12-09), to fix one commit each:
 
 ### Time: logbook, timer, absences, working time
 
+- The timer drops breaks ending in the minute they started instead of
+  saving them (decided 2026-12-09): breaks are saved in minutes.
 - Moves within a week across the end of a year (31.12. to 2.1.) aren't
   in the weekly mail to personnel administration, like across the end of a
   month: `logbook_lock()` locks the past year on 1 January, so only a year
@@ -681,6 +688,13 @@ Round 30 (2026-12-09), to fix one commit each:
 - Yes/no fields of request bodies refuse null, which isn't yes or no
   (decided 2026-12-09); unanswered questions (`delete_planned_work`) may
   be null. Other fields: null empties them.
+- Creating timestamps (`wb timestamps start/stop`) has no `dry_run`
+  (decided 2026-12-09): there's nothing to validate, deleting and undoing
+  have one.
+- Warnings are reported all at once, also those the API checks itself
+  (person updates, decided 2026-12-09).
+- Skills tell agents to ignore `counted-on-own` when linking what the
+  user confirmed, and to say which months change (decided 2026-12-09).
 - `dry_run` only rolls back the database; the rule for side effects while
   saving is in `AGENTS.md`, fixed when a form needs it.
   `allow_delete()` refusing without a message is a `RuntimeError` in the
@@ -728,8 +742,12 @@ Round 30 (2026-12-09), to fix one commit each:
   sent. Teams and servers named only with digits can't be looked up by
   name (IDs win), unlike groups.
 - Mails to colleagues are in their language (except the recurring
-  invoices mail, in the PDF language); mails and documents to customers in
-  the PDF language.
+  invoices mail, the coffee invitation and the autodunning mail, one mail
+  to several people in the PDF language, decided 2026-12-09); mails and
+  documents to customers in the PDF language.
+- Closing old projects keeps sent offers being revised (in preparation
+  with `offered_on`) open while they're valid, like sent ones (decided
+  2026-12-09).
 - Closing old projects: when the owners' mail fails after closing, the
   projects stay closed and announced; productivity hears about closed
   projects with work not invoiced, careful but not fearful. Credited
