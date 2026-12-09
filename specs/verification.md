@@ -9,7 +9,22 @@ state.
 
 ## Open
 
-Nothing.
+Round 29 (2026-12-09), decided, to do:
+
+- Reopening a project warns that its old projected invoices count again
+  (as overdue planned invoicing); today only closing warns.
+- Archiving a person warns when they're the contact of a running
+  recurring invoice, like archiving the organization (`archive-running`).
+- Changing a site's customer also warns that its outage contacts belong
+  to the old customer.
+- `GET /api/projected-invoices/` leaves out projections of closed
+  projects.
+- Server titles are unique case-insensitively (`_server()` in
+  `workbench/hosting/api.py` looks them up so).
+- Linking an offer on an internal project to a deal is refused, like
+  linking internal projects.
+- Services of offers in preparation (never sent) default to the logbook
+  when invoicing (`default_source()`), not to the offer.
 
 ## Decided
 
@@ -164,6 +179,9 @@ Nothing.
 - Final invoices whose down payments cover everything stay sent: their
   owner marks them paid or doesn't create them, nothing reminds of them
   (decided 2026-12-09).
+- Switching `create_project` on for a running recurring invoice doesn't
+  warn, although later periods then become down payments on a new
+  project each (decided 2026-12-09).
 
 ### Offers, deals, projects and services
 
@@ -526,6 +544,12 @@ Nothing.
   calendar may end an absence ending on the Sunday the clocks go back a
   column early, and the balance chart draws the week spanning the month
   end as complete: cosmetic, left alone (2026-12-09).
+- Knabenschiessen is the Monday after the second Sunday of September;
+  the holidays stored in years starting on a Sunday (2024) keep the date
+  a week late, the past isn't corrected (decided 2026-12-09). Holidays on
+  the same date keep one name (a dict by date); confirming an absence
+  which isn't paid leave sets `confirmed_at` without effect: harmless,
+  left alone.
 
 ### Planning
 
