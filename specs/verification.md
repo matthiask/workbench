@@ -9,22 +9,24 @@ state.
 
 ## Open
 
-Round 29 (2026-12-09), decided, to do:
+Round 29 (2026-12-09), untested risks for a later round (not verified):
 
-- Reopening a project warns that its old projected invoices count again
-  (as overdue planned invoicing); today only closing warns.
-- Archiving a person warns when they're the contact of a running
-  recurring invoice, like archiving the organization (`archive-running`).
-- Changing a site's customer also warns that its outage contacts belong
-  to the old customer.
-- `GET /api/projected-invoices/` leaves out projections of closed
-  projects.
-- Server titles are unique case-insensitively (`_server()` in
-  `workbench/hosting/api.py` looks them up so).
-- Linking an offer on an internal project to a deal is refused, like
-  linking internal projects.
-- Services of offers in preparation (never sent) default to the logbook
-  when invoicing (`default_source()`), not to the offer.
+- Planning capacity is computed twice, in SQL and in
+  `absence_week_shares()`; no test compares both for absences over a
+  weekend or a holiday.
+- `null` unarchives sites and servers in `PATCH`, while the organization
+  and group routes leave nulls alone.
+- Site domains are split by whitespace in the API output
+  (`_site_out()`), by lines in `host_names()` and the form.
+- `Group.move_organizations_to_people()` adds archived people as members.
+- The invoice API shows neither the discount nor the applied down
+  payments of final invoices, `InvoicePatch` replaces them blindly.
+- Correcting a payment's value date moves `closed_on` of frozen invoices
+  too (`CreditEntryForm.save()`).
+- `ServiceMoveForm` refuses services of offers only on GET, a POST relies
+  on `Service.clean_fields()`.
+- `hours_per_type_distribution()` indexes employment percentages
+  directly, users without employment may raise `KeyError`.
 
 ## Decided
 
