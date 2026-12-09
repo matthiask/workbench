@@ -298,7 +298,12 @@ def _parse_services(_ctx, _param, values):
 )
 @click.option("--third-party-costs", type=NUMBER)
 @click.option("--discount", type=NUMBER, help="Amount excl. tax.")
-@click.option("--vat/--no-vat", "liable_to_vat", default=True, show_default=True)
+@click.option(
+    "--vat/--no-vat",
+    "liable_to_vat",
+    default=None,
+    help="Defaults to the offer's setting, else liable to VAT.",
+)
 @click.option("--tax-rate", type=NUMBER, help="Defaults to the current tax rate.")
 @click.option("--service-period-from", type=click.DateTime(formats=["%Y-%m-%d"]))
 @click.option("--service-period-until", type=click.DateTime(formats=["%Y-%m-%d"]))
@@ -364,7 +369,8 @@ def create_invoice(
         ]
         if value is not None
     }
-    data["liable_to_vat"] = liable_to_vat
+    if liable_to_vat is not None:
+        data["liable_to_vat"] = liable_to_vat
     if services:
         data["services"] = [id for id, _source in services]
         if sources := {id: source for id, source in services if source}:

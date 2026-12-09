@@ -782,6 +782,20 @@ class CLITest(TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(Invoice.objects.get(type=Invoice.CREDIT).subtotal, -100)
 
+    def test_invoices_create_offer_vat(self):
+        """Invoicing an offer takes its VAT setting unless --vat or --no-vat
+        is given"""
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        factories.PostalAddressFactory.create(person=project.contact)
+        offer = factories.OfferFactory.create(
+            project=project, liable_to_vat=False, status=Offer.OFFERED
+        )
+        factories.ServiceFactory.create(project=project, offer=offer, cost=100)
+
+        result = self.wb("invoices", "create", "--offer", offer.pk)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertFalse(Invoice.objects.latest("pk").liable_to_vat)
+
     def test_invoices_create_offer_discount(self):
         """Invoicing an offer takes its discount until an invoice of its
         services carries one, a partial invoice without discount doesn't
