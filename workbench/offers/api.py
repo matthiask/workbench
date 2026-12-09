@@ -317,7 +317,9 @@ class OfferFilter(DateRangeFilter):
     without_deal: bool = Field(
         default=False,
         description="Only offers which aren't linked to an open or accepted"
-        " deal; accepted ones count on their own in the accepted deals report."
+        " deal, neither directly nor through their project, and aren't on an"
+        " internal project; accepted ones count on their own in the accepted"
+        " deals report."
         " Requires the deals feature.",
     )
 
@@ -357,8 +359,15 @@ def offer_list_search(request, filters: Query[OfferFilter]):
                     "msg": _("Requires the deals feature."),
                 }
             ])
-        # Declined deals don't count, like in the accepted deals report
-        offers = offers.exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        # Like offers_without_deal() of the accepted deals report: declined
+        # deals don't count, deals linking the project directly cover its
+        # offers, internal projects have no deals
+        offers = (
+            offers
+            .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+            .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+            .exclude(project__type=Project.INTERNAL)
+        )
     if filters.q:
         offers = offers.search(filters.q)
     offers = filter_date_range(offers, filters, "offered_on")

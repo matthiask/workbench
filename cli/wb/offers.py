@@ -122,8 +122,9 @@ def guidelines(path, clear):
 @click.option(
     "--without-deal",
     is_flag=True,
-    help="Only offers not linked to an open or accepted deal; accepted ones"
-    " count on their own in `wb deals stats`.",
+    help="Only offers not linked to an open or accepted deal, also not"
+    " through their project, and not internal; accepted ones count on their"
+    " own in `wb deals stats`.",
 )
 @period_options("filters the offer date")
 @page_options

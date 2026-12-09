@@ -11,7 +11,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, item_keys
-from workbench.projects.models import Service
+from workbench.projects.models import Project, Service
 from workbench.tools.validation import in_days, monday
 
 
@@ -639,6 +639,13 @@ class OffersAPITest(TestCase):
         deal.closed_on = dt.date.today()
         deal.save()
         self.assertEqual(ids("?without_deal=true"), [other.pk, relaunch.pk])
+        # Deals linking the project directly cover its offers, internal
+        # projects have no deals, like in the accepted deals report
+        factories.DealFactory.create().related_projects.add(relaunch.project)
+        self.assertEqual(ids("?without_deal=true"), [other.pk])
+        other.project.type = Project.INTERNAL
+        other.project.save()
+        self.assertEqual(ids("?without_deal=true"), [])
         # Deals are a feature of their own
         with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
             response = self.client.get("/api/offers/?without_deal=true")

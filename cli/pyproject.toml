@@ -6,7 +6,7 @@ requires = [
 
 [project]
 name = "workbench-cli"
-version = "0.73.6"
+version = "0.73.7"
 description = "Workbench CLI"
 readme = "README.md"
 authors = [
