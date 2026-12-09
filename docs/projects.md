@@ -78,7 +78,7 @@ closing: log the time you spend on the project (also a short follow-up
 mail or a call), invoice what's left or check the open to-dos.
 Projects with an invoice in preparation, open deals with their decision
 ahead (linked through offers or directly, e.g. maintenance), sent offers
-still valid, planned work in the future,
+still valid (also those being revised), planned work in the future,
 projected invoices not invoiced yet (also overdue ones), or accepted offers not fully invoiced are never
 closed automatically; the mail lists them with the reason. "To be closed"
 in the project list shows both, the mail links to it. The people with productivity get a list

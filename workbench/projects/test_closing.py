@@ -207,6 +207,28 @@ class OldProjectsTest(TestCase):
         ]
         self.assertIn("30.11.2026", reason)
 
+    def test_revised_offers_still_valid(self):
+        """Sent offers put back into preparation to revise them keep the
+        project open while they're valid, like sent ones; drafts never sent
+        don't"""
+        project = old_project()
+        offer(
+            project,
+            status=Offer.IN_PREPARATION,
+            offered_on=dt.date(2026, 6, 1),
+            valid_until=dt.date(2027, 3, 31),
+        )
+        rows = old_projects()
+        self.assertEqual(rows["to_close"], [])
+        ((reason,),) = [
+            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
+        ]
+        self.assertIn("31.03.2027", reason)
+
+        draft = old_project()
+        offer(draft, status=Offer.IN_PREPARATION, valid_until=dt.date(2027, 3, 31))
+        self.assertIn(draft, [row["project"] for row in old_projects()["to_close"]])
+
     def test_paid_service_periods(self):
         """Projects paid in advance for a service period (e.g. by recurring
         invoices) stay open while it runs and are old as soon as it ended"""

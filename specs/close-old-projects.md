@@ -97,7 +97,8 @@ are exactly two weeks.
      with their decision ahead too, decided 2026-12-03; projects linked to
      open deals directly with their decision ahead too, decided
      2026-12-04; offers still valid, i.e. `valid_until` today or later,
-     too, decided 2026-12-09),
+     too, decided 2026-12-09, also sent offers being revised, i.e. in
+     preparation with an `offered_on` date, decided in round 30),
    - open deals linked to these offers whose offers are now all declined or
      discarded (and which link no other open project directly, decided
      2026-12-04) are declined too, closed on the same day, with the automatic

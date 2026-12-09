@@ -205,11 +205,16 @@ def _blockers(projects, today):
                     offer=offer,
                 )
             )
-    # Closing would decline sent offers which are still valid (offers of
-    # accepted deals keep their status)
+    # Closing would decline sent offers which are still valid, also those
+    # being revised (offers of accepted deals keep their status)
     for offer in (
         Offer.objects
-        .filter(project__in=ids, status=Offer.OFFERED, valid_until__gte=today)
+        .filter(
+            Q(status=Offer.OFFERED)
+            | Q(status=Offer.IN_PREPARATION, offered_on__isnull=False),
+            project__in=ids,
+            valid_until__gte=today,
+        )
         .exclude(deals__status=Deal.ACCEPTED)
         .order_by("pk")
     ):
