@@ -164,11 +164,47 @@ class InvoiceServiceOut(Schema):
     offer: str | None
 
 
+class InvoiceDownPaymentOut(Schema):
+    id: int
+    code: str
+    url: str
+    total_excl_tax: Decimal
+
+
 class InvoiceDetailOut(InvoiceOut):
+    subtotal: Decimal = Field(description="Before the discount (credits negative).")
+    discount: Decimal
+    down_payment_total: Decimal = Field(
+        description="The down payments deducted, excl. tax."
+    )
+    down_payments: list[InvoiceDownPaymentOut] = Field(
+        description="The down payment invoices deducted (fixed amount and"
+        " services invoices)."
+    )
     services: list[InvoiceServiceOut] = Field(
         description="The lines of invoices for services, empty for fixed amount"
         " and down payment invoices."
     )
+
+
+def _invoice_detail_out(invoice, request):
+    return invoice_out(invoice, request) | {
+        "subtotal": invoice.subtotal,
+        "discount": invoice.discount,
+        "down_payment_total": invoice.down_payment_total,
+        "down_payments": [
+            {
+                "id": down_payment.id,
+                "code": down_payment.code,
+                "url": request.build_absolute_uri(down_payment.get_absolute_url()),
+                "total_excl_tax": down_payment.total_excl_tax,
+            }
+            for down_payment in invoice.down_payment_invoices.order_by("_code")
+        ]
+        if invoice.pk
+        else [],
+        "services": _invoice_services(invoice),
+    }
 
 
 def _invoice_service_out(service):
@@ -706,9 +742,7 @@ def invoice_create(
 
     with transaction.atomic():
         invoice = form.save()
-        result = invoice_out(invoice, request) | {
-            "services": _invoice_services(invoice)
-        }
+        result = _invoice_detail_out(invoice, request)
         if dry_run:
             transaction.set_rollback(True)
             result |= {"id": None, "code": None, "url": None}
@@ -724,7 +758,7 @@ def invoice_detail(request, invoice_id: str):
         ),
         invoice_id,
     )
-    return invoice_out(invoice, request) | {"services": _invoice_services(invoice)}
+    return _invoice_detail_out(invoice, request)
 
 
 class InvoicePatch(InputSchema):
@@ -777,7 +811,7 @@ class InvoicePatch(InputSchema):
     )
 
 
-@router.patch("/invoices/{invoice_id}/", response=InvoiceOut)
+@router.patch("/invoices/{invoice_id}/", response=InvoiceDetailOut)
 def invoice_update(
     request,
     invoice_id: str,
@@ -799,7 +833,7 @@ def invoice_update(
         invoice,
         data,
         request,
-        out=lambda invoice: invoice_out(invoice, request),
+        out=lambda invoice: _invoice_detail_out(invoice, request),
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
         field_map={

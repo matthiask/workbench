@@ -765,6 +765,7 @@ class CLITest(TestCase):
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("1500.00", result.output)
+        self.assertIn(f"{down_payment.code} (500.00)", result.output)
 
         result = self.wb(
             "invoices",

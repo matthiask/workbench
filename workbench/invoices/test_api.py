@@ -1059,6 +1059,17 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(response.json()["total_excl_tax"], "4000.00")
         down_payment.refresh_from_db()
         self.assertEqual(down_payment.down_payment_applied_to_id, response.json()["id"])
+        # The invoice shows its subtotal, discount and the deducted down
+        # payments
+        data = self.client.get(f"/api/invoices/{response.json()['id']}/").json()
+        self.assertEqual(
+            (data["subtotal"], data["discount"], data["down_payment_total"]),
+            ("5000.00", "0.00", "1000.00"),
+        )
+        self.assertEqual(
+            [(row["id"], row["code"]) for row in data["down_payments"]],
+            [(down_payment.pk, down_payment.code)],
+        )
 
     def test_update_sent_invoice(self):
         """Sent invoices change through the invoice form: changing anything

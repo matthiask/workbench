@@ -156,6 +156,19 @@ def _echo_invoice(data):
             ("Due on", data["due_on"]),
             ("Closed on", data["closed_on"]),
             ("Service period", period),
+            ("Subtotal", data.get("subtotal")),
+            (
+                "Discount",
+                data.get("discount") if data.get("discount") != "0.00" else None,
+            ),
+            (
+                "Down payments",
+                ", ".join(
+                    f"{row['code']} ({row['total_excl_tax']})"
+                    for row in data.get("down_payments") or ()
+                )
+                or None,
+            ),
             ("Total excl. tax", data["total_excl_tax"]),
             ("Third party costs", data["third_party_costs"]),
             ("Total", data["total"]),
