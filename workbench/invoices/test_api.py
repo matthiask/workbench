@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 from unittest import mock
 from unittest.mock import ANY
 
@@ -855,6 +856,14 @@ class InvoicesAPITest(TestCase):
             [error["loc"] for error in response.json()["detail"]],
             [["body", "data", "third_party_costs"], ["body", "data", "discount"]],
         )
+        response = create(
+            {"project": project.pk, "type": "credit", "subtotal": 100},
+            "?ignore_warnings=already-one-in-preparation",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        credit = Invoice.objects.get(pk=response.json()["id"])
+        self.assertEqual(credit.type, Invoice.CREDIT)
+        self.assertEqual(credit.subtotal, Decimal("-100.00"))
 
         # Warnings are errors unless forced
         address = {"postal_address": "Short\nAddress"}

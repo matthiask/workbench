@@ -468,8 +468,9 @@ class InvoiceIn(InputSchema):
         description="Required for fixed amount, down payment and credit"
         " invoices, calculated from the services otherwise.",
     )
-    third_party_costs: Decimal = Field(
-        default=Z2, description="Fixed amount and down payment invoices."
+    third_party_costs: Decimal | None = Field(
+        default=None,
+        description="Fixed amount and down payment invoices, defaults to 0.",
     )
     discount: Decimal | None = Field(
         default=None,
@@ -578,6 +579,8 @@ def _invoice_form(request, data, error):  # noqa: C901
             if field not in form.fields:
                 error([field], _("Not available for this type of invoice."))
             values[field] = value
+    if "third_party_costs" in form.fields and data.third_party_costs is None:
+        values["third_party_costs"] = Z2
     if data.liable_to_vat is not None:
         values["liable_to_vat"] = data.liable_to_vat or ""
     if data.contact is not None:

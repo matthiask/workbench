@@ -764,6 +764,21 @@ class CLITest(TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("1500.00", result.output)
 
+        result = self.wb(
+            "invoices",
+            "create",
+            "--project",
+            project.pk,
+            "--type",
+            "credit",
+            "--subtotal",
+            "100",
+            "--ignore-warning",
+            "already-one-in-preparation",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(Invoice.objects.get(type=Invoice.CREDIT).subtotal, -100)
+
     def test_invoices_create_offer_discount(self):
         """Invoicing an offer takes its discount until an invoice of its
         services carries one, a partial invoice without discount doesn't
