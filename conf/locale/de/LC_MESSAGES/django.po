@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 13:46+0100\n"
+"POT-Creation-Date: 2026-12-09 13:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2739,6 +2739,11 @@ msgstr "Eine archivierte Site auf %(server)s (ID %(id)s) hat diesen Titel bereit
 #, python-format
 msgid "Another site on %(server)s (ID %(id)s) has this title already."
 msgstr "Eine andere Site auf %(server)s (ID %(id)s) hat diesen Titel bereits."
+
+#: workbench/hosting/forms.py
+#, python-format
+msgid "The site's contacts work at the old customer: %s. Replace them if they aren't responsible anymore."
+msgstr "Die Kontakte der Site arbeiten bei der bisherigen Kundschaft: %s. Ersetze sie, wenn sie nicht mehr zuständig sind."
 
 #: workbench/hosting/forms.py
 #, python-format

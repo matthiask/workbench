@@ -235,6 +235,30 @@ class HostingAPITest(TestCase):
         )
         self.assertIsNone(response.json()["site"])
 
+    def test_site_customer_change_contacts(self):
+        """Changing the customer warns about contacts of the old customer"""
+        site = factories.SiteFactory.create()
+        person = factories.PersonFactory.create(organization=site.customer)
+        site.contacts.create(person=person, role="outage")
+        other = factories.OrganizationFactory.create()
+        url = f"/api/hosting/sites/{site.pk}/"
+
+        response = self.client.patch(
+            url, {"customer": other.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error["code"] for error in response.json()["detail"]],
+            ["site-contacts-old-customer"],
+        )
+        self.assertIn(person.full_name, response.json()["detail"][0]["msg"])
+        response = self.client.patch(
+            f"{url}?ignore_warnings=site-contacts-old-customer",
+            {"customer": other.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_site_delete(self):
         """Deleting a site like in the web interface: its contacts go with it,
         recurring invoices only lose their site; running ones warn"""

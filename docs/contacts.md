@@ -102,7 +102,9 @@ credentials themselves).
 - **Contacts** of a site: whom to inform about **outages and
   maintenance**, and whom to ask about **IT** matters like DNS records,
   e.g. at the customer's IT provider. Merging people moves their site
-  contacts; deleting a person who is a site contact is a warning.
+  contacts; deleting a person who is a site contact is a warning. Moving
+  a site to another customer warns about contacts working at the old
+  one.
 - **Recurring invoices** name their site; a site may have several (e.g.
   another periodicity). "Recurring invoice" on the site creates one for
   it.

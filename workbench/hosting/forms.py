@@ -191,6 +191,30 @@ class SiteForm(ModelForm):
             self.add_warning(
                 running_invoices_warning(running), code="site-has-recurring-invoices"
             )
+        if (
+            self.instance.pk
+            and "customer" in self.changed_data
+            and (
+                people := [
+                    contact.person
+                    for contact in self.instance.contacts
+                    .filter(
+                        person__organization=self.instance.customer_id,
+                        person__is_archived=False,
+                    )
+                    .select_related("person__organization")
+                    .order_by("person__family_name", "person__given_name", "pk")
+                ]
+            )
+        ):
+            self.add_warning(
+                _(
+                    "The site's contacts work at the old customer: %s. Replace"
+                    " them if they aren't responsible anymore."
+                )
+                % ", ".join(person.full_name for person in people),
+                code="site-contacts-old-customer",
+            )
         return data
 
     def clean_domains(self):
