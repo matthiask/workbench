@@ -120,6 +120,11 @@ class Employment(Model):
             return _("since %s") % local_date_format(self.date_from)
         return f"{local_date_format(self.date_from)} - {local_date_format(self.date_until)}"
 
+    @property
+    def pretty_vacation_weeks(self):
+        """Without trailing zeros, e.g. 5.4 for 27 days"""
+        return f"{self.vacation_weeks.normalize():f}"
+
     def save(self, *args, **kwargs):
         """Cuts the previous employments off the day before this one starts;
         this one stays as it is (``clean_fields()`` rejects overlapping later

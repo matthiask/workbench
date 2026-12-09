@@ -689,6 +689,19 @@ class AWTTest(TestCase):
 
         self.assertEqual(list(active_users(year.year)), [])
 
+    def test_vacation_weeks_with_decimals(self):
+        """Vacation weeks keep their decimals in the report, e.g. 27 days"""
+        year = factories.YearFactory.create()
+        user = factories.UserFactory.create(working_time_model=year.working_time_model)
+        user.employments.create(
+            date_from=dt.date(year.year, 1, 1),
+            percentage=80,
+            vacation_weeks=Decimal("5.40"),
+        )
+        self.client.force_login(user)
+        response = self.client.get(f"/report/annual-working-time/?year={year.year}")
+        self.assertContains(response, "<td>5.4</td>", html=True)
+
     def test_report_view(self):
         """The export view produces individual PDFs or ZIP files containing PDFs"""
         year = factories.YearFactory.create()

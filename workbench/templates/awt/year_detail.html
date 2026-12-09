@@ -443,7 +443,7 @@
                       {{ employment.percentage }}%
                     </td>
                     <td>
-                      {{ employment.vacation_weeks|stringformat:'.0f' }}
+                      {{ employment.pretty_vacation_weeks }}
                     </td>
                     <td>
                       {{ employment.notes|default:'&ndash;' }}

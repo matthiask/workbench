@@ -258,7 +258,7 @@ def user_stats_pdf(data):
             table.append([
                 employment,
                 employment.percentage,
-                "%.0f" % employment.vacation_weeks,
+                employment.pretty_vacation_weeks,
                 employment.notes,
             ])
 
