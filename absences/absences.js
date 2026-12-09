@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 const { gettext, interpolate } = window
 
-import { formatDate, getWeekNumber, readableDate } from "./utils"
+import { formatDate, readableDate, scaleValues } from "./utils"
 
 const getColumnName = (t) => `date-${formatDate(new Date(t))}`
 const getRowName = (id) => `person-${id}`
@@ -36,30 +36,7 @@ export const Absences = ({ absencesByPerson, dateList, reasonList }) => {
     }
   }, [])
 
-  const scaleValues = useMemo(
-    () =>
-      dateList.reduce((acc, date) => {
-        const week = getWeekNumber(date)[1]
-
-        const entryOfSameWeek = acc.find((e) => e.week === week)
-        const entryOfSameMonth = acc.find((e) => e.month === date.getMonth())
-        const entryOfSameYear = acc.find((e) => e.year === date.getFullYear())
-
-        if (entryOfSameWeek) {
-          return acc
-        }
-
-        acc.push({
-          week: !entryOfSameWeek ? week : "",
-          month: !entryOfSameMonth ? date.getMonth() : "",
-          year: !entryOfSameYear ? date.getFullYear() : "",
-          date,
-        })
-
-        return acc
-      }, []),
-    [dateList],
-  )
+  const scale = useMemo(() => scaleValues(dateList), [dateList])
 
   return (
     <React.Fragment>
@@ -68,7 +45,7 @@ export const Absences = ({ absencesByPerson, dateList, reasonList }) => {
           .absences {
             --day-column-width: .5rem;
             --day-column-offset:
-              ${dateList.indexOf(scaleValues[1].date) - 7};
+              ${dateList.indexOf(scale[1].date) - 7};
             --person-row-height: 2rem;
             --person-count: ${absencesByPerson.length};
             --day-count: ${dateList.length};
@@ -88,7 +65,7 @@ export const Absences = ({ absencesByPerson, dateList, reasonList }) => {
       </style>
       <Legend reasons={reasonList} />
       <div className="absences" ref={wrapperRef}>
-        <Scale scaleValues={scaleValues} />
+        <Scale scaleValues={scale} />
         <Now />
         {absencesByPerson.map((person) => (
           <React.Fragment key={person.id}>

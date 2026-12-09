@@ -1,4 +1,5 @@
-const dayOfWeek = [
+// Translated when used, the tests run without window
+const dayOfWeek = () => [
   window.pgettext("one letter Sunday", "S"),
   window.pgettext("one letter Monday", "M"),
   window.pgettext("one letter Tuesday", "T"),
@@ -16,7 +17,7 @@ export function readableDate(d) {
   const day = d.getDate()
   const month = d.getMonth() + 1
   const year = d.getFullYear()
-  const dow = dayOfWeek[d.getDay()]
+  const dow = dayOfWeek()[d.getDay()]
 
   return `${dow} ${day}.${month}.${year}`
 }
@@ -50,4 +51,33 @@ export function getWeekNumber(d) {
   const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
   // Return array of year and week number
   return [d.getUTCFullYear(), weekNo]
+}
+
+/* The ticks of the scale, one per week, labelled with the month and the year
+ * where they start; weeks and months may repeat a year later */
+export function scaleValues(dateList) {
+  const weeks = new Set()
+  const months = new Set()
+  const years = new Set()
+
+  return dateList.reduce((acc, date) => {
+    const [weekYear, week] = getWeekNumber(date)
+    if (weeks.has(`${weekYear}-${week}`)) {
+      return acc
+    }
+    weeks.add(`${weekYear}-${week}`)
+
+    const year = date.getFullYear()
+    const month = `${year}-${date.getMonth()}`
+    acc.push({
+      week,
+      month: months.has(month) ? "" : date.getMonth(),
+      year: years.has(year) ? "" : year,
+      date,
+    })
+    months.add(month)
+    years.add(year)
+
+    return acc
+  }, [])
 }
