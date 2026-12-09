@@ -28,6 +28,9 @@ class TimerTest(TestCase):
         self.assertContains(response, "data-current-user")
 
 
+# Timestamps of a few minutes or hours ago are on the same day only after
+# the first hours of the day
+@travel("2026-11-27 12:00")
 class TimestampsTest(TestCase):
     def setUp(self):
         deactivate_all()

@@ -23,6 +23,7 @@ from django.http import (
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
+from time_machine import travel
 
 from workbench import cli_version, factories
 from workbench.accounts.features import FEATURES, F
@@ -4392,6 +4393,7 @@ planned_work:
         self.assertIn(f"Deleted the break {brk.pk}.", result.output)
         self.assertFalse(Break.objects.filter(pk=brk.pk).exists())
 
+    @travel("2026-11-27 12:00")  # Timestamps earlier today
     def test_timestamps(self):
         """Tasks are started and stopped like with the old tst command"""
         result = self.wb("timestamps", "start")
@@ -4473,6 +4475,7 @@ planned_work:
         self.assertIn("Timestamps ", result.output)  # The renumbered list
         self.assertEqual(Timestamp.objects.count(), 5)
 
+    @travel("2026-11-27 12:00")  # Timestamps earlier today
     def test_timestamps_alias(self):
         """wb ts is an alias for wb timestamps, which lists today's
         timestamps without a command"""
