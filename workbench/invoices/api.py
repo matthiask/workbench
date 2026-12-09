@@ -1039,10 +1039,13 @@ class ProjectedInvoiceFilter(DateRangeFilter):
 @paginate
 def projected_invoice_list_search(request, filters: Query[ProjectedInvoiceFilter]):
     """Planned invoicing (gross margin, third party costs are not included),
-    oldest first; the period filters the planned invoice date"""
+    oldest first; the period filters the planned invoice date. Projections
+    of closed projects don't count, they're only listed for their project"""
     projected = ProjectedInvoice.objects.select_related("project__customer")
     if filters.project:
         projected = projected.filter(project=filters.project)
+    else:
+        projected = projected.filter(project__closed_on__isnull=True)
     if filters.customer:
         projected = projected.filter(project__customer=filters.customer)
     projected = filter_date_range(projected, filters, "invoiced_on")

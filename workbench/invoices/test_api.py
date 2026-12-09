@@ -296,6 +296,16 @@ class InvoicesAPITest(TestCase):
             [(sooner.project.code, "2000.00")],
         )
 
+        # Projections of closed projects never count, unless asked for
+        # explicitly by project
+        later.project.closed_on = dt.date.today()
+        later.project.save()
+        self.assertEqual(rows(), [(sooner.project.code, "2000.00")])
+        self.assertEqual(
+            rows(f"?project={later.project.pk}"),
+            [(later.project.code, "1000.00")],
+        )
+
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
     def test_reminders(self):
         """Overdue invoices per customer and contact, available without the
