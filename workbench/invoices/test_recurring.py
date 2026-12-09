@@ -400,6 +400,11 @@ class RecurringTest(TestCase):
             response = self.client.post(url, data)
             self.assertContains(response, "recurring-invoice-backlog")
             self.assertContains(response, "8 invoices for the periods since")
+            self.assertNotContains(response, "overdue")
+            # Sent ones of past periods are overdue at once
+            response = self.client.post(url, data | {"new_invoices": "mark_as_sent"})
+            self.assertContains(response, "recurring-invoice-backlog")
+            self.assertContains(response, "overdue at once")
 
             # One invoice for the current period is fine
             response = self.client.post(url, data | {"starts_on": "2025-07-01"})

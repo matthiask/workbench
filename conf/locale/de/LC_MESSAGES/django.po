@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 09:31+0100\n"
+"POT-Creation-Date: 2026-12-09 09:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3312,6 +3312,10 @@ msgstr "Damit werden %(count)s Rechnungen für die Perioden seit dem %(date)s er
 #, python-format
 msgid "This creates %(count)s invoices for the periods since %(date)s at once. Are you sure?"
 msgstr "Damit werden auf einmal %(count)s Rechnungen für die Perioden seit %(date)s erstellt. Bist Du sicher?"
+
+#: workbench/invoices/forms.py
+msgid "Sent invoices of past periods are overdue at once."
+msgstr "Versandte Rechnungen vergangener Perioden sind sofort überfällig."
 
 #: workbench/invoices/forms.py
 #, python-format

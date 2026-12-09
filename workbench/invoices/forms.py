@@ -2479,14 +2479,20 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                         " %(date)s at once. Are you sure?"
                     )
                 )
-                self.add_warning(
-                    message
-                    % {
-                        "count": len(periods),
-                        "date": local_date_format(periods[0][0]),
-                    },
-                    code="recurring-invoice-backlog",
-                )
+                message %= {
+                    "count": len(periods),
+                    "date": local_date_format(periods[0][0]),
+                }
+                # Dated on the day their period starts, due 15 days later
+                if data.get("new_invoices") in {
+                    RecurringInvoice.SEND,
+                    RecurringInvoice.MARK_AS_SENT,
+                } and periods[0][0] < in_days(-15):
+                    message = "{} {}".format(
+                        message,
+                        _("Sent invoices of past periods are overdue at once."),
+                    )
+                self.add_warning(message, code="recurring-invoice-backlog")
 
         self._warn_about_invoices_created_already(data)
 
