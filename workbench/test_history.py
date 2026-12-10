@@ -107,6 +107,48 @@ class HistoryTest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_project_related_budget_transfers(self):
+        """The project's history links the budget transfers away from it and
+        to it, the history of either relation alone or of hidden fields
+        isn't available"""
+        project = factories.ProjectFactory.create()
+        transfers = [
+            BudgetTransfer.objects.create(
+                from_project=from_project,
+                to_project=to_project,
+                title=title,
+                amount=1000,
+                created_by=project.owned_by,
+            )
+            for from_project, to_project, title in [
+                (project, None, "Weggeschoben"),
+                (factories.ProjectFactory.create(), project, "Hergeschoben"),
+                (factories.ProjectFactory.create(), None, "Anderswo"),
+            ]
+        ]
+        self.client.force_login(project.owned_by)
+        url = f"/history/projects_budgettransfer/from_project_id+to_project_id/{project.pk}/"
+        response = self.client.get(f"/history/projects_project/id/{project.pk}/")
+        self.assertContains(response, f'href="{url}"')
+
+        response = self.client.get(url)
+        self.assertContains(response, "Weggeschoben")
+        self.assertContains(response, "Hergeschoben")
+        self.assertNotContains(response, "Anderswo")
+
+        # Moving the transfer elsewhere stays in the history
+        transfers[1].to_project = transfers[2].from_project
+        transfers[1].save()
+        self.assertContains(self.client.get(url), "Hergeschoben")
+
+        for attribute in ["from_project_id+title", "from_project_id+"]:
+            with self.subTest(attribute=attribute):
+                response = self.client.get(
+                    f"/history/projects_budgettransfer/{attribute}/{project.pk}/"
+                )
+                self.assertEqual(response.status_code, 404)
+
     def test_project_related_planning(self):
         """The project's history links the history of its planning"""
         project = factories.ProjectFactory.create()

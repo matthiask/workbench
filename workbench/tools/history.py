@@ -566,7 +566,8 @@ def _projects_project_cfg(user):
             (Offer, "project_id"),
             (Invoice, "project_id"),
             (ProjectService, "project_id"),
-            (BudgetTransfer, "from_project_id"),
+            # Away from the project and to it
+            (BudgetTransfer, ("from_project_id", "to_project_id")),
         ])
         fields |= {"flat_rate"}
     if user.features[FEATURES.CAMPAIGNS]:

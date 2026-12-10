@@ -1,4 +1,6 @@
 import datetime as dt
+import operator
+from functools import reduce
 from urllib.parse import urlencode
 
 from django.apps import apps
@@ -336,16 +338,20 @@ def history(request, db_table, attribute, id):
         cfg = cfg(request.user)
     fields = cfg.get("fields", set())
 
-    # Only relations the user may see (or generic relations), no lookups
+    # Only relations the user may see (or generic relations), no lookups.
+    # Several relations joined with + match any of them, e.g. budget
+    # transfers away from a project and to it.
+    attributes = attribute.split("+")
     if attribute != "id":
-        field = next(
-            (f for f in model._meta.concrete_fields if f.attname == attribute), None
-        )
-        if not field or not (
-            (field.is_relation and field.name in fields)
-            or (attribute == "object_id" and cfg.get("generic"))
-        ):
-            raise Http404
+        for name in attributes:
+            field = next(
+                (f for f in model._meta.concrete_fields if f.attname == name), None
+            )
+            if not field or not (
+                (field.is_relation and field.name in fields)
+                or (name == "object_id" and cfg.get("generic"))
+            ):
+                raise Http404
 
     instance = None
     title = None
@@ -361,7 +367,16 @@ def history(request, db_table, attribute, id):
         related = [
             (
                 capfirst(model._meta.verbose_name_plural),
-                reverse("history", args=(model._meta.db_table, attribute, id))
+                reverse(
+                    "history",
+                    args=(
+                        model._meta.db_table,
+                        attribute
+                        if isinstance(attribute, str)
+                        else "+".join(attribute),
+                        id,
+                    ),
+                )
                 + (f"?{urlencode(filters[0])}" if filters else ""),
             )
             for model, attribute, *filters in [
@@ -372,17 +387,20 @@ def history(request, db_table, attribute, id):
     else:
         title = _("%(model)s with %(attribute)s=%(id)s") % {
             "model": capfirst(model._meta.verbose_name_plural),
-            "attribute": attribute,
+            "attribute": " / ".join(attributes),
             "id": id,
         }
 
-    filters = {attribute: id}
+    filters = {}
     if attribute != "id":
         # Generic relations need the content type too
         for key in cfg.get("generic", ()):
             if (value := request.GET.get(key, "")).isdigit():
                 filters[key] = value
     actions = LoggedAction.objects.for_model(model).with_data(**filters)
+    actions = reduce(
+        operator.or_, (actions.with_data(**{name: id}) for name in attributes)
+    )
     if restrict := cfg.get("actions"):
         actions = restrict(actions)
     if instance and (allow := cfg.get("allow")) and not allow(instance):

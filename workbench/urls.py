@@ -33,7 +33,7 @@ urlpatterns = [
     path("deals/", include("workbench.deals.urls")),
     path("planning/", include("workbench.planning.urls")),
     path("search/", views.search, name="search"),
-    re_path(r"^history/(\w+)/(\w+)/([0-9]+)/$", views.history, name="history"),
+    re_path(r"^history/(\w+)/([\w+]+)/([0-9]+)/$", views.history, name="history"),
     path("report/", include("workbench.reporting.urls")),
     path("api/", api.urls),
     path("", include("workbench.timer.urls")),
