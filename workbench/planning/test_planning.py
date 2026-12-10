@@ -38,6 +38,29 @@ class PlanningTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_detail_pages_redirect_to_the_project_planning(self):
+        """Planned work, milestones and external work only have dialogs, the
+        links of the API and of wb open the project's planning"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        project = pw.project
+        milestone = factories.MilestoneFactory.create(project=project, date=monday())
+        ew = ExternalWork.objects.create(
+            project=project,
+            provided_by=factories.OrganizationFactory.create(),
+            created_by=project.owned_by,
+            title="Printing",
+            weeks=[monday()],
+        )
+        self.client.force_login(project.owned_by)
+        for obj in [pw, milestone, ew]:
+            with self.subTest(model=obj._meta.model_name):
+                response = self.client.get(obj.get_absolute_url())
+                self.assertRedirects(
+                    response, project.urls["planning"], fetch_redirect_response=False
+                )
+                response = self.client.get(obj.get_absolute_url(), headers=MODAL)
+                self.assertEqual(response.status_code, 200)
+
     def test_no_monday(self):
         """Non-mondays are rejected from PlannedWork.weeks"""
         pw = factories.PlannedWorkFactory.create(weeks=[dt.date(2020, 6, 21)])

@@ -16,6 +16,7 @@ from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.services.models import ServiceType
 from workbench.tools.formats import hours, local_date_format
+from workbench.tools.modals import is_modal
 from workbench.tools.models import HoursField, Model, SearchQuerySet
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import monday, raise_if_errors
@@ -23,6 +24,14 @@ from workbench.tools.validation import monday, raise_if_errors
 
 #: How far ahead work may be planned
 WEEKS_AHEAD = 104
+
+
+def project_planning_redirect(instance, request):
+    """Planning objects only have dialogs: links to them outside of dialogs
+    (the API, ``wb``, new tabs) open the project's planning"""
+    if instance and request.method == "GET" and not is_modal(request):
+        return instance.project.urls["planning"]
+    return None
 
 
 @model_urls
@@ -58,6 +67,10 @@ class Milestone(Model):
         ordering = ["date"]
         verbose_name = _("milestone")
         verbose_name_plural = _("milestones")
+
+    @classmethod
+    def get_redirect_url(cls, instance, request):
+        return project_planning_redirect(instance, request)
 
     def __str__(self):
         return f"{self.title} ({local_date_format(self.date, fmt='l, j.n.')})"
@@ -136,6 +149,10 @@ class AbstractPlannedWork(Model):
         ret = super().delete(*args, **kwargs)
         delete_emptied_milestones({milestone_id})
         return ret
+
+    @classmethod
+    def get_redirect_url(cls, instance, request):
+        return project_planning_redirect(instance, request)
 
     @property
     def pretty_from_until(self):
