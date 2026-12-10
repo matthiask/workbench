@@ -707,7 +707,11 @@ on week=abs_week and user_id=abs_user_id
             "absences": [
                 (str(user), lst) for user, lst in sorted(self._absences.items())
             ],
-            "capacity": self.capacity() if (self.users or self._user_ids) else None,
+            # The external view is shown to customers: not the people's
+            # names and free hours
+            "capacity": self.capacity()
+            if (self.users or self._user_ids) and not self.external
+            else None,
             "service_types": [
                 {"id": type.id, "title": type.title, "color": type.color}
                 for type in ServiceType.objects.all()
