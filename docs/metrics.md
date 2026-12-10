@@ -467,7 +467,9 @@ Web: `report_squeeze` (`/report/squeeze/`, `productivity_only`, i.e. feature
 `totals.gross_margin` is also `squeeze_gross_margin` in the key data API
 (`workbench/reporting/key_data_api.py`). Default period: last month
 (`LastMonthDateRangeFilterForm` / `last_month_range()`). Periods starting
-more than ten years ago are refused (`too_far_back()`; the web redirects to
+more than ten years ago, or before the end of an employment of someone
+anonymized (deactivated before it ended), are refused (`too_far_back()`,
+`complete_since()`; the web redirects to
 last month, the API answers 422, the command stops): anonymizing users
 deletes their absences and internal type memberships and clears their
 specialist field, which would change the expected figures of those

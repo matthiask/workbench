@@ -1,4 +1,3 @@
-import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 from itertools import chain
@@ -16,7 +15,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce, NullIf
 from django.utils.translation import gettext as _
 
-from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, years_later
+from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, complete_since
 from workbench.accounts.models import User
 from workbench.awt.models import Absence
 from workbench.awt.reporting import employment_percentages, weekdays
@@ -341,7 +340,7 @@ def too_far_back(date_range):
     """The error message if the period starts before squeeze goes back,
     else ``None``: users are anonymized ten years after they left, their
     absences and internal types are gone, so older periods would change"""
-    earliest = years_later(dt.date.today(), -ANONYMIZE_AFTER_YEARS)
+    earliest = complete_since()
     if date_range[0] and date_range[0] < earliest:
         return _(
             "Squeeze goes back to %(date)s: users who left are anonymized"

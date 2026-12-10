@@ -13,7 +13,7 @@ from django.contrib.admin.models import LogEntry
 from django.contrib.auth.hashers import make_password
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection, transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils.crypto import get_random_string
 from django.utils.translation import override
 
@@ -51,6 +51,19 @@ def years_later(day, years):
     if (day.month, day.day) == (2, 29):
         day = day.replace(day=28)
     return day.replace(year=day.year + years)
+
+
+def complete_since():
+    """The first day whose working time data (absences, internal types) is
+    complete: ten years ago, or later if someone anonymized was deactivated
+    before their employment ended"""
+    earliest = years_later(dt.date.today(), -ANONYMIZE_AFTER_YEARS)
+    last = Employment.objects.filter(
+        user__anonymized_on__isnull=False, date_until__lt=dt.date.max
+    ).aggregate(last=Max("date_until"))["last"]
+    if last and last >= earliest:
+        return last + dt.timedelta(days=1)
+    return earliest
 
 
 def announce_anonymization():

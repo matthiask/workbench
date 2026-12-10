@@ -16,6 +16,7 @@ from workbench.reporting.squeeze import (
     BASE_HOURLY_RATE,
     project_gross_margin,
     squeeze_data,
+    too_far_back,
 )
 from workbench.tools.validation import in_days
 
@@ -84,6 +85,25 @@ class SqueezeTest(TestCase):
         )
         response = self.client.get("/api/reports/squeeze/?period=2016")
         self.assertEqual(response.status_code, 422)
+
+    @travel("2026-12-10 12:00")
+    def test_not_back_into_employments_of_anonymized_users(self):
+        """Someone deactivated before their employment ended is anonymized
+        ten years after the deactivation: squeeze doesn't go back into the
+        rest of their employment, their absences and internal types are gone"""
+        user = factories.UserFactory.create(
+            is_active=False,
+            deactivated_on=dt.date(2016, 12, 10),
+            anonymized_on=dt.date(2026, 12, 10),
+        )
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2016, 1, 1), date_until=dt.date(2017, 3, 31)
+        )
+        self.assertIsNone(too_far_back((dt.date(2017, 4, 1), None)))
+        self.assertIn(
+            "Squeeze goes back to 01.04.2017",
+            too_far_back((dt.date(2017, 3, 31), None)),
+        )
 
     def test_offered_rate_only_uses_accepted_offers(self):
         """The rate based on accepted offers only uses their hours"""
