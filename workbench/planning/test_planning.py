@@ -23,6 +23,18 @@ date_range = [in_days(-14), in_days(400)]
 
 
 class PlanningTest(TestCase):
+    def test_project_selection_titles(self):
+        """The dialogs choosing a project say what the project is for"""
+        self.client.force_login(factories.UserFactory.create())
+        for url, title in [
+            ("/planning/milestone/create/", "Select project for the milestone"),
+            ("/planning/work/create/", "Select project for planned work"),
+            ("/planning/externalwork/create/", "Select project for external work"),
+        ]:
+            response = self.client.get(url, headers=MODAL)
+            self.assertContains(response, title)
+            self.assertNotContains(response, "logging hours")
+
     def setUp(self):
         deactivate_all()
 

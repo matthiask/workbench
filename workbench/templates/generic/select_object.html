@@ -20,7 +20,7 @@
               <a
                 href="{{ link.url }}"
                 class="list-group-item list-group-item-action wb-select-link"
-                {{ link.attrs|safe }}
+                {% if link.modal %}data-modal{% endif %}
                 data-number-shortcut="{{ link.shortcut }}"
               >
                 <span>{{ link.title }}</span>

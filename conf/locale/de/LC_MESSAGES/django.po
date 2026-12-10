@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 11:09+0100\n"
+"POT-Creation-Date: 2026-12-10 18:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4148,17 +4148,17 @@ msgid "Late"
 msgstr "Spät"
 
 #: workbench/logbook/urls.py
+msgid "Select project for logging hours"
+msgstr "Projekt für Stundenerfassung auswählen"
+
+#: workbench/logbook/urls.py
 #, python-format
 msgid "Move %(object)s"
 msgstr "%(object)s verschieben"
 
-#: workbench/logbook/views.py
+#: workbench/logbook/urls.py
 msgid "Select project for logging costs"
 msgstr "Projekt für Kostenerfassung auswählen"
-
-#: workbench/logbook/views.py
-msgid "Select project for logging hours"
-msgstr "Projekt für Stundenerfassung auswählen"
 
 #: workbench/management/commands/employment_percentages.py
 msgid "employment percentages"
@@ -4745,6 +4745,18 @@ msgstr "Erstellt"
 #: workbench/planning/updates.py
 msgid "Updated"
 msgstr "Bearbeitet"
+
+#: workbench/planning/urls.py
+msgid "Select project for the milestone"
+msgstr "Projekt für Meilenstein auswählen"
+
+#: workbench/planning/urls.py
+msgid "Select project for planned work"
+msgstr "Projekt für geplante Arbeit auswählen"
+
+#: workbench/planning/urls.py
+msgid "Select project for external work"
+msgstr "Projekt für Kundenarbeit auswählen"
 
 #: workbench/planning/views.py
 msgid "Please define at least one milestone."

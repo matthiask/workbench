@@ -24,7 +24,7 @@ urlpatterns = [
     path(
         "hours/create/",
         create,
-        {"viewname": "createhours"},
+        {"viewname": "createhours", "title": _("Select project for logging hours")},
         name="logbook_loggedhours_create",
     ),
     path(
@@ -66,7 +66,7 @@ urlpatterns = [
     path(
         "costs/create/",
         create,
-        {"viewname": "createcost"},
+        {"viewname": "createcost", "title": _("Select project for logging costs")},
         name="logbook_loggedcost_create",
     ),
     path(

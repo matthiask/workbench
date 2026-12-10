@@ -1,12 +1,11 @@
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext as _
 
 from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.templatetags.workbench import h
 from workbench.tools.modals import is_modal
 
 
-def create(request, *, viewname):
+def create(request, *, viewname, title):
     if not is_modal(request):
         return redirect("/")
     form = ProjectAutocompleteForm(
@@ -24,14 +23,12 @@ def create(request, *, viewname):
         "generic/select_object.html",
         {
             "form": form,
-            "title": _("Select project for logging costs")
-            if viewname == "createcost"
-            else _("Select project for logging hours"),
+            "title": title,
             "links": [
                 {
                     "title": h(project),
                     "url": f"{project.urls[viewname]}?{params}",
-                    "attrs": "data-modal",
+                    "modal": True,
                     "shortcut": (idx + 1) % 10 if idx < 10 else None,
                     "is_pinned": getattr(project, "is_pinned", False),
                 }

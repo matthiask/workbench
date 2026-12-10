@@ -242,7 +242,7 @@ def select(request):
                 {
                     "title": h(project),
                     "url": project.get_absolute_url(),
-                    "attrs": "",
+                    "modal": False,
                     "shortcut": (idx + 1) % 10 if idx < 10 else None,
                     "is_pinned": getattr(project, "is_pinned", False),
                 }

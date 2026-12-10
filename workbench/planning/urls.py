@@ -1,4 +1,5 @@
 from django.urls import path
+from django.utils.translation import gettext_lazy as _
 
 from workbench import generic
 from workbench.accounts.features import FEATURES, feature_required
@@ -38,7 +39,7 @@ urlpatterns = [
     path(
         "milestone/create/",
         create,
-        {"viewname": "createmilestone"},
+        {"viewname": "createmilestone", "title": _("Select project for the milestone")},
         name="planning_milestone_create",
     ),
     path(
@@ -76,7 +77,7 @@ urlpatterns = [
     path(
         "work/create/",
         create,
-        {"viewname": "creatework"},
+        {"viewname": "creatework", "title": _("Select project for planned work")},
         name="planning_plannedwork_create",
     ),
     path(
@@ -114,7 +115,10 @@ urlpatterns = [
     path(
         "externalwork/create/",
         create,
-        {"viewname": "createexternalwork"},
+        {
+            "viewname": "createexternalwork",
+            "title": _("Select project for external work"),
+        },
         name="planning_externalwork_create",
     ),
     path(
