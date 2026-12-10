@@ -9,7 +9,13 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, place_heading
-from workbench.projects.models import Campaign, InternalType, Project, Service
+from workbench.projects.models import (
+    BudgetTransfer,
+    Campaign,
+    InternalType,
+    Project,
+    Service,
+)
 from workbench.reporting.models import FreezeDate
 from workbench.tools.testing import messages
 from workbench.tools.validation import in_days, monday
@@ -250,6 +256,7 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(stats["amounts"]["effort_cost"], "1000.00")
         self.assertEqual(stats["amounts"]["not_invoiced"], "400.00")
         self.assertEqual(stats["gross_margin"]["gross_margin"], "2000.00")
+        self.assertEqual(stats["gross_margin"]["budget_adjustment"], "0.00")
         self.assertEqual(stats["services"][0]["effort_rate"], "200.00")
         self.assertEqual(
             stats["logged_hours"],
@@ -260,6 +267,17 @@ class ProjectsAPITest(TestCase):
             [{"user": "ab", "planned_hours": "8.0", "is_provisional": False}],
         )
         self.assertEqual([i["total_excl_tax"] for i in stats["invoices"]], ["600.00"])
+
+        BudgetTransfer.objects.create(
+            from_project=closed,
+            to_project=project,
+            title="Later",
+            amount=100,
+            created_by=project.owned_by,
+        )
+        [stats] = self.client.get(f"/api/projects/stats/?ids={project.pk}").json()
+        self.assertEqual(stats["gross_margin"]["budget_adjustment"], "100.00")
+        self.assertEqual(stats["amounts"]["sold"], "2100.00")
 
         data = self.client.get(
             "/api/projects/stats/?open=true&closed_since=2026-01-01"

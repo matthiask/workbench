@@ -477,6 +477,10 @@ class GrossMarginStats(Schema):
     offered: Decimal
     projected: Decimal
     invoiced: Decimal
+    budget_adjustment: Decimal = Field(
+        description="Net budget transfers (in minus out, also reserved ones),"
+        " included in gross_margin and in amounts.sold"
+    )
 
 
 class ServiceStats(Schema):
@@ -626,7 +630,14 @@ def project_stats(request, filters: Query[StatsFilter]):
             },
             "gross_margin": {
                 key: gm[key].quantize(Z2)
-                for key in ["gross_margin", "rate", "offered", "projected", "invoiced"]
+                for key in [
+                    "gross_margin",
+                    "rate",
+                    "offered",
+                    "projected",
+                    "invoiced",
+                    "budget_adjustment",
+                ]
             },
             "services": [
                 {

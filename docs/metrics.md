@@ -641,7 +641,8 @@ URL `projects_project_profitability` (`/projects/<pk>/profitability/`,
 `controlling_only`, button shown with feature `CONTROLLING`). The same dict
 also feeds the project detail page (warnings about projected invoices) and
 `gross_margin` in `GET /api/projects/stats/` (`CONTROLLING`, fields
-gross_margin, rate, offered, projected, invoiced, quantized to 0.01).
+gross_margin, rate, offered, projected, invoiced, budget_adjustment, quantized
+to 0.01; `amounts.sold` includes the budget adjustment too).
 
 Answers: how profitable is this single project over its whole life, overall
 and counting accepted offers only.
