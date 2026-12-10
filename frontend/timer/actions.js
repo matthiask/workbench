@@ -160,7 +160,7 @@ export function openBreakForm(dispatch, activity) {
   window.openModal(`${BREAK_URL}?${params.toString()}`)
 }
 
-export function createActivity(dispatch, fields = {}) {
+export function createActivity(dispatch) {
   dispatch({
     type: "ADD_ACTIVITY",
     activity: {
@@ -169,7 +169,6 @@ export function createActivity(dispatch, fields = {}) {
       id: createIdentifier(),
       ...newActivityPosition(ACTIVITY_SIZE),
       color: "#ffffff",
-      ...fields,
     },
   })
 }

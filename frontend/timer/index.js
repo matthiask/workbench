@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client"
 import { Provider } from "react-redux"
 
 import {
-  createActivity,
   forgetServiceActivity,
   loadProjects,
   selectCreatedService,
@@ -18,7 +17,6 @@ export function mount(el) {
   addModalActivityListener(storeInstance)
   initOneWindow()
   loadProjects(storeInstance.dispatch)
-  migrateOldData(storeInstance.dispatch)
 
   const root = createRoot(el)
   root.render(
@@ -53,22 +51,4 @@ function addModalActivityListener(store) {
       })
     }
   })
-}
-
-function migrateOldData(dispatch) {
-  try {
-    const data = JSON.parse(localStorage.getItem("workbench-timer"))
-    console.log(data)
-
-    data.projects.forEach((project) => {
-      createActivity(dispatch, {
-        project: { label: project.title, value: project.id },
-        seconds: data.seconds[project.id] || 0,
-      })
-    })
-
-    localStorage.removeItem("workbench-timer")
-  } catch (_e) {
-    /* Do nothing */
-  }
 }
