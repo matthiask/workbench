@@ -1,5 +1,6 @@
 import datetime as dt
 
+from django.contrib.admin.models import CHANGE, LogEntry
 from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
@@ -52,7 +53,8 @@ class AuditTest(TestCase):
 
     def test_prune_audit(self):
         """Data like notes is pruned from the audit log after five years,
-        users and the configuration stay"""
+        users and the configuration stay; the admin's log is pruned after
+        five years"""
         project = factories.ProjectFactory.create()
         Note.objects.create(
             content_object=project, created_by=project.owned_by, title="Note"
@@ -60,11 +62,28 @@ class AuditTest(TestCase):
         LoggedAction.objects.update(
             created_at=timezone.now() - dt.timedelta(days=6 * 366)
         )
+        # The admin's log names people in its descriptions too
+        old = LogEntry.objects.log_actions(
+            user_id=project.owned_by.pk,
+            queryset=[project],
+            action_flag=CHANGE,
+            single_object=True,
+        )
+        LogEntry.objects.filter(pk=old.pk).update(
+            action_time=timezone.now() - dt.timedelta(days=6 * 366)
+        )
+        recent = LogEntry.objects.log_actions(
+            user_id=project.owned_by.pk,
+            queryset=[project],
+            action_flag=CHANGE,
+            single_object=True,
+        )
         prune_audit()
         self.assertEqual(
             set(LoggedAction.objects.values_list("table_name", flat=True)),
             {"accounts_user"},
         )
+        self.assertEqual(list(LogEntry.objects.all()), [recent])
 
     def test_all_audited_tables_are_pruned_or_kept(self):
         """New audited tables need an entry in prune_audit() (or KEPT)"""

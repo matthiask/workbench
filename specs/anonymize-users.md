@@ -31,6 +31,9 @@ The audit log of `accounts_user`, `awt_employment` and
 `awt_vacationdaysoverride` is in `KEPT` (`workbench/audit/tasks.py`), so
 every name and email a user ever had stays there. The other tables are
 pruned after five years at the latest, with the initials in `user_name`.
+The Django admin's log (`LogEntry`) names people in its descriptions, also
+those of rows deleted since (e.g. the notes of vacation day overrides):
+`prune_audit()` deletes it after five years too.
 User names aren't in any search document.
 
 ## Requirements

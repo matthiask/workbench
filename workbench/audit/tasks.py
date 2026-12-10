@@ -1,3 +1,5 @@
+from django.contrib.admin.models import LogEntry
+
 from workbench.audit.models import LoggedAction
 from workbench.tools.validation import in_days
 
@@ -49,6 +51,9 @@ PRUNED = {
     ],
 }
 
+# The admin's log (``LogEntry``)
+ADMIN_LOG_YEARS = 5
+
 # Users, employments and the configuration stay
 KEPT = [
     "accounts_user",
@@ -72,3 +77,6 @@ def prune_audit():
         LoggedAction.objects.filter(
             table_name__in=tables, created_at__lt=in_days(-years * 366)
         ).delete()
+    # The admin's log names people in its descriptions, also those of rows
+    # deleted since: gone before users are anonymized
+    LogEntry.objects.filter(action_time__lt=in_days(-ADMIN_LOG_YEARS * 366)).delete()
