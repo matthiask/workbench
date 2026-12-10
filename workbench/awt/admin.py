@@ -161,7 +161,7 @@ class YearAdmin(admin.ReadWriteModelAdmin):
 
 
 @admin.register(models.Employment)
-class EmploymentAdmin(admin.ReadWriteModelAdmin):
+class EmploymentAdmin(admin.WithoutAnonymizedUsers, admin.ReadWriteModelAdmin):
     list_display = [
         "user",
         "date_from",
@@ -194,14 +194,16 @@ class EmploymentAdmin(admin.ReadWriteModelAdmin):
 
 
 @admin.register(models.Absence)
-class AbsenceAdmin(admin.ModelAdmin):
+class AbsenceAdmin(admin.WithoutAnonymizedUsers, admin.ModelAdmin):
     list_display = ["user", "starts_on", "days", "description", "is_vacation"]
     radio_fields = {"reason": admin.HORIZONTAL}
     readonly_fields = ["is_vacation"]
 
 
 @admin.register(models.VacationDaysOverride)
-class VacationDaysOverrideAdmin(admin.ReadWriteModelAdmin):
+class VacationDaysOverrideAdmin(
+    admin.WithoutAnonymizedUsers, admin.ReadWriteModelAdmin
+):
     list_display = ["year", "user", "days", "notes"]
     list_filter = ["year", "user"]
     ordering = ["-year", "user"]

@@ -214,7 +214,10 @@ Decided 2026-12-03:
   refuses `is_active` turning true when `anonymized_on` is set (a
   `ValidationError` from `User.clean()` for the admin's form, an
   exception in `save()` for everything else), and the admin shows
-  anonymized users read only.
+  anonymized users read only. The admins of employments, absences,
+  vacation day overrides, internal types and teams don't offer them and
+  show their rows read only (`WithoutAnonymizedUsers`,
+  `workbench/tools/admin.py`).
 
 ## Implementation
 

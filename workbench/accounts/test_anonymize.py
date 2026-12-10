@@ -1,8 +1,10 @@
 import datetime as dt
 from importlib import import_module
+from types import SimpleNamespace
 from unittest import mock
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
@@ -154,6 +156,42 @@ class DeactivationTest(TestCase):
         self.assertEqual(response.status_code, 403)
         response = self.client.get(f"/admin/accounts/user/{user.pk}/delete/")
         self.assertEqual(response.status_code, 403)
+
+    def test_other_admins(self):
+        """The admins of employments, absences, vacation day overrides,
+        internal types and teams don't offer anonymized users and show
+        their rows read only"""
+        user = deactivated()
+        employment = factories.EmploymentFactory.create(user=user)
+        override = VacationDaysOverride.objects.create(year=2026, user=user, days=2)
+        User.objects.filter(pk=user.pk).update(anonymized_on=dt.date.today())
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+
+        workbench = SimpleNamespace(
+            **vars(settings.WORKBENCH) | {"READ_WRITE_ADMIN": True}
+        )
+        self.enterContext(override_settings(WORKBENCH=workbench))
+        for url in [
+            "/admin/awt/employment/add/",
+            "/admin/awt/absence/add/",
+            "/admin/awt/vacationdaysoverride/add/",
+            "/admin/projects/internaltype/add/",
+            "/admin/accounts/team/add/",
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, f'value="{user.pk}"')
+
+        for url in [
+            f"/admin/awt/employment/{employment.pk}/",
+            f"/admin/awt/vacationdaysoverride/{override.pk}/",
+        ]:
+            with self.subTest(url=url):
+                response = self.client.post(url + "change/", {"user": user.pk})
+                self.assertEqual(response.status_code, 403)
+                response = self.client.get(url + "delete/")
+                self.assertEqual(response.status_code, 403)
 
     def test_years_later(self):
         self.assertEqual(years_later(dt.date(2016, 2, 29), 10), dt.date(2026, 2, 28))

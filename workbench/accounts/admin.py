@@ -9,6 +9,7 @@ from workbench.accounts.features import FEATURES, LABELS, F
 from workbench.accounts.models import APIToken, SpecialistField, Team, User
 from workbench.awt.models import Employment, VacationDaysOverride
 from workbench.projects.models import InternalTypeUser
+from workbench.tools.admin import WithoutAnonymizedUsers
 
 
 class FeaturesWidget(forms.TextInput):
@@ -191,7 +192,7 @@ admin.site.unregister(Group)  # We are not using stock users or groups.
 
 
 @admin.register(Team)
-class TeamAdmin(admin.ModelAdmin):
+class TeamAdmin(WithoutAnonymizedUsers, admin.ModelAdmin):
     filter_horizontal = ["members"]
 
 

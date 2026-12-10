@@ -4,7 +4,7 @@ from workbench.projects import models
 from workbench.tools import admin
 
 
-class InternalTypeUserInline(admin.TabularInline):
+class InternalTypeUserInline(admin.WithoutAnonymizedUsers, admin.TabularInline):
     model = models.InternalTypeUser
     extra = 0
     ordering = ["user"]
