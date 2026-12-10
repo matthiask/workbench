@@ -257,8 +257,8 @@ function initWeeks(select) {
   if (row0) scroll.scrollTop = row0.offsetTop - scroll.offsetTop
 }
 
-export function initWeeksWidgets() {
-  for (const select of document.querySelectorAll(
+export function initWeeksWidgets(root = document) {
+  for (const select of root.querySelectorAll(
     "select[data-weeks]:not(.initialized)",
   )) {
     select.classList.add("initialized")

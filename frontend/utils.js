@@ -1,0 +1,62 @@
+// Shared helpers
+
+export const $ = (sel) => document.querySelector(sel)
+
+export const gettext = (t) => (window.gettext || ((t) => t))(t)
+
+export function doSubmit(el) {
+  el.closest("form").requestSubmit()
+}
+
+// Delegated event listener, the handler receives the matching element
+export function on(type, selector, handler) {
+  document.addEventListener(type, (e) => {
+    const el = e.target.closest?.(selector)
+    if (el) handler(e, el)
+  })
+}
+
+export function setValue(el, value, { change = false } = {}) {
+  if (!el) return
+  el.value = value
+  if (change) el.dispatchEvent(new Event("change", { bubbles: true }))
+}
+
+export function isoDate(date) {
+  const pad = (num) => `${num}`.padStart(2, "0")
+  return `${date.getFullYear()}-${pad(1 + date.getMonth())}-${pad(date.getDate())}`
+}
+
+export function debounce(func, wait) {
+  let timeout
+  return (...args) => {
+    clearTimeout(timeout)
+    timeout = setTimeout(() => func(...args), wait)
+  }
+}
+
+export const daysLater = (value, days) =>
+  isoDate(new Date(new Date(value).getTime() + days * 86400 * 1000))
+
+// Sets a field when another one changes, if both are in the root
+export const follow = (root, from, to, update) => {
+  const fromEl = root.querySelector(from)
+  const toEl = root.querySelector(to)
+  if (fromEl && toEl) {
+    fromEl.addEventListener("change", () => update(fromEl, toEl))
+  }
+}
+
+// Widgets initialize themselves for a root: the document when it has loaded,
+// the content of a dialog or of an added form later on. Functions guard
+// against initializing an element twice (the class "initialized") where the
+// root may contain elements which have been initialized already.
+const loaders = []
+
+export function onLoad(fn) {
+  loaders.push(fn)
+}
+
+export function runOnLoad(root = document) {
+  for (const fn of loaders) fn(root)
+}
