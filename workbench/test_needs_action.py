@@ -98,11 +98,21 @@ class NeedsActionTest(TestCase):
             owned_by=user, decision_expected_on=in_days(-10)
         )
         later = factories.DealFactory.create(
-            owned_by=user, decision_expected_on=in_days(30)
+            owned_by=user, decision_expected_on=in_days(20)
         )
         newer = factories.DealFactory.create(
             owned_by=user, decision_expected_on=in_days(10)
         )
+        self.assertEqual(
+            list(Deal.objects.maybe_actionable(user=user)), [overdue, newer, later]
+        )
+
+        for probability in [Deal.NORMAL, Deal.HIGH]:
+            factories.DealFactory.create(
+                owned_by=user,
+                probability=probability,
+                decision_expected_on=in_days(210),
+            )
         self.assertEqual(
             list(Deal.objects.maybe_actionable(user=user)), [overdue, newer, later]
         )

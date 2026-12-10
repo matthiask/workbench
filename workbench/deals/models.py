@@ -120,12 +120,15 @@ class DealQuerySet(SearchQuerySet):
         """Open deals of the user (or those they contribute to) and, if
         ``shared``, those of people who left (``user=None``: only those);
         deals of closed projects are listed on their own
-        (``projects_closed()``)"""
+        (``projects_closed()``), decisions due later than in four weeks
+        aren't listed yet"""
         return (
             self
             ._of(user=user, shared=shared)
             .filter(
                 Q(status=Deal.OPEN),
+                Q(decision_expected_on__isnull=True)
+                | Q(decision_expected_on__lte=in_days(28)),
                 Q(probability__gte=Deal.HIGH)
                 | (
                     Q(probability__lt=Deal.HIGH)

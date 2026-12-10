@@ -26,7 +26,8 @@ decision: high in the next 4 weeks (overdue ones included), in the next
 Filter by contributor to see your deals. A deal's badge turns orange
 when its decision is overdue or when it has been open for long. The start
 page lists open deals you contribute to, their offers aren't listed
-again. Open deals whose projects are all closed are listed on their own:
+again. Deals whose decision is expected in more than four weeks only
+appear there once it's closer. Open deals whose projects are all closed are listed on their own:
 closing a project declines its offers which aren't accepted yet, but
 nothing closes the deal then; decide whether it was won or lost.
 
