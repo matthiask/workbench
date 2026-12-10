@@ -1,7 +1,7 @@
 import * as bootstrap from "bootstrap"
 import Sortable from "sortablejs"
 import "@fontsource-variable/inter"
-import "./main.scss"
+import "./styles/main.scss"
 import { initWeeksWidgets } from "./weeks.js"
 
 window.bootstrap = bootstrap

@@ -9,9 +9,9 @@ Use `./runtests.sh` to run the full test suite. Accepts an optional module argum
 
 The tests need the local PostgreSQL container: `podman start local_postgres_1`.
 
-The timer's JavaScript (reducers, store, helpers), the helpers of the
-weeks field (`workbench/static/workbench/weeks.js`) and of the absence
-calendar (`absences/utils.js`) have their own tests,
+The timer's JavaScript (`frontend/timer/`: reducers, store, helpers), the helpers of the
+weeks field (`frontend/weeks.js`) and of the absence
+calendar (`frontend/absences/utils.js`) have their own tests,
 `*.test.js` next to the code: `yarn test` (`node --test`, no build).
 Components aren't tested there; check them in a browser (see Screenshots).
 
@@ -112,7 +112,7 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   `generic/object_list.html` with `.wb-row` items. Reports extend
   `reporting/report.html`, tables in `section.card.wb-table-card` without
   zebra stripes, totals rows `.wb-total-row`. Styles in
-  `workbench/static/workbench/main.scss`, light and dark mode.
+  `frontend/styles/main.scss`, light and dark mode.
 - Collapsed content uses `hidden="until-found"` (not `.collapse` or line
   clamps) so the browser's search finds it; long descriptions use
   `{% clamped %}`. Textareas grow with their content, `.wb-no-autogrow`
