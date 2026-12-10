@@ -1069,8 +1069,6 @@ class BreakSearchForm(Form):
         )
 
     def filter(self, queryset):
-        # data = self.cleaned_data
-        # queryset = queryset.search(data.get("q"))
         queryset = self.apply_owned_by(queryset, attribute="user")
         return queryset.select_related("user")
 

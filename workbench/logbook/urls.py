@@ -110,7 +110,6 @@ urlpatterns = [
         generic.ListView.as_view(
             model=Break,
             search_form_class=BreakSearchForm,
-            # show_create_button=False,
         ),
         name="logbook_break_list",
     ),

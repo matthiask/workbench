@@ -275,9 +275,6 @@ class ProjectQuerySet(SearchQuerySet):
             .exclude(Exists(hours.filter(rendered_on__gte=in_days(-60))))
         )
 
-    def own_or_inactive(self, user):
-        return self.filter(Q(owned_by=user) | Q(owned_by__is_active=False))
-
     def invalid_customer_contact_combination(self):
         return self.exclude(customer=F("contact__organization"))
 

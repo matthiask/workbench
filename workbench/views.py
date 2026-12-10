@@ -58,7 +58,6 @@ def _needs_action(user, *, viewer=None, shared=True):
     rows = []
     if has(FEATURES.PLANNING):
         rows.append({
-            "type": "provisional_planned_work",
             "verbose_name_plural": _("Provisional planned work in the near future"),
             "url": user.urls["planning"],
             "objects": PlannedWork.objects.maybe_actionable(user=user),
@@ -66,13 +65,11 @@ def _needs_action(user, *, viewer=None, shared=True):
     if has(FEATURES.DEALS):
         rows.extend((
             {
-                "type": "deals",
                 "verbose_name_plural": Deal._meta.verbose_name_plural,
                 "url": Deal.urls["list"],
                 "objects": Deal.objects.maybe_actionable(user=user, shared=shared),
             },
             {
-                "type": "deals",
                 "verbose_name_plural": _("Deals of closed projects"),
                 "url": Deal.urls["list"],
                 "objects": Deal.objects.projects_closed(user=user, shared=shared),
@@ -81,13 +78,11 @@ def _needs_action(user, *, viewer=None, shared=True):
     if has(FEATURES.CONTROLLING):
         rows.extend((
             {
-                "type": "offers",
                 "verbose_name_plural": Offer._meta.verbose_name_plural,
                 "url": Offer.urls["list"],
                 "objects": Offer.objects.maybe_actionable(user=user, shared=shared),
             },
             {
-                "type": "invoices",
                 "verbose_name_plural": Invoice._meta.verbose_name_plural,
                 "url": Invoice.urls["list"],
                 "objects": Invoice.objects.maybe_actionable(user=user, shared=shared),
@@ -98,7 +93,6 @@ def _needs_action(user, *, viewer=None, shared=True):
     if shared and has(FEATURES.PERSONNEL_ADMINISTRATION):
         rows.append(_unconfirmed_absences_row())
     rows.append({
-        "type": "old_projects",
         "verbose_name_plural": _("Old projects"),
         "url": Project.urls["list"] + "?s=old-projects",
         "objects": Project.objects
@@ -121,13 +115,11 @@ def _shared_needs_action(viewer):
     if viewer.features[FEATURES.DEALS]:
         rows.extend((
             {
-                "type": "deals",
                 "verbose_name_plural": _("Deals of people who left"),
                 "url": Deal.urls["list"],
                 "objects": Deal.objects.maybe_actionable(),
             },
             {
-                "type": "deals",
                 "verbose_name_plural": _("Deals of closed projects of people who left"),
                 "url": Deal.urls["list"],
                 "objects": Deal.objects.projects_closed(shared=True),
@@ -136,7 +128,6 @@ def _shared_needs_action(viewer):
     if viewer.features[FEATURES.CONTROLLING]:
         rows.extend((
             {
-                "type": "offers",
                 "verbose_name_plural": _("Offers of people who left"),
                 "url": Offer.urls["list"],
                 "objects": Offer.objects.maybe_actionable(
@@ -144,7 +135,6 @@ def _shared_needs_action(viewer):
                 ),
             },
             {
-                "type": "invoices",
                 "verbose_name_plural": _("Overdue invoices of people who left"),
                 "url": Invoice.urls["list"],
                 "objects": Invoice.objects.maybe_actionable(),
@@ -154,7 +144,6 @@ def _shared_needs_action(viewer):
     if viewer.features[FEATURES.PERSONNEL_ADMINISTRATION]:
         rows.append(_unconfirmed_absences_row())
     rows.append({
-        "type": "old_projects",
         "verbose_name_plural": _("Old projects of people who left"),
         "url": Project.urls["list"] + "?s=old-projects",
         "objects": Project.objects
@@ -167,7 +156,6 @@ def _shared_needs_action(viewer):
 
 def _recurring_invoices_row():
     return {
-        "type": "recurringinvoices",
         "verbose_name_plural": RecurringInvoice._meta.verbose_name_plural,
         "url": RecurringInvoice.urls["list"],
         "objects": RecurringInvoice.objects.maybe_actionable(),
@@ -176,7 +164,6 @@ def _recurring_invoices_row():
 
 def _unconfirmed_absences_row():
     return {
-        "type": "unconfirmed_absences",
         "verbose_name_plural": _("Unconfirmed paid leave"),
         "url": Absence.urls["list"] + "?s=unconfirmed",
         "objects": Absence.objects.unconfirmed().select_related("user"),

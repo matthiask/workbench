@@ -268,7 +268,6 @@ def hours_per_type_distribution(year):
         (sum(fte_per_field.values()) / overall).quantize(Z2),
     ])
 
-    # return fte_per_field, fte_per_field_and_type
     return table
 
 

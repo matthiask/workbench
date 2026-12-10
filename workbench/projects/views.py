@@ -15,7 +15,7 @@ from workbench.invoices.models import Invoice, Service as InvoiceService
 from workbench.logbook.forms import LogbookBatchForm
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.projects.charts import budget_chart, projected_vs_invoiced_chart
-from workbench.projects.forms import OffersRenumberForm, ProjectAutocompleteForm
+from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.projects.models import Project, Service
 from workbench.reporting.squeeze import project_gross_margin
 from workbench.reporting.utils import accepted_offers_by_project
@@ -250,10 +250,6 @@ def select(request):
             ],
         },
     )
-
-
-class OffersRenumberView(generic.UpdateView):
-    form_class = OffersRenumberForm
 
 
 def assign_service_type(request, pk):

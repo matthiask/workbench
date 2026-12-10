@@ -18,7 +18,6 @@ urlpatterns = [
         generic.ListView.as_view(
             model=Absence,
             search_form_class=AbsenceSearchForm,
-            # show_create_button=False,
         ),
         name="awt_absence_list",
     ),

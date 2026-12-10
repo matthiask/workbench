@@ -144,17 +144,12 @@ def campaign_planning_external(request, pk):
 
 
 @planning_only
-def planning_batch_update(request, *, pk, kind):
-    kw = {
-        "data": request.POST if request.method == "POST" else None,
-        "request": request,
-    }
-    if kind == "project":
-        kw["work"] = PlannedWork.objects.filter(project=pk)
-    else:
-        raise Exception
-
-    form = PlannedWorkBatchForm(**kw)
+def planning_batch_update(request, *, pk):
+    form = PlannedWorkBatchForm(
+        data=request.POST if request.method == "POST" else None,
+        request=request,
+        work=PlannedWork.objects.filter(project=pk),
+    )
     if form.is_valid():
         form.process()
         return modal_saved("OK")

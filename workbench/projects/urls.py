@@ -31,6 +31,7 @@ from workbench.projects.forms import (
     CampaignDeleteForm,
     CampaignForm,
     CampaignSearchForm,
+    OffersRenumberForm,
     ProjectedInvoicesProjectForm,
     ProjectForm,
     ProjectSearchForm,
@@ -41,7 +42,6 @@ from workbench.projects.forms import (
 )
 from workbench.projects.models import BudgetTransfer, Campaign, Project, Service
 from workbench.projects.views import (
-    OffersRenumberView,
     ProjectDetailView,
     ProjectInvoicedHoursView,
     ProjectProfitabilityView,
@@ -231,7 +231,6 @@ urlpatterns = [
     path(
         "<int:pk>/planning/batch-update/",
         planning_batch_update,
-        {"kind": "project"},
         name="projects_project_planning_batch_update",
     ),
     path(
@@ -257,8 +256,10 @@ urlpatterns = [
     path(
         "<int:pk>/renumber-offers/",
         controlling_only(
-            OffersRenumberView.as_view(
-                model=Project, template_name_suffix="_renumber_offers"
+            generic.UpdateView.as_view(
+                form_class=OffersRenumberForm,
+                model=Project,
+                template_name_suffix="_renumber_offers",
             )
         ),
         name="projects_project_renumber_offers",

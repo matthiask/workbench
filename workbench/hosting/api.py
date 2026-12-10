@@ -609,7 +609,3 @@ def site_contact_update(
         out=lambda contact: _site_out(_sites().get(pk=contact.site_id), request),
         dry_run=dry_run,
     )
-
-
-def site_summary(site):
-    return site and {"id": site.id, "title": site.title}

@@ -97,12 +97,6 @@ def warn_about_planned_work(request, user):
         )
 
 
-def overlapping_absences(starts_on, ends_on, **kwargs):
-    return models.Absence.objects.alias(
-        last_day=Coalesce("ends_on", "starts_on")
-    ).filter(starts_on__lte=ends_on, last_day__gte=starts_on, **kwargs)
-
-
 def holiday_absences(*holidays):
     query = Q()
     for holiday in holidays:
