@@ -83,9 +83,7 @@ function Planning({ data: initialData }) {
 
   // Fetch the page again and render its data, e.g. after moving work
   const reload = async () => {
-    const response = await fetch(window.location.href, {
-      credentials: "include",
-    })
+    const response = await fetch(window.location.href)
     const doc = new DOMParser().parseFromString(
       await response.text(),
       "text/html",

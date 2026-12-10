@@ -53,7 +53,6 @@ async function postForm(url, body) {
   let response
   try {
     response = await fetch(url, {
-      credentials: "include",
       method: "POST",
       body,
       headers,
@@ -176,9 +175,7 @@ export function createActivity(dispatch, fields = {}) {
 }
 
 export async function fetchProjects(q) {
-  const response = await fetch(endpoint(PROJECT_SEARCH, q), {
-    credentials: "include",
-  })
+  const response = await fetch(endpoint(PROJECT_SEARCH, q))
   if (containsJSON(response)) {
     const data = await response.json()
     return data.results
@@ -187,9 +184,7 @@ export async function fetchProjects(q) {
 }
 
 export async function fetchServices(project) {
-  const response = await fetch(endpoint(SERVICES, project), {
-    credentials: "include",
-  })
+  const response = await fetch(endpoint(SERVICES, project))
   if (containsJSON(response)) {
     const data = await response.json()
     return data.services
@@ -198,9 +193,7 @@ export async function fetchServices(project) {
 }
 
 export async function loadProjects(dispatch) {
-  const response = await fetch(endpoint(ACTIVE_PROJECTS), {
-    credentials: "include",
-  })
+  const response = await fetch(endpoint(ACTIVE_PROJECTS))
   if (containsJSON(response)) {
     const data = await response.json()
     dispatch({
@@ -225,7 +218,6 @@ export async function openForm(dispatch, { activity, current }) {
   params.append("description", activity.description)
 
   const finalUrl = `${url}?${params.toString()}`
-  console.log(finalUrl)
   window.openModal(finalUrl)
   return
 }

@@ -104,7 +104,6 @@ document.addEventListener("keydown", (e) => {
       window.location.href = el.href
     }
   } else {
-    window.console?.log(e, e.keyCode)
     return
   }
 
