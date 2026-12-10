@@ -512,7 +512,7 @@ class SqueezeTest(TestCase):
         url = f"/report/squeeze/?date_from={in_days(-1)}&date_until={in_days(1)}"
         response = self.client.get(url)
         self.assertContains(response, "Outreach hours")
-        self.assertContains(response, 'data-bs-target="#outreach-help"')
+        self.assertContains(response, 'data-modal-show="outreach-help"')
         self.assertContains(response, "Accepted deals divided by outreach hours.")
         self.assertContains(response, f'id="outreach-user-{user.pk}"')
         self.assertContains(response, deal.get_absolute_url())

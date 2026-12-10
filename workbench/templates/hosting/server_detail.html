@@ -21,7 +21,7 @@
         href="{% url 'hosting_site_create' %}?server={{ object.pk }}"
         class="btn btn-primary"
       >{% translate 'site'|capfirst %}</a>
-      <a href="{{ object.urls.update }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Update' %}</a>
+      <a href="{{ object.urls.update }}" class="btn btn-quiet" data-modal>{% translate 'Update' %}</a>
     </div>
   </div>
 

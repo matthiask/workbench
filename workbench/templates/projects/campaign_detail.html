@@ -22,7 +22,7 @@
       {% if request.user.features.PLANNING %}
         <a href="{{ object.urls.planning }}" class="btn btn-quiet">{% translate 'planning'|capfirst %}</a>
       {% endif %}
-      <a href="{{ object.urls.statistics }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Statistics' %}</a>
+      <a href="{{ object.urls.statistics }}" class="btn btn-quiet" data-modal>{% translate 'Statistics' %}</a>
       <span class="dropdown">
         <button
           type="button"

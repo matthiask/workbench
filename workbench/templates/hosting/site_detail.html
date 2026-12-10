@@ -23,7 +23,7 @@
     </div>
     <div class="wb-page-actions">
       <a href="{{ object.urls.update }}" class="btn btn-primary">{% translate 'Update' %}</a>
-      <a href="{{ object.urls.add_contact }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Add contact' %}</a>
+      <a href="{{ object.urls.add_contact }}" class="btn btn-quiet" data-modal>{% translate 'Add contact' %}</a>
       <span class="dropdown">
         <button
           type="button"
@@ -59,7 +59,7 @@
                 <a
                   href="{{ contact.urls.update }}"
                   class="btn btn-quiet btn-sm"
-                  data-ajaxmodal
+                  data-modal
                 >{% translate 'Update' %}</a>
               </div>
             </div>

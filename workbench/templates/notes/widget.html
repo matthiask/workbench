@@ -5,7 +5,7 @@
     <a
       href="{% url 'notes_note_add' %}?content_type={{ content_type.pk }}&amp;object_id={{ instance.pk }}"
       class="btn btn-quiet btn-sm"
-      data-ajaxmodal
+      data-modal
     >
       {% include "svg/plus.svg" %}
       {% translate 'Add note' %}
@@ -20,7 +20,7 @@
             {% history_link note %}
             <div class="wb-meta-label">{{ note.created_by }} &middot; {{ note.created_at|local_date_format }}</div>
           </div>
-          <a href="{{ note.urls.update }}" class="btn btn-quiet btn-sm" data-ajaxmodal>{% translate 'Update' %}</a>
+          <a href="{{ note.urls.update }}" class="btn btn-quiet btn-sm" data-modal>{% translate 'Update' %}</a>
         </div>
         {% if note.description %}
           <div class="mt-2 wb-note-text">{{ note.description|markdown }}</div>

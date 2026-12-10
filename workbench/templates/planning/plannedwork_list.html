@@ -1,7 +1,7 @@
 {% extends "generic/object_list.html" %}
 {% load workbench %}
 {% block search-form-buttons %}
-  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-ajaxmodal>
+  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-modal>
     {% include "svg/plus.svg" %}
     {{ view.meta.verbose_name|capfirst }}
   </a>
@@ -9,7 +9,7 @@
 
 {% block rows %}
   {% for object in object_list %}
-    <a href="{{ object.get_absolute_url }}" class="list-group-item list-group-item-action wb-row" data-ajaxmodal>
+    <a href="{{ object.get_absolute_url }}" class="list-group-item list-group-item-action wb-row" data-modal>
       <div class="wb-row-main">
         <div class="wb-row-title">{{ object|h }}</div>
         <div class="wb-row-meta">

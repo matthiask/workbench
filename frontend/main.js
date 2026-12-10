@@ -22,8 +22,8 @@ import "./sortable.js"
 import "./celebration.js"
 import { runOnLoad } from "./utils.js"
 
-// The other bundles (timer, planning) use window.initModal and
-// window.openModalFromUrl, see modal.js; window.addInlineForm is called by
+// The other bundles (timer, planning) use window.openModal and
+// window.showModal, see modal.js; window.addInlineForm is called by
 // templates, see formsets.js.
 window.bootstrap = bootstrap
 

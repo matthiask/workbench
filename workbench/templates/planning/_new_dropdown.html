@@ -18,10 +18,10 @@
       <a
         href="{{ external_work_url }}"
         class="dropdown-item"
-        data-ajaxmodal
+        data-modal
       >{% translate 'external work'|capfirst %}</a>
     {% endif %}
-    <a href="{{ milestone_url }}" class="dropdown-item" data-ajaxmodal>{% translate 'milestone'|capfirst %}</a>
-    <a href="{% url 'awt_absence_create' %}" class="dropdown-item" data-ajaxmodal>{% translate 'absence'|capfirst %}</a>
+    <a href="{{ milestone_url }}" class="dropdown-item" data-modal>{% translate 'milestone'|capfirst %}</a>
+    <a href="{% url 'awt_absence_create' %}" class="dropdown-item" data-modal>{% translate 'absence'|capfirst %}</a>
   </div>
 </span>

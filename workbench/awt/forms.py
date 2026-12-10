@@ -296,7 +296,7 @@ class AbsenceForm(ModelForm, WarningsForm):
             self.add_error(
                 "reason",
                 format_html(
-                    '{} <a href="{}?{}" data-ajaxmodal>{}</a>',
+                    '{} <a href="{}?{}" data-modal>{}</a>',
                     _(
                         "The description would become visible to everyone when"
                         " the reason isn't sickness anymore."

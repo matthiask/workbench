@@ -51,14 +51,14 @@
 {% endblock body %}
 
 {% block footer %}
-  <a href="{{ object.urls.update }}" class="btn btn-primary" data-ajaxmodal>{% translate 'Update' %}</a>
-  <a href="{{ object.urls.move }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Move' %}</a>
+  <a href="{{ object.urls.update }}" class="btn btn-primary" data-modal>{% translate 'Update' %}</a>
+  <a href="{{ object.urls.move }}" class="btn btn-quiet" data-modal>{% translate 'Move' %}</a>
   <a
     href="{{ object.service.project.urls.createcost }}?copy={{ object.pk }}"
     class="btn btn-quiet me-auto"
-    data-ajaxmodal
+    data-modal
   >
     {% translate 'Copy' %}
   </a>
-  <a href="{{ object.urls.delete }}" class="btn btn-outline-danger" data-ajaxmodal>{% translate 'Delete' %}</a>
+  <a href="{{ object.urls.delete }}" class="btn btn-outline-danger" data-modal>{% translate 'Delete' %}</a>
 {% endblock footer %}

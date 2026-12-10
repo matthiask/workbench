@@ -1,162 +1,213 @@
-import * as bootstrap from "bootstrap"
+// Dialogs (specs/htmx-dialogs.md): links with data-modal load their content
+// with htmx into one <dialog id="modal">, forms in it are submitted with htmx
+// too. The views answer with the content again (errors, warnings, the next
+// step), or with HX-Refresh (saved, the page reloads) or HX-Redirect
+// (workbench/tools/modals.py). The <dialog> takes the place of Bootstrap's
+// .modal element, the content keeps .modal-dialog, .modal-content etc.
+//
+// The timer and the planning use window.openModal(url) and
+// window.showModal(html); the timer listens to modal:saved and modal:closed.
+import htmx from "htmx.org"
 import { gettext, on, runOnLoad } from "./utils.js"
 
-// AJAX modals
-function dismissModals() {
-  for (const el of document.querySelectorAll(".modal, .modal-backdrop")) {
-    el.remove()
-  }
-  document.body.classList.remove("modal-open")
-  document.body.removeAttribute("style")
+const HEADERS = { "HX-Modal": "true" }
+
+let dialog = null
+let initial = null
+let lastEscape = Number.NEGATIVE_INFINITY
+
+const postForm = () => dialog.querySelector("form[method=post]")
+const serialize = () => {
+  const form = postForm()
+  return form ? new URLSearchParams(new FormData(form)).toString() : null
 }
+const changed = () => initial !== null && serialize() !== initial
 
-function initModal(html) {
-  dismissModals()
+function getDialog() {
+  if (dialog) return dialog
+  dialog = document.createElement("dialog")
+  dialog.id = "modal"
+  dialog.className = "modal wb-modal"
+  dialog.setAttribute("aria-labelledby", "modal-title")
+  document.body.append(dialog)
 
-  const div = document.createElement("div")
-  div.innerHTML = html
-  const el = div.querySelector(".modal")
-  if (el) {
-    document.body.append(div)
-    const form = div.querySelector("form[method=post]")
-    const modal = new bootstrap.Modal(el, {
-      backdrop: form ? "static" : true,
-      // Forms only close on escape as long as nothing has been changed
-      keyboard: !form,
-    })
-    el.addEventListener("hide.bs.modal", () => {
-      div.remove()
-    })
-    modal.show()
-
-    if (form) {
-      const serialize = () => new URLSearchParams(new FormData(form)).toString()
-      let initial = null
-      let lastEscape = Number.NEGATIVE_INFINITY
-      el.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || e.defaultPrevented) return
-        // Pressing escape again shortly after closes changed forms anyway
-        const repeated = e.timeStamp - lastEscape < 1500
-        lastEscape = e.timeStamp
-        if (initial === null || serialize() === initial || repeated) {
-          modal.hide()
-        } else {
-          // The same hint as Bootstrap's for static backdrops
-          el.classList.add("modal-static")
-          setTimeout(() => el.classList.remove("modal-static"), 300)
-        }
-      })
-      // Widgets may set values while initializing
-      setTimeout(() => {
-        initial = serialize()
-      }, 100)
+  dialog.addEventListener("close", () => {
+    dialog.replaceChildren()
+    initial = null
+    document.dispatchEvent(new CustomEvent("modal:closed"))
+  })
+  // Forms only close on escape as long as nothing has been changed, pressing
+  // escape again shortly after closes changed forms anyway. Comboboxes and
+  // autocompletes prevent the default when they close their menu.
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return
+    const repeated = e.timeStamp - lastEscape < 1500
+    lastEscape = e.timeStamp
+    if (changed() && !repeated) {
+      e.preventDefault()
+      // The same hint as Bootstrap's for static backdrops
+      dialog.classList.add("modal-static")
+      setTimeout(() => dialog.classList.remove("modal-static"), 300)
     }
+  })
+  return dialog
+}
 
-    setTimeout(() => {
-      // Force a focus on first autofocus element
-      for (const input of el.querySelectorAll("[autofocus]")) {
-        input.focus()
-        return
-      }
-
-      // Else find first input or select field which isn't a child of a
-      // hidden element.
-      for (const input of el.querySelectorAll(
-        ":is(input, select):not([type=hidden])",
-      )) {
-        if (!input.closest(".d-none")) {
-          input.focus()
-          return
-        }
-      }
-    }, 100)
+function focusFirstField() {
+  const autofocus = dialog.querySelector("[autofocus]")
+  if (autofocus) {
+    autofocus.focus()
+    return
   }
-
-  runOnLoad(div)
-}
-
-// Bootstrap focuses the modal and listens for the escape key on it, which
-// only works if the modal is focusable
-document.addEventListener("show.bs.modal", (e) => {
-  if (!e.target.hasAttribute("tabindex")) e.target.tabIndex = -1
-})
-
-// The views answer differently to requests made by JavaScript (request.is_ajax())
-const AJAX_HEADERS = { "x-requested-with": "XMLHttpRequest" }
-
-window.initModal = initModal
-window.openModalFromUrl = (url) => {
-  fetch(url, { credentials: "include", headers: AJAX_HEADERS })
-    .then((response) => response.text())
-    .then((html) => {
-      initModal(html)
-    })
-    .catch((e) => {
-      console.error(e)
-      alert(gettext("Unable to open the form"))
-    })
-}
-
-on("click", "[data-ajaxmodal]", (e, el) => {
-  e.preventDefault()
-  window.openModalFromUrl(el.href)
-})
-
-on("submit", ".modal-dialog form", async (e, form) => {
-  e.preventDefault()
-  const action = form.action
-  try {
-    if (form.method.toLowerCase() !== "post") {
-      const params = new URLSearchParams(new FormData(form))
-      const response = await fetch(`${action}?${params}`, {
-        headers: AJAX_HEADERS,
-      })
-      initModal(await response.text())
+  for (const input of dialog.querySelectorAll(
+    ":is(input, select):not([type=hidden])",
+  )) {
+    if (!input.closest(".d-none")) {
+      input.focus()
       return
     }
+  }
+}
 
-    // Don't submit twice, but keep the form and its data until the server
-    // answered: after network errors it's still there to try again
-    if (form.inert) return
-    const body = new FormData(form)
-    form.inert = true
-    form.classList.add("wb-submitting")
-    const response = await fetch(action, {
-      method: "POST",
-      body,
-      headers: AJAX_HEADERS,
-    })
-    // 201 CREATED, 202 ACCEPTED or 204 NO CONTENT
-    if ([201, 202, 204].includes(response.status)) {
-      document.dispatchEvent(
-        new CustomEvent("modalform", {
-          detail: {
-            status: response.status,
-            action,
-            objectId: response.headers.get("X-Object-Id"),
-          },
-        }),
-      )
-      dismissModals()
+// New content: show the dialog, initialize the widgets
+function loaded() {
+  if (!dialog.open) dialog.showModal()
+  runOnLoad(dialog)
+  // Widgets may set values while initializing
+  setTimeout(() => {
+    focusFirstField()
+    initial = serialize()
+  }, 100)
+}
+
+export function openModal(url) {
+  htmx.ajax("GET", url, {
+    target: getDialog(),
+    swap: "innerHTML",
+    headers: HEADERS,
+  })
+}
+
+// Content fetched elsewhere, e.g. the timer's answers with errors
+export function showModal(html) {
+  getDialog().innerHTML = html
+  htmx.process(dialog)
+  loaded()
+}
+
+window.openModal = openModal
+window.showModal = showModal
+
+on("click", "[data-modal]", (e, el) => {
+  e.preventDefault()
+  openModal(el.href)
+})
+
+// Forms in the dialog, also those without hx- attributes. Registered on the
+// document, so that it runs before the double submit guard on the window
+// (forms.js), which leaves prevented submissions alone.
+document.addEventListener("submit", (e) => {
+  const form = e.target
+  if (!dialog?.contains(form) || e.defaultPrevented) return
+  e.preventDefault()
+  // Don't submit twice, but keep the form and its data until the server
+  // answered: after errors it's still there to try again
+  if (form.inert) return
+  const method = e.submitter?.getAttribute("formmethod") || form.method
+  const action = e.submitter?.hasAttribute("formaction")
+    ? e.submitter.formAction
+    : form.action
+  form.inert = true
+  form.classList.add("wb-submitting")
+  htmx.ajax(method, action, {
+    source: form,
+    event: e,
+    target: dialog,
+    swap: "innerHTML",
+    headers: HEADERS,
+  })
+})
+
+const isModal = (e) => dialog && e.detail.ctx?.target === dialog
+
+document.addEventListener("htmx:after:swap", (e) => {
+  if (isModal(e)) loaded()
+})
+
+document.addEventListener("htmx:before:response", (e) => {
+  if (!isModal(e)) return
+  const { ctx } = e.detail
+  // Saved (HX-Refresh) or saved and going elsewhere (299 with HX-Redirect);
+  // a redirect to the login page (expired session) has a 200
+  if (ctx.hx.refresh === "true" || ctx.response.status === 299) {
+    document.dispatchEvent(
+      new CustomEvent("modal:saved", {
+        detail: {
+          status: ctx.response.status,
+          action: ctx.request.action,
+          objectId: ctx.response.headers.get("X-Object-Id"),
+        },
+      }),
+    )
+  }
+  // Going to the current page with another hash only changes the hash
+  if (ctx.hx.redirect) {
+    const to = new URL(ctx.hx.redirect, window.location.href)
+    if (to.pathname === window.location.pathname) {
+      e.preventDefault()
+      window.location.href = to.href
       window.location.reload()
-    } else if (response.status === 299) {
-      dismissModals()
-      const { redirect } = await response.json()
-      window.location.href = redirect
-      const to = new URL(redirect, window.location.href)
-      if (to.pathname === window.location.pathname) {
-        // Alternative: window.hashchange -> window.location.reload()
-        window.location.reload()
-      }
-    } else if (response.ok) {
-      initModal(await response.text())
-    } else {
-      throw new Error(`${response.status} ${response.statusText}`)
     }
-  } catch (err) {
-    console.error(err)
+  }
+})
+
+function failed(e) {
+  const form = dialog.querySelector("form.wb-submitting")
+  if (form) {
     form.inert = false
     form.classList.remove("wb-submitting")
-    alert(gettext("Unable to submit the form"))
+  }
+  alert(
+    form
+      ? gettext("Unable to submit the form")
+      : gettext("Unable to open the form"),
+  )
+  console.error(e.detail.error || e.detail.ctx?.response?.status)
+}
+
+// Errors (no permission, a server error) keep what's in the dialog: many
+// forms only exist in a dialog, their pages redirect elsewhere
+document.addEventListener("htmx:after:request", (e) => {
+  if (!isModal(e) || e.detail.ctx.response.status < 400) return
+  e.preventDefault()
+  failed(e)
+})
+document.addEventListener("htmx:error", (e) => {
+  if (isModal(e)) failed(e)
+})
+
+// All dialogs (also those in the page, opened with data-modal-show): close
+// buttons, and clicks on the backdrop (outside .modal-dialog), except for
+// forms in the dialog, which keep their data
+on("click", "[data-modal-close]", (_e, el) => {
+  el.closest("dialog")?.close()
+})
+on("click", "[data-modal-show]", (e, el) => {
+  e.preventDefault()
+  document.getElementById(el.dataset.modalShow)?.showModal()
+})
+let pressed = null
+document.addEventListener("mousedown", (e) => {
+  pressed = e.target
+})
+document.addEventListener("click", (e) => {
+  const target = e.target
+  if (
+    target instanceof HTMLDialogElement &&
+    target.classList.contains("wb-modal") &&
+    pressed === target &&
+    !(target === dialog && postForm())
+  ) {
+    target.close()
   }
 })

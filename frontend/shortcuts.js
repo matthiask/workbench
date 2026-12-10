@@ -45,13 +45,13 @@ document.addEventListener("keydown", (e) => {
     window.location.href = "/"
   } else if (e.keyCode === 67 && e.shiftKey) {
     // Shift-c
-    window.openModalFromUrl("/contacts/people/select/")
+    window.openModal("/contacts/people/select/")
   } else if (e.keyCode === 67) {
     // c
     window.location.href = restoreSearch("/contacts/people/")
   } else if (e.keyCode === 80 && e.shiftKey) {
     // Shift-p
-    window.openModalFromUrl("/projects/select/")
+    window.openModal("/projects/select/")
   } else if (e.keyCode === 80) {
     // p
     window.location.href = restoreSearch("/projects/")
@@ -71,24 +71,24 @@ document.addEventListener("keydown", (e) => {
     // l
     const el = $("[data-createhours]")
     if (e.shiftKey || !el) {
-      window.openModalFromUrl("/logbook/hours/create/")
+      window.openModal("/logbook/hours/create/")
     } else {
-      window.openModalFromUrl(el.href)
+      window.openModal(el.href)
     }
   } else if (e.keyCode === 75) {
     // k
     const el = $("[data-createcost]")
     if (e.shiftKey || !el) {
-      window.openModalFromUrl("/logbook/costs/create/")
+      window.openModal("/logbook/costs/create/")
     } else {
-      window.openModalFromUrl(el.href)
+      window.openModal(el.href)
     }
   } else if (e.keyCode === 66 && e.shiftKey) {
     // Shift-b
     window.location.href = "/logbook/breaks/"
   } else if (e.keyCode === 66) {
     // b
-    window.openModalFromUrl("/logbook/breaks/create/")
+    window.openModal("/logbook/breaks/create/")
   } else if (e.keyCode === 81) {
     // q
     focus(".navbar input[type=search]")
@@ -98,8 +98,8 @@ document.addEventListener("keydown", (e) => {
     const el = $(`[data-number-shortcut="${(e.keyCode - 38) % 10}"]`)
     if (!el) return
     e.preventDefault()
-    if ("ajaxmodal" in el.dataset) {
-      window.openModalFromUrl(el.href)
+    if ("modal" in el.dataset) {
+      window.openModal(el.href)
     } else {
       window.location.href = el.href
     }

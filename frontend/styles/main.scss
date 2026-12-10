@@ -2833,3 +2833,34 @@ details.card:not([open]) > summary.card-header {
 .wb-weeks-summary {
   min-height: 1.5em;
 }
+
+// Dialogs (frontend/modal.js) take the place of Bootstrap's .modal element:
+// the dialog covers the viewport, .modal-dialog inside is sized and placed
+// by Bootstrap. Clicks outside .modal-dialog hit the dialog (the backdrop).
+dialog.wb-modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+
+  &[open] {
+    display: block;
+  }
+
+  &::backdrop {
+    background: rgba($modal-backdrop-bg, $modal-backdrop-opacity);
+  }
+
+  .modal-dialog {
+    transition: transform 0.15s ease-out;
+  }
+}
+
+body:has(dialog.wb-modal[open]) {
+  overflow: hidden;
+}

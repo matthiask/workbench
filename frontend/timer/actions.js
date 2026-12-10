@@ -80,11 +80,14 @@ async function showFormResponse(response) {
   const html = await response.text()
   const template = document.createElement("template")
   template.innerHTML = html
-  if (response.status !== 200 || !template.content.querySelector(".modal")) {
+  if (
+    response.status !== 200 ||
+    !template.content.querySelector(".modal-dialog")
+  ) {
     alert(gettext("Unable to submit the logbook entry"))
     return false
   }
-  window.initModal(html)
+  window.showModal(html)
   return true
 }
 
@@ -154,7 +157,7 @@ export function openBreakForm(dispatch, activity) {
   }
   params.append("description", activity.description)
 
-  window.openModalFromUrl(`${BREAK_URL}?${params.toString()}`)
+  window.openModal(`${BREAK_URL}?${params.toString()}`)
 }
 
 export function createActivity(dispatch, fields = {}) {
@@ -222,7 +225,7 @@ export async function openForm(dispatch, { activity, current }) {
 
   const finalUrl = `${url}?${params.toString()}`
   console.log(finalUrl)
-  window.openModalFromUrl(finalUrl)
+  window.openModal(finalUrl)
   return
 }
 
@@ -235,7 +238,7 @@ export function openServiceForm(dispatch, activity) {
   serviceActivity = activity.id
   // Don't reset an activity whose logbook form wasn't submitted
   dispatch({ type: "MODAL_ACTIVITY", id: null })
-  window.openModalFromUrl(endpoint(CREATE_SERVICE, activity.project.value))
+  window.openModal(endpoint(CREATE_SERVICE, activity.project.value))
 }
 
 export function forgetServiceActivity() {

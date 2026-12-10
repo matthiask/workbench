@@ -42,14 +42,14 @@
               <td class="text-end">
                 {% if row.insufficient_breaks is None %}
                 {% elif row.insufficient_breaks.days %}
-                  <div class="modal fade" id="insufficient_breaks-{{ row.user.id }}">
+                  <dialog class="modal wb-modal" id="insufficient_breaks-{{ row.user.id }}">
                     <div class="modal-dialog">
                       <div class="modal-content">
                         <div class="modal-header">
                           <h4 class="modal-title">
                             {% translate "Days with insufficient breaks" %}
                           </h4>
-                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
                         </div>
                         <div class="modal-body text-start fw-normal">
                           {% if row.user == request.user %}
@@ -65,18 +65,17 @@
                           {% endif %}
                         </div>
                         <div class="modal-footer">
-                          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                          <button type="button" class="btn btn-primary" data-modal-close>
                             {% translate 'Close' %}
                           </button>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </dialog>
 
                   <a
                     href="#"
-                    data-bs-toggle="modal"
-                    data-bs-target="#insufficient_breaks-{{ row.user.id }}"
+                    data-modal-show="insufficient_breaks-{{ row.user.id }}"
                     class="{% if row.insufficient_breaks.danger %}text-danger fw-bold{% endif %}"
                   >
                     {{ row.insufficient_breaks.days_count }} / {{ row.insufficient_breaks.of }}

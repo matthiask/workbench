@@ -105,7 +105,7 @@ const Absence = ({ absence, person }) => {
   return (
     <a
       href={`/absences/${absence.id}/`}
-      data-ajaxmodal
+      data-modal
       className={`absence absence--${absence.reason}${
         absence.isConfirmed ? "" : " absence--unconfirmed"
       }`}

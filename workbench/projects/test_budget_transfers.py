@@ -302,11 +302,11 @@ class BudgetTransferTest(TestCase):
         target = self.reconception_project(user=user, hours=40)
         self.client.force_login(user)
 
-        # The project page opens these with data-ajaxmodal, so the form views
+        # The project page opens these with data-modal, so the form views
         # have to answer with modal markup and not with a whole page.
         response = self.client.get(source.urls["createbudgettransfer"])
         self.assertContains(response, "Available: 12’000.00.")
-        self.assertContains(response, '<div class="modal">')
+        self.assertContains(response, '<div class="modal-dialog')
         self.assertNotContains(response, "<!DOCTYPE html>")
 
         # Reserve first, without naming a target project. The project has no
@@ -350,7 +350,7 @@ class BudgetTransferTest(TestCase):
 
         for url in (transfer.urls["update"], transfer.urls["delete"]):
             response = self.client.get(url)
-            self.assertContains(response, '<div class="modal">')
+            self.assertContains(response, '<div class="modal-dialog')
             self.assertNotContains(response, "<!DOCTYPE html>")
 
         # Deleting happens from inside the edit modal, and the row itself is

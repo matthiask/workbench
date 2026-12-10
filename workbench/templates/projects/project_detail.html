@@ -39,7 +39,7 @@
     </div>
     <div class="wb-page-actions">
       {% if request.user.features.CONTROLLING %}
-        <a href="{{ project.urls.createservice }}" class="btn btn-primary" data-ajaxmodal>
+        <a href="{{ project.urls.createservice }}" class="btn btn-primary" data-modal>
           {% include "svg/plus.svg" %}
           {% translate 'service'|capfirst %}
         </a>
@@ -57,12 +57,12 @@
           {% translate 'New' %}
         </button>
         <div class="dropdown-menu" aria-labelledby="create-dropdown-button">
-          <a href="{{ project.urls.createcost }}" class="dropdown-item" data-ajaxmodal data-createcost>
+          <a href="{{ project.urls.createcost }}" class="dropdown-item" data-modal data-createcost>
             {% translate 'Cost' %}
           </a>
           {% if request.user.features.CONTROLLING %}
             <a href="{{ project.urls.createoffer }}" class="dropdown-item">{% translate 'offer'|capfirst %}</a>
-            <a href="{{ project.urls.createbudgettransfer }}" class="dropdown-item" data-ajaxmodal>
+            <a href="{{ project.urls.createbudgettransfer }}" class="dropdown-item" data-modal>
               {% translate 'budget transfer'|capfirst %}
             </a>
             <div class="dropdown-divider"></div>
@@ -75,12 +75,12 @@
       {% if request.user.features.PLANNING %}
         <a href="{{ object.urls.planning }}" class="btn btn-quiet">{% translate 'planning'|capfirst %}</a>
       {% endif %}
-      <a href="{{ object.urls.statistics }}" class="btn btn-quiet" data-ajaxmodal>{% translate 'Statistics' %}</a>
+      <a href="{{ object.urls.statistics }}" class="btn btn-quiet" data-modal>{% translate 'Statistics' %}</a>
       {% if request.user.features.CONTROLLING %}
         <a
           href="{{ object.urls.profitability }}"
           class="btn btn-quiet"
-          data-ajaxmodal
+          data-modal
         >{% translate 'Profitability' %}</a>
       {% endif %}
       <span class="dropdown">
@@ -143,7 +143,7 @@
           {% bar gs.logged_hours gs.service_hours surcharge=gs.surcharge unit="hours" %}
           {% if gs.hours_for_invoicing_entries %}
             <div class="wb-stat-note">
-              <a href="{{ project.urls.hours_for_invoicing }}" data-ajaxmodal>
+              <a href="{{ project.urls.hours_for_invoicing }}" data-modal>
                 {% blocktranslate count entries=gs.hours_for_invoicing_entries trimmed %}
                   {{ entries }} entry with hours for invoicing
                 {% plural %}
@@ -303,7 +303,7 @@
                 <td>{% translate 'total'|capfirst %}</td>
                 <td class="text-end text-nowrap">{{ projected_invoices_total|currency }}</td>
                 <td class="text-end">
-                  <a href="{{ object.urls.projected_invoices_list }}" class="small fw-normal" data-ajaxmodal>
+                  <a href="{{ object.urls.projected_invoices_list }}" class="small fw-normal" data-modal>
                     {% translate 'Show all' %}
                   </a>
                 </td>
@@ -444,7 +444,7 @@
                 class="btn btn-quiet btn-sm btn-icon"
                 href="{{ project.urls.createservice }}{% if offer %}?offer={{ offer.pk }}{% endif %}"
                 title="{% translate 'Add service' %}"
-                data-ajaxmodal
+                data-modal
               >
                 {% include 'svg/plus.svg' %}
               </a>
@@ -503,7 +503,7 @@
                     <a
                       class="dropdown-item"
                       href="{{ project.urls.creatework }}?plan_offer={{ offer.pk }}"
-                      data-ajaxmodal
+                      data-modal
                     >
                       {% translate 'Plan work' %}
                     </a>
@@ -518,7 +518,7 @@
                     </a>
                     <div class="dropdown-divider"></div>
                     <h6 class="dropdown-header">{% translate 'offer'|capfirst %}</h6>
-                    <a class="dropdown-item" href="{{ offer.urls.copy }}" data-ajaxmodal>{% translate 'Copy' %}</a>
+                    <a class="dropdown-item" href="{{ offer.urls.copy }}" data-modal>{% translate 'Copy' %}</a>
                     <a class="dropdown-item text-danger" href="{{ offer.urls.delete }}">{% translate 'Delete' %}</a>
                   {% endif %}
                 </div>
@@ -664,7 +664,7 @@
                     href="{{ project.urls.createhours }}?service={{ row.service.pk }}"
                     class="btn btn-quiet btn-sm btn-icon"
                     title="{% translate 'log hours' %}"
-                    data-ajaxmodal
+                    data-modal
                   >
                     {% include "svg/plus.svg" %}
                   </a>
@@ -674,7 +674,7 @@
                     href="{{ row.service.urls.update }}"
                     class="btn btn-quiet btn-sm btn-icon"
                     title="{% translate 'Update' %}"
-                    data-ajaxmodal
+                    data-modal
                   >
                     {% include "svg/pencil.svg" %}
                   </a>
@@ -720,7 +720,7 @@
               <a
                 href="{{ transfer.urls.update }}"
                 class="stretched-link"
-                data-ajaxmodal
+                data-modal
                 aria-label="{{ transfer.title }}"
               ></a>
               &minus;{{ transfer.amount|currency }}
@@ -745,7 +745,7 @@
               <a
                 href="{{ transfer.urls.update }}"
                 class="stretched-link"
-                data-ajaxmodal
+                data-modal
                 aria-label="{{ transfer.title }}"
               ></a>
               &plus;{{ transfer.amount|currency }}
@@ -807,27 +807,27 @@
       <a
         class="dropdown-item"
         href="{{ project.urls.createcost }}?service={{ pk }}"
-        data-ajaxmodal
+        data-modal
         data-if-logging-allowed
       >
         {% include "svg/plus.svg" %}
         {% translate 'Cost' %}
       </a>
       {% if request.user.features.PLANNING %}
-        <a class="dropdown-item" href="{{ project.urls.creatework }}?service={{ pk }}" data-ajaxmodal>
+        <a class="dropdown-item" href="{{ project.urls.creatework }}?service={{ pk }}" data-modal>
           {% translate 'Plan work' %}
         </a>
       {% endif %}
       {% if request.user.features.CONTROLLING %}
         <div class="dropdown-divider"></div>
         <h6 class="dropdown-header">{% translate 'service'|capfirst %}</h6>
-        <a class="dropdown-item" href="{% url 'projects_service_reassign_logbook' pk %}" data-ajaxmodal>
+        <a class="dropdown-item" href="{% url 'projects_service_reassign_logbook' pk %}" data-modal>
           {% translate 'Reassign logbook entries' %}
         </a>
-        <a class="dropdown-item" href="{% url 'projects_service_merge' pk %}" data-ajaxmodal>
+        <a class="dropdown-item" href="{% url 'projects_service_merge' pk %}" data-modal>
           {% translate 'Merge into another service' %}
         </a>
-        <a class="dropdown-item" href="{% url 'projects_service_move' pk %}" data-ajaxmodal>
+        <a class="dropdown-item" href="{% url 'projects_service_move' pk %}" data-modal>
           {% translate 'Move to other project' %}
         </a>
         <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_hours }}?service={{ pk }}">
@@ -836,7 +836,7 @@
         <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_costs }}?service={{ pk }}">
           {% translate 'Logbook batch update' %}: {% translate 'Costs' %}
         </a>
-        <a class="dropdown-item text-danger" href="{% url 'projects_service_delete' pk %}" data-ajaxmodal>
+        <a class="dropdown-item text-danger" href="{% url 'projects_service_delete' pk %}" data-modal>
           {% translate 'Delete' %}
         </a>
         <div data-if-without-rate>

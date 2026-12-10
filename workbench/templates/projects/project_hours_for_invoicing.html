@@ -35,7 +35,7 @@
           {% for entry in entries %}
             <tr>
               <td class="text-nowrap">
-                <a href="{{ entry.get_absolute_url }}" data-ajaxmodal>{{ entry.rendered_on|local_date_format }}</a>
+                <a href="{{ entry.get_absolute_url }}" data-modal>{{ entry.rendered_on|local_date_format }}</a>
               </td>
               <td>{{ entry.rendered_by.get_short_name }}</td>
               <td>{{ entry.service.title }}</td>

@@ -113,6 +113,11 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   `reporting/report.html`, tables in `section.card.wb-table-card` without
   zebra stripes, totals rows `.wb-total-row`. Styles in
   `frontend/styles/main.scss`, light and dark mode.
+- Dialogs: links with `data-modal` load their view into one `<dialog>`
+  with htmx (`frontend/modal.js`, `specs/htmx-dialogs.md`); views check
+  `is_modal(request)` and answer saved forms with `modal_saved()` (reload)
+  or `modal_redirect()` (`workbench/tools/modals.py`). Dialogs in the page
+  are `<dialog class="modal wb-modal">` opened with `data-modal-show`.
 - Collapsed content uses `hidden="until-found"` (not `.collapse` or line
   clamps) so the browser's search finds it; long descriptions use
   `{% clamped %}`. Textareas grow with their content, `.wb-no-autogrow`

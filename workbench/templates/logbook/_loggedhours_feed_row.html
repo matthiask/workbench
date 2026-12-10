@@ -3,7 +3,7 @@
 <a
   class="list-group-item list-group-item-action wb-feed-row{% if more %} wb-more{% endif %}"
   href="{{ hours.get_absolute_url }}"
-  data-ajaxmodal
+  data-modal
   title="{{ hours.service.project_service_title }}: {{ hours.description }} ({{ hours.hours|hours }})"
   {% if more %}hidden{% endif %}
 >

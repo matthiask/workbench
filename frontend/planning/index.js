@@ -496,7 +496,7 @@ function Project({
           />{" "}
           <a
             className="planning--add-pw"
-            data-ajaxmodal
+            data-modal
             title={gettext("Add planned work")}
             href={project.creatework}
           >
@@ -672,7 +672,7 @@ const Milestone = ({ m, createUrl }) => {
         column={1}
         className={"planning--title is-milestone-title ps-4"}
       >
-        <a href={m.url} data-ajaxmodal>
+        <a href={m.url} data-modal>
           {m.title}
         </a>
       </Cell>
@@ -700,7 +700,7 @@ const Milestone = ({ m, createUrl }) => {
             style={milestoneColorStyle(m.color)}
             tag="a"
             href={m.url}
-            data-ajaxmodal
+            data-modal
             title={`${m.title} (${m.dow})`}
           />
         ))}
@@ -717,7 +717,7 @@ const Milestone = ({ m, createUrl }) => {
             }}
             tag="a"
             href={m.url}
-            data-ajaxmodal
+            data-modal
             title={`${m.title} (${m.dow})`}
           >
             <span className="planning--milestone-date">{m.date}</span>
@@ -845,7 +845,7 @@ function Work({ work, hours_per_week, absences, isEven }) {
           work.is_provisional ? "is-provisional" : ""
         } ${offerClassName(work.offer)} planning--small ps-5`}
       >
-        <a href={work.url} data-ajaxmodal>
+        <a href={work.url} data-modal>
           {work.title}
         </a>
       </Cell>
@@ -890,7 +890,7 @@ function Work({ work, hours_per_week, absences, isEven }) {
           }`}
           tag="a"
           href={work.url}
-          data-ajaxmodal
+          data-modal
           title={work.tooltip}
         >
           <span className="no-pr">{work.text}</span>
@@ -911,7 +911,7 @@ function Work({ work, hours_per_week, absences, isEven }) {
             style={milestoneColorStyle(work.color)}
             tag="a"
             href={work.url}
-            data-ajaxmodal
+            data-modal
             title={work.tooltip}
             draggable={false}
             {...(editable
@@ -994,7 +994,7 @@ const ExternalWork = ({ idx, work }) => {
           work.is_provisional ? "is-provisional" : ""
         } planning--small ps-5`}
       >
-        <a href={work.url} data-ajaxmodal>
+        <a href={work.url} data-modal>
           {work.title} ({work.provided_by})
         </a>
       </Cell>
@@ -1017,7 +1017,7 @@ const ExternalWork = ({ idx, work }) => {
             style={milestoneColorStyle(work.color)}
             tag="a"
             href={work.url}
-            data-ajaxmodal
+            data-modal
             title={work.tooltip}
           />
         ))}
@@ -1119,7 +1119,7 @@ const AbsencesTooltip = ({ absences }) => {
         <p key={idx}>
           <span className={`wb-absence-swatch wb-absence--${reason}`} />
           {url ? (
-            <a key={url} href={url} data-ajaxmodal>
+            <a key={url} href={url} data-modal>
               {fixed(hours, 0)}h: {description}
             </a>
           ) : (

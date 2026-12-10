@@ -68,7 +68,7 @@
           <a
             href="{{ object.urls.merge }}"
             class="dropdown-item"
-            data-ajaxmodal
+            data-modal
           >{% translate 'Merge into another person' %}</a>
           <div class="dropdown-divider"></div>
           <a href="{{ object.urls.delete }}" class="dropdown-item text-danger">{% translate 'Delete' %}</a>
@@ -184,7 +184,7 @@
                 <a
                   href="{{ duplicate.urls.merge }}?into={{ person.pk }}"
                   class="btn btn-quiet btn-sm"
-                  data-ajaxmodal
+                  data-modal
                 >{% translate 'Merge into this person' %}</a>
               </div>
             </div>

@@ -1,42 +1,40 @@
 {% load django_bootstrap5 fineforms i18n %}
-<div class="modal">
-  <div class="modal-dialog">
-    <form method="post" action="{{ request.get_full_path }}" data-autosubmit>
-      <div class="modal-content">
-        <div class="modal-header">
-          <h4 class="modal-title">{{ title }}</h4>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body clearfix">
-          {% bootstrap_messages %}
-          {% csrf_token %}
-          {% block body %}
-            {% include 'fineforms/warnings.html' %}
-            {% ff_errors form %}
-            {% ff_fields form %}
-          {% endblock body %}
-          {% if links %}
-            <div class="list-group">
-              {% for link in links %}
-                <a
-                  href="{{ link.url }}"
-                  class="list-group-item list-group-item-action wb-select-link"
-                  {{ link.attrs|safe }}
-                  data-number-shortcut="{{ link.shortcut }}"
-                >
-                  <span>{{ link.title }}</span>
-                  <small>{% if link.is_pinned %}&#128204;{% endif %}</small>
-                  <span>{% if link.shortcut is not None %}<span
-                        class="badge text-bg-secondary"
-                      >{{ link.shortcut }}</span>{% endif %}</span>
-                </a>
-              {% endfor %}
-            </div>
-          {% endif %}
-        </div>
+<div class="modal-dialog">
+  <form method="post" action="{{ request.get_full_path }}" data-autosubmit>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-title">{{ title }}</h4>
+        <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
       </div>
-      <!-- /.modal-content -->
-    </form>
-  </div>
-  <!-- /.modal-dialog -->
+      <div class="modal-body clearfix">
+        {% bootstrap_messages %}
+        {% csrf_token %}
+        {% block body %}
+          {% include 'fineforms/warnings.html' %}
+          {% ff_errors form %}
+          {% ff_fields form %}
+        {% endblock body %}
+        {% if links %}
+          <div class="list-group">
+            {% for link in links %}
+              <a
+                href="{{ link.url }}"
+                class="list-group-item list-group-item-action wb-select-link"
+                {{ link.attrs|safe }}
+                data-number-shortcut="{{ link.shortcut }}"
+              >
+                <span>{{ link.title }}</span>
+                <small>{% if link.is_pinned %}&#128204;{% endif %}</small>
+                <span>{% if link.shortcut is not None %}<span
+                      class="badge text-bg-secondary"
+                    >{{ link.shortcut }}</span>{% endif %}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    <!-- /.modal-content -->
+  </form>
 </div>
+<!-- /.modal-dialog -->

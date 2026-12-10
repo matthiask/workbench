@@ -47,7 +47,7 @@
         </div>
         <div class="list-group list-group-flush">
           {% for cost in object.expenses.all reversed %}
-            <a href="{{ cost.urls.detail }}" class="list-group-item list-group-item-action wb-row" data-ajaxmodal>
+            <a href="{{ cost.urls.detail }}" class="list-group-item list-group-item-action wb-row" data-modal>
               <div class="wb-row-main">
                 <div class="wb-row-meta">
                   <span>{{ cost.rendered_on|local_date_format }}</span>

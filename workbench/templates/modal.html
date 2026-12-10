@@ -1,24 +1,22 @@
 {% load django_bootstrap5 i18n %}
-<div class="modal">
-  <div class="modal-dialog {% block size %}{% endblock %}">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h4 class="modal-title">
-          {% block title %}{{ title }}{% endblock %}
-        </h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body clearfix">
-        {% bootstrap_messages %}
-        {% block body %}{% endblock %}
-      </div>
-      <div class="modal-footer">
-        {% block footer %}
-          <button type="button" data-bs-dismiss="modal" class="btn btn-primary">{% translate 'Close' %}</button>
-        {% endblock footer %}
-      </div>
+<div class="modal-dialog {% block size %}{% endblock %}">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h4 class="modal-title" id="modal-title">
+        {% block title %}{{ title }}{% endblock %}
+      </h4>
+      <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
     </div>
-    <!-- /.modal-content -->
+    <div class="modal-body clearfix">
+      {% bootstrap_messages %}
+      {% block body %}{% endblock %}
+    </div>
+    <div class="modal-footer">
+      {% block footer %}
+        <button type="button" data-modal-close class="btn btn-primary">{% translate 'Close' %}</button>
+      {% endblock footer %}
+    </div>
   </div>
-  <!-- /.modal-dialog -->
+  <!-- /.modal-content -->
 </div>
+<!-- /.modal-dialog -->

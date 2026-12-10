@@ -114,7 +114,7 @@
         {% for row in stats.by_user %}
           <tr>
             <td>
-              <a href="deals/{% querystring user=row.user.id %}" data-ajaxmodal>{{ row.user }}</a>
+              <a href="deals/{% querystring user=row.user.id %}" data-modal>{{ row.user }}</a>
             </td>
             <td class="text-end">
               {{ row.count }}

@@ -7,7 +7,7 @@
 {% endblock title %}
 
 {% block actions %}
-  <a href="{% url 'planning_plannedwork_create' %}" data-ajaxmodal class="btn btn-primary">
+  <a href="{% url 'planning_plannedwork_create' %}" data-modal class="btn btn-primary">
     {% include 'svg/plus.svg' %}
     {% translate 'planned work'|capfirst %}
   </a>
@@ -15,7 +15,7 @@
   {% include "planning/_new_dropdown.html" with milestone_url=milestone_url %}
   <a
     href="{% url 'history' 'planning_plannedwork' 'user_id' object.pk %}"
-    data-ajaxmodal
+    data-modal
     class="btn btn-quiet"
   >{% translate 'History of planned work' %}</a>
 {% endblock actions %}

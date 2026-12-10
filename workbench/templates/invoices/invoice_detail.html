@@ -21,7 +21,7 @@
     </div>
     <div class="wb-page-actions">
       {% if object.status == object.IN_PREPARATION %}
-        <a href="{{ object.urls.send }}" class="btn btn-primary" data-ajaxmodal>
+        <a href="{{ object.urls.send }}" class="btn btn-primary" data-modal>
           {% include 'svg/mail.svg' %}
           {% translate 'Release and send' %}
         </a>
@@ -59,13 +59,13 @@
           </a>
           {% if object.status == object.SENT %}
             <div class="dropdown-divider"></div>
-            <a class="dropdown-item" href="{{ object.urls.settle }}?status={{ object.PAID }}" data-ajaxmodal>
+            <a class="dropdown-item" href="{{ object.urls.settle }}?status={{ object.PAID }}" data-modal>
               {% translate 'Mark as paid' %}
             </a>
-            <a class="dropdown-item" href="{{ object.urls.settle }}?status={{ object.CANCELED }}" data-ajaxmodal>
+            <a class="dropdown-item" href="{{ object.urls.settle }}?status={{ object.CANCELED }}" data-modal>
               {% translate 'Cancel invoice' %}
             </a>
-            <a class="dropdown-item" href="{{ object.urls.postpone_reminders }}" data-ajaxmodal>
+            <a class="dropdown-item" href="{{ object.urls.postpone_reminders }}" data-modal>
               {% translate 'Postpone reminders' %}
             </a>
           {% endif %}
@@ -199,13 +199,13 @@
                 class="btn btn-quiet btn-sm btn-icon"
                 href="{{ service.urls.update }}"
                 title="{% translate 'Update' %}"
-                data-ajaxmodal
+                data-modal
               >{% include 'svg/pencil.svg' %}</a>
               <a
                 class="btn btn-quiet btn-sm btn-icon"
                 href="{{ service.urls.delete }}"
                 title="{% translate 'Delete' %}"
-                data-ajaxmodal
+                data-modal
               >{% include 'svg/trashcan.svg' %}</a>
             </div>
           </div>

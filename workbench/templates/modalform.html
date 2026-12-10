@@ -1,31 +1,29 @@
 {% load django_bootstrap5 fineforms i18n %}
-<div class="modal">
-  <div class="modal-dialog {% block size %}{% endblock %}">
-    <form method="post" action="{{ request.get_full_path }}">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h4 class="modal-title">
-            {% block title %}{{ title }}{% endblock %}
-          </h4>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body clearfix">
-          {% bootstrap_messages %}
-          {% csrf_token %}
-          {% block body %}
-            {% include 'fineforms/warnings.html' %}
-            {% ff_errors form %}
-            {% ff_fields form %}
-          {% endblock body %}
-        </div>
-        <div class="modal-footer">
-          {% block footer %}
-            <button type="submit" class="btn btn-primary">{% translate 'Save' %}</button>
-          {% endblock footer %}
-        </div>
+<div class="modal-dialog {% block size %}{% endblock %}">
+  <form method="post" action="{{ request.get_full_path }}">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-title">
+          {% block title %}{{ title }}{% endblock %}
+        </h4>
+        <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
       </div>
-      <!-- /.modal-content -->
-    </form>
-  </div>
-  <!-- /.modal-dialog -->
+      <div class="modal-body clearfix">
+        {% bootstrap_messages %}
+        {% csrf_token %}
+        {% block body %}
+          {% include 'fineforms/warnings.html' %}
+          {% ff_errors form %}
+          {% ff_fields form %}
+        {% endblock body %}
+      </div>
+      <div class="modal-footer">
+        {% block footer %}
+          <button type="submit" class="btn btn-primary">{% translate 'Save' %}</button>
+        {% endblock footer %}
+      </div>
+    </div>
+    <!-- /.modal-content -->
+  </form>
 </div>
+<!-- /.modal-dialog -->

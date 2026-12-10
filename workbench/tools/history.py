@@ -165,7 +165,7 @@ class Prettifier:
 
         if model in HISTORY:
             pretty = format_html(
-                '<a href="{}" data-ajaxmodal>{}</a>',
+                '<a href="{}" data-modal>{}</a>',
                 reverse("history", args=(model._meta.db_table, "id", value)),
                 pretty,
             )

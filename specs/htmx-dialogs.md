@@ -149,6 +149,11 @@ Consider a few Playwright tests for these flows, like Governance's
   or 400) isn't a modal answer and stays.
 - **Docs:** update AGENTS.md (web interface: dialogs, `data-modal`, `is_modal()`).
 
+## State
+
+- Step 1 (e0a152bf, 12096f9d), step 2 (ee092a2f, cf84d0c8) and step 3 are
+  done. Open: step 4.
+
 ## Verified
 
 Against the code and htmx 4.0.1 (Governance's `node_modules`), 2026-12-10:

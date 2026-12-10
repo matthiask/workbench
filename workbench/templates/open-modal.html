@@ -10,8 +10,8 @@
   <script>
     (() => {
       const handler = () => {
-        if (window.openModalFromUrl) {
-          window.openModalFromUrl("{{ url }}")
+        if (window.openModal) {
+          window.openModal("{{ url }}")
         } else {
           setTimeout(handler, 100)
         }

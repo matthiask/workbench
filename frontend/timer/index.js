@@ -32,14 +32,14 @@ function addModalActivityListener(store) {
   // Forget the activity when its modal is closed without saving, otherwise
   // the next successful modal form submission (for something else entirely)
   // would reset the activity without its time ever having been logged.
-  document.addEventListener("hide.bs.modal", () => {
+  document.addEventListener("modal:closed", () => {
     forgetServiceActivity()
     if (store.getState().modalActivity) {
       store.dispatch({ type: "MODAL_ACTIVITY", id: null })
     }
   })
 
-  document.addEventListener("modalform", (e) => {
+  document.addEventListener("modal:saved", (e) => {
     selectCreatedService(store.dispatch, e.detail.objectId)
     const { activities, modalActivity } = store.getState()
     if (modalActivity) {

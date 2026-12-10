@@ -10,6 +10,7 @@
     "bootstrap": "^5.3.8",
     "core-js": "^3.51.0",
     "css-loader": "^7.1.5",
+    "htmx.org": "^4.0.1",
     "popper.js": "^1.16.1",
     "postcss-loader": "^8.2.1",
     "process": "^0.11.10",

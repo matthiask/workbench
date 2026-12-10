@@ -110,24 +110,24 @@
             </div>
             <div class="wb-row-actions">
               {% if slice.hours_create_url %}
-                <a href="{{ slice.hours_create_url }}" data-ajaxmodal class="btn btn-sm btn-primary">
+                <a href="{{ slice.hours_create_url }}" data-modal class="btn btn-sm btn-primary">
                   {% include 'svg/plus.svg' %}
                   {% translate 'hours'|capfirst %}
                 </a>
               {% endif %}
               {% if not forloop.first and slice.break_create_url %}
-                <a href="{{ slice.break_create_url }}" data-ajaxmodal class="btn btn-sm btn-quiet">
+                <a href="{{ slice.break_create_url }}" data-modal class="btn btn-sm btn-quiet">
                   {% include 'svg/plus.svg' %}
                   {% translate 'break'|capfirst %}
                 </a>
               {% endif %}
               {% if slice.logged_hours %}
-                <a href="{{ slice.logged_hours.get_absolute_url }}" data-ajaxmodal class="btn btn-sm btn-quiet">
+                <a href="{{ slice.logged_hours.get_absolute_url }}" data-modal class="btn btn-sm btn-quiet">
                   {% include 'svg/check.svg' %}
                   {% translate 'hours'|capfirst %}
                 </a>
               {% elif slice.logged_break %}
-                <a href="{{ slice.logged_break.get_absolute_url }}" data-ajaxmodal class="btn btn-sm btn-quiet">
+                <a href="{{ slice.logged_break.get_absolute_url }}" data-modal class="btn btn-sm btn-quiet">
                   {% include 'svg/check.svg' %}
                   {% translate 'break'|capfirst %}
                 </a>
@@ -153,7 +153,7 @@
               {% if slice.split_url %}
                 <a
                   href="{{ slice.split_url }}"
-                  data-ajaxmodal
+                  data-modal
                   class="btn btn-sm btn-quiet btn-icon"
                   title="{% translate 'Split' %}"
                   aria-label="{% translate 'Split' %}"

@@ -28,8 +28,7 @@
           <th class="text-nowrap">
             <a
               href="#"
-              data-bs-toggle="modal"
-              data-bs-target="#holiday-public-modal-{{ stats.year.working_time_model_id }}"
+              data-modal-show="holiday-public-modal-{{ stats.year.working_time_model_id }}"
             >{% translate 'public holiday days' %}</a>
           </th>
           {% for value in stats.holiday_public %}
@@ -43,8 +42,7 @@
           <th class="text-nowrap">
             <a
               href="#"
-              data-bs-toggle="modal"
-              data-bs-target="#holiday-company-modal-{{ stats.year.working_time_model_id }}"
+              data-modal-show="holiday-company-modal-{{ stats.year.working_time_model_id }}"
             >{% translate 'company holiday days' %}</a>
           </th>
           {% for value in stats.holiday_company %}

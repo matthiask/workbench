@@ -23,12 +23,12 @@
     {# Per-project user breakdown modals #}
     {% for p in data.projects %}
       {% if p.by_user %}
-        <div class="modal fade" id="project-users-{{ p.project.pk }}">
+        <dialog class="modal wb-modal" id="project-users-{{ p.project.pk }}">
           <div class="modal-dialog modal-xl">
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{{ p.project }}</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
               </div>
               <div class="modal-body">
                 <div class="wb-stats mb-4">
@@ -99,13 +99,13 @@
                 {% endif %}
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-primary" data-modal-close>
                   {% translate 'Close' %}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       {% endif %}
     {% endfor %}
 
@@ -159,8 +159,7 @@
                   {% if p.by_user %}
                     <a
                       href="#"
-                      data-bs-toggle="modal"
-                      data-bs-target="#project-users-{{ p.project.pk }}"
+                      data-modal-show="project-users-{{ p.project.pk }}"
                       title="{% translate 'User breakdown' %}"
                     >{{ p.gross_margin_in_range|currency }}</a>
                   {% else %}
@@ -190,12 +189,12 @@
     {# Per-user project breakdown modals #}
     {% for ud in data.users %}
       {% if ud.by_project %}
-        <div class="modal fade" id="user-projects-{{ ud.user.pk }}">
+        <dialog class="modal wb-modal" id="user-projects-{{ ud.user.pk }}">
           <div class="modal-dialog modal-xl">
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{{ ud.user }}</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
               </div>
               <div class="modal-body">
                 <p class="text-body-secondary small">{{ data.date_range.0 }} – {{ data.date_range.1 }}</p>
@@ -247,13 +246,13 @@
                 {% endif %}
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-primary" data-modal-close>
                   {% translate 'Close' %}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       {% endif %}
     {% endfor %}
 
@@ -292,8 +291,7 @@
                   {% if ud.by_project %}
                     <a
                       href="#"
-                      data-bs-toggle="modal"
-                      data-bs-target="#user-projects-{{ ud.user.pk }}"
+                      data-modal-show="user-projects-{{ ud.user.pk }}"
                       title="{% translate 'Project breakdown' %}"
                     >{{ ud.gross_margin|currency }}</a>
                   {% else %}
@@ -396,12 +394,12 @@
 
     {% if data.outreach.internal_types %}
       {% with types=data.outreach.type_names %}
-        <div class="modal fade" id="outreach-help">
+        <dialog class="modal wb-modal" id="outreach-help">
           <div class="modal-dialog">
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{% translate 'Outreach' %}</h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
               </div>
               <div class="modal-body">
                 <dl>
@@ -435,22 +433,22 @@
                 </p>
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-primary" data-modal-close>
                   {% translate 'Close' %}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
 
         {# Per-user outreach modals #}
         {% for row in data.outreach.users %}
-          <div class="modal fade" id="outreach-user-{{ row.user.pk }}">
+          <dialog class="modal wb-modal" id="outreach-user-{{ row.user.pk }}">
             <div class="modal-dialog modal-xl">
               <div class="modal-content">
                 <div class="modal-header">
                   <h4 class="modal-title">{{ row.user }}</h4>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                   <p class="text-body-secondary small">{{ data.date_range.0 }} – {{ data.date_range.1 }}</p>
@@ -510,13 +508,13 @@
                   {% endif %}
                 </div>
                 <div class="modal-footer">
-                  <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                  <button type="button" class="btn btn-primary" data-modal-close>
                     {% translate 'Close' %}
                   </button>
                 </div>
               </div>
             </div>
-          </div>
+          </dialog>
         {% endfor %}
 
         {# Outreach table #}
@@ -529,8 +527,7 @@
             <button
               type="button"
               class="btn btn-quiet btn-sm btn-icon"
-              data-bs-toggle="modal"
-              data-bs-target="#outreach-help"
+              data-modal-show="outreach-help"
               title="{% translate 'Explanation' %}"
               aria-label="{% translate 'Explanation' %}"
             >
@@ -556,8 +553,7 @@
                     <td class="text-end">
                       <a
                         href="#"
-                        data-bs-toggle="modal"
-                        data-bs-target="#outreach-user-{{ row.user.pk }}"
+                        data-modal-show="outreach-user-{{ row.user.pk }}"
                         title="{% translate 'Breakdown' %}"
                       >
                         {% if row.deals_per_hour is not None %}{{ row.deals_per_hour|currency }}{% else %}–{% endif %}

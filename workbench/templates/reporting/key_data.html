@@ -128,12 +128,12 @@
                 {{ month.date|date:'F' }}
               </td>
               <td class="text-end">
-                <a href="gross-profit/{{ month.date|date:'Y.m' }}/" data-ajaxmodal>
+                <a href="gross-profit/{{ month.date|date:'Y.m' }}/" data-modal>
                   {{ month.gross_profit|currency }}
                 </a>
               </td>
               <td class="text-end">
-                <a href="third-party-costs/{{ month.date|date:'Y.m' }}/" data-ajaxmodal>
+                <a href="third-party-costs/{{ month.date|date:'Y.m' }}/" data-modal>
                   {{ month.third_party_costs|currency:1 }}
                 </a>
               </td>

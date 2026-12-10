@@ -295,7 +295,7 @@ class HistoryTest(TestCase):
         response = self.client.get(f"/history/contacts_person/id/{person.pk}/")
         self.assertContains(
             response,
-            f'<a href="/history/contacts_organization/id/{pk}/" data-ajaxmodal>'
+            f'<a href="/history/contacts_organization/id/{pk}/" data-modal>'
             "Deleted organization instance</a>",
         )
 

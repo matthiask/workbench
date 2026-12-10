@@ -7,7 +7,7 @@
       XLSX
     </a>
   {% endif %}
-  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-ajaxmodal>
+  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-modal>
     {% include "svg/plus.svg" %}
     {{ view.meta.verbose_name|capfirst }}
   </a>
@@ -18,7 +18,7 @@
     {% ifchanged object.day %}
       <div class="list-group-item wb-list-heading">{{ object.day|local_date_format }}</div>
     {% endifchanged %}
-    <a href="{{ object.get_absolute_url }}" class="list-group-item list-group-item-action wb-row" data-ajaxmodal>
+    <a href="{{ object.get_absolute_url }}" class="list-group-item list-group-item-action wb-row" data-modal>
       <div class="wb-row-main">
         <div class="wb-row-title">{{ object|h }}</div>
         <div class="wb-row-meta"><span>{{ object.user.get_full_name }}</span></div>

@@ -251,7 +251,7 @@ export function usePlanningDrag({
         params.append("weeks", week)
       }
       const url = state.url
-      window.openModalFromUrl(
+      window.openModal(
         `${url}${url.includes("?") ? "&" : "?"}${params.toString()}`,
       )
       setDrag(null)

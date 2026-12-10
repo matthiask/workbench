@@ -34,7 +34,7 @@
               <a
                 href="{{ person.urls.merge }}?into={% if forloop.first %}{{ group.1.pk }}{% else %}{{ group.0.pk }}{% endif %}&amp;next={{ request.path|urlencode }}"
                 class="btn btn-quiet btn-sm"
-                data-ajaxmodal
+                data-modal
               >{% translate 'Merge' %}</a>
             </div>
           </div>

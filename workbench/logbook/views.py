@@ -31,7 +31,7 @@ def create(request, *, viewname):
                 {
                     "title": h(project),
                     "url": f"{project.urls[viewname]}?{params}",
-                    "attrs": "data-ajaxmodal",
+                    "attrs": "data-modal",
                     "shortcut": (idx + 1) % 10 if idx < 10 else None,
                     "is_pinned": getattr(project, "is_pinned", False),
                 }

@@ -92,7 +92,8 @@ function initAutocomplete(el) {
       e.preventDefault()
       choose(active)
     } else if (e.key === "Escape") {
-      // Don't close the modal too
+      // Don't close the dialog too
+      e.preventDefault()
       e.stopPropagation()
       close()
     }

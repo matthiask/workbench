@@ -13,7 +13,7 @@
     <a
       class="btn btn-quiet"
       href="{% url 'awt_absence_create' %}?user={{ statistics.0.user.pk }}"
-      data-ajaxmodal
+      data-modal
     >{% include "svg/plus.svg" %} {% translate 'New absence' %}</a>
   {% endif %}
   <span class="dropdown">
@@ -214,12 +214,12 @@
   {% endif %}
   {% for wtm_id, data in wtm_holiday_data.items %}
     {% if data.has_public_holidays %}
-      <div class="modal fade" id="holiday-public-modal-{{ wtm_id }}">
+      <dialog class="modal wb-modal" id="holiday-public-modal-{{ wtm_id }}">
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
               <h4 class="modal-title">{% translate 'public holiday days' %} {{ year }}</h4>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
             </div>
             <div class="modal-body">
               <table class="table table-sm">
@@ -233,21 +233,21 @@
               </table>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+              <button type="button" class="btn btn-primary" data-modal-close>
                 {% translate 'Close' %}
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </dialog>
     {% endif %}
     {% if data.has_company_holidays %}
-      <div class="modal fade" id="holiday-company-modal-{{ wtm_id }}">
+      <dialog class="modal wb-modal" id="holiday-company-modal-{{ wtm_id }}">
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
               <h4 class="modal-title">{% translate 'company holiday days' %} {{ year }}</h4>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
             </div>
             <div class="modal-body">
               <table class="table table-sm">
@@ -261,13 +261,13 @@
               </table>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+              <button type="button" class="btn btn-primary" data-modal-close>
                 {% translate 'Close' %}
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </dialog>
     {% endif %}
   {% endfor %}
   {% for data in statistics %}
@@ -395,7 +395,7 @@
                         <td>{{ absence.pretty_period }}</td>
                         <td>
                           {% with reason=absence.get_reason_display description=absence|absence_description:request.user %}
-                            <a href="{{ absence.get_absolute_url }}" data-ajaxmodal>{{ reason|capfirst }}</a>
+                            <a href="{{ absence.get_absolute_url }}" data-modal>{{ reason|capfirst }}</a>
                             {% if description and description|lower != reason|lower %}
                               <span class="text-body-secondary">{{ description }}</span>
                             {% endif %}

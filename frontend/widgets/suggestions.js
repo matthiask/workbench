@@ -92,7 +92,8 @@ function initSuggestions(input) {
       e.preventDefault()
       items[active].click()
     } else if (e.key === "Escape" && menu.classList.contains("show")) {
-      // Don't close the modal too
+      // Don't close the dialog too
+      e.preventDefault()
       e.stopPropagation()
       close()
     }

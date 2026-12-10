@@ -23,7 +23,7 @@
       </div>
     </div>
     <div class="wb-page-actions">
-      <a href="{{ object.urls.creatework }}" data-ajaxmodal class="btn btn-primary">
+      <a href="{{ object.urls.creatework }}" data-modal class="btn btn-primary">
         {% include 'svg/plus.svg' %}
         {% translate 'planned work'|capfirst %}
       </a>
@@ -47,7 +47,7 @@
           <a href="{% url 'projects_project_planning_import' object.pk %}" class="dropdown-item">
             {% translate 'Import planning' %}
           </a>
-          <a href="{{ object.urls.planning_batch_update }}" data-ajaxmodal class="dropdown-item">
+          <a href="{{ object.urls.planning_batch_update }}" data-modal class="dropdown-item">
             {% translate 'Batch update' %}
           </a>
           <a href="{% url 'projects_project_planning_external' object.pk %}" class="dropdown-item">
@@ -56,12 +56,12 @@
           <div class="dropdown-divider"></div>
           <a
             href="{% url 'history' 'planning_plannedwork' 'project_id' object.pk %}"
-            data-ajaxmodal
+            data-modal
             class="dropdown-item"
           >{% translate 'History of planned work' %}</a>
           <a
             href="{% url 'history' 'planning_milestone' 'project_id' object.pk %}"
-            data-ajaxmodal
+            data-modal
             class="dropdown-item"
           >{% translate 'History of milestones' %}</a>
         </div>

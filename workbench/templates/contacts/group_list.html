@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block search-form-buttons %}
-  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-ajaxmodal>
+  <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-modal>
     {% include "svg/plus.svg" %}
     {{ view.meta.verbose_name|capfirst }}
   </a>
@@ -53,7 +53,7 @@
       <a
         href="{{ group.urls.update }}"
         class="btn btn-quiet btn-sm"
-        data-ajaxmodal
+        data-modal
       >{% translate 'Update' %}</a>
     </div>
   {% endfor %}
