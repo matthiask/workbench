@@ -3,7 +3,12 @@ import "./index.scss"
 import { createRoot } from "react-dom/client"
 import { Provider } from "react-redux"
 
-import { createActivity, loadProjects } from "./actions.js"
+import {
+  createActivity,
+  forgetServiceActivity,
+  loadProjects,
+  selectCreatedService,
+} from "./actions.js"
 import { initOneWindow } from "./oneWindow.js"
 import { configureStore } from "./store.js"
 import { Timer } from "./timer.js"
@@ -30,12 +35,14 @@ function addModalActivityListener(store) {
   // the next successful modal form submission (for something else entirely)
   // would reset the activity without its time ever having been logged.
   document.addEventListener("hide.bs.modal", () => {
+    forgetServiceActivity()
     if (store.getState().modalActivity) {
       store.dispatch({ type: "MODAL_ACTIVITY", id: null })
     }
   })
 
-  document.addEventListener("modalform", () => {
+  document.addEventListener("modalform", (e) => {
+    selectCreatedService(store.dispatch, e.detail.objectId)
     const { activities, modalActivity } = store.getState()
     if (modalActivity) {
       store.dispatch({

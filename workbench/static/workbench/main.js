@@ -312,7 +312,11 @@ on("submit", ".modal-dialog form", async (e, form) => {
     if ([201, 202, 204].includes(response.status)) {
       document.dispatchEvent(
         new CustomEvent("modalform", {
-          detail: { status: response.status, action },
+          detail: {
+            status: response.status,
+            action,
+            objectId: response.headers.get("X-Object-Id"),
+          },
         }),
       )
       dismissModals()

@@ -20,6 +20,7 @@ const ACTIVE_PROJECTS = () => `${BASE_URL}projects/`
 const PROJECT_SEARCH = (q) => `${BASE_URL}autocomplete/?only_open=1&q=${q}`
 const SERVICES = (id) => `${BASE_URL}${id}/services/`
 const CREATE_HOURS = (id) => `${BASE_URL}${id}/createhours/`
+const CREATE_SERVICE = (id) => `${BASE_URL}${id}/createservice/`
 const endpoint = (fn, ...args) => fn(...args)
 
 export function createBreak(dispatch) {
@@ -222,6 +223,34 @@ export async function openForm(dispatch, { activity, current }) {
   console.log(finalUrl)
   window.openModalFromUrl(finalUrl)
   return
+}
+
+// The activity whose project gets a new service in the modal. Not in the
+// store: the page reloads after creating the service, and the activity
+// already remembers the service by then.
+let serviceActivity = null
+
+export function openServiceForm(dispatch, activity) {
+  serviceActivity = activity.id
+  // Don't reset an activity whose logbook form wasn't submitted
+  dispatch({ type: "MODAL_ACTIVITY", id: null })
+  window.openModalFromUrl(endpoint(CREATE_SERVICE, activity.project.value))
+}
+
+export function forgetServiceActivity() {
+  serviceActivity = null
+}
+
+// Select the service created in the modal, its label is filled in when the
+// services of the project are loaded again.
+export function selectCreatedService(dispatch, objectId) {
+  if (!serviceActivity || !objectId) return
+  dispatch({
+    type: "UPDATE_ACTIVITY",
+    id: serviceActivity,
+    fields: { service: { value: Number(objectId), label: "" } },
+  })
+  serviceActivity = null
 }
 
 export async function sendLogbook(dispatch, { activity, current }) {

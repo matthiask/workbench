@@ -154,6 +154,19 @@ class ProjectsTest(TestCase):
         self.assertEqual(service1.loggedcosts.count(), 0)
         self.assertEqual(service2.loggedcosts.count(), 1)
 
+    def test_create_service_returns_its_id(self):
+        """The timer selects services created in the modal by their ID"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            project.urls["createservice"],
+            {"title": "Consulting service", "allow_logging": True},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response["X-Object-Id"], str(project.services.get().pk))
+
     def test_reassign_include_invoiced(self):
         """Reassigning logbook entries leaves invoiced entries where they are
         unless they are included, the option is only offered if there are any"""

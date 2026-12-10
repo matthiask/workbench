@@ -301,3 +301,14 @@ export function colorClass(color) {
 export function colorStyle(color) {
   return hasColor(color) ? { backgroundColor: color } : {}
 }
+
+// The option of the service `value` in the services grouped by offer, e.g.
+// for a service which only knows its ID after creating it in the timer, or
+// null if it isn't there (anymore), e.g. because it doesn't allow logging.
+export function findService(groups, value) {
+  for (const group of groups) {
+    const option = group.options.find((option) => option.value === value)
+    if (option) return option
+  }
+  return null
+}

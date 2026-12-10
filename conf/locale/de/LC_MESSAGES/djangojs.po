@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:32+0100\n"
+"POT-Creation-Date: 2026-12-10 13:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,6 +106,10 @@ msgstr "Aktivität"
 #: conf/strings.js planning/index.js
 msgid "Add planned work"
 msgstr "Geplante Arbeit hinzufügen"
+
+#: conf/strings.js timer/activity.js
+msgid "Add service"
+msgstr "Leistung hinzufügen"
 
 #: conf/strings.js timer/createActivity.js
 msgid "Arrange all activities in rows"

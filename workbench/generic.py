@@ -153,7 +153,10 @@ class CreateView(ToolsMixin, vanilla.CreateView):
         )
 
         if self.request.is_ajax():
-            return HttpResponse("Thanks", status=201)  # Created
+            response = HttpResponse("Thanks", status=201)  # Created
+            # E.g. the timer selects the service it created
+            response["X-Object-Id"] = self.object.pk
+            return response
         return redirect(self.get_success_url())
 
 

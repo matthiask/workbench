@@ -215,11 +215,35 @@ body.is-selecting {
 
 // Fields are slightly translucent so that colored activities shine through
 .form-group textarea,
-.select .select__control {
+.select .select__control,
+.select-addon {
   border-color: var(--wb-input-border);
   border-radius: var(--bs-border-radius-sm);
   background-color: color-mix(in srgb, var(--wb-surface) 85%, transparent);
   color: var(--bs-body-color);
+}
+
+// A button next to a select, looking like the select (e.g. add service)
+.select-addon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-width: 1px;
+  border-style: solid;
+  color: hsl(0, 0%, 60%);
+
+  &:hover:not(:disabled) {
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
 }
 
 .select__input-container,
@@ -249,6 +273,8 @@ body.is-selecting {
 
 .form-group .select {
   max-width: 100%;
+  // Long service titles are truncated instead of pushing the button out
+  min-width: 0;
 }
 
 .select__placeholder {

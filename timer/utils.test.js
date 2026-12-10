@@ -6,6 +6,7 @@ import {
   breakFields,
   breakTooShort,
   colorClass,
+  findService,
   formatDate,
   formatTime,
   freeSpot,
@@ -141,4 +142,14 @@ test("arranging lays out activities in rows in reading order", () => {
     b: { left: 0, top: 260 },
     c: { left: 0, top: 520 },
   })
+})
+
+test("findService finds a service in the groups of offers", () => {
+  const groups = [
+    { label: "Not offered yet", options: [{ label: "Support", value: 3 }] },
+    { label: "Offer", options: [{ label: "Design", value: 5 }] },
+  ]
+  assert.deepEqual(findService(groups, 5), { label: "Design", value: 5 })
+  assert.equal(findService(groups, 7), null)
+  assert.equal(findService([], 5), null)
 })

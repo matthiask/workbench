@@ -7,6 +7,7 @@ import {
   fetchProjects,
   fetchServices,
   openForm,
+  openServiceForm,
   overwriteSeconds,
   sendLogbook,
 } from "./actions.js"
@@ -14,7 +15,7 @@ import { ActivitySettings } from "./activitySettings.js"
 import { gettext, OUTCOME } from "./i18n.js"
 import * as icons from "./icons.js"
 import { Movable } from "./movable.js"
-import { colorClass, colorStyle, prettyDuration } from "./utils.js"
+import { colorClass, colorStyle, findService, prettyDuration } from "./utils.js"
 
 const createUpdater =
   ({ id, dispatch }) =>
@@ -39,8 +40,20 @@ export const Activity = connect((state, ownProps) => ({
   // Fill services dropdown
   useEffect(() => {
     if (!activity.project) return
-    fetchServices(activity.project.value).then((data) => setServices(data))
-  }, [activity.project])
+    fetchServices(activity.project.value).then((data) => {
+      setServices(data)
+      // A service created in the timer only knows its ID
+      if (activity.service && !activity.service.label) {
+        dispatchUpdate({ service: findService(data, activity.service.value) })
+      }
+    })
+  }, [
+    activity.project,
+    dispatchUpdate,
+    activity.service.value,
+    activity.service.label,
+    activity.service,
+  ])
 
   const activityTitle =
     activity.title ||
@@ -89,9 +102,9 @@ export const Activity = connect((state, ownProps) => ({
             value={activity.project}
           />
         </div>
-        <div className="form-group">
+        <div className="form-group d-flex gap-1">
           <Select
-            className="select"
+            className="select flex-grow-1"
             classNamePrefix="select"
             isClearable={true}
             isDisabled={!services.length}
@@ -106,6 +119,15 @@ export const Activity = connect((state, ownProps) => ({
             }
             value={activity.service}
           />
+          <button
+            className="select-addon"
+            disabled={!activity.project}
+            type="button"
+            onClick={() => openServiceForm(dispatch, activity)}
+            title={gettext("Add service")}
+          >
+            {icons.plus}
+          </button>
         </div>
         <div className="form-group">
           <textarea
