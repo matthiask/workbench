@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 08:01+0100\n"
+"POT-Creation-Date: 2026-12-10 09:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -599,7 +599,6 @@ msgid "%(user)s has planned work after their last day %(date)s: %(projects)s. Mo
 msgstr "%(user)s hat nach dem letzten Arbeitstag %(date)s geplante Arbeit: %(projects)s. Verschiebe oder lösche sie in der Planung."
 
 #: workbench/awt/admin.py workbench/awt/models.py workbench/awt/pdf.py
-#: workbench/templates/reporting/accepted_deals.html
 msgid "days"
 msgstr "Tage"
 
@@ -7641,10 +7640,6 @@ msgid "month"
 msgstr "Monat"
 
 #: workbench/templates/reporting/accepted_deals.html
-msgid "median age"
-msgstr "Median-Alter"
-
-#: workbench/templates/reporting/accepted_deals.html
 msgid "count"
 msgstr "Anzahl"
 
@@ -8443,6 +8438,9 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "median age"
+#~ msgstr "Median-Alter"
 
 #~ msgid "Active users need initials."
 #~ msgstr "Aktive Mitarbeiter:innen brauchen ein Kürzel."

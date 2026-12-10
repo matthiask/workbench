@@ -285,7 +285,6 @@ class AcceptedByValueType(Schema):
     type: str
     sum: Amount
     target: Amount | None
-    median_age_days: int | None
 
 
 class AcceptedByMonth(Schema):
@@ -324,7 +323,6 @@ class AcceptedDeals(Schema):
     count: int
     sum: Amount
     target: Amount
-    median_age_days: int | None
     by_user: list[AcceptedByUser]
     by_value_type: list[AcceptedByValueType]
     by_month: list[AcceptedByMonth]
@@ -401,7 +399,6 @@ def deal_stats(request, filters: Query[DealStatsFilter]):
             "count": accepted["count"],
             "sum": accepted["sum"],
             "target": accepted["target"],
-            "median_age_days": accepted["median_age"],
             "by_user": [
                 {
                     "user": row["user"].get_short_name(),
@@ -415,7 +412,6 @@ def deal_stats(request, filters: Query[DealStatsFilter]):
                     "type": row["type"].title,
                     "sum": row["sum"],
                     "target": row["target"],
-                    "median_age_days": row["median_age"],
                 }
                 for row in accepted["by_valuetype"]
             ],

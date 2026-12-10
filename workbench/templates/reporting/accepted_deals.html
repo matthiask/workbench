@@ -96,21 +96,6 @@
           <th class="text-end">{{ stats.target|currency_thousands }}</th>
           <th></th>
         </tr>
-        <tr>
-          <th class="text-nowrap">{% translate 'median age' %}</th>
-          {% for row in stats.by_valuetype %}
-            <th class="text-end text-nowrap">
-              {% if row.median_age is not None %}{{ row.median_age }} {% translate 'days' %}{% endif %}
-            </th>
-            <th></th>
-          {% endfor %}
-          {% if stats.offers %}<th></th><th></th>{% endif %}
-          {% if stats.maintenance %}<th></th><th></th>{% endif %}
-          <th class="text-end text-nowrap">
-            {% if stats.median_age is not None %}{{ stats.median_age }} {% translate 'days' %}{% endif %}
-          </th>
-          <th></th>
-        </tr>
       </tbody>
     </table>
   </section>

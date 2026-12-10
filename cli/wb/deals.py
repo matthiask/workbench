@@ -557,15 +557,10 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
     )
     maintenance = accepted.get("maintenance_without_deal", [])
     if accepted["deals"] or accepted["offers_without_deal"] or maintenance:
-        table = make_table("Value type", "Accepted>", "Target>", "Median age>")
+        table = make_table("Value type", "Accepted>", "Target>")
         for row in accepted["by_value_type"]:
             table.add_row(
-                row["type"],
-                format_amount(row["sum"]),
-                format_amount(row["target"]),
-                f"{row['median_age_days']} days"
-                if row["median_age_days"] is not None
-                else "",
+                row["type"], format_amount(row["sum"]), format_amount(row["target"])
             )
         console.print(table)
         table = make_table("User", "Deals>", "Accepted>")

@@ -1127,8 +1127,8 @@ class DealsTest(TestCase):
         self.assertEqual(
             stats["by_valuetype"],
             [
-                {"type": vt2, "target": None, "sum": Decimal(400), "median_age": 0},
-                {"type": vt1, "target": None, "sum": Decimal(200), "median_age": 0},
+                {"type": vt2, "target": None, "sum": Decimal(400)},
+                {"type": vt1, "target": None, "sum": Decimal(200)},
             ],
         )
         self.assertEqual(len(stats["by_user"]), 1)

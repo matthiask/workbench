@@ -1,6 +1,5 @@
 import datetime as dt
 from collections import defaultdict
-from itertools import chain
 
 from django.db.models import Prefetch
 from django.utils import timezone
@@ -68,7 +67,6 @@ def accepted_deals(date_range, *, users=None):
     offers_by_user = defaultdict(dict)
     offers_by_month = defaultdict(lambda: Z2)
     by_month_and_valuetype = defaultdict(lambda: defaultdict(lambda: Z2))
-    age_by_valuetype = defaultdict(list)
 
     valuetypes = set()
 
@@ -82,10 +80,6 @@ def accepted_deals(date_range, *, users=None):
         for value in deal.values.all():
             by_month_and_valuetype[month][value.type] += value.value
             valuetypes.add(value.type)
-
-            age_by_valuetype[value.type].append(
-                (deal.closed_on - timezone.localdate(deal.created_at)).days
-            )
 
     # Third party costs aren't won business, deals don't contain them either
     for offer in offers:
@@ -135,16 +129,6 @@ def accepted_deals(date_range, *, users=None):
     ]
     date_range_length = (date_range[1] - date_range[0]).days + 1
 
-    def median(iterable):
-        lst = sorted(iterable)
-        if not lst:
-            return None
-        return lst[len(lst) // 2]
-
-    median_age_by_valuetype = {
-        valuetype: median(ages) for valuetype, ages in age_by_valuetype.items()
-    }
-
     return {
         "deals": queryset,
         "by_user": sorted(deals, key=lambda row: row["sum"], reverse=True),
@@ -159,7 +143,6 @@ def accepted_deals(date_range, *, users=None):
                 "target": type.weekly_target * date_range_length / 7
                 if type.weekly_target is not None
                 else None,
-                "median_age": median_age_by_valuetype.get(type),
             }
             for type in valuetypes
         ],
@@ -179,7 +162,6 @@ def accepted_deals(date_range, *, users=None):
         * date_range_length
         / 7,
         "weeks": date_range_length / 7,
-        "median_age": median(chain.from_iterable(age_by_valuetype.values())),
     }
 
 
