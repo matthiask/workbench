@@ -18,6 +18,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.features import FEATURES, F
+from workbench.reporting.utils import sum_of
 from workbench.tools.formats import Z1
 from workbench.tools.models import Model, MoneyField
 from workbench.tools.urls import model_urls
@@ -489,12 +490,8 @@ select max(created_at) from sq
             return None
 
         day = day or dt.date.today()
-        hours = (
-            self.loggedhours
-            .filter(rendered_on=day)
-            .order_by()
-            .aggregate(h=Sum("hours"))["h"]
-            or Z1
+        hours = sum_of(
+            self.loggedhours.filter(rendered_on=day), field="hours", default=Z1
         )
         break_seconds = sum(
             (

@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib import messages
-from django.db.models import Sum
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -13,8 +12,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from workbench.accounts.models import User
+from workbench.reporting.utils import sum_of
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
-from workbench.tools.formats import hours
+from workbench.tools.formats import Z1, hours
 from workbench.tools.forms import Form, ModelForm
 from workbench.tools.modals import is_modal, modal_saved
 from workbench.tools.validation import filter_form, monday
@@ -243,14 +243,13 @@ def timestamps(request, form):
     weekly_hours = request.user.hours["week"]
     week_range = [monday(day), monday(day) + dt.timedelta(days=7)]
     if not is_this_week:
-        weekly_hours = (
-            request.user.loggedhours
-            .filter(
+        weekly_hours = sum_of(
+            request.user.loggedhours.filter(
                 rendered_on__gte=week_range[0],
                 rendered_on__lt=week_range[1],
-            )
-            .order_by()
-            .aggregate(hours=Sum("hours"))["hours"]
+            ),
+            field="hours",
+            default=Z1,
         )
 
     return render(

@@ -19,6 +19,7 @@ from workbench.invoices.utils import recurring
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.projects.models import Project
 from workbench.reporting.models import FreezeDate
+from workbench.reporting.utils import sum_of
 from workbench.services.models import ServiceBase
 from workbench.tools.formats import Z1, Z2, currency, local_date_format
 from workbench.tools.modals import is_modal
@@ -721,13 +722,15 @@ class Invoice(ModelWithTotal):
                 service.cost = ps.cost
                 service.third_party_costs = ps.third_party_costs
             else:
-                service.effort_hours = (
-                    not_archived_effort.aggregate(s=Sum(HOURS_FOR_INVOICING))["s"] or Z1
+                service.effort_hours = sum_of(
+                    not_archived_effort, field=HOURS_FOR_INVOICING, default=Z1
                 )
-                service.cost = not_archived_costs.aggregate(s=Sum("cost"))["s"] or Z2
-                service.third_party_costs = not_archived_costs.filter(
-                    third_party_costs__isnull=False
-                ).aggregate(s=Sum("third_party_costs"))["s"]
+                service.cost = sum_of(not_archived_costs, field="cost")
+                service.third_party_costs = sum_of(
+                    not_archived_costs.filter(third_party_costs__isnull=False),
+                    field="third_party_costs",
+                    default=None,
+                )
 
             for field, value in (overrides or {}).get(ps.id, {}).items():
                 setattr(service, field, value)

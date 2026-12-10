@@ -25,6 +25,7 @@ from workbench.logbook.forms import (
 from workbench.logbook.models import Break, LoggedCost, LoggedHours
 from workbench.projects.api import ProjectSummary, project_summary
 from workbench.projects.models import Project, Service
+from workbench.reporting.utils import sum_of
 from workbench.tools.api import (
     IGNORE_WARNINGS,
     DateRangeFilter,
@@ -169,9 +170,7 @@ def logged_hours_list(request, filters: Query[LoggedHoursListFilter]):
             "invoice_service__invoice__project",
         ).order_by("-rendered_on", "-created_at", "-pk"),
         lambda row: _hours_out(row, request),
-        totals={
-            "total_hours": hours.order_by().aggregate(Sum("hours"))["hours__sum"] or Z1
-        },
+        totals={"total_hours": sum_of(hours, field="hours", default=Z1)},
     )
 
 

@@ -2,7 +2,6 @@ import datetime as dt
 
 from django.contrib import messages
 from django.db import models
-from django.db.models import Sum
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -11,6 +10,7 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.expenses.rates import exchange_rates
 from workbench.logbook.models import LoggedCost
+from workbench.reporting.utils import sum_of
 from workbench.tools.formats import Z2, currency, local_date_format
 from workbench.tools.models import Model, MoneyField
 from workbench.tools.urls import model_urls
@@ -47,7 +47,7 @@ class ExpenseReport(Model):
 
     def save(self, *args, **kwargs):
         if self.pk:
-            self.total = self.expenses.aggregate(t=Sum("third_party_costs"))["t"] or Z2
+            self.total = sum_of(self.expenses, field="third_party_costs")
         super().save(*args, **kwargs)
 
     save.alters_data = True

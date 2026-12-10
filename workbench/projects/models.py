@@ -18,6 +18,7 @@ from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
+from workbench.reporting.utils import sum_of
 from workbench.services.models import ServiceBase
 from workbench.tools.formats import Z1, Z2, currency, local_date_format
 from workbench.tools.modals import is_modal
@@ -895,7 +896,7 @@ class Project(Model):
     def not_archived_total(self):
         # Avoid circular imports
         from workbench.logbook.models import LoggedCost, LoggedHours
-        from workbench.reporting.utils import effort_cost_by_project, sum_of
+        from workbench.reporting.utils import effort_cost_by_project
 
         effort = effort_cost_by_project(
             LoggedHours.objects.filter(service__project=self, archived_at__isnull=True)
@@ -1174,23 +1175,11 @@ def budget_available(project, *, without_invoice=None, without_transfer=None):
     transfers away; transfers aren't chained, only invoiced budget moves"""
     from workbench.invoices.models import Invoice
 
-    invoiced = (
-        Invoice.objects
-        .invoiced()
-        .filter(project=project)
-        .exclude(pk=without_invoice)
-        .aggregate(total=Sum("total_excl_tax", default=Z2))["total"]
+    invoiced = sum_of(
+        Invoice.objects.invoiced().filter(project=project).exclude(pk=without_invoice)
     )
     transfers = BudgetTransfer.objects.exclude(pk=without_transfer)
-    return (
-        invoiced
-        + transfers.filter(to_project=project).aggregate(
-            total=Sum("amount", default=Z2)
-        )["total"]
-        - transfers.filter(from_project=project).aggregate(
-            total=Sum("amount", default=Z2)
-        )["total"]
-    )
+    return invoiced + transfers.adjustments(projects=[project])[project.pk]
 
 
 BUDGET_TRANSFERRED = _(

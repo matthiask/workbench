@@ -268,9 +268,7 @@ def sent_invoices_total():
 
 
 def due_invoices_total():
-    return sum_of(
-        Invoice.objects.filter(status=Invoice.SENT, due_on__lte=dt.date.today())
-    )
+    return sum_of(Invoice.objects.due())
 
 
 def open_offers_total():

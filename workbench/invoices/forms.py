@@ -9,7 +9,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.core.validators import MinValueValidator
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join, mark_safe
@@ -39,7 +39,7 @@ from workbench.projects.models import (
     budget_available,
 )
 from workbench.reporting.models import FreezeDate
-from workbench.reporting.utils import accepted_offers_by_project, sum_by
+from workbench.reporting.utils import accepted_offers_by_project, sum_by, sum_of
 from workbench.services.models import ServiceType
 from workbench.tools.formats import (
     Z1,
@@ -624,12 +624,12 @@ def discount_help(invoice):
         invoices = invoices.exclude(pk=invoice.pk)
     # Invoices in preparation haven't been sent yet, they're listed
     # separately
-    given = invoices.filter(status__in=Invoice.INVOICED_STATUSES).aggregate(
-        s=Sum("discount", default=Z2)
-    )["s"]
-    in_preparation = invoices.filter(status=Invoice.IN_PREPARATION).aggregate(
-        s=Sum("discount", default=Z2)
-    )["s"]
+    given = sum_of(
+        invoices.filter(status__in=Invoice.INVOICED_STATUSES), field="discount"
+    )
+    in_preparation = sum_of(
+        invoices.filter(status=Invoice.IN_PREPARATION), field="discount"
+    )
     facts.append(
         format_html(
             _(
@@ -1733,8 +1733,8 @@ class CreateProjectInvoiceForm(InvoiceForm):
             hours = hours.filter(rendered_on__lte=logbook_cutoff_date)
             costs = costs.filter(rendered_on__lte=logbook_cutoff_date)
         return {
-            "hours": hours.aggregate(s=Sum(HOURS_FOR_INVOICING))["s"] or Z1,
-            "cost": costs.aggregate(s=Sum("cost"))["s"] or Z2,
+            "hours": sum_of(hours, field=HOURS_FOR_INVOICING, default=Z1),
+            "cost": sum_of(costs, field="cost"),
         }
 
     def line_overrides(self, service, source):
