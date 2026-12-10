@@ -12,37 +12,22 @@ state.
 Round 31 (2026-12-10) fixed its six verified bugs (budget statistics after
 transferring a whole offer, assigning service types on GET, planning links
 outside dialogs, weekend-only absences across a month end, the external
-planning's capacity, transfer warnings on title changes) and the smaller
-findings. Waiting for decisions:
-
-- A closed project with a reserved transfer (no target yet): the reserved
-  budget isn't an accrual of the closed source, and it reappears as −amount
-  on the source's delta once a target is named. Warn when closing, or keep
-  reserved budget as an accrual of the source?
-- The transfer cap is invoiced revenue (`budget_available()`), so a project
-  with third party costs can move more gross margin than it earned (only a
-  `budget-transfer-too-large` warning). Cap at the invoiced gross margin,
-  or make the warning an error?
-- The Django admin shows descriptions of sickness absences
-  (`AbsenceAdmin.list_display`) and their history (`LoggedActionAdmin`) to
-  admins without `PERSONNEL_ADMINISTRATION`. Hide them, or do admins count
-  as personnel administration?
-- Ctrl/Cmd-click on `data-modal` links opens the dialog
-  (`frontend/modal.js`), `specs/htmx-dialogs.md` says modifier keys open
-  the link normally. Dialog-only views (forms) render bare fragments in new
-  tabs, planned work, milestones and external work redirect to the project
-  planning. Follow the spec or correct it?
-- `wb tokens delete` has no `--dry-run`. Like `wb timestamps start`?
-- "Planned hours per week" of the project planning includes the absences
-  of the people (also from other projects). Label or leave out?
+planning's capacity, transfer warnings on title changes), the smaller
+findings, and dialogs opened in their own tab; its decisions are below.
 
 Untested risks (low): expired sessions in dialogs lose `next` (the login
-page loads, the dialog's URL isn't remembered); pinning and sorting fail
+page loads, the dialog's URL isn't remembered, though it would open as a
+page now); pinning and sorting fail
 without a `csrftoken` cookie (Django sets it on pages with forms).
 
 ## Decided
 
 ### Users
+
+- The Django admin shows descriptions of sickness absences and their
+  history to admins without `PERSONNEL_ADMINISTRATION`: unclean, left as
+  it is, more people have access to the database server anyway (decided
+  2026-12-10).
 
 - The Django admin's log is pruned after five years (decided 2026-12-10):
   its descriptions name people, also of rows deleted since, and can't be
@@ -318,6 +303,13 @@ without a `csrftoken` cookie (Django sets it on pages with forms).
   (cost ceilings) for the blocker (decided 2026-12-07).
 - Invoices of an offer take its VAT setting; other invoices start liable
   to VAT (decided 2026-12-07).
+- Reserved transfers (no target yet) of projects which are closed stay as
+  they are: naming the target after closing is fine, also though the
+  reserved budget isn't an accrual of the closed source (decided
+  2026-12-10).
+- The transfer cap is invoiced revenue; moving more gross margin than a
+  project earned (third party costs) is a warning, which is good enough
+  (`budget-transfer-too-large`, decided 2026-12-10).
 - Budget transfers to internal projects (also maintenance) are intended
   and the typical case: their work counts in squeeze (decided at the start,
   confirmed 2026-12-10).
@@ -594,6 +586,10 @@ without a `csrftoken` cookie (Django sets it on pages with forms).
 
 ### Planning
 
+- "Planned hours per week" of the project planning includes the absences
+  of the people, also those planned on other projects: absences are
+  important (decided 2026-12-10).
+
 - Planned work of closed projects can still be changed (not extended
   into new future weeks): people reserve a lot of time in advance, and
   reopening the project to adjust it makes no sense.
@@ -701,6 +697,9 @@ without a `csrftoken` cookie (Django sets it on pages with forms).
   (2026-12-09).
 
 ### API and CLI
+
+- `wb tokens delete` has no `--dry-run`, it wouldn't be useful (decided
+  2026-12-10).
 
 - Yes/no fields of request bodies refuse null, which isn't yes or no
   (decided 2026-12-09); unanswered questions (`delete_planned_work`) may
