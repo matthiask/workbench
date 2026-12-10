@@ -46,7 +46,6 @@ frontend/
   absences/          index.js exports mount(el)
   planning/          index.js exports mount(el), drag.js
   styles/            main.scss (and the partials split from it), timer.scss, absences.scss, planning.scss
-  static/            favicon, timestamp icons (today's lib/)
 ```
 
 `main.js` mounts the apps where their element is, like Governance's
@@ -84,6 +83,16 @@ lazily loaded chunk brings its CSS, which is loaded before the module runs.
 4. **Smaller bundles (optional):**
    - Preact instead of React through `resolvePreactAsReact()`, like Governance. react-redux 9 (`useSyncExternalStore`) and react-draggable with `nodeRef` (as `timer/movable.js` uses it) work with `preact/compat`. That's about 40 KB less per app (gzipped).
    - No core-js: Governance and biwak set `swcRule.options.env = {}`, because all browsers we support have what the scripts use. Check Workbench's scripts for this first: build with and without it and compare which polyfills drop out.
+
+## State
+
+- Steps 1 to 3 are done (8522b593, e0a152bf, 12096f9d, 816c1133). React
+  is a shared chunk of the three apps now; `main` doesn't load any app.
+- `workbench/static/workbench/lib/` (favicon, timestamp icons) stays: the
+  templates load it with `{% static %}`, Governance and biwak have no
+  `STATICFILES_DIRS` either.
+- Open: step 4, and trying `fl dev` (rspack's dev server with
+  `lazyCompilation: false`).
 
 ## Not in scope
 
