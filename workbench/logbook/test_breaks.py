@@ -80,6 +80,15 @@ class BreaksTest(TestCase):
             [("ends_at", ["Breaks must start and end on the same day."])],
         )
 
+    def test_timedelta_across_dst(self):
+        """Breaks across the switch to summer time last as long as they
+        did, also before they're loaded from the database"""
+        day = dt.date(2027, 3, 28)
+        instance = Break(
+            starts_at=c(day, dt.time(1, 30)), ends_at=c(day, dt.time(3, 30))
+        )
+        self.assertEqual(instance.timedelta, dt.timedelta(hours=1))
+
     @travel("2020-01-02 12:00")
     def test_break_form_initial(self):
         """Fields are initialized as expected"""

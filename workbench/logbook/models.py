@@ -254,7 +254,9 @@ class Break(Model):
 
     @property
     def timedelta(self):
-        return self.ends_at - self.starts_at
+        # Aware datetimes of the same zone subtract on the wall clock,
+        # which is off by an hour across the switch to or from summer time
+        return self.ends_at.astimezone(dt.UTC) - self.starts_at.astimezone(dt.UTC)
 
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)
