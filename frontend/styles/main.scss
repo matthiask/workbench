@@ -367,15 +367,6 @@ body {
   padding-bottom: 0.25rem;
 }
 
-.w-third {
-  width: 33% !important;
-}
-@media screen and (max-width: 575px) {
-  .w-third {
-    width: 66% !important;
-  }
-}
-
 .table .progress-cell {
   min-width: 6rem;
   padding: 8px 1rem 10px 0.5rem;
@@ -409,10 +400,6 @@ body {
   fill: currentColor;
 }
 
-.btn-secondary svg {
-  fill: white;
-}
-
 small {
   font-size: 80%;
 }
@@ -444,10 +431,6 @@ tbody th > a {
   z-index: 1;
   top: 47px;
   background: var(--wb-surface);
-}
-
-.inline {
-  display: inline !important;
 }
 
 .invalid-feedback {
@@ -498,10 +481,6 @@ tbody th > a {
 
 .form-search .widget--checkboxinput {
   align-self: center;
-}
-
-.modal-footer .pagination {
-  margin-bottom: 0;
 }
 
 .form-group.required > label {
@@ -575,10 +554,6 @@ tbody th > a {
   font-weight: normal;
 }
 
-.reduce-opacity {
-  opacity: 0.7;
-}
-
 @media print {
   body {
     font-size: 13px;
@@ -623,14 +598,6 @@ tbody th > a {
   background-color: #a69d2b;
 }
 
-.bg-break {
-  background-color: lightskyblue;
-}
-
-[data-bs-theme="dark"] .bg-break {
-  background-color: #4a7b8f;
-}
-
 .text-black-30,
 .text-black-30 a {
   color: rgba(0, 0, 0, 0.3) !important;
@@ -639,10 +606,6 @@ tbody th > a {
 [data-bs-theme="dark"] .text-black-30,
 [data-bs-theme="dark"] .text-black-30 a {
   color: rgba(255, 255, 255, 0.3) !important;
-}
-
-.text-break {
-  overflow-wrap: break-word;
 }
 
 // Takes no room, also not in flex rows with gaps
@@ -1323,10 +1286,6 @@ a:hover {
 
     &.wb-stats-5 {
       grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-
-    &.wb-stats-8 {
-      grid-template-columns: repeat(8, minmax(0, 1fr));
     }
   }
 }

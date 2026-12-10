@@ -20,10 +20,6 @@ $z-index: (
   z-index: map.get($z-index, $val);
 }
 
-.absences-title {
-  margin-bottom: 2rem;
-}
-
 // The calendar lies on a card surface, it may be wider than the page
 .absences-wrapper {
   --grid-gap: 0.125rem;
