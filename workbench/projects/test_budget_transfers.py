@@ -18,7 +18,7 @@ from workbench.reporting.models import Accruals
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.squeeze import project_gross_margin, squeeze_data
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import messages
+from workbench.tools.testing import MODAL, messages
 from workbench.tools.validation import in_days
 
 
@@ -319,9 +319,9 @@ class BudgetTransferTest(TestCase):
                 "modal-notes": "",
                 WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         transfer = BudgetTransfer.objects.get()
         self.assertTrue(transfer.is_reserved)
 
@@ -339,9 +339,9 @@ class BudgetTransferTest(TestCase):
                 "modal-notes": "",
                 WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         transfer.refresh_from_db()
         self.assertEqual(transfer.to_project, target)
 
@@ -366,9 +366,9 @@ class BudgetTransferTest(TestCase):
 
         response = self.client.post(
             transfer.urls["delete"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(BudgetTransfer.objects.count(), 0)
 
     def test_warns_when_moving_more_than_the_project_has(self):
@@ -388,7 +388,7 @@ class BudgetTransferTest(TestCase):
                 "modal-amount": "10000",
                 "modal-notes": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "budget-transfer-too-large")
         self.assertEqual(BudgetTransfer.objects.count(), 0)
@@ -403,9 +403,9 @@ class BudgetTransferTest(TestCase):
                     "budget-transfer-too-large budget-transfer-beyond-offers"
                 ),
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_only_invoiced_budget_moves(self):
         """Only what has been invoiced can be transferred, else projects
@@ -425,12 +425,12 @@ class BudgetTransferTest(TestCase):
                         "budget-transfer-too-large budget-transfer-beyond-offers"
                     ),
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         message = "has been invoiced on"
         self.assertContains(transfer(1200), message)
-        self.assertEqual(transfer(600).status_code, 201)
+        self.assertEqual(transfer(600).headers.get("HX-Refresh"), "true")
         self.assertContains(transfer(500), message)
 
     def test_positive_amounts(self):
@@ -443,7 +443,7 @@ class BudgetTransferTest(TestCase):
                 response = self.client.post(
                     source.urls["createbudgettransfer"],
                     {"modal-title": "Back", "modal-amount": amount, "modal-notes": ""},
-                    headers={"x-requested-with": "XMLHttpRequest"},
+                    headers=MODAL,
                 )
                 self.assertEqual(response.status_code, 200)
         self.assertFalse(BudgetTransfer.objects.exists())
@@ -518,7 +518,7 @@ class BudgetTransferTest(TestCase):
         self.assertIn("has been transferred", response.json()["detail"][0]["msg"])
 
         # The settle and send modals check it too
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.SENT)
         response = self.client.post(
             invoice.urls["settle"],
@@ -600,7 +600,7 @@ class BudgetTransferTest(TestCase):
         response = self.client.post(
             source.urls["createbudgettransfer"],
             data,
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "This project is already closed.")
         self.assertFalse(BudgetTransfer.objects.exists())
@@ -615,9 +615,9 @@ class BudgetTransferTest(TestCase):
         response = self.client.post(
             transfer.urls["update"],
             data | {"modal-title": "Changed"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_warns_when_changing_to_more_than_the_project_has(self):
         """Changing a transfer which already empties the budget past zero
@@ -635,7 +635,7 @@ class BudgetTransferTest(TestCase):
         response = self.client.post(
             transfer.urls["update"],
             {"modal-title": "Too much", "modal-amount": "800", "modal-notes": ""},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "budget-transfer-too-large")
 
@@ -668,10 +668,10 @@ class BudgetTransferTest(TestCase):
                     "modal-notes": "",
                     WarningsForm.ignore_warnings_id: "budget-transfer-too-large",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
-        self.assertEqual(transfer(3000).status_code, 201)
+        self.assertEqual(transfer(3000).headers.get("HX-Refresh"), "true")
         response = transfer(3000)
         self.assertContains(response, "budget-transfer-beyond-offers")
         self.assertEqual(BudgetTransfer.objects.count(), 1)
@@ -718,7 +718,7 @@ class BudgetTransferTest(TestCase):
                     "modal-notes": "",
                     WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         response = transfer()
@@ -728,7 +728,7 @@ class BudgetTransferTest(TestCase):
 
         service.effort_rate = 185
         service.save()
-        self.assertEqual(transfer().status_code, 201)
+        self.assertEqual(transfer().headers.get("HX-Refresh"), "true")
 
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
     def test_requires_controlling(self):

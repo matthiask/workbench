@@ -278,7 +278,7 @@ def confirm_absence(request, pk):
     absence.save()
     messages.success(request, _("The absence has been confirmed."))
     if is_modal(request):
-        return modal_saved(202)
+        return modal_saved()
     return redirect(absence.urls["list"] + "?s=unconfirmed")
 
 

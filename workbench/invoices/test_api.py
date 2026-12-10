@@ -16,6 +16,7 @@ from workbench.offers.models import Offer
 from workbench.reporting.models import FreezeDate
 from workbench.services.models import ServiceType
 from workbench.tools.formats import local_date_format
+from workbench.tools.testing import MODAL
 from workbench.tools.validation import in_days
 
 
@@ -1496,9 +1497,7 @@ class InvoicesAPITest(TestCase):
         self.assertIn("payment", response.json()["detail"][0]["msg"])
         self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
 
-        response = self.client.post(
-            invoice.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(invoice.urls["delete"], headers=MODAL)
         self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
 
     def test_delete_warnings(self):

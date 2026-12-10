@@ -15,7 +15,7 @@ from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import messages
+from workbench.tools.testing import MODAL, messages
 from workbench.tools.validation import in_days, monday
 
 
@@ -139,10 +139,8 @@ class PlanningTest(TestCase):
             )
 
         deleted = work()
-        response = self.client.post(
-            deleted.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(deleted.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(project.milestones.filter(pk=deleted.milestone_id).exists())
 
         past = work(past=True)
@@ -155,7 +153,7 @@ class PlanningTest(TestCase):
         response = self.client.post(
             url, {"work": [batch.pk], "move_by_weeks": 0, "delete": "on"}
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         response = self.client.post(
             url,
             {
@@ -164,7 +162,7 @@ class PlanningTest(TestCase):
                 "project": factories.ProjectFactory.create().pk,
             },
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(list(project.milestones.all()), [past.milestone])
 
         ew = ExternalWork.objects.create(
@@ -451,7 +449,7 @@ class PlanningTest(TestCase):
         """Planned work and milestones can't be added to closed projects"""
         project = factories.ProjectFactory.create(closed_on=in_days(-1))
         self.client.force_login(project.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(
             project.urls["creatework"],
@@ -514,13 +512,13 @@ class PlanningTest(TestCase):
                     "modal-title": "Hosting",
                     "modal-weeks": [week.isoformat() for week in weeks],
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         response = update([this_week + dt.timedelta(days=7)])
         self.assertContains(response, "The project is closed.")
         response = update([this_week - dt.timedelta(days=14)])
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_planned_work_far_ahead(self):
         """Planned work far ahead (e.g. imported) can be edited too"""
@@ -539,9 +537,9 @@ class PlanningTest(TestCase):
                 "modal-weeks": [far.isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_weeks_too_far_ahead_in_forms(self):
         """The forms refuse submitted weeks more than two years ahead, those
@@ -563,7 +561,7 @@ class PlanningTest(TestCase):
             created_by=project.owned_by,
         )
         self.client.force_login(project.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         def planned_work(url, weeks):
             return self.client.post(
@@ -602,9 +600,9 @@ class PlanningTest(TestCase):
                     response, "Weeks more than two years ahead aren&#x27;t allowed"
                 )
                 response = post(obj.urls["update"], [stored])
-                self.assertEqual(response.status_code, 202)
+                self.assertEqual(response.headers.get("HX-Refresh"), "true")
                 response = post(obj.urls["update"], [near])
-                self.assertEqual(response.status_code, 202)
+                self.assertEqual(response.headers.get("HX-Refresh"), "true")
                 obj.refresh_from_db()
                 self.assertEqual(obj.weeks, [near])
 
@@ -636,10 +634,12 @@ class PlanningTest(TestCase):
                     "modal-service_type": service_types.consulting.pk,
                     "modal-notes": notes,
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
-        self.assertEqual(update(late, notes="Changed").status_code, 202)
+        self.assertEqual(
+            update(late, notes="Changed").headers.get("HX-Refresh"), "true"
+        )
         response = update([*late, monday() + dt.timedelta(days=28)])
         self.assertContains(response, 'value="weeks-after-milestone"')
 
@@ -658,9 +658,9 @@ class PlanningTest(TestCase):
                 "modal-weeks": [far.isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_gantt_chart_without_planned_work(self):
         """Projects without planned work have no Gantt chart, titles with
@@ -703,14 +703,14 @@ class PlanningTest(TestCase):
                     "modal-weeks": [week.isoformat() for week in weeks],
                     "modal-service_type": service_types.consulting.pk,
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         response = update([this_week + dt.timedelta(days=7)])
         self.assertContains(response, "The project is closed.")
         # Past weeks are fine
         response = update([this_week - dt.timedelta(days=14)])
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             project.urls["planning_batch_update"],
@@ -747,9 +747,9 @@ class PlanningTest(TestCase):
                 "modal-weeks": [monday().isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         pw = PlannedWork.objects.get()
         response = self.client.post(
@@ -761,9 +761,9 @@ class PlanningTest(TestCase):
                 "modal-weeks": [monday().isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             project.urls["creatework"],
@@ -777,10 +777,10 @@ class PlanningTest(TestCase):
                 ],
                 "modal-service_type": service_types.consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         # print(response, response.content.decode("utf-8"))
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # response = self.client.post(
         #     project.urls["creatework"],
@@ -793,7 +793,7 @@ class PlanningTest(TestCase):
         #             (monday() + dt.timedelta(days=14)).isoformat(),
         #         ],
         #     },
-        #     HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        #     headers=MODAL,
         # )
         # self.assertContains(response, "weeks-outside-request")
 
@@ -848,7 +848,7 @@ class PlanningTest(TestCase):
                 "modal-weeks": [monday().isoformat()],
                 "modal-offer": offer.id,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="offer-is-declined"')
 
@@ -868,7 +868,7 @@ class PlanningTest(TestCase):
                 "modal-offer": offer.id,
                 "modal-service_type": factories.service_types().consulting.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Select a valid choice.")
         self.assertFalse(PlannedWork.objects.exists())
@@ -1027,7 +1027,7 @@ class PlanningTest(TestCase):
         self.client.force_login(pw.user)
 
         response = self.client.post(url, {"work": [pw.pk], "move_by_weeks": 1})
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(url, {"work": [pw.pk], "move_by_weeks": 2})
         self.assertContains(response, 'value="weeks-after-milestone"')
@@ -1043,7 +1043,7 @@ class PlanningTest(TestCase):
                 WarningsForm.ignore_warnings_id: "offer-is-declined",
             },
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # Deleting doesn't care
         pw.project.closed_on = dt.date.today()
@@ -1051,7 +1051,7 @@ class PlanningTest(TestCase):
         response = self.client.post(
             url, {"work": [pw.pk, declined.pk], "move_by_weeks": 3, "delete": "on"}
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(PlannedWork.objects.exists())
 
     def test_batch_update_move_to_other_project(self):
@@ -1072,7 +1072,7 @@ class PlanningTest(TestCase):
             pw.project.urls["planning_batch_update"],
             {"work": [pw.pk], "move_by_weeks": 0, "project": other.pk},
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         pw.refresh_from_db()
         self.assertEqual(pw.project, other)

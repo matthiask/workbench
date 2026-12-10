@@ -29,7 +29,13 @@ from workbench.tools import pdf
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.pdf import PDFDocument
-from workbench.tools.testing import check_code, html_mail, loaded_form_data, messages
+from workbench.tools.testing import (
+    MODAL,
+    check_code,
+    html_mail,
+    loaded_form_data,
+    messages,
+)
 from workbench.tools.validation import in_days
 
 
@@ -823,7 +829,7 @@ class InvoicesTest(TestCase):
                 "effort_hours": "-1",
                 "effort_rate": "100",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "greater than or equal to 0")
         self.assertEqual(invoice.services.count(), 1)
@@ -1213,9 +1219,9 @@ class InvoicesTest(TestCase):
                 "cost": service.cost or "",
                 "third_party_costs": service.third_party_costs or "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         self.assertRedirects(
             self.client.post(invoice.urls["delete"]), invoice.urls["list"]
@@ -1388,7 +1394,7 @@ class InvoicesTest(TestCase):
                 "cost": 2 * cost.cost,
                 "description": cost.description,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This entry is already part of an invoice.")
@@ -1402,7 +1408,7 @@ class InvoicesTest(TestCase):
                 "hours": hours.hours,
                 "description": hours.description,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This entry is already part of an invoice.")
@@ -1418,9 +1424,9 @@ class InvoicesTest(TestCase):
                 "modal-description": cost.description,
                 WarningsForm.ignore_warnings_id: "part-of-invoice",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         self.assertContains(
             self.client.get("/"),
@@ -2401,17 +2407,13 @@ class InvoicesTest(TestCase):
         response = self.client.get(service.urls["update"])
         self.assertRedirects(response, invoice.urls["detail"])
 
-        response = self.client.get(
-            service.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(service.urls["update"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
 
         invoice.status = Invoice.SENT
         invoice.save()
 
-        response = self.client.get(
-            service.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(service.urls["update"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
@@ -2950,10 +2952,8 @@ class InvoicesTest(TestCase):
         self.assertFalse(service.is_invoiced)
 
         self.client.force_login(project.owned_by)
-        response = self.client.post(
-            service.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(service.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(project.services.exists())
 
     def test_deleting_lines_service_period(self):
@@ -2978,9 +2978,9 @@ class InvoicesTest(TestCase):
         self.client.force_login(invoice.owned_by)
         response = self.client.post(
             invoice.services.get(project_service=late).urls["delete"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(
             messages(response)[-1],
             "The logged hours and costs of this invoice now cover the service"
@@ -3000,7 +3000,7 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             invoice.urls["createservice"],
             {"title": "Extra", "cost": "500"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -3017,7 +3017,7 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             invoice.urls["createservice"],
             {"title": "Extra", "effort_hours": "2", "effort_rate": "100"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Only services invoices have services.")
         self.assertEqual(invoice.services.count(), 0)
@@ -3105,9 +3105,9 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             down_payment.urls["settle"],
             {"modal-status": Invoice.CANCELED, "modal-payment_notice": "Oops"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         down_payment.refresh_from_db()
         self.assertIsNone(down_payment.down_payment_applied_to)
         final.refresh_from_db()
@@ -3273,7 +3273,7 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             url,
             {"email": "a@example.com"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "No overdue invoices for this contact.")
         self.assertEqual(len(mail.outbox), 0)
@@ -3354,7 +3354,7 @@ class InvoicesTest(TestCase):
             self.client.post(
                 f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/send/",
                 {"email": "a@example.com"},
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
         self.assertEqual(languages, [settings.WORKBENCH.PDF_LANGUAGE])
 
@@ -3545,7 +3545,7 @@ class InvoicesTest(TestCase):
             postal_address="Test\nStreet\nCity",
         )
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.get(invoice.urls["update"])
         self.assertNotContains(response, "postpone_reminders_until")
@@ -3565,7 +3565,7 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Reminders cannot be postponed")
 
         response = post(Invoice.UNEXPECTED_POSTPONE_REMINDERS_DAYS)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         invoice.refresh_from_db()
         self.assertEqual(
             invoice.postpone_reminders_until,
@@ -3606,7 +3606,7 @@ class InvoicesTest(TestCase):
         invoice.customer.accounts_payable_email = "creditors@example.com"
         invoice.customer.save()
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.get(invoice.get_absolute_url())
         self.assertContains(response, invoice.urls["send"])
@@ -3637,7 +3637,7 @@ class InvoicesTest(TestCase):
             ),
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.SENT)
         self.assertEqual(invoice.invoiced_on, dt.date.today())
@@ -3680,7 +3680,7 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             invoice.urls["send"],
             self.send_data(),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "The total of the invoice is negative")
         invoice.refresh_from_db()
@@ -3705,7 +3705,7 @@ class InvoicesTest(TestCase):
             postal_address="A\nStreet\nCity",
         )
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         response = self.client.post(
             invoice.urls["send"], self.send_data(), headers=headers
         )
@@ -3720,14 +3720,14 @@ class InvoicesTest(TestCase):
             | {WarningsForm.ignore_warnings_id: "down-payments-not-applied"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(len(mail.outbox), 1)
 
     def test_send_proposal_without_amount_due(self):
         """Credits and invoices without an amount due aren't payable"""
         credit = factories.InvoiceFactory.create(type=Invoice.CREDIT, subtotal=-100)
         self.client.force_login(credit.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.get(credit.urls["send"], headers=headers)
         self.assertContains(response, f"unsere Gutschrift {credit.code}")
@@ -3751,7 +3751,7 @@ class InvoicesTest(TestCase):
         invoice.contact.save()
         invoice.contact.emailaddresses.create(email="anna@example.com")
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.get(invoice.urls["send"], headers=headers)
         self.assertContains(response, "Liebe Anna")
@@ -3786,7 +3786,7 @@ class InvoicesTest(TestCase):
         response = self.client.post(
             invoice.urls["send"],
             self.send_data(invoiced_on=in_days(-10).isoformat()),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Cannot create an invoice with a date of")
         self.assertEqual(len(mail.outbox), 0)
@@ -3803,7 +3803,7 @@ class InvoicesTest(TestCase):
             self.send_data(
                 invoiced_on=in_days(100).isoformat(), due_on=in_days(115).isoformat()
             ),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "invoiced-in-future")
         self.assertEqual(len(mail.outbox), 0)
@@ -3817,12 +3817,12 @@ class InvoicesTest(TestCase):
         )
         stale = Invoice.objects.get(pk=invoice.pk)
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(
             invoice.urls["send"], self.send_data(), headers=headers
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         with mock.patch(
             "workbench.invoices.views.SendInvoiceView.get_object", return_value=stale
         ):
@@ -3843,7 +3843,7 @@ class InvoicesTest(TestCase):
             postal_address="Test\nStreet\nCity",
         )
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         response = self.client.get(invoice.get_absolute_url())
         self.assertContains(response, invoice.urls["settle"])
 
@@ -3878,7 +3878,7 @@ class InvoicesTest(TestCase):
             },
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         invoice.refresh_from_db()
         self.assertEqual(
             (invoice.status, invoice.closed_on, invoice.payment_notice),

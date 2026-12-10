@@ -8,6 +8,7 @@ from workbench.invoices.models import Invoice
 from workbench.invoices.test_invoices import invoice_to_dict
 from workbench.reporting.models import FreezeDate
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import MODAL
 from workbench.tools.validation import in_days
 
 
@@ -230,9 +231,9 @@ class FreezingTest(TestCase):
         response = self.client.post(
             invoice.urls["postpone_reminders"],
             {"modal-postpone_reminders_until": in_days(14).isoformat()},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         invoice.refresh_from_db()
         self.assertEqual(invoice.postpone_reminders_until, in_days(14))

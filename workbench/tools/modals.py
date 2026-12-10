@@ -1,45 +1,41 @@
 """Requests from dialogs and their answers
 
-Dialogs send ``HX-Modal: true`` (htmx); the JavaScript of today and the tests
-still send ``X-Requested-With`` (``is_modal()`` accepts both for now)."""
+Dialogs (and the timer) send ``HX-Modal: true``; the answers are 200 with
+htmx's ``HX-Refresh`` or ``HX-Redirect``."""
 
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.urls import reverse
 
 
 def is_modal(request):
-    return (
-        request.headers.get("HX-Modal") == "true"
-        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
-    )
+    return request.headers.get("HX-Modal") == "true"
 
 
-def modal_saved(status, content="", **kwargs):
+def modal_saved(content="", **kwargs):
     """The answer to a saved form: the page reloads"""
-    response = HttpResponse(content, status=status, **kwargs)
+    response = HttpResponse(content, **kwargs)
     response["HX-Refresh"] = "true"
     return response
 
 
 def modal_redirect(url):
     """The answer to a form which sends the user elsewhere"""
-    response = JsonResponse({"redirect": url}, status=299)
+    response = HttpResponse()
     response["HX-Redirect"] = url
     return response
 
 
 def modal_login_middleware(get_response):
     """Redirects of dialogs to the login page (expired sessions) load the page
-    instead of showing it in the dialog; other redirects are steps within the
-    dialog (e.g. choosing a project, then logging hours). Only htmx knows
-    HX-Redirect: requests with X-Requested-With (the timer) notice that fetch()
-    followed the redirect."""
+    instead of showing it in the dialog (the timer notices the header too);
+    other redirects are steps within the dialog (e.g. choosing a project, then
+    logging hours)."""
 
     def middleware(request):
         response = get_response(request)
         if (
             response.status_code in {301, 302, 303}
-            and request.headers.get("HX-Modal") == "true"
+            and is_modal(request)
             and response["Location"].split("?")[0] == reverse("login")
         ):
             answer = HttpResponse()

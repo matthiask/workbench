@@ -12,7 +12,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.logbook.models import Break
 from workbench.timer.models import Timestamp
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days, logbook_lock
 
 
@@ -170,7 +170,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "This field is required.")
 
@@ -182,7 +182,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Enter a valid time.")
 
@@ -194,7 +194,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Breaks have to be logged promptly.")
 
@@ -206,7 +206,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "That&#x27;s too far in the future.")
 
@@ -218,9 +218,9 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_ends_before_it_starts(self):
         """Breaks have to end later than they begin, also in the form"""
@@ -235,7 +235,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:00",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Breaks should end later than they begin.")
         self.assertFalse(Break.objects.exists())
@@ -255,9 +255,9 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         brk = user.breaks.get()
         t.refresh_from_db()
@@ -275,9 +275,9 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         t2.refresh_from_db()
         self.assertIsNone(t2.logged_break)  # No reassignment
@@ -293,14 +293,10 @@ class BreaksTest(TestCase):
         user = factories.UserFactory.create()
         self.client.force_login(user)
 
-        response = self.client.get(
-            brk.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(brk.urls["update"], headers=MODAL)
         self.assertContains(response, "Cannot modify breaks of other users.")
 
-        response = self.client.get(
-            brk.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(brk.urls["delete"], headers=MODAL)
         self.assertContains(response, "Cannot modify breaks of other users.")
 
     def test_old_break_not_moved_to_today(self):
@@ -321,7 +317,7 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "00:20",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Cannot change old breaks.")
         brk.refresh_from_db()
@@ -341,9 +337,9 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "12:45",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     @travel("2020-01-02 12:00")
     def test_change_break_after_midnight(self):
@@ -368,9 +364,9 @@ class BreaksTest(TestCase):
                 "modal-ends_at": "01:30",
                 "modal-description": "Snack",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_delete_old_break(self):
         """Old breaks can't be deleted, like they can't be logged or changed"""
@@ -382,9 +378,7 @@ class BreaksTest(TestCase):
             starts_at=c(day, dt.time(12, 0)),
             ends_at=c(day, dt.time(13, 0)),
         )
-        response = self.client.post(
-            brk.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(brk.urls["delete"], headers=MODAL)
         self.assertEqual(messages(response), ["Cannot delete old breaks."])
         self.assertTrue(Break.objects.filter(pk=brk.pk).exists())
 
@@ -394,10 +388,8 @@ class BreaksTest(TestCase):
             starts_at=c(day, dt.time(12, 0)),
             ends_at=c(day, dt.time(13, 0)),
         )
-        response = self.client.post(
-            brk.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(brk.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_duplicate_break(self):
         """Posting the same break twice (e.g. the timer's save and auto-save
@@ -409,7 +401,7 @@ class BreaksTest(TestCase):
             "modal-starts_at": "12:00",
             "modal-ends_at": "12:30",
         }
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         # Others' breaks aren't duplicates
         Break.objects.create(
             user=factories.UserFactory.create(),
@@ -418,7 +410,7 @@ class BreaksTest(TestCase):
         )
 
         response = self.client.post(Break.urls["create"], data, headers=headers)
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             Break.urls["create"],
@@ -432,7 +424,7 @@ class BreaksTest(TestCase):
             {**data, WarningsForm.ignore_warnings_id: "maybe-duplicate"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(Break.objects.filter(user=user).count(), 2)
 
         # Changing a break doesn't find itself
@@ -442,7 +434,7 @@ class BreaksTest(TestCase):
             {**data, "modal-description": "Lunch", "modal-ends_at": "12:45"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_break_warning(self):
         """Various places show a take-a-break warning if too much work and no break"""
@@ -469,7 +461,7 @@ class BreaksTest(TestCase):
             response = self.client.post(
                 service.project.urls["createhours"],
                 data,
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
             self.assertContains(response, "You should take")
 
@@ -483,18 +475,18 @@ class BreaksTest(TestCase):
             response = self.client.post(
                 service.project.urls["createhours"],
                 {**data, WarningsForm.ignore_warnings_id: "take-a-break"},
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         with override_settings(FEATURES={FEATURES.BREAKS_NAG: F.NEVER}):
             # With BREAKS_NAG=F.NEVER, everything just works
             response = self.client.post(
                 service.project.urls["createhours"],
                 {**data, "modal-hours": "3.0"},  # No duplicate
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # Now the message also appears by default
         with override_settings(FEATURES={FEATURES.BREAKS_NAG: F.ALWAYS}):

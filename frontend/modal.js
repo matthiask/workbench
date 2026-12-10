@@ -137,9 +137,9 @@ document.addEventListener("htmx:after:swap", (e) => {
 document.addEventListener("htmx:before:response", (e) => {
   if (!isModal(e)) return
   const { ctx } = e.detail
-  // Saved (HX-Refresh) or saved and going elsewhere (299 with HX-Redirect);
-  // a redirect to the login page (expired session) has a 200
-  if (ctx.hx.refresh === "true" || ctx.response.status === 299) {
+  // Saved (HX-Refresh); HX-Redirect (going elsewhere, or to the login page
+  // after an expired session) isn't an event
+  if (ctx.hx.refresh === "true") {
     document.dispatchEvent(
       new CustomEvent("modal:saved", {
         detail: {

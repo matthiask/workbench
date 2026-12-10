@@ -39,7 +39,7 @@ from workbench.awt.tasks import (
 from workbench.awt.utils import monthly_days
 from workbench.tools.formats import Z1
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, html_mail, messages, weekday
+from workbench.tools.testing import MODAL, check_code, html_mail, messages, weekday
 from workbench.tools.validation import in_days
 
 
@@ -293,20 +293,16 @@ class AWTTest(TestCase):
                 "modal-description": "Sick",
                 "modal-reason": "sickness",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         absence = Absence.objects.get()
 
-        response = self.client.get(
-            absence.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(absence.urls["update"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
 
         Absence.objects.update(starts_on=dt.date(2018, 1, 1))
-        response = self.client.get(
-            absence.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(absence.urls["update"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Absences of past years are locked.")
 
@@ -319,7 +315,7 @@ class AWTTest(TestCase):
                 "modal-description": "Sick",
                 "modal-reason": "sickness",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "Creating absences for past years is not allowed."
@@ -333,7 +329,7 @@ class AWTTest(TestCase):
         hr = factories.UserFactory.create()
         hr._features.append(FEATURES.PERSONNEL_ADMINISTRATION)
         hr.save()
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         self.client.force_login(factories.UserFactory.create())
         for url in [absence.urls["update"], absence.urls["delete"]]:
@@ -356,7 +352,7 @@ class AWTTest(TestCase):
         it on the same day, as long as nobody else changed it"""
         user = factories.UserFactory.create()
         other = factories.UserFactory.create()
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         forbidden = "You are not permitted to edit the absences of others."
 
         self.client.force_login(user)
@@ -370,7 +366,7 @@ class AWTTest(TestCase):
             },
             headers=headers,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         absence = Absence.objects.get()
         response = self.client.get(absence.urls["delete"], headers=headers)
         self.assertNotContains(response, forbidden)
@@ -394,7 +390,7 @@ class AWTTest(TestCase):
             },
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.client.force_login(user)
         response = self.client.get(absence.urls["delete"], headers=headers)
         self.assertContains(response, forbidden)
@@ -403,9 +399,7 @@ class AWTTest(TestCase):
         """POSTing the absence form without any data does not crash the backend"""
         user = factories.UserFactory.create()
         self.client.force_login(user)
-        response = self.client.post(
-            "/absences/create/", {}, headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post("/absences/create/", {}, headers=MODAL)
         self.assertEqual(response.status_code, 200)
 
     def test_planning_skills(self):
@@ -421,7 +415,7 @@ class AWTTest(TestCase):
                 "modal-description": "Sick",
                 "modal-reason": "sickness",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -439,9 +433,9 @@ class AWTTest(TestCase):
                 "modal-reason": "sickness",
                 WarningsForm.ignore_warnings_id: "impressive-planning-skills",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_absence_outside_employment(self):
         """Absences outside employments are a warning, they would count as
@@ -462,7 +456,7 @@ class AWTTest(TestCase):
                     "modal-days": 1,
                     "modal-reason": "vacation",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         response = post(in_days(5), 10)
@@ -470,7 +464,7 @@ class AWTTest(TestCase):
         response = post(in_days(-15), 1)
         self.assertContains(response, "outside-employment")
         response = post(in_days(-5), 10)
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_more_days_than_weekdays(self):
         """Absences with more days than the weekdays of their range warn,
@@ -490,7 +484,7 @@ class AWTTest(TestCase):
                     "modal-reason": reason,
                     **kwargs,
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         with travel(dt.date(2021, 10, 1)):
@@ -505,9 +499,9 @@ class AWTTest(TestCase):
                 6,
                 **{WarningsForm.ignore_warnings_id: "more-days-than-weekdays"},
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
             response = post(monday + dt.timedelta(days=6), 5)
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
             # Holidays aren't working days
             Holiday.objects.create(
@@ -527,7 +521,7 @@ class AWTTest(TestCase):
             user._features.append(FEATURES.PERSONNEL_ADMINISTRATION)
             user.save()
             response = post(monday, 3, reason="correction")
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_working_days_with_holidays_on_the_same_day(self):
         """Several holidays on the same day don't remove more than that day,
@@ -560,9 +554,9 @@ class AWTTest(TestCase):
                 "modal-days": 1,
                 "modal-reason": "vacation",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_suggested_absence_days(self):
         """The absence form suggests weekdays less holidays times the
@@ -622,9 +616,7 @@ class AWTTest(TestCase):
             {"days": None},
         )
 
-        response = self.client.get(
-            "/absences/create/", headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get("/absences/create/", headers=MODAL)
         self.assertContains(response, 'data-suggested-days="/absences/suggested-days/"')
 
         # "Enter hours" converts with the working time per day of the year
@@ -652,7 +644,7 @@ class AWTTest(TestCase):
                     "modal-days": days,
                     "modal-reason": reason,
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         for days in [0, -5]:
@@ -661,7 +653,7 @@ class AWTTest(TestCase):
             self.assertContains(response, "Absences need days")
         response = post(0, "correction")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(post(-2, "correction").status_code, 201)
+        self.assertEqual(post(-2, "correction").headers.get("HX-Refresh"), "true")
         self.assertFalse(
             Absence.objects
             .filter(days__lte=0)
@@ -1013,15 +1005,11 @@ class AWTTest(TestCase):
         user = factories.UserFactory.create()
         self.client.force_login(user)
 
-        response = self.client.get(
-            Absence.urls["create"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(Absence.urls["create"], headers=MODAL)
         self.assertNotContains(response, 'value="correction"')
 
         absence = factories.AbsenceFactory.create(user=user, reason=Absence.CORRECTION)
-        response = self.client.get(
-            absence.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(absence.urls["update"], headers=MODAL)
         self.assertContains(response, "You are not permitted to edit absences of type")
 
     def test_absences_with_late_logging(self):
@@ -1039,7 +1027,7 @@ class AWTTest(TestCase):
                 "modal-description": "Sick",
                 "modal-reason": "sickness",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "past-years-absences")
 
@@ -1053,14 +1041,12 @@ class AWTTest(TestCase):
                 "modal-reason": "sickness",
                 WarningsForm.ignore_warnings_id: "past-years-absences",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         absence = Absence.objects.get()
-        response = self.client.get(
-            absence.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(absence.urls["update"], headers=MODAL)
         self.assertContains(response, "<input")
 
     @travel("2026-01-07 12:00")
@@ -1081,7 +1067,7 @@ class AWTTest(TestCase):
             "modal-reason": absence.reason,
             "modal-description": "Changed",
         }
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         for changes in [{"modal-days": "2.00"}, {"modal-starts_on": "2026-01-05"}]:
             response = self.client.post(
@@ -1091,15 +1077,13 @@ class AWTTest(TestCase):
             self.assertContains(response, "Changing absences of past years")
 
         response = self.client.post(absence.urls["update"], data, headers=headers)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_initialize_days(self):
         """Initialize values using query parameters"""
         user = factories.UserFactory.create()
         self.client.force_login(user)
-        response = self.client.get(
-            "/absences/create/?days=2", headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get("/absences/create/?days=2", headers=MODAL)
         self.assertContains(response, 'value="2"')
 
     @travel("2021-09-06 12:00")
@@ -1334,9 +1318,7 @@ class AWTTest(TestCase):
 
         def visible(viewer, url, text="Flu"):
             self.client.force_login(viewer)
-            response = self.client.get(
-                url, headers={"x-requested-with": "XMLHttpRequest"}
-            )
+            response = self.client.get(url, headers=MODAL)
             self.assertEqual(response.status_code, 200)
             return text in response.content.decode()
 
@@ -1396,9 +1378,7 @@ class AWTTest(TestCase):
 
         def visible(viewer, url, text="Overtime paid out"):
             self.client.force_login(viewer)
-            response = self.client.get(
-                url, headers={"x-requested-with": "XMLHttpRequest"}
-            )
+            response = self.client.get(url, headers=MODAL)
             if response.status_code == 404:
                 return False
             self.assertEqual(response.status_code, 200)
@@ -1526,7 +1506,7 @@ class AWTTest(TestCase):
             reason=Absence.SICKNESS,
             description="Doctor's appointment",
         )
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         data = {
             "modal-user": absence.user.pk,
             "modal-starts_on": absence.starts_on.isoformat(),
@@ -1565,7 +1545,7 @@ class AWTTest(TestCase):
         response = self.client.post(
             replace_url, data | {"modal-description": ""}, headers=headers
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(Absence.objects.filter(pk=absence.pk).exists())
         replacement = Absence.objects.get()
         self.assertEqual(
@@ -1582,7 +1562,7 @@ class AWTTest(TestCase):
             data | {"modal-description": "", "modal-days": 1},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_absence_without_description(self):
         """Descriptions are optional"""
@@ -1651,9 +1631,9 @@ class AWTTest(TestCase):
                     "modal-reason": reason,
                     WarningsForm.ignore_warnings_id: "absence-of-others",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
             return Absence.objects.latest("pk")
 
         absence = create(user)
@@ -1672,10 +1652,8 @@ class AWTTest(TestCase):
         response = self.client.get("/")
         self.assertContains(response, "Unconfirmed paid leave")
         # Confirmed in the modal, the page behind it reloads
-        response = self.client.post(
-            absence.urls["confirm"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 202)
+        response = self.client.post(absence.urls["confirm"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         absence.refresh_from_db()
         self.assertFalse(absence.needs_confirmation)
         self.assertEqual(absence.confirmed_by, hr)
@@ -1690,9 +1668,9 @@ class AWTTest(TestCase):
                 "modal-days": "0.5",
                 "modal-reason": Absence.PAID,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         absence.refresh_from_db()
         self.assertTrue(absence.needs_confirmation)
 
@@ -1707,9 +1685,9 @@ class AWTTest(TestCase):
                 "modal-reason": Absence.PAID,
                 "modal-description": "Typo fixed",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         absence.refresh_from_db()
         self.assertEqual(absence.description, "Typo fixed")
         self.assertTrue(absence.needs_confirmation)
@@ -1839,7 +1817,7 @@ class AbsenceChangesByOthersTest(TestCase):
                 "modal-reason": "vacation",
                 WarningsForm.ignore_warnings_id: "absence-of-others",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Select a valid choice")
         self.assertFalse(Absence.objects.exists())
@@ -1849,7 +1827,7 @@ class AbsenceChangesByOthersTest(TestCase):
         is informed, except for working time corrections"""
         hr = factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
         absence = factories.AbsenceFactory.create(starts_on=weekday())
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         data = {
             "modal-user": absence.user_id,
             "modal-starts_on": absence.starts_on.isoformat(),
@@ -1866,14 +1844,14 @@ class AbsenceChangesByOthersTest(TestCase):
             data | {WarningsForm.ignore_warnings_id: "absence-of-others"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             "/absences/create/",
             data | {"modal-reason": "correction", "modal-days": "-1"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.get(absence.urls["delete"], headers=headers)
         self.assertContains(response, "alert-warning")

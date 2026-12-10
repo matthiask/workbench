@@ -13,7 +13,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.notes.admin import content_object_url
 from workbench.notes.models import Note
 from workbench.notes.tasks import send_notes_digest
-from workbench.tools.testing import check_code, html_mail
+from workbench.tools.testing import MODAL, check_code, html_mail
 
 
 class NotesTest(TestCase):
@@ -88,7 +88,7 @@ class NotesTest(TestCase):
         # The form opens in a modal
         response = self.client.get(
             add_url.replace("&amp;", "&"),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, f'value="{content_type.pk}"')
         self.assertContains(response, f'value="{deal.pk}"')
@@ -102,11 +102,10 @@ class NotesTest(TestCase):
                 "title": "Test title",
                 "description": "Test description",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 299)
         self.assertEqual(
-            response.json(), {"redirect": Note.objects.get().get_absolute_url()}
+            response.headers.get("HX-Redirect"), Note.objects.get().get_absolute_url()
         )
 
         # Errors are shown in the modal
@@ -118,7 +117,7 @@ class NotesTest(TestCase):
                 "title": "Test title",
                 "description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(
@@ -132,9 +131,9 @@ class NotesTest(TestCase):
         response = self.client.post(
             note.urls["update"],
             {"title": "Updated", "description": note.description},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         note.refresh_from_db()
         self.assertEqual(note.title, "Updated")
@@ -148,7 +147,7 @@ class NotesTest(TestCase):
             content_object=invoice, title="Payment", created_by=invoice.owned_by
         )
         self.client.force_login(invoice.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         def add(obj):
             return self.client.post(
@@ -346,7 +345,7 @@ class NotesTest(TestCase):
             content_object=invoice, created_by=user, title="Dunning"
         )
         self.client.force_login(user)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         note_history = reverse("history", args=("notes_note", "id", note.pk))
         for url in ["/notes/", project.get_absolute_url()]:

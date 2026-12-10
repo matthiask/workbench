@@ -16,7 +16,7 @@ from workbench.expenses.models import ExchangeRates, ExpenseReport
 from workbench.expenses.rates import exchange_rates
 from workbench.logbook.models import LoggedCost
 from workbench.tools.formats import local_date_format
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days
 
 
@@ -31,19 +31,15 @@ class ExpensesTest(TestCase):
         costs = factories.LoggedCostFactory.create(archived_at=timezone.now())
         self.client.force_login(costs.created_by)
 
-        response = self.client.post(
-            costs.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(costs.urls["delete"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             messages(response), ["Cannot delete archived logged cost entries."]
         )
 
         costs = factories.LoggedCostFactory.create()
-        response = self.client.post(
-            costs.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(costs.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     @override_settings(FEATURES={FEATURES.EXPENSES: F.USER})
     def test_expenses_keep_third_party_costs_without_feature(self):
@@ -123,7 +119,7 @@ class ExpensesTest(TestCase):
                 "modal-are_expenses": "on",
                 # "modal-third_party_costs": "9",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "Providing third party costs is necessary for expenses."
@@ -140,9 +136,9 @@ class ExpensesTest(TestCase):
                 "modal-are_expenses": "on",
                 "modal-third_party_costs": "9",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         cost1 = LoggedCost.objects.get()
         self.assertEqual(
@@ -163,9 +159,7 @@ class ExpensesTest(TestCase):
         self.assertEqual(report.total, 9)
 
         # Some fields are now disabled
-        response = self.client.get(
-            cost1.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(cost1.urls["update"], headers=MODAL)
         # print(response.content.decode("utf-8"))
         self.assertContains(
             response,
@@ -173,9 +167,7 @@ class ExpensesTest(TestCase):
             html=True,
         )
 
-        response = self.client.get(
-            cost1.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(cost1.urls["delete"], headers=MODAL)
         self.assertContains(
             response, "Expenses are part of an expense report, cannot delete entry."
         )

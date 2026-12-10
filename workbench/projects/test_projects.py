@@ -25,7 +25,7 @@ from workbench.reporting.squeeze import project_gross_margin
 from workbench.timer.models import Timestamp
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, loaded_form_data, messages
+from workbench.tools.testing import MODAL, check_code, loaded_form_data, messages
 from workbench.tools.validation import in_days, monday
 
 
@@ -66,9 +66,9 @@ class ProjectsTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             project.urls["createservice"],
@@ -78,7 +78,7 @@ class ProjectsTest(TestCase):
                 # "effort_rate": "180",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Either fill in all fields or none.")
 
@@ -91,7 +91,7 @@ class ProjectsTest(TestCase):
                 "third_party_costs": "20",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Either fill in all fields or none.")
         self.assertContains(response, "Cannot be empty if third party costs is set.")
@@ -104,9 +104,9 @@ class ProjectsTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         service1, service2 = project.services.all()
 
@@ -130,15 +130,13 @@ class ProjectsTest(TestCase):
                 "effort_rate": "200",
                 "effort_hours": 20,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         service1.refresh_from_db()
         self.assertAlmostEqual(service1.service_cost, 4000)
 
-        response = self.client.post(
-            service1.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(service1.urls["delete"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(project.services.all()), {service1, service2})
 
@@ -147,9 +145,9 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service1.urls["reassign_logbook"],
             {"service": service2.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         self.assertEqual(service1.loggedcosts.count(), 0)
         self.assertEqual(service2.loggedcosts.count(), 1)
@@ -162,9 +160,9 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             project.urls["createservice"],
             {"title": "Consulting service", "allow_logging": True},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(response["X-Object-Id"], str(project.services.get().pk))
 
     def test_reassign_include_invoiced(self):
@@ -177,7 +175,7 @@ class ProjectsTest(TestCase):
         factories.LoggedCostFactory.create(service=service, cost=100)
         self.client.force_login(project.owned_by)
         url = service.urls["reassign_logbook"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         self.assertNotContains(self.client.get(url, headers=ajax), "include_invoiced")
 
@@ -193,7 +191,7 @@ class ProjectsTest(TestCase):
         self.assertContains(self.client.get(url, headers=ajax), "include_invoiced")
 
         response = self.client.post(url, {"service": target.pk}, headers=ajax)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(list(target.loggedhours.all()), [open_hours])
         self.assertEqual(list(target.loggedcosts.all()), [open_cost])
         self.assertEqual(service.loggedhours.count(), 1)
@@ -202,7 +200,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             url, {"service": target.pk, "include_invoiced": "on"}, headers=ajax
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(service.loggedhours.count(), 0)
         self.assertEqual(service.loggedcosts.count(), 0)
 
@@ -216,10 +214,8 @@ class ProjectsTest(TestCase):
         other = factories.ServiceFactory.create(project=project, offer=offer)
         self.client.force_login(project.owned_by)
 
-        response = self.client.post(
-            service.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(service.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
 
         response = self.client.delete(f"/api/services/{other.pk}/")
@@ -252,7 +248,7 @@ class ProjectsTest(TestCase):
         project.owned_by.pinned_services.add(service)
         self.client.force_login(project.owned_by)
         url = service.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
         self.assertContains(response, "different-rate")
@@ -262,7 +258,7 @@ class ProjectsTest(TestCase):
             {"modal-into": keep.pk, WarningsForm.ignore_warnings_id: "different-rate"},
             headers=ajax,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
         self.assertEqual(set(keep.loggedhours.all()), {hours})
         self.assertEqual(set(keep.loggedcosts.all()), {cost})
@@ -282,7 +278,7 @@ class ProjectsTest(TestCase):
         factories.LoggedHoursFactory.create(service=service)
         self.client.force_login(project.owned_by)
         url = service.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
         self.assertContains(response, 'value="logging-not-allowed"')
@@ -296,7 +292,7 @@ class ProjectsTest(TestCase):
             },
             headers=ajax,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(keep.loggedhours.count(), 1)
 
     def test_merge_services_of_sent_offers(self):
@@ -310,7 +306,7 @@ class ProjectsTest(TestCase):
         other = factories.ServiceFactory.create()
         self.client.force_login(project.owned_by)
         url = service.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
         self.assertContains(
@@ -328,7 +324,7 @@ class ProjectsTest(TestCase):
         offer.status = Offer.SERVICE_GROUP
         offer.save()
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
 
     def test_merge_invoiced_service_into_offered_service(self):
@@ -348,7 +344,7 @@ class ProjectsTest(TestCase):
         invoice.create_services_from_logbook([service])
         self.client.force_login(project.owned_by)
         url = service.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
         self.assertContains(response, "merge-invoiced-into-offer")
@@ -358,7 +354,7 @@ class ProjectsTest(TestCase):
         invoice.payment_notice = "Wrong"
         invoice.save()
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_service_with_rate_zero(self):
         """Services with 0/h rate are allowed (since effort_rate is Falsy)"""
@@ -421,9 +417,7 @@ class ProjectsTest(TestCase):
         absence = project.owned_by.absences.create(
             starts_on=dt.date.today(), days=1, reason="vacation"
         )
-        response = self.client.get(
-            absence.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(absence.urls["update"], headers=MODAL)
         self.assertContains(response, 'data-clear="#id_modal-ends_on"')
         self.assertNotContains(response, 'data-clear="#id_modal-starts_on"')
 
@@ -434,7 +428,7 @@ class ProjectsTest(TestCase):
 
         response = self.client.get(
             project.urls["createservice"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'data-autofill="{}"')
 
@@ -442,7 +436,7 @@ class ProjectsTest(TestCase):
 
         response = self.client.get(
             project.urls["createservice"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "&quot;effort_type&quot;: &quot;consulting&quot;")
         self.assertContains(response, "&quot;effort_rate&quot;: 250")
@@ -838,23 +832,23 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": closed.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "This project is already closed.")
 
         response = self.client.post(
             service.urls["move"],
             {"modal-project": flat_rate.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="new-project-has-flat-rate"')
 
         response = self.client.post(
             service.urls["move"],
             {"modal-project": project.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         service.refresh_from_db()
         self.assertEqual(service.project, project)
@@ -866,9 +860,9 @@ class ProjectsTest(TestCase):
                 "modal-project": flat_rate.pk,
                 WarningsForm.ignore_warnings_id: "new-project-has-flat-rate",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         service.refresh_from_db()
         self.assertEqual(service.effort_rate, 100)
@@ -888,16 +882,16 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="new-project-has-flat-rate"')
 
         response = self.client.post(
             service.urls["move"],
             {"modal-project": same.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         # In the language of offers and invoices, not of who moved it
         service.refresh_from_db()
         self.assertEqual(service.effort_type, "Pauschalsatz")
@@ -911,9 +905,7 @@ class ProjectsTest(TestCase):
         other = factories.ProjectFactory.create()
 
         self.client.force_login(project.owned_by)
-        response = self.client.get(
-            service.urls["move"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(service.urls["move"], headers=MODAL)
         self.assertContains(
             response, "Cannot move a service which is already bound to an offer."
         )
@@ -921,7 +913,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "The offer must belong to the same project as the service."
@@ -939,7 +931,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -962,7 +954,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Cannot move logbook entries of closed projects.")
         service.refresh_from_db()
@@ -972,9 +964,9 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         service.refresh_from_db()
         self.assertEqual(service.project, other)
 
@@ -1003,7 +995,7 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["move"],
             {"modal-project": other.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -1038,7 +1030,7 @@ class ProjectsTest(TestCase):
                 "modal-effort_rate": 200,
                 "modal-allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "This service has been invoiced already")
         service.refresh_from_db()
@@ -1079,9 +1071,9 @@ class ProjectsTest(TestCase):
                 "external_reference": "https://example.com/issues/1",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         service.refresh_from_db()
         self.assertEqual(service.external_reference, "https://example.com/issues/1")
         self.assertEqual(service.title, "Design")
@@ -1106,7 +1098,7 @@ class ProjectsTest(TestCase):
             response, f'{project.urls["createservice"]}?offer={sent.pk}"'
         )
 
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         response = self.client.get(
             f"{project.urls['createservice']}?offer={offer.pk}", headers=headers
         )
@@ -1125,9 +1117,7 @@ class ProjectsTest(TestCase):
         response = self.client.get(project.urls["select"])
         self.assertRedirects(response, "/")
 
-        response = self.client.get(
-            project.urls["select"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(project.urls["select"], headers=MODAL)
         self.assertContains(
             response,
             'data-autocomplete-url="{}?only_open=on"'.format(
@@ -1138,10 +1128,11 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             project.urls["select"],
             {"modal-project": project.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 299)
-        self.assertEqual(response.json(), {"redirect": project.get_absolute_url()})
+        self.assertEqual(
+            response.headers.get("HX-Redirect"), project.get_absolute_url()
+        )
 
     def test_services_api(self):
         """The services API returns JSON with the expected format"""
@@ -1172,7 +1163,7 @@ class ProjectsTest(TestCase):
 
         response = self.client.get(
             service.project.urls["createhours"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "data-combobox")
         self.assertContains(response, str(service).strip())
@@ -1275,7 +1266,7 @@ class ProjectsTest(TestCase):
 
         response = self.client.get(
             project.urls["createservice"],
-            headers={"x-requested-with": "XMLHttpRequest", "accept-language": "en"},
+            headers={**MODAL, "accept-language": "en"},
         )
         # print(response.content.decode("utf-8"))
 
@@ -1744,7 +1735,7 @@ class ProjectsTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "unspecific-service")
 
@@ -1758,7 +1749,7 @@ class ProjectsTest(TestCase):
                 "modal-service_title": "Programmierung allgemein",
                 "modal-service_description": "service description",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "unspecific-service")
 
@@ -1776,7 +1767,7 @@ class ProjectsTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": True,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "description-only-url")
 
@@ -1926,9 +1917,9 @@ class ProjectsTest(TestCase):
                     "effort_rate": "180",
                     "allow_logging": True,
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertIsNone(project.services.get().offer)
 
     def test_services_without_negative_values(self):
@@ -1950,7 +1941,7 @@ class ProjectsTest(TestCase):
                         "allow_logging": True,
                     }
                     | data,
-                    headers={"x-requested-with": "XMLHttpRequest"},
+                    headers=MODAL,
                 )
                 self.assertEqual(response.status_code, 200)
         self.assertFalse(project.services.exists())
@@ -2125,7 +2116,7 @@ class ProjectedInvoicesTimelineTest(TestCase):
         self.client.force_login(project.owned_by)
         response = self.client.get(
             project.urls["projected_invoices_list"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "<svg")
 

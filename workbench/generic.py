@@ -154,7 +154,7 @@ class CreateView(ToolsMixin, vanilla.CreateView):
         )
 
         if is_modal(self.request):
-            response = modal_saved(201, "Thanks")
+            response = modal_saved("Thanks")
             # E.g. the timer selects the service it created
             response["X-Object-Id"] = self.object.pk
             return response
@@ -216,7 +216,7 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
             ),
         )
         if is_modal(self.request):
-            return modal_saved(202, "Thanks")
+            return modal_saved("Thanks")
         return redirect(self.get_success_url())
 
 
@@ -277,7 +277,7 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         for message in getattr(self.object, "delete_warnings", ()):
             messages.warning(self.request, message)
         if is_modal(request):
-            return modal_saved(204)
+            return modal_saved()
         return redirect(getattr(form, "success_url", None) or self.get_success_url())
 
     def get_context_data(self, **kwargs):

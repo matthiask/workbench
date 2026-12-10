@@ -4,9 +4,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.projects.models import Service
 from workbench.tools.modals import is_modal
-
-
-MODAL = {"HX-Modal": "true"}
+from workbench.tools.testing import MODAL
 
 
 class ModalsTest(TestCase):
@@ -18,12 +16,12 @@ class ModalsTest(TestCase):
         self.assertFalse(is_modal(rf.get("/")))
         self.assertTrue(is_modal(rf.get("/", headers=MODAL)))
         self.assertFalse(is_modal(rf.get("/", headers={"HX-Modal": "false"})))
-        self.assertTrue(
+        self.assertFalse(
             is_modal(rf.get("/", headers={"X-Requested-With": "XMLHttpRequest"}))
         )
 
     def test_saved(self):
-        """Create, update and delete answer with a status code and HX-Refresh"""
+        """Create, update and delete answer with HX-Refresh"""
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
 
@@ -37,7 +35,7 @@ class ModalsTest(TestCase):
             },
             headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Refresh"], "true")
         service = Service.objects.get()
 
@@ -51,11 +49,11 @@ class ModalsTest(TestCase):
             },
             headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Refresh"], "true")
 
         response = self.client.post(service.urls["delete"], headers=MODAL)
-        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Refresh"], "true")
         self.assertFalse(Service.objects.exists())
 
@@ -80,8 +78,7 @@ class ModalsTest(TestCase):
         response = self.client.post(
             project.urls["select"], {"modal-project": project.pk}, headers=MODAL
         )
-        self.assertEqual(response.status_code, 299)
-        self.assertEqual(response.json(), {"redirect": project.get_absolute_url()})
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Redirect"], project.get_absolute_url())
 
     def test_login(self):
@@ -94,14 +91,6 @@ class ModalsTest(TestCase):
         self.assertEqual(response["HX-Redirect"], "/accounts/login/")
 
         response = self.client.get(project.urls["createhours"])
-        self.assertEqual(response.status_code, 302)
-        self.assertNotIn("HX-Redirect", response)
-
-        # Today's JavaScript (the timer) recognizes the expired session by
-        # fetch() following the redirect, it doesn't know HX-Redirect
-        response = self.client.get(
-            project.urls["createhours"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("HX-Redirect", response)
 

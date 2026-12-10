@@ -16,7 +16,7 @@ from workbench.projects.reporting import hours_per_customer
 from workbench.reporting import green_hours, project_budget_statistics
 from workbench.reporting.models import Accruals
 from workbench.tools.formats import Z1, Z2
-from workbench.tools.testing import check_code
+from workbench.tools.testing import MODAL, check_code
 from workbench.tools.validation import in_days
 
 
@@ -273,7 +273,7 @@ class StatisticsTest(TestCase):
 
         response = self.client.get(
             project.urls["createhours"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(
             response.context["form"].progress_on_selectable_services[service.id],

@@ -42,11 +42,12 @@ const BREAK_URL = "/logbook/breaks/create/"
 
 // POST a form and return the response, or alert and return null if the
 // request failed or got redirected (e.g. to the login page because the
-// session expired). fetch follows redirects, so those would otherwise look
-// like a regular 200 response.
+// session expired: the server answers dialog requests with HX-Redirect,
+// fetch follows other redirects and they would otherwise look like a
+// regular 200 response).
 async function postForm(url, body) {
   const headers = new Headers()
-  headers.append("X-Requested-With", "XMLHttpRequest")
+  headers.append("HX-Modal", "true")
   headers.append("X-CSRFToken", document.cookie.match(/\bcsrftoken=(.+?)\b/)[1])
 
   let response
@@ -62,7 +63,7 @@ async function postForm(url, body) {
     alert(gettext("Unable to submit the logbook entry"))
     return null
   }
-  if (response.redirected) {
+  if (response.redirected || response.headers.has("HX-Redirect")) {
     alert(
       gettext(
         "Unable to submit the logbook entry. Your session may have expired, please reload the page.",
@@ -123,7 +124,7 @@ export async function saveBreak(dispatch, activity, { reload = true } = {}) {
 
   const response = await postForm(BREAK_URL, body)
   if (!response) return
-  if (response.status === 201) {
+  if (response.headers.get("HX-Refresh") === "true") {
     dispatch({
       type: "UPDATE_ACTIVITY",
       id: activity.id,
@@ -274,7 +275,7 @@ export async function sendLogbook(dispatch, { activity, current }) {
   const response = await postForm(url, body)
   if (!response) return
   if (current && current.id === activity.id) dispatch({ type: "STOP", current })
-  if (response.status === 201) {
+  if (response.headers.get("HX-Refresh") === "true") {
     dispatch({
       type: "UPDATE_ACTIVITY",
       id: activity.id,

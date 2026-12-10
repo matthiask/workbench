@@ -9,6 +9,7 @@ from workbench.accounts.models import User
 from workbench.logbook.celebrations import SESSION_KEY, celebrate, project_emoji
 from workbench.projects.models import InternalType, Project
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import MODAL
 
 
 class CelebrationsTest(TestCase):
@@ -47,11 +48,11 @@ class CelebrationsTest(TestCase):
             return self.client.post(
                 service.project.urls["createhours"],
                 data,
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         response = send()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(
             self.client.session[SESSION_KEY],
             {"emoji": "🔧", "message": None, "confetti": False, "rings_from": {}},
@@ -80,9 +81,9 @@ class CelebrationsTest(TestCase):
                 "modal-description": "Test",
                 WarningsForm.ignore_warnings_id: "hours-of-others",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_hours_targets(self):
@@ -131,9 +132,9 @@ class CelebrationsTest(TestCase):
                     "modal-description": f"Test {hours} {rendered_on}",
                     WarningsForm.ignore_warnings_id: "take-a-break many-hours",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
             return self.client.session.pop(SESSION_KEY)
 
         celebration = send("2")

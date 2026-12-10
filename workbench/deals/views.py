@@ -19,7 +19,7 @@ def add_offer(request, pk):
             _("Successfully added the offer %(offer)s as a related offer.")
             % {"offer": offer},
         )
-        return modal_saved(201, "OK")
+        return modal_saved("OK")
 
     return render(
         request,
@@ -48,7 +48,7 @@ def remove_offer(request, pk):
             _("Successfully removed the offer %(offer)s as a related offer.")
             % {"offer": offer},
         )
-        return modal_saved(201, "OK") if modal else redirect(deal)
+        return modal_saved("OK") if modal else redirect(deal)
     if modal:
         if request.method != "POST":
             form.is_valid()
@@ -75,7 +75,7 @@ def add_project(request, pk):
             request,
             _("Successfully linked the project %(project)s.") % {"project": project},
         )
-        return modal_saved(201, "OK")
+        return modal_saved("OK")
 
     return render(
         request,
@@ -103,7 +103,7 @@ def remove_project(request, pk):
             request,
             _("Successfully unlinked the project %(project)s.") % {"project": project},
         )
-        return modal_saved(201, "OK") if modal else redirect(deal)
+        return modal_saved("OK") if modal else redirect(deal)
     if modal:
         if request.method != "POST":
             form.is_valid()

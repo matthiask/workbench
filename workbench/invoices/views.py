@@ -205,7 +205,7 @@ def send_reminder(request, customer_id, contact_id):
 
     if form.is_valid():
         form.process()
-        return modal_saved(202, "OK")
+        return modal_saved("OK")
 
     return render(
         request,
@@ -243,4 +243,4 @@ class SendInvoiceView(generic.UpdateView):
                 form.cleaned_data["email"]
             ),
         )
-        return modal_saved(202, "Sent")
+        return modal_saved("Sent")

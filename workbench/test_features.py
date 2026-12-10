@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.tools.testing import MODAL
 from workbench.tools.validation import monday
 
 
@@ -14,7 +15,7 @@ class FeatureRequiredTest(TestCase):
     the menus already hide them"""
 
     def get(self, url):
-        return self.client.get(url, headers={"x-requested-with": "XMLHttpRequest"})
+        return self.client.get(url, headers=MODAL)
 
     @override_settings(FEATURES={FEATURES.PLANNING: F.NEVER})
     def test_planning(self):

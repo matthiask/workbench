@@ -152,7 +152,10 @@ Consider a few Playwright tests for these flows, like Governance's
 ## State
 
 - Step 1 (e0a152bf, 12096f9d), step 2 (ee092a2f, cf84d0c8) and step 3 are
-  done. Open: step 4.
+  done.
+- Step 4 is done: `is_modal()` only accepts `HX-Modal`, `is_ajax` and
+  `X-Requested-With` are gone, `modal_saved()` and `modal_redirect()` answer
+  200 with `HX-Refresh` / `HX-Redirect`, the timer sends `HX-Modal`.
 
 ## Verified
 

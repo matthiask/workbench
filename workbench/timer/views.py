@@ -233,7 +233,7 @@ def split_timestamp(request, pk):
         form.save(timestamp)
         messages.success(request, _("The timestamp has been split successfully."))
         if is_modal(request):
-            return modal_saved(201, "Thanks")
+            return modal_saved("Thanks")
         return HttpResponseRedirect(reverse("timestamps"))
 
     return render(

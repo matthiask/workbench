@@ -43,3 +43,7 @@ def html_mail(message):
     for leftover in ["{%", "{{", "class="]:
         assert leftover not in html, f"{leftover!r} in the HTML of {message.subject!r}"
     return html
+
+
+# Marks requests of dialogs (and the timer), pass as ``headers=MODAL``
+MODAL = {"HX-Modal": "true"}

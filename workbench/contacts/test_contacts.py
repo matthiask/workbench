@@ -45,7 +45,7 @@ from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import Project
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import html_mail, messages
+from workbench.tools.testing import MODAL, html_mail, messages
 from workbench.tools.validation import monday
 from workbench.tools.vcard import person_to_vcard
 
@@ -977,8 +977,7 @@ class ContactsTest(TestCase):
         )
 
         response = self.client.post(person.urls["select"], {"modal-person": person.pk})
-        self.assertEqual(response.status_code, 299)
-        self.assertEqual(response.json(), {"redirect": person.get_absolute_url()})
+        self.assertEqual(response.headers.get("HX-Redirect"), person.get_absolute_url())
 
     def test_phone_number_formatting(self):
         """Phone numbers are formatted correctly, no crash on invalid data"""
@@ -1070,7 +1069,7 @@ class ContactsTest(TestCase):
         new = factories.OrganizationFactory.create()
         self.client.force_login(organization.primary_contact)
         url = organization.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.get(f"{url}?into={new.pk}", headers=ajax)
         self.assertContains(response, 'name="modal-into"')
@@ -1080,8 +1079,7 @@ class ContactsTest(TestCase):
         self.assertContains(response, "Select a valid choice.")
 
         response = self.client.post(url, {"modal-into": new.pk}, headers=ajax)
-        self.assertEqual(response.status_code, 299)
-        self.assertEqual(response.json(), {"redirect": new.urls["detail"]})
+        self.assertEqual(response.headers.get("HX-Redirect"), new.urls["detail"])
 
         self.assertFalse(Organization.objects.filter(pk=organization.pk).exists())
         person.refresh_from_db()
@@ -1369,7 +1367,7 @@ class ContactsTest(TestCase):
         keep = factories.PersonFactory.create(organization=person.organization)
         self.client.force_login(person.primary_contact)
         url = person.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.get(person.urls["detail"])
         self.assertContains(response, url)
@@ -1381,8 +1379,7 @@ class ContactsTest(TestCase):
         self.assertContains(response, "Select a valid choice.")
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
-        self.assertEqual(response.status_code, 299)
-        self.assertEqual(response.json(), {"redirect": keep.urls["detail"]})
+        self.assertEqual(response.headers.get("HX-Redirect"), keep.urls["detail"])
         self.assertFalse(Person.objects.filter(pk=person.pk).exists())
         project.refresh_from_db()
         self.assertEqual(project.contact, keep)
@@ -1395,7 +1392,7 @@ class ContactsTest(TestCase):
         keep = factories.PersonFactory.create()
         self.client.force_login(person.primary_contact)
         url = person.urls["merge"]
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(url, {"modal-into": keep.pk}, headers=ajax)
         self.assertContains(response, "other-organization")
@@ -1407,7 +1404,7 @@ class ContactsTest(TestCase):
             },
             headers=ajax,
         )
-        self.assertEqual(response.status_code, 299)
+        self.assertTrue(response.headers.get("HX-Redirect"))
 
     def test_possible_duplicates(self):
         """People with the same name or email address are possible
@@ -1485,15 +1482,15 @@ class ContactsTest(TestCase):
         response = self.client.post(
             f"{same_email.urls['merge']}?next={url}",
             {"modal-into": anna.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.json(), {"redirect": url})
+        self.assertEqual(response.headers.get("HX-Redirect"), url)
         response = self.client.post(
             f"{same_name.urls['merge']}?next=https://example.com/",
             {"modal-into": anna.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.json(), {"redirect": anna.urls["detail"]})
+        self.assertEqual(response.headers.get("HX-Redirect"), anna.urls["detail"])
         self.assertEqual(possible_duplicates(), [])
 
     def test_possible_organization_duplicates(self):
@@ -1532,9 +1529,9 @@ class ContactsTest(TestCase):
         response = self.client.post(
             f"{same_name.urls['merge']}?next={url}",
             {"modal-into": feinheit.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.json(), {"redirect": url})
+        self.assertEqual(response.headers.get("HX-Redirect"), url)
         # The central address moved to the organization kept
         self.assertEqual(
             possible_organization_duplicates(), [[feinheit, same_email], archived]
@@ -2695,9 +2692,9 @@ class GroupsTest(TestCase):
         response = self.client.post(
             Group.urls["create"],
             {"modal-title": "Newsletter"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         group = Group.objects.get()
         person = factories.PersonFactory.create()
         person.groups.add(group)
@@ -2716,9 +2713,9 @@ class GroupsTest(TestCase):
         response = self.client.post(
             group.urls["update"],
             {"modal-title": "Newsletter 2015", "modal-is_archived": "on"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         link = f'href="{group.get_absolute_url()}"'
         self.assertNotContains(self.client.get(Group.urls["list"]), link)
         self.assertContains(self.client.get(Group.urls["list"] + "?s=archived"), link)
@@ -2739,9 +2736,9 @@ class GroupsTest(TestCase):
         response = self.client.post(
             company.urls["update"],
             {"modal-title": "Zeta Team", "modal-is_pinned": "on"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(
             [group.title for group in Group.objects.all()], ["Zeta Team", "Alumni"]
         )
@@ -2763,7 +2760,7 @@ class GroupsTest(TestCase):
         response = self.client.post(
             Group.urls["create"],
             {"modal-title": "CHRISTMAS"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "A group with this title exists already.")
         self.assertEqual(Group.objects.count(), 1)
@@ -3027,9 +3024,9 @@ class OrganizationGroupsTest(TestCase):
         response = self.client.post(
             group.urls["update"],
             {"modal-title": "Film", "modal-applies_to_organizations": "on"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(set(self.person.groups.all()), {self.newsletter})
         self.assertEqual(set(self.organization.groups.all()), {self.industry, group})
         self.assertEqual(set(alone.groups.all()), {group})
@@ -3044,9 +3041,9 @@ class OrganizationGroupsTest(TestCase):
         response = self.client.post(
             self.industry.urls["update"],
             {"modal-title": "Industry"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(
             set(self.person.groups.all()), {self.newsletter, self.industry}
         )

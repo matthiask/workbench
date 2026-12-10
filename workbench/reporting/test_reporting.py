@@ -15,6 +15,7 @@ from workbench.reporting.models import Accruals
 from workbench.reporting.tasks import create_accruals_for_last_month
 from workbench.reporting.third_party_costs import playing_bank
 from workbench.reporting.views import DateRangeAndTeamFilterForm
+from workbench.tools.testing import MODAL
 
 
 class ReportingTest(TestCase):
@@ -620,6 +621,6 @@ class ReportingTest(TestCase):
         self.client.force_login(user)
         response = self.client.get(
             "/report/labor-costs/?users=all&date_from=2026-03-01&date_until=2026-03-31",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "March 2026")

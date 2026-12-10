@@ -19,7 +19,7 @@ from workbench.projects.models import Project
 from workbench.templatetags.workbench import deal_group
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import loaded_form_data
+from workbench.tools.testing import MODAL, loaded_form_data
 from workbench.tools.validation import in_days, monday
 
 
@@ -595,7 +595,7 @@ class DealsTest(TestCase):
         deal.related_offers.add(offer)
         self.client.force_login(deal.owned_by)
         ignore = {WarningsForm.ignore_warnings_id: "offers-count-on-own"}
-        xhr = {"x-requested-with": "XMLHttpRequest"}
+        xhr = MODAL
 
         response = self.client.post(deal.urls["delete"])
         self.assertContains(response, 'value="offers-count-on-own"')
@@ -627,7 +627,7 @@ class DealsTest(TestCase):
         response = self.client.post(
             deal.urls["remove_offer"], {"modal-offer": offer.pk} | ignore, headers=xhr
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         deal.related_offers.add(offer)
         response = self.client.post(deal.urls["delete"], ignore)
         self.assertRedirects(response, Deal.urls["list"])
@@ -1468,7 +1468,7 @@ class DealsTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
         response = self.client.post(deal.urls["add_offer"], {"modal-offer": offer.pk})
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         self.assertEqual(deal.related_offers.get(), offer)
 
@@ -1482,7 +1482,7 @@ class DealsTest(TestCase):
         response = self.client.post(
             deal.urls["set_status"] + "?status=20",
             {"closing_type": closing_type.pk, "related_offers": [offer.pk]},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Offered on date missing for selected state.")
         self.assertContains(response, "Valid until date missing for selected state.")
@@ -1499,9 +1499,9 @@ class DealsTest(TestCase):
                 "closing_type": closing_type.pk,
                 "related_offers": [offer.pk],
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         offer.refresh_from_db()
         self.assertEqual(offer.status, offer.ACCEPTED)
@@ -1573,7 +1573,7 @@ class DealsTest(TestCase):
                 form.ignore_warnings_id: form.ignore_warnings_value,
             },
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(deal.related_offers.get(), other)
 
     def test_link_offers_to_accepted_deals(self):
@@ -1606,7 +1606,7 @@ class DealsTest(TestCase):
 
         # Sent offers stay sent, the deal stays accepted
         response = self.client.post(deal.urls["add_offer"], {"modal-offer": offered.pk})
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         offered.refresh_from_db()
         self.assertEqual(offered.status, Offer.OFFERED)
         deal.related_offers.remove(offered)
@@ -1618,7 +1618,7 @@ class DealsTest(TestCase):
                 WarningsForm.ignore_warnings_id: "counted-on-own",
             },
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(deal.related_offers.get(), offer)
         offer.refresh_from_db()
         self.assertEqual(offer.closed_on, in_days(-12))
@@ -1648,7 +1648,7 @@ class DealsTest(TestCase):
         response = self.client.post(
             deal.urls["add_project"], {"modal-project": project.pk}
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(deal.related_projects.get(), project)
         response = self.client.post(
             deal.urls["add_project"], {"modal-project": project.pk}
@@ -1723,7 +1723,7 @@ class DealsTest(TestCase):
             customer=deal.customer, status=Deal.ACCEPTED, closed_on=in_days(-1)
         )
         response = self.client.post(other.urls["add_offer"], {"modal-offer": offer.pk})
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_related_projects_counted_on_their_own(self):
         """Linking a project whose accepted offers or invoiced maintenance the
@@ -1749,7 +1749,7 @@ class DealsTest(TestCase):
             third_party_costs=0,
         )
         response = link()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         deal.related_projects.clear()
 
         Invoice.objects.filter(pk=invoice.pk).update(
@@ -1765,7 +1765,7 @@ class DealsTest(TestCase):
                 form.ignore_warnings_id: form.ignore_warnings_value,
             },
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         deal.related_projects.clear()
 
         # Accepted offers too, also on orders; not when the offers are
@@ -1780,7 +1780,7 @@ class DealsTest(TestCase):
         other = factories.DealFactory.create(customer=deal.customer)
         other.related_offers.add(offer)
         response = link()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_decline_related_offer_with_planned_work(self):
         """Declining a related offer through a deal forces a decision about
@@ -1949,7 +1949,7 @@ class DealsTest(TestCase):
         deal.related_projects.add(offer.project)
         self.client.force_login(deal.owned_by)
 
-        xhr = {"x-requested-with": "XMLHttpRequest"}
+        xhr = MODAL
         response = self.client.get(deal.urls["detail"])
         self.assertContains(
             response, f"{deal.urls['remove_project']}?modal-project={offer.project.pk}"
@@ -2000,7 +2000,7 @@ class DealsTest(TestCase):
         accepted.related_projects.add(project)
         self.client.force_login(project.owned_by)
         url = accepted.urls["remove_project"]
-        modal = {"x-requested-with": "XMLHttpRequest"}
+        modal = MODAL
 
         # The modal shows the warning
         response = self.client.get(f"{url}?modal-project={project.pk}", headers=modal)
@@ -2017,7 +2017,7 @@ class DealsTest(TestCase):
             },
             headers=modal,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(accepted.related_projects.exists())
 
         open = factories.DealFactory.create(status=Deal.OPEN)

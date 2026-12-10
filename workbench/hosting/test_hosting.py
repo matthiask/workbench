@@ -10,6 +10,7 @@ from workbench.contacts.merge import merge_people
 from workbench.hosting.models import Server, Site, SiteContact
 from workbench.invoices.models import RecurringInvoice
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import MODAL
 
 
 class SiteTest(TestCase):
@@ -166,7 +167,7 @@ class SiteTest(TestCase):
             organization=factories.OrganizationFactory.create()
         )
         self.client.force_login(person.primary_contact)
-        ajax = {"x-requested-with": "XMLHttpRequest"}
+        ajax = MODAL
 
         response = self.client.post(person.urls["delete"])
         self.assertContains(response, "lose-contact")
@@ -182,7 +183,7 @@ class SiteTest(TestCase):
             response = self.client.post(
                 person.urls["merge"], {"modal-into": keep.pk}, headers=ajax
             )
-            self.assertEqual(response.status_code, 299)
+            self.assertTrue(response.headers.get("HX-Redirect"))
 
         response = self.client.post(
             keep.urls["delete"], {WarningsForm.ignore_warnings_id: "lose-contact"}
@@ -261,15 +262,15 @@ class ViewsTest(TestCase):
         response = self.client.post(
             site.urls["add_contact"],
             {"modal-person": person.pk, "modal-role": SiteContact.OUTAGE},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # Not twice with the same role
         response = self.client.post(
             site.urls["add_contact"],
             {"modal-person": person.pk, "modal-role": SiteContact.OUTAGE},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "This person is already a contact of the site with this role."
@@ -292,10 +293,8 @@ class ViewsTest(TestCase):
         self.assertContains(response, site.urls["detail"])
 
         contact = SiteContact.objects.get()
-        response = self.client.post(
-            contact.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(contact.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(SiteContact.objects.count(), 0)
 
     def test_list_filters(self):
@@ -452,7 +451,7 @@ class ViewsTest(TestCase):
         """Archiving a server with active sites warns"""
         site = factories.SiteFactory.create()
         server = site.server
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
         data = {"modal-title": server.title, "modal-is_archived": "1"}
         response = self.client.post(server.urls["update"], data, headers=headers)
         self.assertContains(response, "server-has-active-sites")
@@ -461,7 +460,7 @@ class ViewsTest(TestCase):
         site.is_archived = True
         site.save()
         response = self.client.post(server.urls["update"], data, headers=headers)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         server.refresh_from_db()
         self.assertTrue(server.is_archived)
 

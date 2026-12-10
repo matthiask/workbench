@@ -17,7 +17,7 @@ from workbench.offers.models import Offer, OfferHeading, reorder_services
 from workbench.projects.models import Project, Service
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days, monday
 
 
@@ -356,9 +356,7 @@ class OffersTest(TestCase):
             response, "{}#service{}".format(offer.project.urls["detail"], service.pk)
         )
 
-        response = self.client.get(
-            service.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(service.urls["update"], headers=MODAL)
         self.assertContains(
             response,
             "Most fields are disabled because service is bound"
@@ -371,9 +369,9 @@ class OffersTest(TestCase):
             {
                 "allow_logging": False,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         service.refresh_from_db()
         self.assertFalse(service.allow_logging)
         self.assertEqual(
@@ -381,9 +379,7 @@ class OffersTest(TestCase):
         )
         self.assertEqual(service.offer, offer)
 
-        response = self.client.get(
-            service.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(service.urls["delete"], headers=MODAL)
         self.assertContains(
             response,
             "Cannot delete a service bound to an offer"
@@ -553,11 +549,10 @@ class OffersTest(TestCase):
 
         project = factories.ProjectFactory.create()
         response = self.client.post(offer.urls["copy"], {"modal-project": project.pk})
-        self.assertEqual(response.status_code, 299)
         offer = project.offers.first()
         self.assertEqual(
-            response.json(),
-            {"redirect": f"{project.get_absolute_url()}#offer{offer.pk}"},
+            response.headers.get("HX-Redirect"),
+            f"{project.get_absolute_url()}#offer{offer.pk}",
         )
 
         self.assertEqual(project.offers.count(), 1)
@@ -586,7 +581,7 @@ class OffersTest(TestCase):
 
         self.client.force_login(offer.owned_by)
         response = self.client.post(offer.urls["copy"], {"modal-project": project.pk})
-        self.assertEqual(response.status_code, 299)
+        self.assertTrue(response.headers.get("HX-Redirect"))
         service = project.services.get()
         self.assertEqual(service.effort_rate, 160)
         self.assertEqual(service.effort_type, "Pauschalsatz")
@@ -608,7 +603,7 @@ class OffersTest(TestCase):
             response = self.client.post(
                 offer.urls["copy"], {"modal-project": project.pk}
             )
-            self.assertEqual(response.status_code, 299)
+            self.assertTrue(response.headers.get("HX-Redirect"))
         copy = same_customer.offers.get()
         self.assertEqual(copy.postal_address, "A\nStreet\nCity")
         self.assertNotEqual(other.offers.get().postal_address, "")
@@ -998,7 +993,7 @@ class OffersTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": "on",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="work-completed"')
 
@@ -1030,7 +1025,7 @@ class OffersTest(TestCase):
                 "effort_rate": "180",
                 "allow_logging": "on",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="work-completed"')
 

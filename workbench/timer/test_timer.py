@@ -16,6 +16,7 @@ from workbench.timer.models import Timestamp
 from workbench.timer.tasks import prune_timestamps
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
+from workbench.tools.testing import MODAL
 
 
 class TimerTest(TestCase):
@@ -161,14 +162,14 @@ class TimestampsTest(TestCase):
                     "modal-description": "Work",
                     WarningsForm.ignore_warnings_id: "hours-of-others maybe-duplicate",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
-        self.assertEqual(log(other).status_code, 201)
+        self.assertEqual(log(other).headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         self.assertIsNone(t.logged_hours)
 
-        self.assertEqual(log(user).status_code, 201)
+        self.assertEqual(log(user).headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         hours = t.logged_hours
         response = self.client.post(
@@ -181,9 +182,9 @@ class TimestampsTest(TestCase):
                 "modal-description": "Work",
                 WarningsForm.ignore_warnings_id: "hours-of-others maybe-duplicate",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         self.assertIsNone(t.logged_hours)
 
@@ -208,9 +209,9 @@ class TimestampsTest(TestCase):
                     "modal-description": description,
                     "modal-ignore_warnings": "on",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
-            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         self.assertEqual(t.logged_hours.description, "First")
 
@@ -223,9 +224,9 @@ class TimestampsTest(TestCase):
                 "modal-ends_at": "11:30",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         self.assertIsNone(t.logged_break)
 
@@ -248,14 +249,12 @@ class TimestampsTest(TestCase):
                 "modal-ends_at": "11:30",
                 "modal-description": "",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         brk = Break.objects.get()
-        response = self.client.post(
-            brk.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(brk.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         t.refresh_from_db()
         self.assertEqual((t.notes, t.logged_break), ("Meeting", None))
 
@@ -529,9 +528,9 @@ class TimestampsTest(TestCase):
         response = self.client.post(
             reverse("split_timestamp", args=(stop.pk,)),
             {"parts": 3},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         slices = Timestamp.objects.slices(user)
         self.assertEqual(
@@ -565,9 +564,9 @@ class TimestampsTest(TestCase):
         response = self.client.post(
             reverse("split_timestamp", args=(start.pk,)),
             {"parts": 2},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         slices = Timestamp.objects.slices(user)
         self.assertEqual(
             [(str(slice["description"]), slice.elapsed_hours) for slice in slices[:2]],
@@ -592,7 +591,7 @@ class TimestampsTest(TestCase):
         response = self.client.post(
             reverse("split_timestamp", args=(stop.pk,)),
             {"parts": 2},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "This timestamp cannot be split.")
         self.assertEqual(user.timestamp_set.count(), 2)
@@ -618,7 +617,7 @@ class TimestampsTest(TestCase):
         self.client.post(
             reverse("split_timestamp", args=(stop.pk,)),
             {"parts": 3},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         slices = Timestamp.objects.slices(user)
         self.assertEqual(
@@ -639,7 +638,7 @@ class TimestampsTest(TestCase):
         response = self.client.post(
             reverse("split_timestamp", args=(timestamp.pk,)),
             {"parts": 2},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 404)
 
@@ -838,9 +837,9 @@ class TimestampsTest(TestCase):
                 "modal-hours": "0.2",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         t.refresh_from_db()
         self.assertEqual(t.logged_hours.description, "Test")
@@ -856,9 +855,9 @@ class TimestampsTest(TestCase):
                 "modal-hours": "0.2",
                 "modal-description": "Test 2",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         t.refresh_from_db()
         self.assertEqual(t.logged_hours, None)
@@ -981,9 +980,9 @@ class TimestampsTest(TestCase):
                 "modal-hours": "2",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         slices = Timestamp.objects.slices(user)
         self.assertEqual(len(slices), 3)  # Still 3
@@ -1023,9 +1022,9 @@ class TimestampsTest(TestCase):
                 "modal-ends_at": localtime(slices[1]["ends_at"]).time().isoformat(),
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         slices = Timestamp.objects.slices(user)
         self.assertEqual(len(slices), 3)  # Still 3

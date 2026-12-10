@@ -20,7 +20,7 @@ from workbench.logbook.forms import hours_for_invoicing_much_higher
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.projects.models import Project
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import check_code, messages
+from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days, logbook_lock
 
 
@@ -42,7 +42,7 @@ class LogbookTest(TestCase):
         # Tab goes from the hours to the description, then the invoiced hours
         html = self.client.get(
             project.urls["createhours"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         ).content.decode()
         self.assertLess(
             html.index('name="modal-hours"'), html.index('name="modal-description"')
@@ -61,20 +61,16 @@ class LogbookTest(TestCase):
                 "modal-description": "Test",
             }
             data.update({"modal-%s" % key: value for key, value in kwargs.items()})
-            return self.client.post(
-                url, data, headers={"x-requested-with": "XMLHttpRequest"}
-            )
+            return self.client.post(url, data, headers=MODAL)
 
         response = send()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         hours = LoggedHours.objects.get()
         self.assertEqual(hours.description, "Test")
         self.assertIsNone(hours.hours_for_invoicing)
         self.assertContains(
-            self.client.get(
-                hours.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-            ),
+            self.client.get(hours.urls["update"], headers=MODAL),
             "The hours for invoicing take precedence when creating invoices.",
         )
 
@@ -89,9 +85,9 @@ class LogbookTest(TestCase):
                 "modal-description": "Test",
                 WarningsForm.ignore_warnings_id: "maybe-duplicate",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         hours.refresh_from_db()
         self.assertEqual(hours.hours, Decimal("0.1"))
         self.assertEqual(hours.hours_for_invoicing, 1)
@@ -103,9 +99,7 @@ class LogbookTest(TestCase):
             response, "The hours for invoicing are lower than the hours."
         )
         self.assertContains(
-            self.client.get(
-                hours.urls["detail"], headers={"x-requested-with": "XMLHttpRequest"}
-            ),
+            self.client.get(hours.urls["detail"], headers=MODAL),
             "Hours for invoicing",
         )
 
@@ -129,7 +123,7 @@ class LogbookTest(TestCase):
         )
 
         response = send(hours.urls["update"], description="Test 2")
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         hours.refresh_from_db()
         self.assertEqual(hours.description, "Test 2")
 
@@ -157,10 +151,10 @@ class LogbookTest(TestCase):
             "modal-hours": "0.1",
             "modal-description": "Test",
         }
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(project.urls["createhours"], data, headers=headers)
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         response = self.client.post(project.urls["createhours"], data, headers=headers)
         self.assertContains(response, "This seems to be a duplicate. Is it?")
 
@@ -173,7 +167,7 @@ class LogbookTest(TestCase):
         )
         locked = factories.ServiceFactory.create(project=project, allow_logging=False)
         self.client.force_login(project.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         for service in [other, locked]:
             with self.subTest(service=service):
@@ -221,7 +215,7 @@ class LogbookTest(TestCase):
         response = self.client.post(
             project.urls["createhours"],
             data,
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Logging is not allowed on this service anymore.")
         self.assertEqual(LoggedHours.objects.count(), 0)
@@ -231,9 +225,9 @@ class LogbookTest(TestCase):
         response = self.client.post(
             project.urls["createhours"],
             data,
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # Existing entries can still be edited after logging has been disabled
         service.allow_logging = False
@@ -242,9 +236,9 @@ class LogbookTest(TestCase):
         response = self.client.post(
             hours.urls["update"],
             {**data, "modal-description": "Updated"},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         hours.refresh_from_db()
         self.assertEqual(hours.description, "Updated")
 
@@ -254,7 +248,7 @@ class LogbookTest(TestCase):
         service = factories.ServiceFactory.create(allow_logging=False)
         project = service.project
         self.client.force_login(project.owned_by)
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(
             project.urls["createhours"] + f"?service={service.id}",
@@ -336,7 +330,7 @@ class LogbookTest(TestCase):
         response = self.client.post(
             hours.urls["move"],
             {"modal-service": factories.ServiceFactory.create().pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "Cannot move logbook entries which are on an invoice.", 2
@@ -452,9 +446,9 @@ class LogbookTest(TestCase):
                 "modal-hours": "5",
                 "modal-description": "Fixed typo",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         hours.refresh_from_db()
         self.assertEqual(
             (hours.service_id, hours.hours, hours.description),
@@ -476,7 +470,7 @@ class LogbookTest(TestCase):
                 "modal-hours": "0.1",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Hours have to be logged in the same week.")
 
@@ -496,9 +490,9 @@ class LogbookTest(TestCase):
                 # "modal-hours": "0.1",
                 "modal-description": "Test 2",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_hours_for_invoicing_much_higher(self):
         """Hours for invoicing much higher than the time spent are suspicious"""
@@ -532,7 +526,7 @@ class LogbookTest(TestCase):
                 "modal-hours_for_invoicing": "20",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response, "The hours for invoicing are much higher than the hours."
@@ -551,19 +545,17 @@ class LogbookTest(TestCase):
                     "modal-description": "Test",
                     "modal-hours_for_invoicing": "3",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
-        self.assertEqual(send().status_code, 202)
+        self.assertEqual(send().headers.get("HX-Refresh"), "true")
         hours.refresh_from_db()
         self.assertEqual(hours.hours_for_invoicing, 3)
 
         hours.hours_for_invoicing = None
         hours.archived_at = timezone.now()
         hours.save()
-        response = self.client.get(
-            hours.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["update"], headers=MODAL)
         self.assertContains(response, 'name="modal-hours_for_invoicing"')
         self.assertRegex(
             response.content.decode(),
@@ -592,14 +584,12 @@ class LogbookTest(TestCase):
                 "modal-hours": "0.1",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         entry = LoggedHours.objects.get()
-        response = self.client.get(
-            entry.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(entry.urls["update"], headers=MODAL)
         self.assertContains(
             response,
             '<input type="number" name="modal-hours" value="0.1" step="0.1" class="form-control" required id="id_modal-hours">',
@@ -609,9 +599,7 @@ class LogbookTest(TestCase):
         user._features.remove(FEATURES.LATE_LOGGING)
         user.save()
 
-        response = self.client.get(
-            entry.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(entry.urls["update"], headers=MODAL)
         self.assertContains(
             response,
             '<input type="number" name="modal-hours" value="0.1" step="0.1" class="form-control" required disabled id="id_modal-hours">',
@@ -641,7 +629,7 @@ class LogbookTest(TestCase):
                 "modal-description": "Test",
                 WarningsForm.ignore_warnings_id: "hours-of-others",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Hours have to be logged in the same week.")
         entry.refresh_from_db()
@@ -664,7 +652,7 @@ class LogbookTest(TestCase):
             "modal-description": "Test",
         }
         url = service.project.urls["createhours"]
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(url, data, headers=headers)
         self.assertContains(response, 'value="past-years-hours"')
@@ -674,7 +662,7 @@ class LogbookTest(TestCase):
             data | {WarningsForm.ignore_warnings_id: "past-years-hours"},
             headers=headers,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     @travel("2026-01-07 12:00")
     def test_changing_hours_of_past_years(self):
@@ -694,7 +682,7 @@ class LogbookTest(TestCase):
             "modal-hours": "1.0",
             "modal-description": "Changed",
         }
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         for changes in [{"modal-hours": "2.0"}, {"modal-rendered_on": "2026-01-06"}]:
             response = self.client.post(
@@ -704,7 +692,7 @@ class LogbookTest(TestCase):
             self.assertContains(response, "Changing hours of past years")
 
         response = self.client.post(entry.urls["update"], data, headers=headers)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_late_logging_future(self):
         """LATE_LOGGING only allows logging in the past, not in the future"""
@@ -724,7 +712,7 @@ class LogbookTest(TestCase):
                     "modal-hours": "0.1",
                     "modal-description": "Test",
                 },
-                headers={"x-requested-with": "XMLHttpRequest"},
+                headers=MODAL,
             )
 
         self.assertContains(send(in_days(10)), "That&#x27;s too far in the future.")
@@ -749,9 +737,9 @@ class LogbookTest(TestCase):
                 "modal-service_external_reference": "https://example.com/",
                 "modal-service_type": types.administration.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         entry = LoggedHours.objects.get()
         self.assertEqual(entry.service.title, "service title")
@@ -770,16 +758,14 @@ class LogbookTest(TestCase):
                 "modal-service_external_reference": "issue 1",
                 "modal-service_type": types.administration.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             list(response.context["form"].errors), ["service_external_reference"]
         )
 
-        response = self.client.get(
-            entry.urls["detail"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(entry.urls["detail"], headers=MODAL)
         self.assertContains(
             response,
             f'<a href="{project.get_absolute_url()}#service{entry.service.id}">service title: service description'
@@ -803,7 +789,7 @@ class LogbookTest(TestCase):
                 "modal-service_description": "https://example.com/some/reference",
                 "modal-service_type": types.administration.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "description-only-url")
 
@@ -820,9 +806,7 @@ class LogbookTest(TestCase):
         self.client.force_login(project.owned_by)
         types = factories.service_types()
 
-        response = self.client.get(
-            project.urls["createhours"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(project.urls["createhours"], headers=MODAL)
         self.assertEqual(
             list(response.context["form"].fields["service_offer"].queryset),
             [first, second],
@@ -839,9 +823,9 @@ class LogbookTest(TestCase):
                 "modal-service_type": types.administration.pk,
                 "modal-service_offer": second.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(
             project.services.get(title="Specific new service").offer, second
         )
@@ -852,9 +836,7 @@ class LogbookTest(TestCase):
         project = factories.ProjectFactory.create(flat_rate=250)
         self.client.force_login(project.owned_by)
 
-        response = self.client.get(
-            project.urls["createhours"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(project.urls["createhours"], headers=MODAL)
         self.assertNotContains(response, "service_type")
 
         response = self.client.post(
@@ -868,9 +850,9 @@ class LogbookTest(TestCase):
                 "modal-service_title": "service title",
                 "modal-service_description": "service description",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         entry = LoggedHours.objects.get()
         self.assertEqual(entry.service.title, "service title")
@@ -895,9 +877,9 @@ class LogbookTest(TestCase):
                 "modal-service_title": "New service",
                 "modal-service_offer": retainer.pk,
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(retainer.services.exists())
 
     def test_log_and_both_service_create(self):
@@ -917,7 +899,7 @@ class LogbookTest(TestCase):
                 "modal-service_title": "service title",
                 "modal-service_description": "service description",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(
@@ -939,7 +921,7 @@ class LogbookTest(TestCase):
                 "modal-hours": "0.1",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Enter a valid date.")
@@ -963,7 +945,7 @@ class LogbookTest(TestCase):
                 "modal-hours": "0.1",
                 "modal-description": "Test",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Enter a valid date.")
@@ -985,12 +967,10 @@ class LogbookTest(TestCase):
             }
             data.update(additional or {})
             data.update({"modal-%s" % key: value for key, value in kwargs.items()})
-            return self.client.post(
-                url, data, headers={"x-requested-with": "XMLHttpRequest"}
-            )
+            return self.client.post(url, data, headers=MODAL)
 
         response = send()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         cost = LoggedCost.objects.get()
         project.closed_on = dt.date.today()
@@ -1003,7 +983,7 @@ class LogbookTest(TestCase):
             cost.urls["update"],
             additional={WarningsForm.ignore_warnings_id: "project-closed"},
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         project.closed_on = in_days(-20)
         project.save()
@@ -1018,9 +998,7 @@ class LogbookTest(TestCase):
         """Some fields are disabled when updating locked hours"""
         hours = factories.LoggedHoursFactory.create(rendered_on=in_days(-10))
         self.client.force_login(hours.rendered_by)
-        response = self.client.get(
-            hours.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["update"], headers=MODAL)
         self.assertContains(
             response,
             '<input type="number" name="modal-hours" value="1.0" step="0.1"'
@@ -1040,9 +1018,7 @@ class LogbookTest(TestCase):
         """Deleting hours from past weeks or locked hours is not allowed"""
         hours = factories.LoggedHoursFactory.create(rendered_on=in_days(-10))
         self.client.force_login(hours.rendered_by)
-        response = self.client.post(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(hours.urls["delete"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             messages(response), ["Cannot delete logged hours from past weeks."]
@@ -1051,17 +1027,13 @@ class LogbookTest(TestCase):
         hours.archived_at = timezone.now()
         hours.save()
 
-        response = self.client.post(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(hours.urls["delete"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(messages(response), ["Cannot delete archived logged hours."])
 
         hours = factories.LoggedHoursFactory.create()
-        response = self.client.post(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(hours.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_logged_hours_deletion_late_logging(self):
         """Hours of people with LATE_LOGGING can be deleted in past weeks,
@@ -1074,10 +1046,8 @@ class LogbookTest(TestCase):
         )
         # Whoever deletes them, the person's feature counts
         self.client.force_login(factories.UserFactory.create())
-        response = self.client.post(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(hours.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(LoggedHours.objects.filter(pk=hours.pk).exists())
 
     def test_deletion_closed_project(self):
@@ -1096,9 +1066,7 @@ class LogbookTest(TestCase):
         self.client.force_login(user)
 
         for entry in [hours, cost]:
-            response = self.client.post(
-                entry.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-            )
+            response = self.client.post(entry.urls["delete"], headers=MODAL)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(
                 messages(response), ["This project has been closed too long ago."]
@@ -1109,19 +1077,15 @@ class LogbookTest(TestCase):
         costs = factories.LoggedCostFactory.create(archived_at=timezone.now())
         self.client.force_login(costs.created_by)
 
-        response = self.client.post(
-            costs.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(costs.urls["delete"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             messages(response), ["Cannot delete archived logged cost entries."]
         )
 
         costs = factories.LoggedCostFactory.create()
-        response = self.client.post(
-            costs.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
-        self.assertEqual(response.status_code, 204)
+        response = self.client.post(costs.urls["delete"], headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_logged_cost_in_expense_report_deletion(self):
         """Expenses which are part of an expense report cannot be deleted"""
@@ -1134,9 +1098,7 @@ class LogbookTest(TestCase):
         costs.save()
         self.client.force_login(costs.created_by)
 
-        response = self.client.post(
-            costs.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post(costs.urls["delete"], headers=MODAL)
         self.assertEqual(
             messages(response),
             ["Expenses are part of an expense report, cannot delete entry."],
@@ -1161,9 +1123,7 @@ class LogbookTest(TestCase):
             expense_cost=12,
         )
         self.client.force_login(costs.created_by)
-        form = self.client.get(
-            costs.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        ).context["form"]
+        form = self.client.get(costs.urls["update"], headers=MODAL).context["form"]
         self.assertFalse(form.fields["expense_currency"].disabled)
         self.assertIn(("XXX", "XXX"), form.fields["expense_currency"].choices)
 
@@ -1171,9 +1131,7 @@ class LogbookTest(TestCase):
             created_by=costs.rendered_by, owned_by=costs.rendered_by
         )
         costs.save()
-        form = self.client.get(
-            costs.urls["update"], headers={"x-requested-with": "XMLHttpRequest"}
-        ).context["form"]
+        form = self.client.get(costs.urls["update"], headers=MODAL).context["form"]
         self.assertTrue(form.fields["expense_currency"].disabled)
         self.assertTrue(form.fields["expense_cost"].disabled)
 
@@ -1310,7 +1268,7 @@ class LogbookTest(TestCase):
         # and the invoiced hours next to each other
         response = self.client.get(
             project.urls["hours_for_invoicing"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, "Worth more")
         self.assertContains(response, "Worth less")
@@ -1400,7 +1358,7 @@ class LogbookTest(TestCase):
 
         response = self.client.get(
             hours.service.project.urls["createhours"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -1414,7 +1372,7 @@ class LogbookTest(TestCase):
         response = self.client.get(
             hours.service.project.urls["createhours"]
             + f"?service={service.id}&description=blub",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
 
         self.assertContains(
@@ -1432,7 +1390,7 @@ class LogbookTest(TestCase):
 
         response = self.client.get(
             hours.service.project.urls["createhours"],
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(
             response,
@@ -1455,7 +1413,7 @@ class LogbookTest(TestCase):
         self.client.force_login(project.owned_by)
         response = self.client.get(
             project.urls["createhours"] + "?hours=1.5",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, 'value="1.5"')
 
@@ -1466,13 +1424,13 @@ class LogbookTest(TestCase):
 
         response = self.client.get(
             hours.service.project.urls["createhours"] + "?copy=" + str(hours.pk),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, " selected>Any service</option>")
 
         response = self.client.get(
             hours.service.project.urls["createhours"] + "?copy=bla",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)  # No crash
 
@@ -1483,19 +1441,19 @@ class LogbookTest(TestCase):
 
         response = self.client.get(
             cost.service.project.urls["createcost"] + "?copy=" + str(cost.pk),
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertContains(response, " selected>Any service</option>")
 
         response = self.client.get(
             cost.service.project.urls["createcost"] + "?copy=bla",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)  # No crash
 
         response = self.client.get(
             cost.service.project.urls["createcost"] + "?copy=999999",
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)  # No crash
 
@@ -1507,9 +1465,7 @@ class LogbookTest(TestCase):
         response = self.client.get("/logbook/hours/create/")
         self.assertRedirects(response, "/")
 
-        response = self.client.get(
-            "/logbook/hours/create/", headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get("/logbook/hours/create/", headers=MODAL)
         self.assertContains(
             response,
             'data-autocomplete-url="{}?only_open=on"'.format(
@@ -1518,17 +1474,15 @@ class LogbookTest(TestCase):
         )
         # The title says what the project is selected for
         self.assertContains(response, "Select project for logging hours")
-        response = self.client.get(
-            "/logbook/costs/create/", headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get("/logbook/costs/create/", headers=MODAL)
         self.assertContains(response, "Select project for logging costs")
 
         response = self.client.post(
             "/logbook/hours/create/",
             {"modal-project": project.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        # Do not fetch the redirect response because the X-Requested-With
+        # Do not fetch the redirect response because the HX-Modal
         # header value will be missing on the second request.
         self.assertRedirects(
             response, project.urls["createhours"], fetch_redirect_response=False
@@ -1537,7 +1491,7 @@ class LogbookTest(TestCase):
         response = self.client.post(
             "/logbook/hours/create/?hours=3",
             {"modal-project": project.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertRedirects(
             response,
@@ -1549,7 +1503,7 @@ class LogbookTest(TestCase):
         response = self.client.post(
             "/logbook/hours/create/",
             {"modal-project": project.pk, "modal-service": service.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertRedirects(
             response,
@@ -1558,9 +1512,7 @@ class LogbookTest(TestCase):
             fetch_redirect_response=False,
         )
 
-        response = self.client.post(
-            "/logbook/hours/create/", {}, headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.post("/logbook/hours/create/", {}, headers=MODAL)
         self.assertContains(response, "This field is required.")
 
     def test_cost_gte_third_party_costs(self):
@@ -1579,7 +1531,7 @@ class LogbookTest(TestCase):
                 "modal-third_party_costs": "11",
                 "modal-description": "Anything",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(
@@ -1597,9 +1549,9 @@ class LogbookTest(TestCase):
                 "modal-description": "Anything",
                 WarningsForm.ignore_warnings_id: "third-party-costs-higher",
             },
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     @override_settings(FEATURES={FEATURES.FOREIGN_CURRENCIES: F.NEVER})
     def test_no_foreign_currencies(self):
@@ -1607,9 +1559,7 @@ class LogbookTest(TestCase):
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
 
-        response = self.client.get(
-            project.urls["createcost"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(project.urls["createcost"], headers=MODAL)
         self.assertNotContains(response, "id_modal-expense_currency")
         self.assertNotContains(response, "id_modal-expense_cost")
 
@@ -1630,24 +1580,20 @@ class LogbookTest(TestCase):
         self.client.force_login(service.project.owned_by)
 
         hours = factories.LoggedHoursFactory.create(archived_at=timezone.now())
-        response = self.client.get(
-            hours.urls["move"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["move"], headers=MODAL)
         self.assertContains(response, "Cannot move archived logbook entries.")
 
         hours = factories.LoggedHoursFactory.create()
         hours.service.project.closed_on = dt.date.today()
         hours.service.project.save()
 
-        response = self.client.get(
-            hours.urls["move"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["move"], headers=MODAL)
         self.assertContains(response, "Cannot move logbook entries of closed projects.")
 
         response = self.client.post(
             hours.urls["move"],
             {"modal-service": service.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
         # Once as django.contrib.messages message, once as validation error
         self.assertContains(
@@ -1660,9 +1606,9 @@ class LogbookTest(TestCase):
         response = self.client.post(
             hours.urls["move"],
             {"modal-service": service.pk},
-            headers={"x-requested-with": "XMLHttpRequest"},
+            headers=MODAL,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         hours.refresh_from_db()
         self.assertEqual(hours.service, service)
@@ -1810,10 +1756,10 @@ class ChangesByOthersTest(TestCase):
             "modal-hours_for_invoicing": "1.0",
             "modal-description": "Test 2",
         }
-        headers = {"x-requested-with": "XMLHttpRequest"}
+        headers = MODAL
 
         response = self.client.post(hours.urls["update"], data, headers=headers)
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         response = self.client.post(
             hours.urls["update"],
@@ -1833,7 +1779,7 @@ class ChangesByOthersTest(TestCase):
             },
             headers=headers,
         )
-        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
         # Logging hours for someone else
         response = self.client.post(
@@ -1844,13 +1790,9 @@ class ChangesByOthersTest(TestCase):
         self.assertContains(response, "hours-of-others")
 
         # Deleting asks for a confirmation mentioning it
-        response = self.client.get(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["delete"], headers=MODAL)
         self.assertContains(response, "personnel administration")
 
         self.client.force_login(hours.rendered_by)
-        response = self.client.get(
-            hours.urls["delete"], headers={"x-requested-with": "XMLHttpRequest"}
-        )
+        response = self.client.get(hours.urls["delete"], headers=MODAL)
         self.assertNotContains(response, "personnel administration")

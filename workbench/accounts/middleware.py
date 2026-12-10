@@ -35,7 +35,6 @@ def is_navigation(request):
     return (
         request.method == "GET"
         and request.headers.get("sec-fetch-mode", "navigate") == "navigate"
-        and "x-requested-with" not in request.headers
         and "hx-modal" not in request.headers
     )
 
