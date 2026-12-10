@@ -315,7 +315,7 @@ export function findService(groups, value) {
 
 // The entries of a combobox's menu: options, grouped ({label, options}) or
 // not, whose group and label contain all words of the term, like the
-// comboboxes of the web forms (initCombobox in main.js). Groups without
+// comboboxes of the web forms (widgets/combobox.js). Groups without
 // matches are left out. `empty` is the option clearing the value, only
 // offered when browsing.
 export function comboboxEntries(options, term, { empty = null } = {}) {

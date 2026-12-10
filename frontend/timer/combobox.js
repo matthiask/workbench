@@ -1,19 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
+import { keepInViewport } from "../widgets/menu.js"
 import { gettext } from "./i18n.js"
 import { comboboxEntries } from "./utils.js"
 
-// The menu may be wider than the input, but stays in the window
-function keepInViewport(menu) {
-  menu.style.left = ""
-  const overflow =
-    menu.getBoundingClientRect().right -
-    (document.documentElement.clientWidth - 16)
-  if (overflow > 0) menu.style.left = `${-overflow}px`
-}
-
 // Search field with a menu like the comboboxes and autocompletes of the web
-// forms (initCombobox and initAutocomplete in main.js, same markup and
+// forms (widgets/combobox.js and widgets/autocomplete.js, same markup and
 // styles). Shows the options when browsing and finds the words anywhere in
 // the option and its group. With `loadOptions`, terms of two or more
 // characters are searched on the server. `empty` is an option clearing the
