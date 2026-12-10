@@ -1,4 +1,4 @@
-import { compose, createStore } from "redux"
+import { createStore } from "redux"
 import persistState from "redux-localstorage"
 import reducer from "./reducers.js"
 
@@ -13,13 +13,8 @@ export const deserialize = (blob) => {
     const parsed = JSON.parse(blob)
     if (!parsed?._v) return {}
     const { _v, ...data } = parsed
-    if (_v === VERSION) {
-      return data
-    }
-    if (_v === 3) {
-      return data
-    }
-    if (_v === 2) {
+    // Versions 2 to 4 share their format
+    if (_v >= 2 && _v <= VERSION) {
       return data
     }
     if (_v === 1) {
@@ -52,23 +47,13 @@ export const deserialize = (blob) => {
 }
 
 export function configureStore() {
-  let initialState
-  try {
-    initialState = JSON.parse(
-      document.getElementById("timer-state").textContent,
-    )
-  } catch (_e) {
-    /* intentionally empty */
-  }
   const store = createStore(
     reducer,
-    initialState,
-    compose(
-      persistState(null, {
-        serialize,
-        deserialize,
-      }),
-    ),
+    undefined,
+    persistState(null, {
+      serialize,
+      deserialize,
+    }),
   )
 
   if (module.hot) {

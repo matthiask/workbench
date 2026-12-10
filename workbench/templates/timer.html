@@ -9,7 +9,6 @@
 
 {% block js %}
   {{ block.super }}
-  {{ state|json_script:'timer-state' }}
   {{ hours|json_script:'user-hours' }}
   <span id="current-user" data-current-user="{{ request.user.id }}"></span>
   <span id="projects-base-url" data-url="{% url 'projects_project_list' %}"></span>
