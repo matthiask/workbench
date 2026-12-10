@@ -1693,6 +1693,23 @@ class AWTTest(TestCase):
         self.assertEqual(absence.description, "Typo fixed")
         self.assertTrue(absence.needs_confirmation)
 
+    def test_weekend_absence_across_month_end_counts_in_its_start_month(self):
+        """An absence only on a weekend isn't split between months"""
+        year = factories.YearFactory.create(year=2018)
+        user = factories.UserFactory.create(working_time_model=year.working_time_model)
+        Employment.objects.create(
+            user=user, date_from=dt.date(2018, 1, 1), percentage=100, vacation_weeks=5
+        )
+        user.absences.create(
+            starts_on=dt.date(2018, 3, 31),  # Saturday
+            ends_on=dt.date(2018, 4, 1),
+            days=1,
+            reason="vacation",
+        )
+
+        awt = annual_working_time(2018, users=[user])["statistics"][0]
+        self.assertEqual(awt["months"]["absence_vacation"][2:4], [1, 0])
+
     def test_vacation_days_taken_corrected(self):
         """Vacation beyond the available days doesn't count as taken"""
         year = factories.YearFactory.create(year=2018)

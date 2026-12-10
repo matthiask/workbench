@@ -573,7 +573,7 @@ it) with reason vacation, paid, school, or correction with `days > 0`
 (sickness and other are **not** deducted). Each absence's `days` is spread
 evenly over its weekdays (Monday to Friday, like planning), and those within
 the period are counted (`absence_weekdays()`: absences only on a weekend count
-fully on their start day, in the annual working time too).
+fully on their start day, in the annual working time's months too).
 
 API/XLSX only: `invoiced_per_external_hour = gross_margin / hours_in_range /
 (1 − internal_hours / total_hours)` (≈ gross margin per external hour), 0
@@ -759,7 +759,7 @@ Productivity in the sense of the `PRODUCTIVITY` feature ("Productivity") is the 
 | Pensum | `Σ 100 × pct × partial`. The total column is the 12-month average. |
 | Vacation days available | `Σ vacation_weeks × 5 / 12 × pct × partial`. The total is replaced or adjusted by the override ("Vacation days override"). |
 | Target time | `Σ (Year.month × partial − (public + company holiday days in the employment)) × pct × wtpd`. Holidays are not scaled by `partial` because they are already restricted to the employment. |
-| Vacation days taken, sickness days, paid leave, school attendance of apprentices, working time correction | `Σ absence.days` per reason (`absence_<reason>`) for absences with `starts_on` in the year and `is_working_time`. Absences spanning months are split **by calendar days**: `days × calendar_days_in_month / total_calendar_days`. Employments aren't checked: absences outside them count against a target of zero, so the absence form warns about them (`outside-employment`, only for users with employments). |
+| Vacation days taken, sickness days, paid leave, school attendance of apprentices, working time correction | `Σ absence.days` per reason (`absence_<reason>`) for absences with `starts_on` in the year and `is_working_time`. Absences spanning months are split **by calendar days**: `days × calendar_days_in_month / total_calendar_days`. Absences only on a weekend aren't split, they count in their start month (like `absence_weekdays()`). Employments aren't checked: absences outside them count against a target of zero, so the absence form warns about them (`outside-employment`, only for users with employments). |
 | Vacation days correction | Vacation absences are processed in `starts_on` order, per month chunk `d`. If `d > remaining` then `correction += remaining − d` (≤ 0), and then `remaining = max(0, remaining − d)`. `remaining` starts at the available vacation days (after the override). Vacation beyond the entitlement doesn't count as working time. |
 | Countable absence hours | `(vacation + sickness + paid + school + correction + vacation_days_correction) × wtpd` |
 | Logged hours | `Σ LoggedHours.hours` with `rendered_on` in that month |

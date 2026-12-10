@@ -329,7 +329,9 @@ def annual_working_time(year, *, users):  # noqa: C901
         starts_on = absence.starts_on
         ends_on = absence.ends_on or starts_on
 
-        if starts_on.month == ends_on.month:
+        # Absences only on a weekend count in their start month, like
+        # everywhere else (absence_weekdays())
+        if starts_on.month == ends_on.month or not any(weekdays(starts_on, ends_on)):
             days = [(absence.starts_on.month, absence.days)]
         else:
             total = Decimal((ends_on - starts_on).days + 1)
