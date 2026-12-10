@@ -666,6 +666,38 @@ class BudgetTransferTest(TestCase):
         )
         self.assertContains(response, "budget-transfer-too-large")
 
+    def test_no_warnings_when_only_the_title_changes(self):
+        """Confirmed warnings about the amount and the target don't come back
+        when only the title or the notes change"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=4)
+        factories.LoggedCostFactory.create(
+            service=source.services.get(), cost=600, third_party_costs=600
+        )
+        target = factories.ProjectFactory.create()
+        factories.ServiceFactory.create(project=target, effort_hours=10)
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=target,
+            title="Too much",
+            amount=900,
+            created_by=user,
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            transfer.urls["update"],
+            {
+                "modal-to_project": target.pk,
+                "modal-title": "Renamed",
+                "modal-amount": "900",
+                "modal-notes": "Why",
+            },
+            headers=MODAL,
+        )
+        self.assertNotContains(response, "budget-transfer-", status_code=200)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
     def test_warns_when_moving_more_than_was_sold(self):
         """Moving more than the accepted offers (after other transfers) makes
         the sold amount negative, the budget statistics would count all work

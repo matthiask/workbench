@@ -1428,7 +1428,15 @@ class BudgetTransferForm(ModelForm):
                 )
                 % {"project": to_project},
             )
-        if amount and amount > self.available_amount() and not self.has_error("amount"):
+        # Warnings once confirmed don't come back for changes of the title
+        # or the notes
+        amount_changed = "amount" in self.changed_data
+        if (
+            amount
+            and amount_changed
+            and amount > self.available_amount()
+            and not self.has_error("amount")
+        ):
             self.add_warning(
                 _(
                     "Moving %(amount)s away leaves %(project)s with a negative"
@@ -1438,7 +1446,7 @@ class BudgetTransferForm(ModelForm):
                 code="budget-transfer-too-large",
             )
 
-        if amount and amount > (sold := self.sold_amount()):
+        if amount and amount_changed and amount > (sold := self.sold_amount()):
             # Transfers move the budget of offers whose work isn't finished
             self.add_warning(
                 _(
@@ -1455,14 +1463,18 @@ class BudgetTransferForm(ModelForm):
                 code="budget-transfer-beyond-offers",
             )
 
-        if to_project and (
-            without_rate := to_project.services
-            .filter(
-                Q(effort_rate__isnull=True) | Q(effort_rate=0),
-                Q(effort_hours__gt=0) | Q(loggedhours__isnull=False),
+        if (
+            to_project
+            and "to_project" in self.changed_data
+            and (
+                without_rate := to_project.services
+                .filter(
+                    Q(effort_rate__isnull=True) | Q(effort_rate=0),
+                    Q(effort_hours__gt=0) | Q(loggedhours__isnull=False),
+                )
+                .distinct()
+                .order_by("position", "pk")
             )
-            .distinct()
-            .order_by("position", "pk")
         ):
             # The budget statistics value their hours at 0, the transferred
             # budget would count as accruals of the target project
