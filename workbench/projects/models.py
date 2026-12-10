@@ -721,11 +721,7 @@ class Project(Model):
                 "logged_hours"
             ]
 
-            if (
-                not service.is_declined
-                and not service.is_optional
-                and not service.is_budget_retainer
-            ):
+            if service.is_budgeted:
                 service_hours[service.offer] += service.service_hours
                 service_cost[service.offer] += service.cost or Z2
                 service_hours[service.project] += service.service_hours
@@ -743,11 +739,7 @@ class Project(Model):
                 )
             else:
                 total_logged_hours_rate_undefined += row["logged_hours"]
-                if (
-                    not service.is_declined
-                    and not service.is_optional
-                    and not service.is_budget_retainer
-                ):
+                if service.is_budgeted:
                     total_service_hours_rate_undefined += service.service_hours
 
             services_by_offer[offers_map.get(service.offer_id)]["services"].append(row)
@@ -1133,6 +1125,12 @@ class Service(ServiceBase):
     @property
     def is_budget_retainer(self):
         return self.offer.is_budget_retainer if self.offer else False
+
+    @property
+    def is_budgeted(self):
+        """Whether the service's hours and cost count in the budget, see
+        ``ServiceQuerySet.budgeted()``"""
+        return not (self.is_declined or self.is_optional or self.is_budget_retainer)
 
     def discount_error(self, *, remaining=Z2):
         """Error when the offer's discount would be larger than its subtotal
