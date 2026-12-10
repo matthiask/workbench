@@ -997,32 +997,3 @@ def campaign_planning(campaign, *, external_view=False):
     planning.add_public_holidays()
     planning.add_milestones(Milestone.objects.all())
     return planning.report()
-
-
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    if False:
-        from workbench.accounts.models import User
-
-        pprint(user_planning(User.objects.get(pk=1)))
-
-    if False:
-        from workbench.accounts.models import Team
-
-        pprint(team_planning(Team.objects.get(pk=1)))
-
-    if False:
-        from workbench.projects.models import Project
-
-        pprint(project_planning(Project.objects.get(pk=8238)))
-
-    if True:
-        from workbench.accounts.models import User
-
-        pprint(
-            planning_vs_logbook(
-                [dt.date(2021, 1, 1), dt.date.today()],
-                users=[User.objects.get(pk=1)],
-            )
-        )

@@ -1,5 +1,3 @@
-import datetime as dt
-
 from django.conf import settings
 from django.db import connections
 from django.utils.translation import gettext_lazy as _
@@ -178,15 +176,3 @@ def logbook_stats(date_range):
         # Show the column only if anyone listed is nagged about breaks
         "breaks_nag": bool(breaks),
     }
-
-
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    today = dt.date.today()
-    date_range = [today - dt.timedelta(days=56), today]
-
-    # pprint(mean_logging_delay(date_range))
-    # pprint(logged_hours_stats(date_range))
-    # pprint(insufficient_breaks(date_range))
-    pprint(logbook_stats(date_range))

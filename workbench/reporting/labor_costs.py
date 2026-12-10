@@ -184,11 +184,3 @@ def labor_costs_by_user(date_range, *, project=None, cost_center=None):
                 by_user[user][key] += row["by_user"][user.id][key]
 
     return {"by_user": [{"user": user, **by_user[user]} for user in users], **overall}
-
-
-def test():  # pragma: no cover
-    import datetime as dt
-    from pprint import pprint
-
-    pprint(labor_costs_by_cost_center([dt.date(2019, 1, 1), dt.date.today()]))
-    # pprint(labor_costs_by_user([dt.date(2020, 1, 1), dt.date.today()], cost_center=1))

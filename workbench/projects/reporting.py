@@ -269,11 +269,3 @@ def hours_per_type_distribution(year):
     ])
 
     return table
-
-
-def test():  # pragma: no cover
-    # pprint(hours_per_type([dt.date(2022, 1, 1), dt.date(2022, 12, 31)]))
-
-    from pprint import pprint
-
-    pprint(hours_per_type_distribution(2025))

@@ -125,9 +125,3 @@ select avg(duration)/365.24 from durations
     )[0][0]
 
     return stats
-
-
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    pprint(work_anniversaries())

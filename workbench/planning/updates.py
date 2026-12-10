@@ -677,11 +677,3 @@ def _send_changes_mails(c, a, *, language):
             reply_to=by or [user.email],
         )
         mail.send()
-
-
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    since = start_of_monday() - dt.timedelta(days=7)
-    pprint(changes(since=since))
-    pprint(absence_changes(since=since))

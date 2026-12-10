@@ -4,7 +4,7 @@ from collections import defaultdict
 from django.db.models import BooleanField, ExpressionWrapper, Q, Sum
 
 from workbench.logbook.models import LoggedCost
-from workbench.projects.models import Project, Service
+from workbench.projects.models import Service
 from workbench.reporting.squeeze import third_party_costs_components
 from workbench.reporting.utils import sum_by
 from workbench.tools.formats import Z2
@@ -72,18 +72,3 @@ def playing_bank(projects):
         },
         "total_invoiced": sum(row["invoiced"] for row in projects),
     }
-
-
-def test():  # pragma: no cover
-    import datetime as dt
-    from pprint import pprint
-
-    from django.db.models import Q
-
-    pprint(
-        playing_bank(
-            projects=Project.objects.filter(
-                Q(closed_on__isnull=True) | Q(closed_on__gt=dt.date(2022, 1, 1))
-            )
-        )
-    )

@@ -291,9 +291,3 @@ def deal_history(date_range, *, users=None):
         for change in changes(Deal, fields, actions)
         if change.version.user_id in user_ids
     ]
-
-
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    pprint(accepted_deals([dt.date(2020, 1, 1), dt.date(2020, 3, 31)]))

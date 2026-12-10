@@ -225,11 +225,3 @@ ORDER BY th.month
             }
             for row in cursor
         ]
-
-
-def test():  # pragma: no cover
-    import datetime as dt
-    from pprint import pprint
-
-    pprint(green_hours([dt.date(2019, 1, 1), dt.date(2019, 12, 31)]))
-    pprint(green_hours_by_month())

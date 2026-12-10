@@ -92,11 +92,3 @@ def render_vcard_response(request, vcard, subject=""):
     response = HttpResponse(vcard, content_type="text/x-vCard;charset=utf-8")
     response["Content-Disposition"] = 'inline; filename="vcard.vcf"'
     return response
-
-
-def test():  # pragma: no cover
-    from workbench.contacts.models import Person
-
-    p = Person.objects.get(pk=2)
-
-    print(person_to_vcard(p).serialize())

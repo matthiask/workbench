@@ -730,18 +730,6 @@ def vacation_planning_warnings(row):
     return row | {"vacation_planning": vacation_planning}
 
 
-def test():  # pragma: no cover
-    from pprint import pprint
-
-    # year = dt.date.today().year
-    # pprint(annual_working_time(year, users=active_users(year)))
-
-    # pprint(annual_working_time_warnings())
-
-    # pprint(vacation_planning_required())
-    pprint(annual_working_time(2024, users=active_users(2024).filter(is_active=True)))
-
-
 def absence_suggestions(absences):
     """The days the target counts for each absence, ``{absence: days}``"""
     return {
