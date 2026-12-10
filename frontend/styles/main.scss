@@ -156,6 +156,7 @@ $absence-colors: (
 body {
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  overflow-y: scroll;
 }
 
 h1,
@@ -272,6 +273,8 @@ a > small:first-child {
 
 .badge {
   letter-spacing: 0.01em;
+  align-self: flex-start;
+  font-weight: normal;
 }
 
 // Soft badges: coloured, but not shouting
@@ -333,9 +336,16 @@ $project-type-colors: (
 .tiny-icons {
   color: var(--bs-secondary-color);
   opacity: 0.6;
+  display: inline-block;
+  font-size: 0.5em;
+  vertical-align: top;
 
   &:hover {
     opacity: 1;
+  }
+
+  svg {
+    fill: currentColor;
   }
 }
 
@@ -349,14 +359,11 @@ $project-type-colors: (
 
 .btn {
   --bs-btn-box-shadow: none;
+  fill: currentColor;
 }
 
 .btn-sm {
   --bs-btn-border-radius: var(--bs-border-radius-sm);
-}
-
-body {
-  overflow-y: scroll;
 }
 
 .navbar form input {
@@ -384,20 +391,6 @@ body {
 
 .input-group .short {
   max-width: 8em;
-}
-
-.tiny-icons {
-  display: inline-block;
-  font-size: 0.5em;
-  vertical-align: top;
-
-  svg {
-    fill: currentColor;
-  }
-}
-
-.btn {
-  fill: currentColor;
 }
 
 small {
@@ -547,11 +540,6 @@ tbody th > a {
 
 [data-field-value] {
   cursor: pointer;
-}
-
-.badge {
-  align-self: flex-start;
-  font-weight: normal;
 }
 
 @media print {
