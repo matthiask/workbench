@@ -9,40 +9,19 @@ state.
 
 ## Open
 
-Round 30's untested risks (2026-12-09), to verify:
-
-- `_blockers()` (`workbench/projects/closing.py`) computes projected
-  invoices with `invoiced_until=dt.date.today()` instead of the `today`
-  passed in (tests, catch-up runs).
-- The mails of closing old projects say "no activity for 120 days" also
-  for projects paid in advance announced as soon as their period ended.
-- Admin log entries keep names of anonymized users in their object
-  descriptions (contributions, planned work, deals; `READ_WRITE_ADMIN`
-  only) and notes of vacation day overrides deleted before
-  (`anonymize.py`).
-- Squeeze accepts periods after the deactivation date of someone
-  deactivated before their employment ended, whose absences and internal
-  types are gone once anonymized (`reporting/squeeze.py`).
-- Hours per type reads the current internal types; anonymized users have
-  none, old periods show 0% expected internal work for them
-  (`projects/reporting.py`).
-- The employment, vacation day override and team admins can still change
-  anonymized users (`awt/admin.py`, `accounts/admin.py`).
-- Anonymizing deletes audit rows by `row_data.user_id`: absences moved
-  from or to the user lose or keep parts of their history.
-- `celebrate()` in `LoggedHoursForm.save()` writes the session during
-  `dry_run` requests with a browser session.
-- `Break.timedelta` is off by an hour across the DST switch in memory
-  (values loaded from the database are right).
-- Hours logged just after midnight for the previous evening make the next
-  morning's first STOP span from 00:30.
-- The hosting skill doesn't mention `--postal-address` for recurring
-  invoices of contacts without address.
+Nothing open: round 30's untested risks were verified and fixed on
+2026-12-10.
 
 ## Decided
 
 ### Users
 
+- The Django admin's log is pruned after five years (decided 2026-12-10):
+  its descriptions name people, also of rows deleted since, and can't be
+  matched to a user reliably. Squeeze and hours per type refuse periods
+  before `complete_since()`: ten years back, or the end of an employment
+  of someone anonymized who was deactivated before it ended. Hours per
+  type reads today's internal types for any period.
 - Users and employments stay in the Django admin (decided 2026-12-04, the
   spec was deleted again): web pages would mostly rebuild the admin, the
   only real improvement was extending the previous employment after a
@@ -207,6 +186,9 @@ Round 30's untested risks (2026-12-09), to verify:
 
 ### Offers, deals, projects and services
 
+- The start page lists open deals only once their decision is expected
+  within four weeks, whatever their probability (decided 2026-12-10);
+  deals without expected decision stay listed.
 - Service groups aren't linked to deals anymore (existing links stay);
   closing projects leaves service groups as they are, they don't keep
   deals open.
@@ -460,6 +442,10 @@ Round 30's untested risks (2026-12-09), to verify:
 
 ### Time: logbook, timer, absences, working time
 
+- Hours rendered on another day are listed at the end of the timer's
+  timeline, also when their timestamp is from this day, e.g. logged after
+  midnight for the evening before (decided 2026-12-10). A bare STOP after
+  midnight still starts the next one.
 - The timer drops breaks ending in the minute they started instead of
   saving them (decided 2026-12-09): breaks are saved in minutes.
 - Moves within a week across the end of a year (31.12. to 2.1.) aren't
@@ -728,6 +714,11 @@ Round 30's untested risks (2026-12-09), to verify:
 
 ### Nightly tasks and mails
 
+- The mail announcing old projects says until when projects paid in
+  advance were paid instead of 120 days without activity (decided
+  2026-12-10). `_blockers()` computes projected invoices with the real
+  date, not the `today` passed in: invoices after `today` are activity,
+  so the project isn't old anyway.
 - Mails about things of owners who left go to the active project owner,
   else to the people with `BOOKKEEPING`, else to the admins (with a note
   why). Invoices in preparation of people who left stay unassigned.
