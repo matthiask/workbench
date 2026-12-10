@@ -502,6 +502,25 @@ class AnonymizeTest(TestCase):
             ).exists()
         )
 
+    def test_history_of_rows_moved_to_them(self):
+        """The history of rows moved to the user goes too, also from
+        before they were moved"""
+        user = deactivated()
+        other = factories.UserFactory.create()
+        employment = factories.EmploymentFactory.create(
+            user=other, notes="Notes about the user"
+        )
+        employment.user = user
+        employment.save()
+
+        anonymize(user)
+        self.assertFalse(
+            LoggedAction.objects
+            .for_model(Employment)
+            .filter(row_data__id=str(employment.pk))
+            .exists()
+        )
+
     def test_audit_user_names(self):
         """Initials go, tokens stay; other users keep theirs"""
         from workbench.accounts.anonymize import forget_audit_user_names

@@ -255,7 +255,9 @@ the fairy tasks miss doesn't matter:
      `specialist_field` and `_features` cleared, `anonymized_on` today.
   3. Delete the audit rows of the user, their employments and the
      deleted overrides (`row_data` with their IDs; the employments' rows
-     hold the notes), including the rows the steps
+     hold the notes; by the rows' IDs, so the history from before a row
+     was moved to the user goes too, and by `user_id`, so the part of
+     rows moved away which was theirs goes), including the rows the steps
      above just wrote, like `clear_sickness_descriptions()` does. Rewrite
      `user_name` of the remaining audit rows from `user-<pk>-<initials>`
      to `user-<pk>-` (`audit_user_id()` still finds the user, the history

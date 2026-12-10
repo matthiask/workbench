@@ -146,17 +146,21 @@ def _archive_contacts(user):
 
 
 def anonymize(user):
+    # The IDs of their rows, before deleting them
+    rows = {
+        model: [
+            str(pk)
+            for pk in model.objects.filter(user=user).values_list("pk", flat=True)
+        ]
+        for model in USER_TABLES
+    }
     # Admin log entries by the user and about the user and their rows
     about = Q(
         content_type=ContentType.objects.get_for_model(User), object_id=str(user.pk)
     )
-    for model in USER_TABLES:
+    for model, pks in rows.items():
         about |= Q(
-            content_type=ContentType.objects.get_for_model(model),
-            object_id__in=[
-                str(pk)
-                for pk in model.objects.filter(user=user).values_list("pk", flat=True)
-            ],
+            content_type=ContentType.objects.get_for_model(model), object_id__in=pks
         )
     LogEntry.objects.filter(Q(user=user) | about).delete()
     for model in [Absence, Break, InternalTypeUser, Timestamp, VacationDaysOverride]:
@@ -186,12 +190,15 @@ def anonymize(user):
         anonymized_on=dt.date.today(),
     )
 
-    # The history of the user and their rows, the changes above included
+    # The history of the user and their rows, the changes above included;
+    # also from before rows were moved to them, and the part of rows moved
+    # away which was theirs
     LoggedAction.objects.for_model(User).filter(row_data__id=str(user.pk)).delete()
-    LoggedAction.objects.filter(
-        table_name__in=[model._meta.db_table for model in USER_TABLES],
-        row_data__user_id=str(user.pk),
-    ).delete()
+    for model, pks in rows.items():
+        LoggedAction.objects.filter(
+            Q(row_data__id__in=pks) | Q(row_data__user_id=str(user.pk)),
+            table_name=model._meta.db_table,
+        ).delete()
 
 
 def forget_audit_user_names(pks):
