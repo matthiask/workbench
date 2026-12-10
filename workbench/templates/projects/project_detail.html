@@ -842,17 +842,17 @@
         <div data-if-without-rate>
           <div class="dropdown-divider"></div>
           <h6 class="dropdown-header">{% translate 'Assign service type' %}:</h6>
-          {% for service_type in view.default_service_types %}
-            <a
-              class="dropdown-item"
-              href="{% url 'projects_service_assign_service_type' pk %}?service_type={{ service_type.pk }}"
-            >
-              <div class="d-flex w-100 justify-content-between gap-3">
-                <span>{{ service_type.title }}</span>
-                <span>{{ service_type.hourly_rate|currency }}</span>
-              </div>
-            </a>
-          {% endfor %}
+          <form method="post" action="{% url 'projects_service_assign_service_type' pk %}">
+            {% csrf_token %}
+            {% for service_type in view.default_service_types %}
+              <button type="submit" class="dropdown-item" name="service_type" value="{{ service_type.pk }}">
+                <div class="d-flex w-100 justify-content-between gap-3">
+                  <span>{{ service_type.title }}</span>
+                  <span>{{ service_type.hourly_rate|currency }}</span>
+                </div>
+              </button>
+            {% endfor %}
+          </form>
         </div>
       {% endif %}
     </template>

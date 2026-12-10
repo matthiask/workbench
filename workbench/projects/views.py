@@ -7,6 +7,7 @@ from django.db.models import F
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 from xlsxdocument import XLSXDocument
 
 from workbench import generic
@@ -252,12 +253,13 @@ def select(request):
     )
 
 
+@require_POST
 def assign_service_type(request, pk):
     service = get_object_or_404(
         Service.objects.select_related("offer", "project"), pk=pk
     )
     if (
-        not (value := request.GET.get("service_type", "")).isascii()
+        not (value := request.POST.get("service_type", "")).isascii()
         or not value.isdigit()
     ):
         raise Http404

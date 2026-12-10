@@ -1201,15 +1201,28 @@ class ProjectsTest(TestCase):
         self.client.force_login(service.project.owned_by)
 
         service_types = factories.service_types()
-        response = self.client.get(
-            service.urls["assign_service_type"]
-            + f"?service_type={service_types.consulting.pk}"
+        response = self.client.post(
+            service.urls["assign_service_type"],
+            {"service_type": service_types.consulting.pk},
         )
         self.assertRedirects(response, service.get_absolute_url())
 
         service.refresh_from_db()
         self.assertEqual(service.effort_type, "consulting")
         self.assertEqual(service.effort_rate, 250)
+
+    def test_assign_service_type_needs_post(self):
+        """Links (and prefetching browsers) don't change the rate"""
+        service = factories.ServiceFactory.create(effort_type="", effort_rate=None)
+        self.client.force_login(service.project.owned_by)
+        consulting = factories.service_types().consulting
+
+        response = self.client.get(
+            service.urls["assign_service_type"] + f"?service_type={consulting.pk}"
+        )
+        self.assertEqual(response.status_code, 405)
+        service.refresh_from_db()
+        self.assertIsNone(service.effort_rate)
 
     def test_assign_service_type_rules(self):
         """Assigning a service type follows the service form's rules: invoiced
@@ -1237,21 +1250,21 @@ class ProjectsTest(TestCase):
         for service in [invoiced, offered, flat]:
             with self.subTest(service=service):
                 rate = service.effort_rate
-                self.client.get(
-                    service.urls["assign_service_type"]
-                    + f"?service_type={consulting.pk}"
+                self.client.post(
+                    service.urls["assign_service_type"],
+                    {"service_type": consulting.pk},
                 )
                 service.refresh_from_db()
                 self.assertEqual(service.effort_rate, rate)
 
-        for query in [
-            "",
-            "?service_type=",
-            "?service_type=abc",
-            "?service_type=999999",
+        for data in [
+            {},
+            {"service_type": ""},
+            {"service_type": "abc"},
+            {"service_type": "999999"},
         ]:
-            with self.subTest(query=query):
-                response = self.client.get(invoiced.urls["assign_service_type"] + query)
+            with self.subTest(data=data):
+                response = self.client.post(invoiced.urls["assign_service_type"], data)
                 self.assertEqual(response.status_code, 404)
 
     def test_assign_service_type_discount(self):
@@ -1271,9 +1284,9 @@ class ProjectsTest(TestCase):
         offer.save()
         self.client.force_login(offer.project.owned_by)
 
-        self.client.get(
-            service.urls["assign_service_type"]
-            + f"?service_type={types.administration.pk}"
+        self.client.post(
+            service.urls["assign_service_type"],
+            {"service_type": types.administration.pk},
         )
         service.refresh_from_db()
         self.assertEqual(service.effort_rate, 250)

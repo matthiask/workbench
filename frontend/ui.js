@@ -35,6 +35,9 @@ on("show.bs.dropdown", "[data-service-actions]", (_e, button) => {
   for (const link of menu.querySelectorAll("a[href]")) {
     link.href = link.getAttribute("href").replaceAll(placeholder, pk)
   }
+  for (const form of menu.querySelectorAll("form[action]")) {
+    form.action = form.getAttribute("action").replaceAll(placeholder, pk)
+  }
 })
 
 // Long lists show the other entries on request (_show_more.html)
