@@ -1,8 +1,8 @@
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.utils.translation import gettext as _
 
 from workbench.notes.forms import NoteForm
-from workbench.tools.modals import is_modal, modal_redirect
+from workbench.tools.modals import modal_or_redirect
 
 
 def add_note(request):
@@ -11,9 +11,7 @@ def add_note(request):
         if form.is_valid():
             # Scroll to the new note
             url = form.save().get_absolute_url()
-            if is_modal(request):
-                return modal_redirect(url)
-            return redirect(url)
+            return modal_or_redirect(request, url)
     else:
         form = NoteForm(
             request=request,

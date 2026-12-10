@@ -6,6 +6,8 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.translation import activate, gettext as _
 
+from workbench.tools.modals import is_modal
+
 
 def set_user_name(user, *, token=None):
     """The user the audit log records for changes, a user or a name
@@ -35,7 +37,7 @@ def is_navigation(request):
     return (
         request.method == "GET"
         and request.headers.get("sec-fetch-mode", "navigate") == "navigate"
-        and "hx-modal" not in request.headers
+        and not is_modal(request)
     )
 
 

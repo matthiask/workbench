@@ -3,14 +3,14 @@ import json
 import vanilla
 from django.contrib import messages
 from django.http import HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import classonlymethod
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.services.models import ServiceType
-from workbench.tools.modals import is_modal, modal_saved
+from workbench.tools.modals import is_modal, modal_saved, refused
 
 
 class ToolsMixin:
@@ -93,7 +93,7 @@ class ListView(ToolsMixin, vanilla.ListView):
         if (
             set(request.GET)
             - set(self.search_form.fields)
-            # Also see workbench.js
+            # Also see frontend/shortcuts.js
             - {"disposition", "error", "export", "page"}
         ):
             messages.warning(request, _("Invalid parameters to form."))
@@ -135,9 +135,7 @@ class CreateView(ToolsMixin, vanilla.CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if not self.model.allow_create(request):
-            return (
-                render(request, "modal.html") if is_modal(request) else redirect("../")
-            )
+            return refused(request, "../")
         url = self.model.get_redirect_url(None, request)
         if url:
             return redirect(url)
@@ -154,7 +152,7 @@ class CreateView(ToolsMixin, vanilla.CreateView):
         )
 
         if is_modal(self.request):
-            response = modal_saved("Thanks")
+            response = modal_saved()
             # E.g. the timer selects the service it created
             response["X-Object-Id"] = self.object.pk
             return response
@@ -183,11 +181,7 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
         if not self.object.allow_update(self.object, request):
-            return (
-                render(request, "modal.html")
-                if is_modal(request)
-                else redirect(self.object)
-            )
+            return refused(request, self.object)
         url = self.model.get_redirect_url(self.object, request)
         if url:
             return redirect(url)
@@ -216,7 +210,7 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
             ),
         )
         if is_modal(self.request):
-            return modal_saved("Thanks")
+            return modal_saved()
         return redirect(self.get_success_url())
 
 
@@ -230,11 +224,7 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         if allow_delete is True:
             pass  # Fine!
         elif allow_delete is False:
-            return (
-                render(request, "modal.html")
-                if is_modal(request)
-                else redirect(self.object)
-            )
+            return refused(request, self.object)
         else:
             assert self.delete_form_class, (
                 "delete_form_class must be set if allow_delete returns None"

@@ -2,12 +2,10 @@ from enum import Enum, StrEnum, auto
 from functools import wraps
 
 from django.contrib import messages
-from django.http import HttpResponseRedirect
-from django.shortcuts import render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
-from workbench.tools.modals import is_modal
+from workbench.tools.modals import refused
 
 
 def feature_required(feature):
@@ -22,9 +20,7 @@ def feature_required(feature):
                     feature=LABELS[feature]["label"]
                 ),
             )
-            if is_modal(request):
-                return render(request, "modal.html")
-            return HttpResponseRedirect("/")
+            return refused(request, "/")
 
         return require_feature
 

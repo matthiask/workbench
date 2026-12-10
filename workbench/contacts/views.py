@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.db.models import Prefetch
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
@@ -11,7 +11,7 @@ from workbench.contacts.merge import (
 )
 from workbench.contacts.models import Organization, Person
 from workbench.generic import ListView
-from workbench.tools.modals import is_modal, modal_redirect
+from workbench.tools.modals import modal_or_redirect, modal_redirect
 from workbench.tools.vcard import person_to_vcard, render_vcard_response
 
 
@@ -64,9 +64,7 @@ def merge(request, pk, *, model, form_class):
         url = request.GET.get("next")
         if not url_has_allowed_host_and_scheme(url, allowed_hosts=None):
             url = keep.get_absolute_url()
-        if is_modal(request):
-            return modal_redirect(url)
-        return redirect(url)
+        return modal_or_redirect(request, url)
     return render(
         request,
         "modalform.html",

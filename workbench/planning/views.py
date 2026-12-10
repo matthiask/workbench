@@ -152,7 +152,7 @@ def planning_batch_update(request, *, pk):
     )
     if form.is_valid():
         form.process()
-        return modal_saved("OK")
+        return modal_saved()
     return render(request, "planning/batch_update.html", {"form": form})
 
 

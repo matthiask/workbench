@@ -16,7 +16,7 @@ from workbench.reporting.utils import sum_of
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
 from workbench.tools.formats import Z1, hours
 from workbench.tools.forms import Form, ModelForm
-from workbench.tools.modals import is_modal, modal_saved
+from workbench.tools.modals import is_modal, modal_saved, refused
 from workbench.tools.validation import filter_form, monday
 
 
@@ -183,11 +183,7 @@ def split_timestamp(request, pk):
     slice = timestamp.slice()
     if not slice or not slice.split_url:
         messages.error(request, _("This timestamp cannot be split."))
-        return (
-            render(request, "modal.html")
-            if is_modal(request)
-            else HttpResponseRedirect(reverse("timestamps"))
-        )
+        return refused(request, reverse("timestamps"))
 
     form = SplitTimestampForm(
         request.POST if request.method == "POST" else None,
@@ -198,7 +194,7 @@ def split_timestamp(request, pk):
         form.save(timestamp)
         messages.success(request, _("The timestamp has been split successfully."))
         if is_modal(request):
-            return modal_saved("Thanks")
+            return modal_saved()
         return HttpResponseRedirect(reverse("timestamps"))
 
     return render(
