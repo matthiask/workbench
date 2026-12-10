@@ -2,7 +2,6 @@ import datetime as dt
 import json
 
 from django.contrib import messages
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -16,6 +15,7 @@ from workbench.planning.forms import PlannedWorkBatchForm
 from workbench.planning.models import PlannedWork
 from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.projects.models import Campaign, Project
+from workbench.tools.modals import modal_saved
 from workbench.tools.validation import in_days
 
 
@@ -157,7 +157,7 @@ def planning_batch_update(request, *, pk, kind):
     form = PlannedWorkBatchForm(**kw)
     if form.is_valid():
         form.process()
-        return HttpResponse("OK", status=202)
+        return modal_saved(202, "OK")
     return render(request, "planning/batch_update.html", {"form": form})
 
 

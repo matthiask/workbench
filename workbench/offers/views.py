@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.http import Http404, JsonResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext
 
@@ -10,6 +10,7 @@ from workbench.offers.forms import OfferCopyForm, OfferDeleteForm
 from workbench.offers.history import YEARS, offer_states, state_by_event_id
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
+from workbench.tools.modals import modal_redirect
 from workbench.tools.pdf import offer_filename, offers_filename, pdf_response
 
 
@@ -143,7 +144,7 @@ def copy_offer(request, pk):
     )
     if form.is_valid():
         new = offer.copy_to(project=form.cleaned_data["project"], owned_by=request.user)
-        return JsonResponse({"redirect": new.get_absolute_url()}, status=299)
+        return modal_redirect(new.get_absolute_url())
     return render(
         request,
         "generic/select_object.html",

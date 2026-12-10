@@ -1,10 +1,10 @@
 from django.contrib import messages
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from workbench.deals.forms import RelatedOfferForm, RelatedProjectForm
 from workbench.deals.models import Deal
+from workbench.tools.modals import is_modal, modal_saved
 
 
 def add_offer(request, pk):
@@ -19,7 +19,7 @@ def add_offer(request, pk):
             _("Successfully added the offer %(offer)s as a related offer.")
             % {"offer": offer},
         )
-        return HttpResponse("OK", status=201)
+        return modal_saved(201, "OK")
 
     return render(
         request,
@@ -32,7 +32,7 @@ def remove_offer(request, pk):
     """Unlink an offer: at once, in a modal showing the warning for accepted
     offers"""
     deal = get_object_or_404(Deal, pk=pk)
-    modal = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    modal = is_modal(request)
     if request.method != "POST" and not modal:
         return redirect(deal)
     form = RelatedOfferForm(
@@ -48,7 +48,7 @@ def remove_offer(request, pk):
             _("Successfully removed the offer %(offer)s as a related offer.")
             % {"offer": offer},
         )
-        return HttpResponse("OK", status=201) if modal else redirect(deal)
+        return modal_saved(201, "OK") if modal else redirect(deal)
     if modal:
         if request.method != "POST":
             form.is_valid()
@@ -75,7 +75,7 @@ def add_project(request, pk):
             request,
             _("Successfully linked the project %(project)s.") % {"project": project},
         )
-        return HttpResponse("OK", status=201)
+        return modal_saved(201, "OK")
 
     return render(
         request,
@@ -88,7 +88,7 @@ def remove_project(request, pk):
     """Unlink a project in a modal showing the warnings: from accepted deals,
     and from open deals when its accepted offers then count on their own"""
     deal = get_object_or_404(Deal, pk=pk)
-    modal = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    modal = is_modal(request)
     if request.method != "POST" and not modal:
         return redirect(deal)
     form = RelatedProjectForm(
@@ -103,7 +103,7 @@ def remove_project(request, pk):
             request,
             _("Successfully unlinked the project %(project)s.") % {"project": project},
         )
-        return HttpResponse("OK", status=201) if modal else redirect(deal)
+        return modal_saved(201, "OK") if modal else redirect(deal)
     if modal:
         if request.method != "POST":
             form.is_valid()

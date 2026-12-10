@@ -2,7 +2,7 @@ import json
 
 import vanilla
 from django.contrib import messages
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import classonlymethod
 from django.utils.functional import cached_property
@@ -10,6 +10,7 @@ from django.utils.text import capfirst
 from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.services.models import ServiceType
+from workbench.tools.modals import is_modal, modal_saved
 
 
 class ToolsMixin:
@@ -135,7 +136,7 @@ class CreateView(ToolsMixin, vanilla.CreateView):
     def dispatch(self, request, *args, **kwargs):
         if not self.model.allow_create(request):
             return (
-                render(request, "modal.html") if request.is_ajax() else redirect("../")
+                render(request, "modal.html") if is_modal(request) else redirect("../")
             )
         url = self.model.get_redirect_url(None, request)
         if url:
@@ -152,8 +153,8 @@ class CreateView(ToolsMixin, vanilla.CreateView):
             ),
         )
 
-        if self.request.is_ajax():
-            response = HttpResponse("Thanks", status=201)  # Created
+        if is_modal(self.request):
+            response = modal_saved(201, "Thanks")
             # E.g. the timer selects the service it created
             response["X-Object-Id"] = self.object.pk
             return response
@@ -184,7 +185,7 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
         if not self.object.allow_update(self.object, request):
             return (
                 render(request, "modal.html")
-                if request.is_ajax()
+                if is_modal(request)
                 else redirect(self.object)
             )
         url = self.model.get_redirect_url(self.object, request)
@@ -214,8 +215,8 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
                 % {"class": self.object._meta.verbose_name, "object": self.object}
             ),
         )
-        if self.request.is_ajax():
-            return HttpResponse("Thanks", status=202)  # Accepted
+        if is_modal(self.request):
+            return modal_saved(202, "Thanks")
         return redirect(self.get_success_url())
 
 
@@ -231,7 +232,7 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         elif allow_delete is False:
             return (
                 render(request, "modal.html")
-                if request.is_ajax()
+                if is_modal(request)
                 else redirect(self.object)
             )
         else:
@@ -275,8 +276,8 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         # Consequences of deleting which should be checked by hand
         for message in getattr(self.object, "delete_warnings", ()):
             messages.warning(self.request, message)
-        if request.is_ajax():
-            return HttpResponse(status=204)  # No content
+        if is_modal(request):
+            return modal_saved(204)
         return redirect(getattr(form, "success_url", None) or self.get_success_url())
 
     def get_context_data(self, **kwargs):

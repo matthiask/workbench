@@ -5,7 +5,7 @@ from collections import defaultdict
 from django import forms
 from django.contrib import messages
 from django.db.models.functions import Coalesce
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -31,6 +31,7 @@ from workbench.awt.reporting import (
     suggested_absence_days,
     working_time_by_week,
 )
+from workbench.tools.modals import is_modal, modal_saved
 from workbench.tools.validation import filter_form, monday
 
 
@@ -276,8 +277,8 @@ def confirm_absence(request, pk):
     absence.confirm(request.user)
     absence.save()
     messages.success(request, _("The absence has been confirmed."))
-    if request.is_ajax():
-        return HttpResponse(status=202)  # Accepted, reloads the page
+    if is_modal(request):
+        return modal_saved(202)
     return redirect(absence.urls["list"] + "?s=unconfirmed")
 
 

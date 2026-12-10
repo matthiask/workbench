@@ -18,6 +18,7 @@ from workbench.tools.formats import (
     hours_and_minutes,
     local_date_format,
 )
+from workbench.tools.modals import is_modal
 from workbench.tools.models import HoursField, Model, MoneyField, SearchQuerySet
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import logbook_lock, monday, raise_if_errors
@@ -108,7 +109,7 @@ class LoggedHours(Model):
 
     @classmethod
     def get_redirect_url(cls, instance, request):
-        if not request.is_ajax():
+        if not is_modal(request):
             return cls.urls["list"] + "?project={}".format(
                 instance.service.project_id if instance else ""
             )
@@ -209,7 +210,7 @@ class LoggedCost(Model):
 
     @classmethod
     def get_redirect_url(cls, instance, request):
-        if not request.is_ajax():
+        if not is_modal(request):
             return cls.urls["list"] + "?project={}".format(
                 instance.service.project_id if instance else ""
             )

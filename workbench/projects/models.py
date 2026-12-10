@@ -20,6 +20,7 @@ from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
 from workbench.services.models import ServiceBase
 from workbench.tools.formats import Z1, Z2, currency, local_date_format
+from workbench.tools.modals import is_modal
 from workbench.tools.models import Model, MoneyField, SearchQuerySet
 from workbench.tools.search import refresh_fts
 from workbench.tools.urls import model_urls
@@ -1100,7 +1101,7 @@ class Service(ServiceBase):
 
     @classmethod
     def get_redirect_url(cls, instance, request):
-        if not request.is_ajax():
+        if not is_modal(request):
             return instance.get_absolute_url() if instance else "projects_project_list"
         return None
 

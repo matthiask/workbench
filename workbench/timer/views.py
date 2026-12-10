@@ -4,7 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.contrib import messages
 from django.db.models import Sum
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.timezone import make_aware
@@ -16,6 +16,7 @@ from workbench.accounts.models import User
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
 from workbench.tools.formats import hours, local_date_format
 from workbench.tools.forms import Form, ModelForm
+from workbench.tools.modals import is_modal, modal_saved
 from workbench.tools.validation import filter_form, monday
 
 
@@ -219,7 +220,7 @@ def split_timestamp(request, pk):
         messages.error(request, _("This timestamp cannot be split."))
         return (
             render(request, "modal.html")
-            if request.is_ajax()
+            if is_modal(request)
             else HttpResponseRedirect(reverse("timestamps"))
         )
 
@@ -231,8 +232,8 @@ def split_timestamp(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save(timestamp)
         messages.success(request, _("The timestamp has been split successfully."))
-        if request.is_ajax():
-            return HttpResponse("Thanks", status=201)
+        if is_modal(request):
+            return modal_saved(201, "Thanks")
         return HttpResponseRedirect(reverse("timestamps"))
 
     return render(

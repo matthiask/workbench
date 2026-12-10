@@ -5,13 +5,13 @@ from django.http import HttpRequest
 from django.shortcuts import render
 from django.urls import reverse
 
+from workbench.tools.modals import is_modal
+
 
 FALLBACKS = None
 
 
-HttpRequest.is_ajax = lambda self: (
-    self.META.get("HTTP_X_REQUESTED_WITH") == "XMLHttpRequest"
-)
+HttpRequest.is_ajax = is_modal
 
 
 def initialize_fallbacks():

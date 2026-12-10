@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.db.models import Prefetch
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -12,6 +11,7 @@ from workbench.contacts.merge import (
 )
 from workbench.contacts.models import Organization, Person
 from workbench.generic import ListView
+from workbench.tools.modals import is_modal, modal_redirect
 from workbench.tools.vcard import person_to_vcard, render_vcard_response
 
 
@@ -30,9 +30,7 @@ class OrganizationListView(ListView):
 def select(request):
     form = PersonAutocompleteForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
-        return JsonResponse(
-            {"redirect": form.cleaned_data["person"].get_absolute_url()}, status=299
-        )
+        return modal_redirect(form.cleaned_data["person"].get_absolute_url())
     return render(
         request,
         "generic/select_object.html",
@@ -66,8 +64,8 @@ def merge(request, pk, *, model, form_class):
         url = request.GET.get("next")
         if not url_has_allowed_host_and_scheme(url, allowed_hosts=None):
             url = keep.get_absolute_url()
-        if request.is_ajax():
-            return JsonResponse({"redirect": url}, status=299)
+        if is_modal(request):
+            return modal_redirect(url)
         return redirect(url)
     return render(
         request,

@@ -4,7 +4,7 @@ from collections import defaultdict
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import F
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -16,6 +16,7 @@ from workbench.invoices import sending
 from workbench.invoices.forms import SendReminderForm
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
+from workbench.tools.modals import modal_saved
 from workbench.tools.pdf import invoice_filename, pdf_response
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -204,7 +205,7 @@ def send_reminder(request, customer_id, contact_id):
 
     if form.is_valid():
         form.process()
-        return HttpResponse("OK", status=202)
+        return modal_saved(202, "OK")
 
     return render(
         request,
@@ -242,4 +243,4 @@ class SendInvoiceView(generic.UpdateView):
                 form.cleaned_data["email"]
             ),
         )
-        return HttpResponse("Sent", status=202)
+        return modal_saved(202, "Sent")

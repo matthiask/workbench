@@ -3,10 +3,11 @@ from django.utils.translation import gettext as _
 
 from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.templatetags.workbench import h
+from workbench.tools.modals import is_modal
 
 
 def create(request, *, viewname):
-    if not request.is_ajax():
+    if not is_modal(request):
         return redirect("/")
     form = ProjectAutocompleteForm(
         request.POST if request.method == "POST" else None, logging=True

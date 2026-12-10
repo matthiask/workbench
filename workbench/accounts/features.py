@@ -7,6 +7,8 @@ from django.shortcuts import render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
+from workbench.tools.modals import is_modal
+
 
 def feature_required(feature):
     def decorator(view):
@@ -20,7 +22,7 @@ def feature_required(feature):
                     feature=LABELS[feature]["label"]
                 ),
             )
-            if request.is_ajax():
+            if is_modal(request):
                 return render(request, "modal.html")
             return HttpResponseRedirect("/")
 
