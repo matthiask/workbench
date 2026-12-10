@@ -1,6 +1,5 @@
 import datetime as dt
 import html
-import re
 from decimal import Decimal
 from typing import Literal
 
@@ -969,24 +968,12 @@ class RelatedOffers(InputSchema):
     )
 
 
-OFFER_CODE = re.compile(r"^(?P<year>\d{4})-(?P<project>\d+)-o(?P<offer>\d+)$")
-
-
 def _offer(value):
     """The offer with this ID or code, or ``None``"""
-    offers = Offer.objects.select_related("project")
-    if value.isascii() and value.isdigit():
-        return offers.filter(pk=value).first()
-    if not (match := OFFER_CODE.match(value.casefold())):
+    try:
+        return by_id_or_code(Offer.objects.select_related("project"), value)
+    except Http404:
         return None
-    year = int(match["year"])
-    # The code contains the year of the project in UTC
-    candidates = offers.filter(
-        _code=match["offer"],
-        project___code=match["project"],
-        project__created_at__year__in=[year - 1, year, year + 1],
-    )
-    return next((offer for offer in candidates if offer.code == value), None)
 
 
 def _project(value):
