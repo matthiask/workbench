@@ -1,4 +1,3 @@
-import * as bootstrap from "bootstrap"
 import "@fontsource-variable/inter"
 import "./styles/main.scss"
 
@@ -25,7 +24,6 @@ import { runOnLoad } from "./utils.js"
 // The other bundles (timer, planning) use window.openModal and
 // window.showModal, see modal.js; window.addInlineForm is called by
 // templates, see formsets.js.
-window.bootstrap = bootstrap
 
 // Widgets of the page, those of dialogs and added forms are initialized
 // when they appear (modal.js, formsets.js)
