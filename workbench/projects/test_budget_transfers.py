@@ -256,6 +256,33 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(overall["delta_positive"], 6000)
         self.assertEqual(overall["delta_beyond_offer"], 6000)
 
+    def test_delta_beyond_offers_when_the_whole_offer_is_transferred(self):
+        """Transferring exactly the accepted offers' total away leaves nothing
+        sold, all work on the source is beyond the offers"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(10000), hours=120)
+        source.closed_on = None
+        source.save()
+        offer = factories.OfferFactory.create(
+            project=source, status=factories.Offer.ACCEPTED
+        )
+        factories.ServiceFactory.create(
+            project=source, offer=offer, cost=Decimal(10000)
+        )
+        offer.save()
+        BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=factories.ProjectFactory.create(owned_by=user),
+            title="Re-Konzeption",
+            amount=Decimal(10000),
+            created_by=user,
+        )
+
+        overall = project_budget_statistics([source])["overall"]
+        self.assertEqual(overall["sold"], 0)
+        self.assertEqual(overall["delta_positive"], 12000)
+        self.assertEqual(overall["delta_beyond_offer"], 12000)
+
     def test_no_invoices_filter_leaves_out_covered_targets(self):
         """Projects whose work is covered by incoming budget transfers have
         nothing to invoice"""

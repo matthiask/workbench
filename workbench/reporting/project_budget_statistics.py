@@ -89,6 +89,9 @@ def project_budget_statistics(projects, *, cutoff_date=None):
     transferred = BudgetTransfer.objects.filter(
         to_project__isnull=False, created_at__lte=cutoff_dttm
     ).adjustments(projects=projects)
+    # Projects with accepted offers or budget transfers have a budget, even
+    # when transfers bring it to zero (before the defaultdicts fill up)
+    with_budget = set(accepted) | set(budget_adjustments)
 
     statistics = [
         {
@@ -153,7 +156,7 @@ def project_budget_statistics(projects, *, cutoff_date=None):
         return max(min(s["delta"], projected, projected - invoiced), Z2)
 
     def beyond_offer(s):
-        if not s["sold"]:
+        if s["project"].id not in with_budget:
             return Z2
         # Invoiced including the transfers, like the delta
         invoiced = s["invoiced"] + s["transferred"]
