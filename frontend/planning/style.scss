@@ -188,6 +188,14 @@
   background-color: var(--this-week);
 }
 
+// The week rows of the scale are lower than the small text's line height:
+// fill them exactly, so that the highlight of this week sits evenly around
+// the labels
+.planning--sticky-header
+  .planning--scale:is(.planning--small, .planning--smaller) {
+  line-height: 16px;
+}
+
 .planning--scale.is-this-week {
   background-color: var(--this-week);
   color: var(--bs-body-color);
