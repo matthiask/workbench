@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:09+0100\n"
+"POT-Creation-Date: 2026-12-10 07:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7231,8 +7231,8 @@ msgstr "Öffne ein Projekt wieder, indem du sein Abschlussdatum löschst; Erfass
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
-msgid "These projects have had no activity for 120 days and will be closed unless something happens on them:"
-msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert. Sie werden geschlossen, ausser es passiert etwas darauf:"
+msgid "These projects are old and will be closed unless something happens on them:"
+msgstr "Diese Projekte sind alt und werden geschlossen, ausser es passiert etwas darauf:"
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
@@ -7243,6 +7243,11 @@ msgstr "Wird geschlossen am"
 #: workbench/templates/projects/old_projects_mail.txt
 msgid "last activity"
 msgstr "letzte Aktivität"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "paid until"
+msgstr "bezahlt bis"
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
@@ -7266,8 +7271,13 @@ msgstr "Damit ein Projekt offen bleibt, arbeite daran: Erfasse die Zeit, die du 
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt
-msgid "These projects have had no activity for 120 days but aren't closed automatically:"
-msgstr "Auf diesen Projekten ist seit 120 Tagen nichts passiert, sie werden aber nicht automatisch geschlossen:"
+msgid "These projects are old but aren't closed automatically:"
+msgstr "Diese Projekte sind alt, werden aber nicht automatisch geschlossen:"
+
+#: workbench/templates/projects/old_projects_mail.html
+#: workbench/templates/projects/old_projects_mail.txt
+msgid "Projects are old after 120 days without activity, those paid in advance as soon as their paid period ended without activity since."
+msgstr "Projekte gelten nach 120 Tagen ohne Aktivität als alt, im Voraus bezahlte, sobald ihre Leistungsperiode abgelaufen ist und seither nichts passiert ist."
 
 #: workbench/templates/projects/old_projects_mail.html
 #: workbench/templates/projects/old_projects_mail.txt

@@ -596,6 +596,33 @@ class ClosingMailsTest(TestCase):
         self.assertIn("Wartung Beispiel AG", message.body)
         self.assertIn("Wartung Beispiel AG", html_mail(message))
 
+    def test_announcement_of_paid_service_periods(self):
+        """Projects paid in advance are announced when their period ended,
+        the mail says so instead of 120 days without activity"""
+        project = factories.ProjectFactory.create(
+            created_at=LONG_AGO, type=Project.MAINTENANCE
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=5000,
+            invoiced_on=dt.date(2026, 1, 5),
+            due_on=dt.date(2026, 2, 4),
+            service_period_from=dt.date(2026, 1, 1),
+            service_period_until=dt.date(2026, 10, 26),
+            status=Invoice.PAID,
+            closed_on=dt.date(2026, 1, 20),
+        )
+        old_project(owned_by=project.owned_by)
+        close_old_projects(today=MONDAY)
+        (message,) = mail.outbox
+        for body in [message.body, html_mail(message)]:
+            self.assertNotIn("no activity for 120 days", body)
+            self.assertEqual(body.lower().count("paid until"), 1)
+            self.assertIn("26.10.2026", body)
+
     def test_closing_type_in_installations_language(self):
         """The closing type of closed projects is created in the
         installation's language, also when someone closing a project by

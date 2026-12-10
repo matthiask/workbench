@@ -16,13 +16,18 @@
   {% endif %}
   {% if to_close %}
     <h2 style="margin: {% if closed %}28px{% else %}0{% endif %} 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
-      {% translate "These projects have had no activity for 120 days and will be closed unless something happens on them:" %}
+      {% translate "These projects are old and will be closed unless something happens on them:" %}
     </h2>
     {% for row in to_close %}
       {% translate "Closes on" as closes_on %}
       {% translate "last activity" as last_activity %}
       {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.customer %}
-      {% mail_amounts closes_on row.closes_on|local_date_format last_activity|capfirst row.last_activity|local_date_format %}
+      {% if row.paid_until %}
+        {% translate "paid until" as paid_until %}
+        {% mail_amounts closes_on row.closes_on|local_date_format paid_until|capfirst row.paid_until|local_date_format last_activity|capfirst row.last_activity|local_date_format %}
+      {% else %}
+        {% mail_amounts closes_on row.closes_on|local_date_format last_activity|capfirst row.last_activity|local_date_format %}
+      {% endif %}
       {% if row.offers %}<div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
           {% translate "Offers which will be declined or discarded" %}: {{ row.offers|plain_list }}
         </div>{% endif %}
@@ -41,7 +46,7 @@
   {% endif %}
   {% if stale %}
     <h2 style="margin: {% if closed or to_close %}28px{% else %}0{% endif %} 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
-      {% translate "These projects have had no activity for 120 days but aren't closed automatically:" %}
+      {% translate "These projects are old but aren't closed automatically:" %}
     </h2>
     {% for row in stale %}
       {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.customer %}
@@ -51,6 +56,9 @@
     {% endfor %}
   {% endif %}
   {% if to_close or stale %}
+    <p style="margin: 12px 0 0; color: #686b70; font-size: 13px">
+      {% translate "Projects are old after 120 days without activity, those paid in advance as soon as their paid period ended without activity since." %}
+    </p>
     {% url 'projects_project_list' as list_url %}
     {% translate "All projects to be closed" as label %}
     {% include "mails/_button.html" with url=WORKBENCH.URL|add:list_url|add:"?s=to-be-closed" label=label %}

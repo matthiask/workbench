@@ -284,7 +284,8 @@ def old_projects(today=None, *, projects=None):
     as two lists of rows: ``to_close`` (nothing is left to do
     which closing would lose) and ``stale`` (with the ``reasons`` keeping
     them open). Rows have the ``project``, its ``last_activity``, the
-    ``work`` not invoiced and its open ``offers``."""
+    ``work`` not invoiced and its open ``offers``; ``paid_until`` is the end
+    of the service period paid in advance if that made it old."""
     today = today or dt.date.today()
     projects = list(
         (Project.objects.all() if projects is None else projects)
@@ -305,9 +306,15 @@ def old_projects(today=None, *, projects=None):
         "service_period_until",
     )
 
-    def is_old(project):
+    def paid_until(project):
+        """The end of the period paid in advance if nothing happened since"""
         period = periods.get(project.id)
         if period is not None and activity[project.id] <= period:
+            return period
+        return None
+
+    def is_old(project):
+        if period := paid_until(project):
             return period < today
         # Activity since the period ended: the usual 120 days
         return (today - activity[project.id]).days >= INACTIVE_DAYS
@@ -329,6 +336,7 @@ def old_projects(today=None, *, projects=None):
         row = {
             "project": project,
             "last_activity": activity[project.id],
+            "paid_until": paid_until(project),
             "work": work[project.id],
             "heads_up": work[project.id]["value"] >= settings.CLOSING_HEADS_UP,
             "offers": offers[project.id],

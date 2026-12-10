@@ -79,7 +79,8 @@ ohne Aktivität (Stunden, Kosten, nicht stornierte Rechnungen, Offerten) seit 12
 werden ihrem Owner montags angekündigt und zwei Wochen später
 geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
-Aktivität seither abgelaufen ist. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
+Aktivität seither abgelaufen ist; das Mail sagt, bis wann sie bezahlt
+sind. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
 abgelehnt (ausser die akzeptierter Geschäfte) und Geschäfte, deren Offerten dann alle abgelehnt sind oder die nur das
 Projekt verknüpfen, auch (ausser sie sind mit einem anderen offenen Projekt verknüpft, z.B. der
