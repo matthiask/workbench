@@ -1455,6 +1455,31 @@ class BudgetTransferForm(ModelForm):
                 code="budget-transfer-beyond-offers",
             )
 
+        if to_project and (
+            without_rate := to_project.services
+            .filter(
+                Q(effort_rate__isnull=True) | Q(effort_rate=0),
+                Q(effort_hours__gt=0) | Q(loggedhours__isnull=False),
+            )
+            .distinct()
+            .order_by("position", "pk")
+        ):
+            # The budget statistics value their hours at 0, the transferred
+            # budget would count as accruals of the target project
+            self.add_warning(
+                _(
+                    "Services of %(project)s have no hourly rate: %(services)s."
+                    " The budget statistics value their hours at 0, so the"
+                    " transferred budget counts as accruals. Set their hourly"
+                    " rates. Are you sure?"
+                )
+                % {
+                    "project": to_project,
+                    "services": ", ".join(service.title for service in without_rate),
+                },
+                code="budget-transfer-services-without-rate",
+            )
+
         return data
 
     def invoiced_amount(self):

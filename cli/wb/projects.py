@@ -559,7 +559,9 @@ def create_budget_transfer(project_id, dry_run, ignore_warnings, as_json, **valu
     """Move budget away from a project (by ID or code)
 
     Moving more than the project's gross margin or its accepted offers
-    warns (budget-transfer-too-large, budget-transfer-beyond-offers)."""
+    warns (budget-transfer-too-large, budget-transfer-beyond-offers), so
+    do services of the target project without hourly rate
+    (budget-transfer-services-without-rate)."""
     changes = _budget_transfer_changes(**values)
     for option in ["title", "amount"]:
         if option not in changes:

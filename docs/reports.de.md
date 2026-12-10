@@ -42,7 +42,10 @@ Daten.
   verrechnet (Abgrenzungen). Stunden auf Leistungen, deren Stundensatz
   fehlt, werden nicht bewertet und separat aufgeführt.
   Budgetverschiebungen zählen als verrechnet auf dem Projekt, das die
-  Arbeit leistet, sobald ihr Zielprojekt angegeben ist. Verschieben lässt
+  Arbeit leistet, sobald ihr Zielprojekt angegeben ist. Gib den
+  Leistungen des Zielprojekts einen Stundenansatz, sonst sind ihre Stunden
+  nichts wert und das verschobene Budget zählt als Abgrenzung (die
+  Verschiebung warnt). Verschieben lässt
   sich nur Budget, das auf einem Projekt verrechnet wurde, und nur einmal:
   Verschiebungen lassen sich nicht verketten. Rechnungen stornieren,
   gutschreiben oder kürzen wird abgelehnt, solange ihr Budget verschoben

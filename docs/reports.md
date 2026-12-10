@@ -38,7 +38,9 @@ computed: which records count, which fields and dates.
   difference: work not invoiced yet, or invoiced ahead (accruals). Hours
   on services whose rate is undefined aren't valued and are listed separately.
   Budget transfers count as invoiced on the project which does the work
-  as soon as their target project is named. Only budget which has been
+  as soon as their target project is named. Give the target's services
+  an hourly rate, otherwise their hours are worth nothing and the
+  transferred budget counts as accruals (the transfer warns). Only budget which has been
   invoiced on a project can be transferred away, and only once:
   transfers aren't chained. Cancelling, crediting or lowering invoices is
   refused while their budget is transferred away; lower or delete the

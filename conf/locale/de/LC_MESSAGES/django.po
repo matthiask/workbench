@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 09:32+0100\n"
+"POT-Creation-Date: 2026-12-10 11:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5235,6 +5235,11 @@ msgstr "Wenn Du %(amount)s wegschiebst, bleibt %(project)s mit einem negativen B
 #, python-format
 msgid "Moving %(amount)s away exceeds the accepted offers of %(project)s (%(sold)s after other transfers). The budget statistics would count all its work which isn't invoiced as beyond the offer. Are you sure?"
 msgstr "Wenn Du %(amount)s wegschiebst, übersteigt das die akzeptierten Offerten von %(project)s (%(sold)s nach anderen Budgetverschiebungen). Die Projektbudgetstatistik zählt dann alle nicht verrechnete Arbeit als über die Offerte hinaus. Bist Du sicher?"
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Services of %(project)s have no hourly rate: %(services)s. The budget statistics value their hours at 0, so the transferred budget counts as accruals. Set their hourly rates. Are you sure?"
+msgstr "Leistungen von %(project)s haben keinen Stundenansatz: %(services)s. Die Projektbudgetstatistik bewertet ihre Stunden mit 0, das verschobene Budget zählt deshalb als Abgrenzung. Setze ihre Stundenansätze. Bist Du sicher?"
 
 #: workbench/projects/models.py
 msgid "is outreach"

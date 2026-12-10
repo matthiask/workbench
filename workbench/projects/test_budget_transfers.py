@@ -676,6 +676,42 @@ class BudgetTransferTest(TestCase):
         self.assertContains(response, "budget-transfer-beyond-offers")
         self.assertEqual(BudgetTransfer.objects.count(), 1)
 
+    def test_warns_about_services_without_rate_on_the_target(self):
+        """The budget statistics value hours without rate at 0, the transfer
+        would turn into accruals of the target project"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(12000), hours=40)
+        target = self.reconception_project(user=user, hours=40)
+        service = factories.ServiceFactory.create(
+            project=target, title="Weiterentwicklung", effort_rate=0
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_by=user, created_by=user, hours=5
+        )
+        self.client.force_login(user)
+
+        def transfer():
+            return self.client.post(
+                source.urls["createbudgettransfer"],
+                {
+                    "modal-to_project": target.pk,
+                    "modal-title": "Weiterentwicklung",
+                    "modal-amount": "1000",
+                    "modal-notes": "",
+                    WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
+                },
+                headers={"x-requested-with": "XMLHttpRequest"},
+            )
+
+        response = transfer()
+        self.assertContains(response, "budget-transfer-services-without-rate")
+        self.assertContains(response, "Weiterentwicklung")
+        self.assertFalse(BudgetTransfer.objects.exists())
+
+        service.effort_rate = 185
+        service.save()
+        self.assertEqual(transfer().status_code, 201)
+
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
     def test_requires_controlling(self):
         """The form shows the gross margin of the project, like the

@@ -738,7 +738,9 @@ class BudgetTransferFields(InputSchema):
     to_project: int | str | None = Field(
         default=None,
         description="ID or code of the project which does the work, null"
-        " only reserves the budget (it leaves the source project anyway).",
+        " only reserves the budget (it leaves the source project anyway)."
+        " Services of the target without hourly rate warn"
+        " (budget-transfer-services-without-rate).",
     )
     notes: str | None = None
 
