@@ -428,6 +428,7 @@ def logged_hours_create(
     form = LoggedHoursForm(
         values, project=service.project, request=request, prefix=None
     )
+    form.celebrate = False
     validate_form(form, ignore_warnings=ignore_warnings)
     return _save(form, request, _hours_out, dry_run=dry_run)
 

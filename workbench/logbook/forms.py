@@ -419,6 +419,9 @@ def past_year(day):
 @add_prefix("modal")
 class LoggedHoursForm(ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
+    # The next page view celebrates new hours; not the API's (``dry_run``
+    # would celebrate what's rolled back)
+    celebrate = True
 
     service_title = forms.CharField(label=_("title"), required=False, max_length=200)
     service_description = forms.CharField(
@@ -787,7 +790,9 @@ class LoggedHoursForm(ModelForm):
     def save(self):
         instance = super().save(commit=False)
         is_new = not instance.pk
-        celebrate_hours = is_new and instance.rendered_by == self.request.user
+        celebrate_hours = (
+            self.celebrate and is_new and instance.rendered_by == self.request.user
+        )
         hours_before = self.request.user.hours if celebrate_hours else None
         timestamp = None
         if is_new:

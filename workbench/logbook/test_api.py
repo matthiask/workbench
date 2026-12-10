@@ -10,6 +10,7 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.expenses.models import ExpenseReport
 from workbench.invoices.models import Invoice
+from workbench.logbook.celebrations import SESSION_KEY
 from workbench.logbook.models import Break, LoggedCost, LoggedHours
 from workbench.projects.models import Project
 from workbench.timer.models import Timestamp
@@ -188,6 +189,8 @@ class LogbookChangesAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertIsNone(response.json()["id"])
         self.assertEqual(LoggedHours.objects.count(), 0)
+        # Nothing to celebrate on the next page view
+        self.assertNotIn(SESSION_KEY, self.client.session)
 
         response = self.post("/api/logbook/hours/", data)
         self.assertEqual(response.status_code, 200, response.content)
