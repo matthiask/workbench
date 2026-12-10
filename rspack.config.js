@@ -15,12 +15,9 @@ module.exports = (env, argv) => {
 
   return {
     ...base,
-    entry: {
-      main: "./main.js",
-      timer: "./timer/index.js",
-      absences: "./absences/index.js",
-      planning: "./planning/index.js",
-    },
+    // rspack serve compiles dynamic imports lazily, but its requests to
+    // /_rspack/lazy/trigger end up in Django (the proxy takes everything)
+    lazyCompilation: false,
     devServer: devServer({ backendPort: env.backend }),
     module: {
       rules: [assetRule(), postcssRule(), sassRule(), swcWithReactRule()],
@@ -28,9 +25,6 @@ module.exports = (env, argv) => {
     plugins: truthy(
       cssExtractPlugin(),
       htmlSingleChunkPlugin("main"),
-      htmlSingleChunkPlugin("timer"),
-      htmlSingleChunkPlugin("absences"),
-      htmlSingleChunkPlugin("planning"),
       new rspack.DefinePlugin({
         "process.env.DRAGGABLE_DEBUG": JSON.stringify(false),
       }),

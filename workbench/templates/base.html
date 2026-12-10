@@ -281,7 +281,7 @@
       </div>
     </div>
   </nav>
-  <div class="container-fluid flex-grow-1" role="main">
+  <div class="container-fluid flex-grow-1" role="main" {% block main_attrs %}{% endblock %}>
     {% block uplink %}
       {% if view.model.urls.list and view.model.urls.list != request.path %}
         <a href="{{ view.model.urls.list }}" class="btn btn-quiet btn-sm uplink">

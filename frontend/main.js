@@ -30,3 +30,26 @@ window.bootstrap = bootstrap
 // Widgets of the page, those of dialogs and added forms are initialized
 // when they appear (modal.js, formsets.js)
 document.addEventListener("DOMContentLoaded", () => runOnLoad(document))
+
+// The apps are chunks of their own (with their CSS) loaded on their pages.
+// The script is deferred, the page is parsed already.
+const timer = document.querySelector('[data-app="timer"]')
+if (timer) {
+  import(/* webpackChunkName: "timer" */ "./timer/index.js").then(({ mount }) =>
+    mount(timer),
+  )
+}
+
+const planning = document.querySelector("#planning-root")
+if (planning) {
+  import(/* webpackChunkName: "planning" */ "./planning/index.js").then(
+    ({ mount }) => mount(planning),
+  )
+}
+
+const absences = document.querySelector("#absences-root")
+if (absences) {
+  import(/* webpackChunkName: "absences" */ "./absences/index.js").then(
+    ({ mount }) => mount(absences),
+  )
+}

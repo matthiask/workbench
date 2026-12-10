@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 
-{% load django_bootstrap5 rspack_assets static %}
+{% load django_bootstrap5 static %}
 
 {% block title %}Timer - {{ block.super }}{% endblock %}
+
+{% block main_attrs %}
+  data-app="timer"{% endblock main_attrs %}
 
 {% block js %}
   {{ block.super }}
@@ -10,9 +13,6 @@
   {{ hours|json_script:'user-hours' }}
   <span id="current-user" data-current-user="{{ request.user.id }}"></span>
   <span id="projects-base-url" data-url="{% url 'projects_project_list' %}"></span>
-  {% if not TESTING %}
-    {% rspack_assets "timer" %}
-  {% endif %}
 {% endblock js %}
 
 {% block fixed-add-button %}{% endblock %}

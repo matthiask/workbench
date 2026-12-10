@@ -13,22 +13,20 @@ import { initOneWindow } from "./oneWindow.js"
 import { configureStore } from "./store.js"
 import { Timer } from "./timer.js"
 
-const storeInstance = configureStore()
-
-document.addEventListener("DOMContentLoaded", () => {
+export function mount(el) {
+  const storeInstance = configureStore()
   addModalActivityListener(storeInstance)
   initOneWindow()
   loadProjects(storeInstance.dispatch)
   migrateOldData(storeInstance.dispatch)
 
-  const el = document.querySelector('div[role="main"]')
   const root = createRoot(el)
   root.render(
     <Provider store={storeInstance}>
       <Timer />
     </Provider>,
   )
-})
+}
 
 function addModalActivityListener(store) {
   // Forget the activity when its modal is closed without saving, otherwise

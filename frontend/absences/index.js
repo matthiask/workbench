@@ -20,7 +20,7 @@ function getDateList(start, end) {
   return list
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+export function mount(el) {
   const { absencesByPerson, reasonList, timeBoundaries } = JSON.parse(
     document.getElementById("absences-data").textContent,
   )
@@ -30,7 +30,6 @@ document.addEventListener("DOMContentLoaded", () => {
     new Date(timeBoundaries.end),
   )
 
-  const el = document.querySelector("#absences-root")
   const root = createRoot(el)
   root.render(
     <Absences
@@ -40,4 +39,4 @@ document.addEventListener("DOMContentLoaded", () => {
       reasonList={reasonList}
     />,
   )
-})
+}

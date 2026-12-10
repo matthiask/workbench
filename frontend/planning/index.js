@@ -35,9 +35,8 @@ const interpolate =
   ((fmt, args) => args.reduce((s, a) => s.replace("%s", a), fmt))
 const fixed = (s, decimalPlaces) => Number.parseFloat(s).toFixed(decimalPlaces)
 
-document.addEventListener("DOMContentLoaded", () => {
+export function mount(el) {
   const data = JSON.parse(document.querySelector("#planning-data").textContent)
-  const el = document.querySelector("#planning-root")
   const root = createRoot(el)
   root.render(<Planning data={data} />)
 
@@ -50,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const styleEl = document.createElement("style")
   styleEl.textContent = style
   document.head.appendChild(styleEl)
-})
+}
 
 const RowContext = createContext()
 // The state of dragging in the grid and the number of weeks shown
