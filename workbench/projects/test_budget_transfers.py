@@ -676,6 +676,24 @@ class BudgetTransferTest(TestCase):
         self.assertContains(response, "budget-transfer-beyond-offers")
         self.assertEqual(BudgetTransfer.objects.count(), 1)
 
+    def test_history_links_on_the_project_pages(self):
+        """Both projects link to the transfer's history"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(12000), hours=40)
+        target = self.reconception_project(user=user, hours=40)
+        transfer = BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=target,
+            title="Re-Konzeption",
+            amount=Decimal(8000),
+            created_by=user,
+        )
+        self.client.force_login(user)
+        url = f"/history/projects_budgettransfer/id/{transfer.pk}/"
+        for project in [source, target]:
+            with self.subTest(project=project):
+                self.assertContains(self.client.get(project.get_absolute_url()), url)
+
     def test_warns_about_services_without_rate_on_the_target(self):
         """The budget statistics value hours without rate at 0, the transfer
         would turn into accruals of the target project"""

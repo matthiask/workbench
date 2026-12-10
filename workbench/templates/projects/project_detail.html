@@ -725,6 +725,7 @@
               ></a>
               &minus;{{ transfer.amount|currency }}
               {{ transfer.title }}
+              <span class="position-relative z-2">{% history_link transfer %}</span>
               <br>
               <small class="text-secondary">
                 {% if transfer.to_project %}
@@ -749,6 +750,7 @@
               ></a>
               &plus;{{ transfer.amount|currency }}
               {{ transfer.title }}
+              <span class="position-relative z-2">{% history_link transfer %}</span>
               <br>
               <small class="text-secondary">
                 {% translate 'moved from' %}
