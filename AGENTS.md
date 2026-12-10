@@ -325,3 +325,6 @@ say how long to expect when such migrations are deployed.
 - Commit messages are written in English.
 - Work on `main` directly, no feature branches. Fast-forward instead of
   creating merge commits whenever possible.
+- Push in batches (a few finished commits at a time, not after every
+  commit, nor everything at the end) and watch CI in the background
+  (`gh run watch` with `run_in_background`); fix failures before pushing more.
