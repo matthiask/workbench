@@ -97,6 +97,14 @@ class ModalsTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("HX-Redirect", response)
 
+        # Today's JavaScript (the timer) recognizes the expired session by
+        # fetch() following the redirect, it doesn't know HX-Redirect
+        response = self.client.get(
+            project.urls["createhours"], headers={"x-requested-with": "XMLHttpRequest"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn("HX-Redirect", response)
+
         self.client.force_login(project.owned_by)
         response = self.client.post(
             "/logbook/hours/create/", {"modal-project": project.pk}, headers=MODAL

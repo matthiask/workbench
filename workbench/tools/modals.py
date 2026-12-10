@@ -31,13 +31,15 @@ def modal_redirect(url):
 def modal_login_middleware(get_response):
     """Redirects of dialogs to the login page (expired sessions) load the page
     instead of showing it in the dialog; other redirects are steps within the
-    dialog (e.g. choosing a project, then logging hours)"""
+    dialog (e.g. choosing a project, then logging hours). Only htmx knows
+    HX-Redirect: requests with X-Requested-With (the timer) notice that fetch()
+    followed the redirect."""
 
     def middleware(request):
         response = get_response(request)
         if (
             response.status_code in {301, 302, 303}
-            and is_modal(request)
+            and request.headers.get("HX-Modal") == "true"
             and response["Location"].split("?")[0] == reverse("login")
         ):
             answer = HttpResponse()
