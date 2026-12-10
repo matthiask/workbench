@@ -91,7 +91,9 @@ lazily loaded chunk brings its CSS, which is loaded before the module runs.
 - `workbench/static/workbench/lib/` (favicon, timestamp icons) stays: the
   templates load it with `{% static %}`, Governance and biwak have no
   `STATICFILES_DIRS` either.
-- Open: step 4, and trying `fl dev` (rspack's dev server with
+- Step 4 is done: Preact through `resolvePreactAsReact()` (React's shared
+  chunk of 218 KB became 26 KB), no core-js (`main` 198 KB → 165 KB).
+- Open: trying `fl dev` (rspack's dev server with
   `lazyCompilation: false`).
 
 ## Not in scope
