@@ -305,6 +305,23 @@ class TimestampQuerySet(models.QuerySet):
             and timezone.localdate(entry.logged_break.starts_at) != day
         )
 
+        # Likewise hours rendered on another day, e.g. logged after midnight
+        # for the evening before: they'd start the next morning's first slice
+        logged_elsewhen.extend(
+            Slice(
+                day=day,
+                description=entry.logged_hours,
+                logged_hours=entry.logged_hours,
+                logged_break=None,
+                timestamp_id=entry.id,
+                is_start=False,
+                project=entry.logged_hours.service.project,
+                service=None,
+            )
+            for entry in entries
+            if entry.logged_hours and entry.logged_hours.rendered_on != day
+        )
+
         # Prefer the ends_at timestamp of breaks to the created_at value. The
         # created_at value of automatically created timestamps may be too
         # recent.
@@ -312,8 +329,11 @@ class TimestampQuerySet(models.QuerySet):
             (
                 entry
                 for entry in entries
-                if not entry.logged_break
-                or timezone.localdate(entry.logged_break.starts_at) == day
+                if (
+                    not entry.logged_break
+                    or timezone.localdate(entry.logged_break.starts_at) == day
+                )
+                and (not entry.logged_hours or entry.logged_hours.rendered_on == day)
             ),
             key=lambda timestamp: (
                 timestamp.logged_break.ends_at

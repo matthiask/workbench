@@ -104,7 +104,8 @@ a timestamp.
 - Logged slices link to their entry.
 
 Hours logged on another day for this day come at the end, without times,
-like timestamps whose break has been moved to another day.
+like timestamps whose break has been moved to another day and those of
+hours for another day, e.g. logged after midnight for the evening before.
 The arrows show earlier days. Workbench reminds you when many timestamps
 of the current week haven't been logged yet.
 
