@@ -152,6 +152,25 @@ class ProjectsTest(TestCase):
         self.assertEqual(service1.loggedcosts.count(), 0)
         self.assertEqual(service2.loggedcosts.count(), 1)
 
+    def test_pin_changes_data_with_post_only(self):
+        """Pinning projects isn't possible with GET, links must not change data"""
+        project = factories.ProjectFactory.create()
+        user = project.owned_by
+        self.client.force_login(user)
+        url = project.urls["pin"]
+
+        response = self.client.get(url + "?pinned=pinned")
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(user.pinned_projects.exists())
+
+        response = self.client.post(url, {"pinned": "pinned"})
+        self.assertEqual(response.json(), {"pinned": True})
+        self.assertEqual(list(user.pinned_projects.all()), [project])
+
+        response = self.client.post(url)
+        self.assertEqual(response.json(), {"pinned": False})
+        self.assertFalse(user.pinned_projects.exists())
+
     def test_create_service_returns_its_id(self):
         """The timer selects services created in the modal by their ID"""
         project = factories.ProjectFactory.create()

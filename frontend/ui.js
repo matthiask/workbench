@@ -3,7 +3,13 @@ import { $, on, onLoad } from "./utils.js"
 
 on("click", "[data-pin]", (_e, el) => {
   const url = el.dataset.pin
-  fetch(`${url}?pinned=${el.dataset.pinned === "true" ? "" : "pinned"}`)
+  const body = new FormData()
+  if (el.dataset.pinned !== "true") body.append("pinned", "pinned")
+  fetch(url, {
+    method: "POST",
+    headers: { "X-CSRFToken": document.cookie.match(/\bcsrftoken=([^;]+)/)[1] },
+    body,
+  })
     .then((r) => r.json())
     .then((data) => {
       el.dataset.pinned = data.pinned

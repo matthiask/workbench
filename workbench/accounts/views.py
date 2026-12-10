@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from workbench import cli_version
 from workbench.accounts.forms import UserForm
@@ -145,10 +146,11 @@ def logout(request):
     return response
 
 
+@require_POST
 def pin(request, pk, *, model, attribute):
     instance = get_object_or_404(model, pk=pk)
     manager = getattr(request.user, attribute)
-    if request.GET.get("pinned"):
+    if request.POST.get("pinned"):
         manager.add(instance)
         return JsonResponse({"pinned": True})
     manager.remove(instance)
