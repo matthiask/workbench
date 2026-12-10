@@ -11,11 +11,12 @@ import subprocess
 import click
 
 from wb.core import (
+    change_options,
+    change_params,
     cli,
     console,
     echo_json,
     echo_offer,
-    format_bool,
     link,
     make_table,
     request,
@@ -83,14 +84,14 @@ def references(offer):
     return offer["external_reference"].split()
 
 
-def add_reference(offer, url, *, dry_run):
+def add_reference(offer, url, *, dry_run, ignore_warnings=()):
     """Add the URL to the external references of the offer, keep the others"""
     if url in references(offer):
         return offer
     return request(
         "PATCH",
         f"offers/{offer['id']}/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json={"external_reference": "\n".join([*references(offer), url])},
     )
 
@@ -130,6 +131,16 @@ def echo_milestone(milestone, offers):
         )
 
 
+def echo_result(milestone, offers, *, as_json):
+    if as_json:
+        milestone = milestone and {
+            key: value for key, value in milestone.items() if key != "_repo"
+        }
+        echo_json({"milestone": milestone, "offers": offers})
+    elif milestone:
+        echo_milestone(milestone, offers)
+
+
 def refuse_linked(url, offers, *, force):
     if offers and not force:
         codes = ", ".join(offer["code"] for offer in offers)
@@ -137,12 +148,6 @@ def refuse_linked(url, offers, *, force):
             f"{url} is already linked with {codes}. Every milestone should belong"
             " to one offer; pass --force to link it anyway."
         )
-
-
-def dry_run_option(fn):
-    return click.option(
-        "--dry-run", is_flag=True, help="Show what would happen, change nothing."
-    )(fn)
 
 
 @cli.group()
@@ -216,8 +221,8 @@ def list_milestones(repos, state, unlinked, as_json):
 @click.argument("offer_id", type=int)
 @click.argument("repo", type=repository)
 @click.option("--title", help="Defaults to the last part of the offer's title.")
-@dry_run_option
-def create(offer_id, repo, title, dry_run):
+@change_options()
+def create(offer_id, repo, title, ignore_warnings, dry_run, as_json):
     """Create a milestone in REPO (OWNER/REPO) for an offer and link them"""
     offer = request("GET", f"offers/{offer_id}/")
     title = title or offer["title"].rsplit(" | ", 1)[-1]
@@ -236,30 +241,35 @@ def create(offer_id, repo, title, dry_run):
     if dry_run:
         click.echo(f"Would create the milestone {title!r} in {repo}.", err=True)
         click.echo(f"Would add its URL to the references of {offer['code']}.", err=True)
+        echo_result(None, [offer], as_json=as_json)
         return
     milestone = gh(
         f"repos/{repo}/milestones",
         method="POST",
         fields={"title": title, "description": offer_line(offer)},
     )
-    offer = add_reference(offer, milestone["html_url"], dry_run=False)
-    echo_milestone(milestone, [offer])
+    offer = add_reference(
+        offer, milestone["html_url"], dry_run=False, ignore_warnings=ignore_warnings
+    )
+    echo_result(milestone, [offer], as_json=as_json)
 
 
 @milestones.command("link")
 @click.argument("offer_id", type=int)
 @click.argument("url", type=milestone_url)
 @click.option("--force", is_flag=True, help="Also if other offers are linked.")
-@dry_run_option
-def link_milestone(offer_id, url, force, dry_run):
+@change_options()
+def link_milestone(offer_id, url, force, ignore_warnings, dry_run, as_json):
     """Link an existing milestone (its URL) with an offer"""
     milestone = fetch_milestone(url) | {"_repo": url["repo"]}
     offer = request("GET", f"offers/{offer_id}/")
     others = [o for o in linked_offers(milestone["html_url"]) if o["id"] != offer_id]
     refuse_linked(milestone["html_url"], others, force=force)
-    offer = add_reference(offer, milestone["html_url"], dry_run=dry_run)
+    offer = add_reference(
+        offer, milestone["html_url"], dry_run=dry_run, ignore_warnings=ignore_warnings
+    )
     describe_offer(milestone, offer, dry_run=dry_run)
-    echo_milestone(milestone, [*others, offer])
+    echo_result(milestone, [*others, offer], as_json=as_json)
 
 
 @milestones.command("offer")
@@ -270,8 +280,8 @@ def link_milestone(offer_id, url, force, dry_run):
     help='Defaults to "PROJECT TITLE | MILESTONE TITLE", like other offers.',
 )
 @click.option("--force", is_flag=True, help="Also if other offers are linked.")
-@dry_run_option
-def create_offer(project_id, url, title, force, dry_run):
+@change_options()
+def create_offer(project_id, url, title, force, ignore_warnings, dry_run, as_json):
     """Create a service group for an existing milestone (its URL)
 
     The service group has no services yet and is linked with the milestone."""
@@ -285,7 +295,7 @@ def create_offer(project_id, url, title, force, dry_run):
     offer = request(
         "POST",
         f"projects/{project_id}/offers/",
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
         json={
             "title": title,
             "description": milestone.get("description") or "",
@@ -293,7 +303,10 @@ def create_offer(project_id, url, title, force, dry_run):
             "external_reference": milestone["html_url"],
         },
     )
-    echo_offer(offer)
     describe_offer(milestone, offer, dry_run=dry_run)
+    if as_json:
+        echo_result(milestone, [offer], as_json=True)
+    else:
+        echo_offer(offer)
     if dry_run:
         click.secho("Dry run, nothing has been saved.", fg="yellow", err=True)
