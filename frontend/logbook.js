@@ -1,3 +1,4 @@
+import { serviceProgress } from "./amounts.js"
 import { $, on, onLoad, setValue } from "./utils.js"
 
 on("click", "[data-multiply-cost]", (e, el) => {
@@ -54,40 +55,25 @@ onLoad((root) => {
     const select = el.querySelector("select")
     const progress = el.querySelector(".progress")
     const numbers = el.querySelector("[data-numbers]")
-    const data = JSON.parse(el.querySelector("script").textContent)
+    const all = JSON.parse(el.querySelector("script").textContent)
 
     const update = () => {
-      const { logged_hours, service_hours, surcharge } = data[select.value] || {
+      const data = all[select.value] || {
         logged_hours: 0,
         service_hours: 0,
         surcharge: 0,
       }
-      const own = service_hours ? (100 * logged_hours) / service_hours : 0
-      const percentage = service_hours
-        ? (100 * (logged_hours + surcharge)) / service_hours
-        : 0
-      const f = percentage > 100 ? 100 / percentage : 1
-
-      const points = [
-        ...new Set([
-          0,
-          own,
-          percentage,
-          ...[75, 100].filter((p) => p < percentage),
-        ]),
-      ].sort((a, b) => a - b)
+      const { bars, numbers: text } = serviceProgress(data)
       progress.replaceChildren(
-        ...points.slice(1).map((b, i) => {
-          const a = points[i]
+        ...bars.map(({ className, width }) => {
           const bar = document.createElement("div")
-          bar.className = `progress-bar ${a < 75 ? "bg-success" : a < 100 ? "bg-caveat" : "bg-danger"}${a >= own ? " wb-surcharge" : ""}`
+          bar.className = className
           bar.setAttribute("role", "progressbar")
-          bar.style.width = `${f * (b - a)}%`
+          bar.style.width = `${width}%`
           return bar
         }),
       )
-
-      numbers.textContent = `${logged_hours.toFixed(1)}h${surcharge ? ` +${surcharge.toFixed(1)}h` : ""} / ${service_hours.toFixed(1)}h`
+      numbers.textContent = text
     }
 
     update()

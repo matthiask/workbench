@@ -1,3 +1,4 @@
+import { formatCurrency, lineAmount, offerTotals } from "./amounts.js"
 import { sortableForms } from "./formsets.js"
 import { showPercentages } from "./percentages.js"
 import { daysLater, follow, onLoad } from "./utils.js"
@@ -17,50 +18,36 @@ onLoad((root) => {
     form.classList.add("initialized")
     const read = (sel, root) =>
       Number.parseFloat(root.querySelector(sel)?.value) || 0
-    // Like currency() in workbench/tools/formats.py
-    const format = (value) =>
-      value
-        .toLocaleString("en-US", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })
-        .replace(/,/g, "’")
     const write = (sel, value) => {
       const el = form.querySelector(sel)
-      if (el) el.textContent = format(value)
+      if (el) el.textContent = formatCurrency(value)
     }
     const inOffer = (service) =>
       service.querySelector("input[name$='-in_offer']").checked
 
     function recalculate() {
-      let subtotal = 0
-      let optionalTotal = 0
-      // The base of percentage discounts: what we pay others doesn't count
-      let exclThirdPartyCosts = 0
+      const lines = []
 
       for (const service of form.querySelectorAll("tbody [data-service]")) {
         if (!inOffer(service)) continue
-        const serviceCost =
-          read("[data-effort-rate] input", service) *
-            read("[data-effort-hours] input", service) +
-          read("[data-cost] input", service)
+        const cost = read("[data-cost] input", service)
+        const amount = lineAmount({
+          rate: read("[data-effort-rate] input", service),
+          hours: read("[data-effort-hours] input", service),
+          cost,
+        })
         const isOptional = service.querySelector(
           "[data-optional] input",
         )?.checked
-
-        if (isOptional) optionalTotal += serviceCost
-        else {
-          subtotal += serviceCost
-          exclThirdPartyCosts +=
-            serviceCost -
-            Math.min(
-              read("[data-third-party-costs] input", service),
-              read("[data-cost] input", service),
-            )
-        }
+        lines.push({
+          amount,
+          cost,
+          thirdPartyCosts: read("[data-third-party-costs] input", service),
+          optional: !!isOptional,
+        })
 
         const cell = service.querySelector("[data-service-cost]")
-        cell.textContent = format(serviceCost)
+        cell.textContent = formatCurrency(amount)
         cell.classList.toggle("fst-italic", !!isOptional)
         cell.classList.toggle("text-body-secondary", !!isOptional)
       }
@@ -71,13 +58,21 @@ onLoad((root) => {
             form.querySelector("[name='tax_rate']:checked")?.value,
           ) || 0
         : 0
-      const totalExclTax = subtotal - read("#id_discount", form)
-      const total =
-        Math.round((totalExclTax * (1 + taxRate / 100)) / 0.05) * 0.05
+      const {
+        subtotal,
+        optionalTotal,
+        exclThirdPartyCosts,
+        totalExclTax,
+        tax,
+        total,
+      } = offerTotals(lines, {
+        discount: read("#id_discount", form),
+        taxRate,
+      })
 
       write("[data-subtotal]", subtotal)
       write("[data-total-excl-tax]", totalExclTax)
-      write("[data-tax]", total - totalExclTax)
+      write("[data-tax]", tax)
       write("[data-total]", total)
       write("[data-optional-total]", optionalTotal)
       form.querySelector("[data-tax-rate]").textContent = taxRate

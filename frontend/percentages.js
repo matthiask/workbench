@@ -1,3 +1,4 @@
+import { percentageAmount, percentageOf } from "./amounts.js"
 import { on, setValue } from "./utils.js"
 
 // Percentage inputs (percentage_input()) fill in x% of their base, rounded
@@ -14,7 +15,7 @@ function fillPercentage(input) {
   const percentage = Number.parseFloat(input.value)
   const base = percentageBase(input)
   if (!target || Number.isNaN(percentage) || !base) return
-  const amount = Math.round((base * percentage) / 100 / 0.05) * 0.05
+  const amount = percentageAmount(base, percentage)
   setValue(target, amount.toFixed(2), { change: true })
   target.dispatchEvent(new Event("input", { bubbles: true }))
 }
@@ -26,7 +27,7 @@ export function showPercentages() {
     const target = document.querySelector(input.dataset.percentage)
     const amount = Number.parseFloat(target?.value)
     const base = percentageBase(input)
-    input.value = !amount || !base ? "" : ((amount / base) * 100).toFixed(1)
+    input.value = percentageOf(amount, base)
   }
 }
 

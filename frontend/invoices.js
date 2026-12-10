@@ -1,3 +1,9 @@
+import {
+  formatAmount,
+  invoiceTotals,
+  lineAmount,
+  lineThirdPartyCosts,
+} from "./amounts.js"
 import { showPercentages } from "./percentages.js"
 import { daysLater, follow, on, onLoad } from "./utils.js"
 
@@ -16,25 +22,22 @@ on("click", "[data-show-hidden-services]", (e) => {
 // Services of invoices being created: the selected source fills in the hours
 // and costs, the amounts and the totals follow the inputs
 // like in the offer form (rounded to 5 cents like Invoice._calculate_total())
-const formatAmount = (value) =>
-  value.toLocaleString("de-CH", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-
 function updateInvoiceService(row) {
   const hours = row.querySelector("[data-hours]:not([type=radio])")
   const cost = row.querySelector("[data-cost]:not([type=radio])")
   const value = (input) => Number.parseFloat(input.value || "0") || 0
-  const amount =
-    value(hours) * value(row.querySelector("[data-rate]")) + value(cost)
+  const amount = lineAmount({
+    rate: value(row.querySelector("[data-rate]")),
+    hours: value(hours),
+    cost: value(cost),
+  })
   row.querySelector("[data-amount]").textContent = formatAmount(amount)
   row.querySelector("[data-nothing-invoiced]").hidden = !(
     amount === 0 && "somethingToInvoice" in row.dataset
   )
   // The third party costs of the source, at most the cost
   const source = row.querySelector("input[type=radio]:checked")
-  const thirdPartyCosts = Math.min(
+  const thirdPartyCosts = lineThirdPartyCosts(
     Number.parseFloat(source?.dataset.thirdPartyCosts) || 0,
     value(cost),
   )
@@ -45,13 +48,11 @@ function updateInvoiceService(row) {
 }
 
 function updateInvoiceTotals(form) {
-  let subtotal = 0
-  let thirdPartyCosts = 0
+  const lines = []
   for (const row of form.querySelectorAll("[data-invoice-service]")) {
     const line = updateInvoiceService(row)
     if (row.querySelector("[name=selected_services]").checked) {
-      subtotal += line.amount
-      thirdPartyCosts += line.thirdPartyCosts
+      lines.push(line)
     }
   }
   const read = (sel) => Number.parseFloat(form.querySelector(sel)?.value) || 0
@@ -65,8 +66,14 @@ function updateInvoiceTotals(form) {
         form.querySelector("[name='tax_rate']:checked")?.value,
       ) || 0
     : 0
-  const totalExclTax = subtotal - read("#id_discount") - downPayments
-  const total = Math.round((totalExclTax * (1 + taxRate / 100)) / 0.05) * 0.05
+  const { subtotal, thirdPartyCosts, totalExclTax, tax, total } = invoiceTotals(
+    lines,
+    {
+      discount: read("#id_discount"),
+      downPayments,
+      taxRate,
+    },
+  )
   const write = (sel, value) => {
     const el = form.querySelector(sel)
     if (el) el.textContent = formatAmount(value)
@@ -85,7 +92,7 @@ function updateInvoiceTotals(form) {
   }
   write("[data-down-payments]", -downPayments)
   write("[data-total-excl-tax]", totalExclTax)
-  write("[data-tax]", total - totalExclTax)
+  write("[data-tax]", tax)
   write("[data-total]", total)
   form.querySelector("[data-tax-rate]").textContent = taxRate
   for (const el of form.querySelectorAll("[data-tax-row]")) {
