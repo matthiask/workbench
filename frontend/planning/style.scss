@@ -29,7 +29,6 @@
   --row-stripe2: color-mix(in srgb, var(--stripe2) 80%, transparent);
   --this-week: color-mix(in srgb, var(--bs-teal) 30%, transparent);
 
-  --absences: color-mix(in srgb, var(--bs-info) 10%, var(--wb-surface));
   --milestones: color-mix(in srgb, var(--bs-pink) 8%, transparent);
   --external: color-mix(in srgb, var(--bs-warning) 8%, transparent);
 
@@ -125,9 +124,6 @@
       color: rgba(180, 50, 0, 1);
     }
   }
-  &.is-project-absence {
-    background-color: var(--absences);
-  }
 }
 
 [data-bs-theme="dark"] .planning--title {
@@ -200,10 +196,6 @@
   background-color: var(--this-week);
   color: var(--bs-body-color);
   font-weight: 600;
-}
-
-.planning--absences {
-  background-color: var(--absences);
 }
 
 .planning--milestones {
@@ -294,10 +286,6 @@
     color: #fff;
   }
 
-  &.is-project-absence {
-    background-color: var(--bs-info);
-  }
-
   &.is-absence-graphic {
     width: 50%;
     &::before {
@@ -313,8 +301,7 @@
     opacity: 0.7;
   }
 
-  &.is-pw,
-  &.is-project-absence {
+  &.is-pw {
     span {
       position: absolute;
       color: var(--bs-secondary-color);

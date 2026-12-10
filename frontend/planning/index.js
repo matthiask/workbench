@@ -611,14 +611,6 @@ function WorkedHours({ project }) {
   )
 }
 
-// function weekdayToGradient(weekday, weekspan) {
-//   const width = 8 / weekspan
-//   const start =
-//     (100 * (weekspan - 1) * 7 + (100 - width) * (weekday - 1)) / (weekspan * 7)
-//   const end = start + width
-//   return `linear-gradient(to right, transparent ${start}%, rgb(255, 200, 200) ${start}%, rgb(255, 200, 200) ${end}%, transparent ${end}%)`
-// }
-
 // Milestones may carry their own color; when set it overrides the color of the
 // service type so that everything belonging to one milestone reads as a group.
 const milestoneColorStyle = (color) =>
@@ -879,23 +871,6 @@ function Work({ work, hours_per_week, absences, isEven }) {
       >
         {work.user}
       </Cell>
-      {work.period && (
-        <Cell
-          key={`${work.id}-period`}
-          row={row}
-          column={FIRST_DATA_COLUMN + work.period[0]}
-          colspan={FIRST_DATA_COLUMN + work.period[1] + 1}
-          className={`planning--range is-request ${
-            work.is_provisional ? "is-provisional" : ""
-          }`}
-          tag="a"
-          href={work.url}
-          data-modal
-          title={work.tooltip}
-        >
-          <span className="no-pr">{work.text}</span>
-        </Cell>
-      )}
       {hours_per_week &&
         findContiguousWeekRanges(hours_per_week).map((range, idx) => (
           <Cell
@@ -1049,69 +1024,6 @@ function Absences({ absences }) {
   )
 }
 
-// function ProjectAbsences({ absences }) {
-//   const ctx = useContext(RowContext)
-//   const row = ctx.next()
-//   return (
-//     <>
-//       <div
-//         style={{
-//           gridRow: row,
-//           gridColumn: `1 / -1`,
-//         }}
-//         className="planning--absences"
-//       />
-//       <Cell row={row} column={1} className="planning--title is-project-absence">
-//         {gettext("Concurrent absences")}
-//       </Cell>
-//       {absences.map((user, idx) => (
-//         <ProjectUserAbsence key={idx} user={user} />
-//       ))}
-//     </>
-//   )
-// }
-
-// function ProjectUserAbsence({ user }) {
-//   const ctx = useContext(RowContext)
-//   const row = ctx.next()
-
-//   const userAbsences = user[1].map(
-//     (hours) => (hours[0] && hours[0][0]) || "0.0"
-//   )
-
-//   return (
-//     <>
-//       <Cell
-//         row={row}
-//         column={1}
-//         className="planning--small is-project-absence ps-3"
-//       >
-//         {user[0].name}
-//       </Cell>
-//       <Cell
-//         row={row}
-//         column={5}
-//         className={`planning--small text-center no-pr`}
-//       >
-//         {user[0].short_name}
-//       </Cell>
-//       {findContiguousWeekRanges(userAbsences).map((range, idx) => {
-//         return (
-//           <Cell
-//             key={idx}
-//             row={row}
-//             column={FIRST_DATA_COLUMN + range.start}
-//             colspan={`span ${range.length}`}
-//             className={`planning--range planning--small is-project-absence`}
-//           >
-//             <span className="no-pr">{user[0].short_name}</span>
-//           </Cell>
-//         )
-//       })}
-//     </>
-//   )
-// }
-
 const AbsencesTooltip = ({ absences }) => {
   return (
     <div className="description-popup no-pr">
@@ -1173,8 +1085,6 @@ function findContiguousWeekRanges(hours_per_week) {
   hours_per_week = hours_per_week.map((hours) => Number.parseFloat(hours))
 
   let rangeStart = -1
-  // const ranges = [{start: 0, length: hours_per_week.length - 1}]
-  // return ranges
 
   const ranges = []
 
