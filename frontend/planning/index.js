@@ -1108,34 +1108,29 @@ function findContiguousWeekRanges(hours_per_week) {
   return ranges
 }
 
-const Cell = React.forwardRef(
-  (
+function Cell({
+  row,
+  column,
+  rowspan = "span 1",
+  colspan = "span 1",
+  tag = "div",
+  children,
+  style = {},
+  ...props
+}) {
+  return React.createElement(
+    tag,
     {
-      row,
-      column,
-      rowspan = "span 1",
-      colspan = "span 1",
-      tag = "div",
-      children,
-      style = {},
-      ...props
-    },
-    ref,
-  ) =>
-    React.createElement(
-      tag,
-      {
-        ref,
-        style: {
-          gridRow: `${row} / ${rowspan}`,
-          gridColumn: `${column} / ${colspan}`,
-          ...style,
-        },
-        ...props,
+      style: {
+        gridRow: `${row} / ${rowspan}`,
+        gridColumn: `${column} / ${colspan}`,
+        ...style,
       },
-      children,
-    ),
-)
+      ...props,
+    },
+    children,
+  )
+}
 
 const Collapse = ({ name, collapse, toggleCollapse }) => {
   return (
