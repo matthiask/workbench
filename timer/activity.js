@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react"
 import { connect } from "react-redux"
-import Select from "react-select"
-import AsyncSelect from "react-select/async"
 
 import {
   fetchProjects,
@@ -12,6 +10,7 @@ import {
   sendLogbook,
 } from "./actions.js"
 import { ActivitySettings } from "./activitySettings.js"
+import { Combobox } from "./combobox.js"
 import { gettext, OUTCOME } from "./i18n.js"
 import * as icons from "./icons.js"
 import { Movable } from "./movable.js"
@@ -37,7 +36,8 @@ export const Activity = connect((state, ownProps) => ({
   const [showSettings, setShowSettings] = useState(false)
   const [services, setServices] = useState([])
 
-  // Fill services dropdown
+  // Fill services dropdown, again only when the project changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetched again only when the project changes
   useEffect(() => {
     if (!activity.project) return
     fetchServices(activity.project.value).then((data) => {
@@ -47,13 +47,7 @@ export const Activity = connect((state, ownProps) => ({
         dispatchUpdate({ service: findService(data, activity.service.value) })
       }
     })
-  }, [
-    activity.project,
-    dispatchUpdate,
-    activity.service.value,
-    activity.service.label,
-    activity.service,
-  ])
+  }, [activity.project])
 
   const activityTitle =
     activity.title ||
@@ -82,15 +76,12 @@ export const Activity = connect((state, ownProps) => ({
         {activityTitle}
       </div>
       <div className="activity-body">
-        <div className="form-group">
-          <AsyncSelect
-            className="select"
-            classNamePrefix="select"
-            defaultOptions={projects}
-            loadOptions={async (inputValue, callback) => {
-              callback(await fetchProjects(inputValue))
-            }}
+        <div className="form-group d-flex">
+          <Combobox
+            options={projects || []}
+            loadOptions={fetchProjects}
             onChange={(value) => {
+              if (!value) return
               dispatchUpdate({
                 title: value.label.replace(/^[-0-9\s]+/, ""),
                 project: value,
@@ -103,11 +94,9 @@ export const Activity = connect((state, ownProps) => ({
           />
         </div>
         <div className="form-group d-flex gap-1">
-          <Select
-            className="select flex-grow-1"
-            classNamePrefix="select"
-            isClearable={true}
-            isDisabled={!services.length}
+          <Combobox
+            disabled={!services.length}
+            empty={{ label: "---------", value: null }}
             options={services}
             onChange={(service) => dispatchUpdate({ service })}
             placeholder={
@@ -120,7 +109,7 @@ export const Activity = connect((state, ownProps) => ({
             value={activity.service}
           />
           <button
-            className="select-addon"
+            className="form-select-addon"
             disabled={!activity.project}
             type="button"
             onClick={() => openServiceForm(dispatch, activity)}

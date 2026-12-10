@@ -312,3 +312,29 @@ export function findService(groups, value) {
   }
   return null
 }
+
+// The entries of a combobox's menu: options, grouped ({label, options}) or
+// not, whose group and label contain all words of the term, like the
+// comboboxes of the web forms (initCombobox in main.js). Groups without
+// matches are left out. `empty` is the option clearing the value, only
+// offered when browsing.
+export function comboboxEntries(options, term, { empty = null } = {}) {
+  const words = term.toLowerCase().split(/\s+/).filter(Boolean)
+  const matches = (text) =>
+    words.every((word) => text.toLowerCase().includes(word))
+  const entries = empty && !words.length ? [{ option: empty }] : []
+  for (const item of options) {
+    if (item.options) {
+      const found = item.options.filter((option) =>
+        matches(`${item.label} ${option.label}`),
+      )
+      if (found.length) {
+        entries.push({ header: item.label })
+        entries.push(...found.map((option) => ({ option })))
+      }
+    } else if (matches(item.label)) {
+      entries.push({ option: item })
+    }
+  }
+  return entries
+}

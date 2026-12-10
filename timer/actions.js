@@ -17,7 +17,8 @@ const BREAK_SIZE = { width: 286, height: 170 }
 
 const BASE_URL = document.getElementById("projects-base-url").dataset.url
 const ACTIVE_PROJECTS = () => `${BASE_URL}projects/`
-const PROJECT_SEARCH = (q) => `${BASE_URL}autocomplete/?only_open=1&q=${q}`
+const PROJECT_SEARCH = (q) =>
+  `${BASE_URL}autocomplete/?only_open=1&q=${encodeURIComponent(q)}`
 const SERVICES = (id) => `${BASE_URL}${id}/services/`
 const CREATE_HOURS = (id) => `${BASE_URL}${id}/createhours/`
 const CREATE_SERVICE = (id) => `${BASE_URL}${id}/createservice/`

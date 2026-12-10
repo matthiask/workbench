@@ -215,26 +215,34 @@ body.is-selecting {
 
 // Fields are slightly translucent so that colored activities shine through
 .form-group textarea,
-.select .select__control,
-.select-addon {
+.form-group .form-select,
+.form-select-addon {
   border-color: var(--wb-input-border);
   border-radius: var(--bs-border-radius-sm);
   background-color: color-mix(in srgb, var(--wb-surface) 85%, transparent);
   color: var(--bs-body-color);
 }
 
-// A button next to a select, looking like the select (e.g. add service)
-.select-addon {
+// Long titles are truncated instead of pushing the button out
+.wb-combobox {
+  min-width: 0;
+
+  .form-select {
+    text-overflow: ellipsis;
+  }
+}
+
+// A button next to a field, looking like the field (e.g. add service)
+.form-select-addon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 38px;
-  min-height: 38px;
+  width: calc(1.5em + 0.75rem + 2px);
   padding: 0;
-  border-width: 1px;
+  border-width: var(--bs-border-width);
   border-style: solid;
-  color: hsl(0, 0%, 60%);
+  color: var(--bs-secondary-color);
 
   &:hover:not(:disabled) {
     color: var(--bs-body-color);
@@ -246,41 +254,13 @@ body.is-selecting {
   }
 }
 
-.select__input-container,
-.select__single-value {
-  color: var(--bs-body-color) !important;
-}
-
-.select__menu {
-  background-color: var(--wb-surface) !important;
-  color: var(--bs-body-color);
-}
-
-.select__option--is-focused {
-  background-color: var(--bs-tertiary-bg) !important;
-}
-
-// react-select's selected option has white text on its primary color, keep
-// the text readable on our own background
-.select__option--is-selected {
-  background-color: var(--bs-primary-bg-subtle) !important;
-  color: var(--bs-body-color) !important;
-}
-
 .form-group textarea {
   height: 78px;
 }
 
-.form-group .select {
-  max-width: 100%;
-  // Long service titles are truncated instead of pushing the button out
-  min-width: 0;
-}
-
-.select__placeholder {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+// The open menu of a field covers the activities below
+.activity:focus-within {
+  z-index: 2;
 }
 
 .deactivated::after {

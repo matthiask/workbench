@@ -6,6 +6,7 @@ import {
   breakFields,
   breakTooShort,
   colorClass,
+  comboboxEntries,
   findService,
   formatDate,
   formatTime,
@@ -152,4 +153,34 @@ test("findService finds a service in the groups of offers", () => {
   assert.deepEqual(findService(groups, 5), { label: "Design", value: 5 })
   assert.equal(findService(groups, 7), null)
   assert.equal(findService([], 5), null)
+})
+
+test("comboboxEntries finds all words in the group and the option", () => {
+  const groups = [
+    { label: "Not offered yet", options: [{ label: "Support", value: 3 }] },
+    {
+      label: "Website",
+      options: [
+        { label: "Design", value: 5 },
+        { label: "Programming", value: 6 },
+      ],
+    },
+  ]
+  const empty = { label: "---------", value: null }
+  assert.deepEqual(comboboxEntries(groups, "website des", { empty }), [
+    { header: "Website" },
+    { option: { label: "Design", value: 5 } },
+  ])
+  // Browsing offers clearing the value
+  assert.deepEqual(comboboxEntries(groups, " ", { empty }).slice(0, 3), [
+    { option: empty },
+    { header: "Not offered yet" },
+    { option: { label: "Support", value: 3 } },
+  ])
+  assert.deepEqual(comboboxEntries(groups, "nothing"), [])
+  // Options without groups
+  assert.deepEqual(
+    comboboxEntries([{ label: "2026-0001 Beispiel AG", value: 1 }], "beisp"),
+    [{ option: { label: "2026-0001 Beispiel AG", value: 1 } }],
+  )
 })
