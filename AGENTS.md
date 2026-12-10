@@ -7,7 +7,7 @@ Use `./runtests.sh` to run the full test suite. Accepts an optional module argum
 ./runtests.sh workbench.projects.test_projects
 ```
 
-The tests need the local PostgreSQL container: `podman start local-postgres-1`.
+The tests need the local PostgreSQL container: `podman start local_postgres_1`.
 
 The timer's JavaScript (reducers, store, helpers), the helpers of the
 weeks field (`workbench/static/workbench/weeks.js`) and of the absence
