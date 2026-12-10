@@ -429,7 +429,7 @@ Without budgeted services (not internal projects): "Projected invoice total isn'
 
 ### Budget transfers
 
-- Created from the project's "New" dropdown (`projects_project_createbudgettransfer`), edited/deleted via `projects_budgettransfer_update/delete`. Requires `CONTROLLING` (the form shows the project's gross margin). Fields: from project, to project (optional), title, amount, notes. No date.
+- Created from the project's "New" dropdown (`projects_project_createbudgettransfer`), edited/deleted via `projects_budgettransfer_update/delete`. Requires `CONTROLLING` (the form shows the project's gross margin). Fields: to project (optional), title, amount, notes; the source is the project the transfer was created on. No date.
 - Answers: which share of a project's invoiced budget is worked off on (or reserved for) another project.
 
 Formula (`workbench/projects/models.py:BudgetTransferQuerySet.adjustments`): per transfer, `from_project −= amount` immediately; `to_project += amount` only if set (otherwise "reserved", money has left but arrived nowhere).
@@ -439,6 +439,8 @@ Used in:
 - Report `delta` (and everything built on it: accruals, the key data's accruals, the cash data's `accruals` and `work_not_invoiced`, the "thereof" splits, the API's `not_invoiced` of projects): only transfers with a target project, from their `created_at` on; the target counts them as invoiced, the source as not invoiced (`transferred`, see [Project budget statistics](#project-budget-statistics)). "Invoiced" stays as it is.
 - Squeeze / `project_gross_margin`: `gross_margin = max(gross_margin + adjustment, 0)` (`workbench/reporting/squeeze.py:project_gross_margin`, and the bulk squeeze).
 - Form: "Available" = `project_gross_margin(project, without_transfer=edited)["gross_margin"]` (the gross margin with all other transfers); larger amounts only give a warning "… leaves … with a negative budget" (`workbench/projects/forms.py:BudgetTransferForm`). A target project with services without hourly rate (none or 0) which have hours (budgeted or logged) warns too (`budget-transfer-services-without-rate`): the budget statistics value their hours at 0, so the transferred budget would count as its accruals. The amount warnings only come up when the amount changes, the rate warning only when the target changes, so changing the title or the notes doesn't ask again. Closed projects can't become the target (transfers have no date, they would change closed projects' figures); transfers to projects closed later stay changeable.
+- Errors (`BudgetTransferForm.clean()`): at most what has been invoiced on the source project less its other transfers can move (`budget_available(project, without_transfer=edited)`; budget which never was on the project can't move, else it could silence warnings elsewhere). No chains: a project which received budget doesn't transfer any itself, and a project transferring budget away doesn't receive any.
+- Invoices: cancelling or crediting invoices, lowering their amounts or applying down payments is refused when it would leave the source project with less invoiced than has been transferred away (`budget_transferred_error()` in `workbench/invoices/forms.py`: "Lower or delete the transfers first"), unless it was below already.
 - Not used in project detail tiles (`accepted_offers_total_excl_tax`), nor in the budget alert's cost-cap help text, nor in `gross_margin_components`.
 
 Example: Project A sold 50,000; transfer 10,000 to B → A sold 40,000, B sold +10,000. With `to_project` empty: A 40,000, nobody +10,000 (the deltas don't change until B is named).
@@ -684,8 +686,9 @@ Code: `workbench/reporting/squeeze.py:project_gross_margin`;
 `workbench/templates/projects/project_profitability.html`;
 `workbench/projects/api.py:project_stats`; also used by
 `workbench/projects/forms.py` (budget transfer form: "Available" =
-`gross_margin + this transfer's current amount`; larger amounts only get a
-warning, not an error).
+`project_gross_margin(project, without_transfer=edited)["gross_margin"]`, the
+gross margin with all other transfers; larger amounts only get a warning, the
+cap is what has been invoiced, see [Budget transfers](#budget-transfers)).
 
 ---
 
@@ -790,13 +793,13 @@ Monthly warning mails (`annual_working_time_warnings`, `workbench/awt/tasks.py:a
 This view covers January 1 up to today, per Monday-week. Each weekday contributes `target = wtpd × percentage/100 × (1 − min(Σ holiday fractions that day, 1))` per employment that covers it. Hours are logged hours. Absences (`is_working_time`) are spread evenly over the weekdays they span (`absence_weekdays()`, weekend-only absences on their start day), `days / n_weekdays × wtpd`, and only days ≤ today count. `delta = hours + absences − target`, and `running_delta` is its cumulative sum. There is no vacation correction or credit, and the view uses weekdays instead of `Year.months`.
 
 #### Worked example (made-up)
-Assume wtpd = 8 h and March has `Year.march` = 22 days. The person works 80% all year with 5 vacation weeks. There is one public holiday (fraction 1, a Monday) in March, and a 4-day vacation (Tue–Fri of the same week, entered as `days = 4`). The person logged 110 h in March.
+Assume wtpd = 8 h and March has `Year.march` = 22 days. The person works 80% all year with 5 vacation weeks. There is one public holiday (fraction 1, a Monday) in March, and a vacation from Tuesday to Friday of the same week. The person logged 110 h in March.
 - Target time March = (22 × 1 − 1) × 0.8 × 8 = **134.4 h**
 - Vacation days available per month = 5 × 5 / 12 × 0.8 = 1.667, which makes **20 days** per year
-- Countable absence hours = 4 × 8 = **32 h** (absence days are full days at wtpd. The person enters 4 days for their week off, which equals 4 × 6.4 h × 5/4)
-- Working time = 110 + 32 = 142 h. **Balance per month = 142 − 134.4 = +7.6 h**
-- The week view of that week: target = 4 weekdays × 6.4 = 25.6 h, and the 4 vacation days are spread over the 4 weekdays they span = 1 day/day × 8 h = 32 h.
-- Year end: suppose these were the only vacation days. Then the credit is 16 days, and `balance = Σ monthly balances + 16 × 8 = Σ + 128 h`.
+- The vacation: absence days are full days at wtpd, so the four weekdays at 80% are entered as `days = 3.2` (4 × 6.4 h = 25.6 h = 3.2 × 8 h). Countable absence hours = 3.2 × 8 = **25.6 h**
+- Working time = 110 + 25.6 = 135.6 h. **Balance per month = 135.6 − 134.4 = +1.2 h**
+- The week view of that week: target = 4 weekdays × 6.4 = 25.6 h, and the 3.2 vacation days are spread over the 4 weekdays they span = 0.8 days/day × 8 h = 25.6 h, the week is even.
+- Year end: suppose these were the only vacation days. Then the credit is 20 − 3.2 = 16.8 days, and `balance = Σ monthly balances + 16.8 × 8 = Σ + 134.4 h`.
 
 #### Caveats (from code and template)
 - "Monthly sums may not be exact: absences spanning month boundaries are split by calendar days, not by working days. The annual total is correct." (template note)
