@@ -9,8 +9,36 @@ state.
 
 ## Open
 
-Nothing open: round 30's untested risks were verified and fixed on
-2026-12-10.
+Round 31 (2026-12-10) fixed its six verified bugs (budget statistics after
+transferring a whole offer, assigning service types on GET, planning links
+outside dialogs, weekend-only absences across a month end, the external
+planning's capacity, transfer warnings on title changes) and the smaller
+findings. Waiting for decisions:
+
+- A closed project with a reserved transfer (no target yet): the reserved
+  budget isn't an accrual of the closed source, and it reappears as −amount
+  on the source's delta once a target is named. Warn when closing, or keep
+  reserved budget as an accrual of the source?
+- The transfer cap is invoiced revenue (`budget_available()`), so a project
+  with third party costs can move more gross margin than it earned (only a
+  `budget-transfer-too-large` warning). Cap at the invoiced gross margin,
+  or make the warning an error?
+- The Django admin shows descriptions of sickness absences
+  (`AbsenceAdmin.list_display`) and their history (`LoggedActionAdmin`) to
+  admins without `PERSONNEL_ADMINISTRATION`. Hide them, or do admins count
+  as personnel administration?
+- Ctrl/Cmd-click on `data-modal` links opens the dialog
+  (`frontend/modal.js`), `specs/htmx-dialogs.md` says modifier keys open
+  the link normally. Dialog-only views (forms) render bare fragments in new
+  tabs, planned work, milestones and external work redirect to the project
+  planning. Follow the spec or correct it?
+- `wb tokens delete` has no `--dry-run`. Like `wb timestamps start`?
+- "Planned hours per week" of the project planning includes the absences
+  of the people (also from other projects). Label or leave out?
+
+Untested risks (low): expired sessions in dialogs lose `next` (the login
+page loads, the dialog's URL isn't remembered); pinning and sorting fail
+without a `csrftoken` cookie (Django sets it on pages with forms).
 
 ## Decided
 
@@ -290,6 +318,9 @@ Nothing open: round 30's untested risks were verified and fixed on
   (cost ceilings) for the blocker (decided 2026-12-07).
 - Invoices of an offer take its VAT setting; other invoices start liable
   to VAT (decided 2026-12-07).
+- Budget transfers to internal projects (also maintenance) are intended
+  and the typical case: their work counts in squeeze (decided at the start,
+  confirmed 2026-12-10).
 - Merging services into one which doesn't allow logging warns
   (`logging-not-allowed`), reassigning only offers services allowing
   logging; merging is a clean-up tool, e.g. services of a completed offer.
@@ -701,6 +732,9 @@ Nothing open: round 30's untested risks were verified and fixed on
   by itself) are done once for 24 hours; a new `wb` command gets a new key,
   so skills check what was saved before running a failed change again.
   Keys belong to the user, not the token.
+- Reports with filter forms (`filter_form()`) redirect invalid filters to
+  `.`; none of them opens in a dialog, so they don't need `refused()`
+  (checked 2026-12-10).
 - The planning import stays strict: only milestones and planned work (and
   the IDs to delete), the skill says so.
 - Creating services invoices overrides lines like the web form (`lines`
