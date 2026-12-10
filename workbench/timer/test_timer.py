@@ -91,12 +91,6 @@ class TimestampsTest(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
 
-        response = self.client.get(
-            f"/list-timestamps/?token={user.token}",
-            headers={"origin": "https://example.com"},
-        )
-        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
-
         self.client.force_login(user)
         response = self.client.get(
             "/timestamps/", headers={"origin": "https://example.com"}
@@ -109,8 +103,6 @@ class TimestampsTest(TestCase):
         response = self.client.post(
             "/create-timestamp/", {"type": "start", "token": user.token}
         )
-        self.assertEqual(response.status_code, 400)
-        response = self.client.get(f"/list-timestamps/?token={user.token}")
         self.assertEqual(response.status_code, 400)
         self.assertFalse(Timestamp.objects.exists())
 
@@ -497,12 +489,9 @@ class TimestampsTest(TestCase):
             today = self.client.get("/api/timestamps/").json()
             before = self.client.get(f"/api/timestamps/?day={yesterday}").json()
             page = self.client.get("/timestamps/")
-            # The controller's list
-            controller = self.client.get(f"/list-timestamps/?token={user.token}")
         self.assertEqual(today["logged_hours"], "0.0")
         self.assertEqual(before["logged_hours"], "3.0")
         self.assertEqual(page.context["hours"], 0)
-        self.assertEqual(controller.json()["hours"], "0.0")
 
     def test_split_timestamp(self):
         """Unassigned timestamp slices can be split into decimal hour parts"""
@@ -861,35 +850,6 @@ class TimestampsTest(TestCase):
 
         t.refresh_from_db()
         self.assertEqual(t.logged_hours, None)
-
-    def test_list_timestamps(self):
-        """The timestamps listing endpoint works"""
-        user = factories.UserFactory.create()
-
-        response = self.client.get("/list-timestamps/")
-        self.assertEqual(response.status_code, 400)
-
-        response = self.client.get(f"/list-timestamps/?token={user.token}")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(
-            data, {"hours": "0.0", "user": str(user), "success": True, "timestamps": []}
-        )
-
-        user.timestamp_set.create(
-            type=Timestamp.START, created_at=timezone.now() - dt.timedelta(seconds=10)
-        )
-        stop = user.timestamp_set.create(type=Timestamp.STOP)
-
-        slices = Timestamp.objects.slices(user)
-        self.assertEqual(len(slices), 1)
-        self.assertEqual(slices[0]["timestamp_id"], stop.id)
-
-        response = self.client.get(f"/list-timestamps/?token={user.token}")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(len(data["timestamps"]), 1)
-        self.assertEqual(data["timestamps"][0]["elapsed"], "0.1")
 
     def test_post_split(self):
         """Backwards compatibility: Type "split" still works"""

@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.decorators.cache import cache_control
 from django.views.i18n import JavaScriptCatalog
@@ -17,7 +17,6 @@ admin.site.enable_nav_sidebar = False
 urlpatterns = [
     path("", views.start),
     path("needs-action/", views.needs_action, name="needs_action"),
-    path("404/", render, {"template_name": "404.html"}),
     path("help/", help_page, name="help"),
     path("help/<slug:page>/", help_page, name="help"),
     re_path(r"^admin/", admin.site.urls),

@@ -10,11 +10,11 @@ from django.urls import reverse
 from django.utils.timezone import make_aware
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_POST
 
 from workbench.accounts.models import User
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
-from workbench.tools.formats import hours, local_date_format
+from workbench.tools.formats import hours
 from workbench.tools.forms import Form, ModelForm
 from workbench.tools.modals import is_modal, modal_saved
 from workbench.tools.validation import filter_form, monday
@@ -157,41 +157,6 @@ def splittable_slice(timestamp):
         return None
     slice = timestamp.slice()
     return slice if slice and slice.split_url else None
-
-
-@require_GET
-def list_timestamps(request):
-    form = TokenUserForm(request.GET, request=request)
-    if not form.is_valid():
-        return JsonResponse({"errors": form.errors.as_json()}, status=400)
-
-    user = form.cleaned_data["user"]
-    today = dt.date.today()
-    slices = Timestamp.objects.slices(user, day=today)
-    daily_hours = logged_hours_of_day(slices, today)
-
-    return JsonResponse({
-        "success": True,
-        "user": str(user),
-        "hours": daily_hours,
-        "timestamps": [
-            {
-                "timestamp": "{:>5} - {:>5} {:^7} {}".format(
-                    local_date_format(slice.get("starts_at"), fmt="H:i") or "?  ",
-                    local_date_format(slice.get("ends_at"), fmt="H:i") or "?  ",
-                    (
-                        f"({hours(slice.elapsed_hours, plus_sign=True)})"
-                        if slice.elapsed_hours is not None
-                        else "?"
-                    ),
-                    slice["description"] or "-",
-                ),
-                "elapsed": slice.elapsed_hours,
-                "comment": slice.get("comment", ""),
-            }
-            for slice in slices
-        ],
-    })
 
 
 @require_POST

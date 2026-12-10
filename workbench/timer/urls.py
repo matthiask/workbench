@@ -8,7 +8,6 @@ urlpatterns = [
     path("timer/", views.timer, name="timer"),
     path("timestamps/", views.timestamps, name="timestamps"),
     path("create-timestamp/", views.create_timestamp, name="create_timestamp"),
-    path("list-timestamps/", views.list_timestamps, name="list_timestamps"),
     re_path(
         r"^split-timestamp/([0-9]+)/$",
         views.split_timestamp,
