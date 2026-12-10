@@ -3,9 +3,13 @@
 Dialogs (and the timer) send ``HX-Modal: true``; the answers are 200 with
 htmx's ``HX-Refresh`` or ``HX-Redirect``."""
 
+import re
+
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.html import strip_tags
+from django.utils.safestring import mark_safe
 
 
 def is_modal(request):
@@ -52,6 +56,51 @@ def modal_login_middleware(get_response):
             answer = HttpResponse()
             answer["HX-Redirect"] = response["Location"]
             return answer
+        return response
+
+    return middleware
+
+
+DIALOG = re.compile(rb'^\s*<div class="modal-dialog[ "]')
+DIALOG_TITLE = re.compile(r'id="modal-title">(.*?)</h4>', re.DOTALL)
+
+
+def modal_page_middleware(get_response):
+    """Dialogs opened in their own tab (modifier keys, middle click, links
+    from elsewhere) are shown in the page layout, and the answers meant for
+    dialogs become redirects: to where they send the user, or back to the
+    dialog's page when the dialog would reload the page behind it."""
+
+    def middleware(request):
+        response = get_response(request)
+        if is_modal(request) or request.headers.get("HX-Request"):
+            return response
+        if url := response.headers.get("HX-Redirect"):
+            return redirect(url)
+        if response.headers.get("HX-Refresh"):
+            return redirect(request.get_full_path())
+        if (
+            response.status_code == 200
+            and not response.streaming
+            and response.get("Content-Type", "").startswith("text/html")
+            and DIALOG.match(response.content)
+        ):
+            dialog = response.content.decode()
+            title = DIALOG_TITLE.search(dialog)
+            return render(
+                request,
+                "modal_page.html",
+                {
+                    "dialog": mark_safe(dialog),
+                    # The first line, some headings contain navigation
+                    "title": next(
+                        filter(None, map(str.strip, strip_tags(title[1]).split("\n"))),
+                        "",
+                    )
+                    if title
+                    else "",
+                },
+            )
         return response
 
     return middleware

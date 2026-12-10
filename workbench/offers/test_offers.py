@@ -542,13 +542,15 @@ class OffersTest(TestCase):
         )
 
         response = self.client.post(
-            offer.urls["copy"], {"modal-project": offer.project.pk}
+            offer.urls["copy"], {"modal-project": offer.project.pk}, headers=MODAL
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="same-project"')
 
         project = factories.ProjectFactory.create()
-        response = self.client.post(offer.urls["copy"], {"modal-project": project.pk})
+        response = self.client.post(
+            offer.urls["copy"], {"modal-project": project.pk}, headers=MODAL
+        )
         offer = project.offers.first()
         self.assertEqual(
             response.headers.get("HX-Redirect"),
@@ -580,7 +582,9 @@ class OffersTest(TestCase):
         project = factories.ProjectFactory.create(flat_rate=160)
 
         self.client.force_login(offer.owned_by)
-        response = self.client.post(offer.urls["copy"], {"modal-project": project.pk})
+        response = self.client.post(
+            offer.urls["copy"], {"modal-project": project.pk}, headers=MODAL
+        )
         self.assertTrue(response.headers.get("HX-Redirect"))
         service = project.services.get()
         self.assertEqual(service.effort_rate, 160)
@@ -601,7 +605,7 @@ class OffersTest(TestCase):
         self.client.force_login(offer.owned_by)
         for project in [same_customer, other]:
             response = self.client.post(
-                offer.urls["copy"], {"modal-project": project.pk}
+                offer.urls["copy"], {"modal-project": project.pk}, headers=MODAL
             )
             self.assertTrue(response.headers.get("HX-Redirect"))
         copy = same_customer.offers.get()

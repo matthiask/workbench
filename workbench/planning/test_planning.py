@@ -186,7 +186,7 @@ class PlanningTest(TestCase):
         moved = work()
         url = project.urls["planning_batch_update"]
         response = self.client.post(
-            url, {"work": [batch.pk], "move_by_weeks": 0, "delete": "on"}
+            url, {"work": [batch.pk], "move_by_weeks": 0, "delete": "on"}, headers=MODAL
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         response = self.client.post(
@@ -196,6 +196,7 @@ class PlanningTest(TestCase):
                 "move_by_weeks": 0,
                 "project": factories.ProjectFactory.create().pk,
             },
+            headers=MODAL,
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(list(project.milestones.all()), [past.milestone])
@@ -1061,13 +1062,19 @@ class PlanningTest(TestCase):
         url = pw.project.urls["planning_batch_update"]
         self.client.force_login(pw.user)
 
-        response = self.client.post(url, {"work": [pw.pk], "move_by_weeks": 1})
+        response = self.client.post(
+            url, {"work": [pw.pk], "move_by_weeks": 1}, headers=MODAL
+        )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
-        response = self.client.post(url, {"work": [pw.pk], "move_by_weeks": 2})
+        response = self.client.post(
+            url, {"work": [pw.pk], "move_by_weeks": 2}, headers=MODAL
+        )
         self.assertContains(response, 'value="weeks-after-milestone"')
 
-        response = self.client.post(url, {"work": [declined.pk], "move_by_weeks": 0})
+        response = self.client.post(
+            url, {"work": [declined.pk], "move_by_weeks": 0}, headers=MODAL
+        )
         self.assertContains(response, 'value="offer-is-declined"')
 
         response = self.client.post(
@@ -1077,6 +1084,7 @@ class PlanningTest(TestCase):
                 "move_by_weeks": 0,
                 WarningsForm.ignore_warnings_id: "offer-is-declined",
             },
+            headers=MODAL,
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
@@ -1084,7 +1092,9 @@ class PlanningTest(TestCase):
         pw.project.closed_on = dt.date.today()
         pw.project.save()
         response = self.client.post(
-            url, {"work": [pw.pk, declined.pk], "move_by_weeks": 3, "delete": "on"}
+            url,
+            {"work": [pw.pk, declined.pk], "move_by_weeks": 3, "delete": "on"},
+            headers=MODAL,
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(PlannedWork.objects.exists())
@@ -1106,6 +1116,7 @@ class PlanningTest(TestCase):
         response = self.client.post(
             pw.project.urls["planning_batch_update"],
             {"work": [pw.pk], "move_by_weeks": 0, "project": other.pk},
+            headers=MODAL,
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 

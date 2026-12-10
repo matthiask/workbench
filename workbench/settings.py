@@ -105,6 +105,7 @@ MIDDLEWARE = [
         "workbench.middleware.api_messages_middleware",
         "django.middleware.clickjacking.XFrameOptionsMiddleware",
         "workbench.tools.modals.modal_login_middleware",
+        "workbench.tools.modals.modal_page_middleware",
         "workbench.accounts.middleware.user_middleware",
         "workbench.middleware.history_fallback",
         "workbench.cli_version.cli_version_middleware",

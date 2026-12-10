@@ -119,6 +119,9 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   tests, `MODAL` in `workbench/tools/testing.py`) and answer saved forms
   with `modal_saved()` (200, `HX-Refresh`) or `modal_redirect()` (200,
   `HX-Redirect`), no special status codes (`workbench/tools/modals.py`).
+  Opened in their own tab (modifier keys), dialogs are shown in the page
+  layout and those answers become redirects (`modal_page_middleware()`):
+  tests of dialog flows send `MODAL`.
   Dialogs in the page
   are `<dialog class="modal wb-modal">` opened with `data-modal-show`.
 - Collapsed content uses `hidden="until-found"` (not `.collapse` or line

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block title %}{% if title %}{{ title }} - {% endif %}{{ block.super }}{% endblock %}
+
+{% block content %}
+  {# A dialog opened in its own tab (modal_page_middleware) #}
+  <div class="modal wb-modal-page">{{ dialog }}</div>
+{% endblock content %}

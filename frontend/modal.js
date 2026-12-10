@@ -99,6 +99,9 @@ window.openModal = openModal
 window.showModal = showModal
 
 on("click", "[data-modal]", (e, el) => {
+  // Modifier keys open the link normally, the server shows the dialog as a
+  // page (modal_page_middleware)
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
   e.preventDefault()
   openModal(el.href)
 })

@@ -100,3 +100,25 @@ class ModalsTest(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("HX-Redirect", response)
+
+    def test_dialogs_as_pages(self):
+        """Dialogs opened in a new tab (modifier keys, middle click) are shown
+        in the page layout, their answers become redirects"""
+        person = factories.PersonFactory.create()
+        self.client.force_login(factories.UserFactory.create())
+        url = "/contacts/people/select/"
+
+        response = self.client.get(url, headers=MODAL)
+        self.assertNotContains(response, "<html")
+        self.assertContains(response, 'class="modal-dialog')
+
+        response = self.client.get(url)
+        self.assertContains(response, "<html")
+        self.assertContains(response, 'class="modal-dialog')
+        self.assertContains(response, "wb-modal-page")
+
+        response = self.client.post(url, {"modal-person": person.pk})
+        self.assertRedirects(
+            response, person.get_absolute_url(), fetch_redirect_response=False
+        )
+        self.assertNotIn("HX-Redirect", response)

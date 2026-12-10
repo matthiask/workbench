@@ -156,6 +156,12 @@ Consider a few Playwright tests for these flows, like Governance's
 - Step 4 is done: `is_modal()` only accepts `HX-Modal`, `is_ajax` and
   `X-Requested-With` are gone, `modal_saved()` and `modal_redirect()` answer
   200 with `HX-Refresh` / `HX-Redirect`, the timer sends `HX-Modal`.
+- Dialogs opened in their own tab (modifier keys, middle click, links from
+  the API or `wb`) are shown in the page layout (`modal_page_middleware()`,
+  `modal_page.html`; decided 2026-12-10): answers starting with
+  `.modal-dialog` are wrapped, `HX-Redirect` and `HX-Refresh` of requests
+  without `HX-Modal` become redirects (to the URL, or back to the dialog's
+  page). Their close buttons are hidden.
 
 ## Verified
 
@@ -167,7 +173,7 @@ Against the code and htmx 4.0.1 (Governance's `node_modules`), 2026-12-10:
   answers, and it signals 4xx and 5xx answers with `htmx:response:error`.
 - `hx-sync` and `hx-disable` exist; `htmx-request` is the class set
   while a request runs.
-- The counts above come from `grep`: 19 `is_ajax()` calls outside tests,
+- The counts above come from `grep` before the switch (historic): 19 `is_ajax()` calls outside tests,
   138 `data-ajaxmodal`, 278 test uses of `X-Requested-With` in 20 files.
 
 ## Decisions

@@ -2808,6 +2808,24 @@ dialog.wb-modal {
   }
 }
 
+// A dialog opened in its own tab (modal_page.html): the dialog in the page,
+// without buttons closing it
+// (.modal for Bootstrap's variables, not its fixed overlay)
+.wb-modal-page.modal {
+  position: static;
+  display: block;
+  height: auto;
+  overflow: visible;
+
+  .modal-dialog {
+    margin-top: 0;
+  }
+
+  [data-modal-close] {
+    display: none;
+  }
+}
+
 body:has(dialog.wb-modal[open]) {
   overflow: hidden;
 }

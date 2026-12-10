@@ -976,7 +976,9 @@ class ContactsTest(TestCase):
             response, 'data-autocomplete-url="/contacts/people/autocomplete/"'
         )
 
-        response = self.client.post(person.urls["select"], {"modal-person": person.pk})
+        response = self.client.post(
+            person.urls["select"], {"modal-person": person.pk}, headers=MODAL
+        )
         self.assertEqual(response.headers.get("HX-Redirect"), person.get_absolute_url())
 
     def test_phone_number_formatting(self):

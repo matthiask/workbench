@@ -331,7 +331,7 @@ class BudgetTransferTest(TestCase):
 
         # The project page opens these with data-modal, so the form views
         # have to answer with modal markup and not with a whole page.
-        response = self.client.get(source.urls["createbudgettransfer"])
+        response = self.client.get(source.urls["createbudgettransfer"], headers=MODAL)
         self.assertContains(response, "Available: 12’000.00.")
         self.assertContains(response, '<div class="modal-dialog')
         self.assertNotContains(response, "<!DOCTYPE html>")
@@ -352,7 +352,7 @@ class BudgetTransferTest(TestCase):
         transfer = BudgetTransfer.objects.get()
         self.assertTrue(transfer.is_reserved)
 
-        response = self.client.get(source.get_absolute_url())
+        response = self.client.get(source.get_absolute_url(), headers=MODAL)
         self.assertContains(response, "reserved, no target project yet")
         self.assertContains(response, "8’000.00")
 
@@ -372,22 +372,22 @@ class BudgetTransferTest(TestCase):
         transfer.refresh_from_db()
         self.assertEqual(transfer.to_project, target)
 
-        response = self.client.get(target.get_absolute_url())
+        response = self.client.get(target.get_absolute_url(), headers=MODAL)
         self.assertContains(response, "Re-Konzeption")
 
         for url in (transfer.urls["update"], transfer.urls["delete"]):
-            response = self.client.get(url)
+            response = self.client.get(url, headers=MODAL)
             self.assertContains(response, '<div class="modal-dialog')
             self.assertNotContains(response, "<!DOCTYPE html>")
 
         # Deleting happens from inside the edit modal, and the row itself is
         # what opens that modal.
-        response = self.client.get(transfer.urls["update"])
+        response = self.client.get(transfer.urls["update"], headers=MODAL)
         self.assertContains(response, transfer.urls["delete"])
-        response = self.client.get(source.urls["createbudgettransfer"])
+        response = self.client.get(source.urls["createbudgettransfer"], headers=MODAL)
         self.assertNotContains(response, "budget-transfer/")
 
-        response = self.client.get(source.get_absolute_url())
+        response = self.client.get(source.get_absolute_url(), headers=MODAL)
         self.assertContains(response, transfer.urls["update"])
         self.assertContains(response, "stretched-link")
 
