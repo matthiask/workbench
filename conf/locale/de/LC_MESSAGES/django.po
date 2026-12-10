@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 07:53+0100\n"
+"POT-Creation-Date: 2026-12-10 08:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5407,6 +5407,11 @@ msgstr "Budgetverschiebungen"
 #: workbench/projects/models.py
 msgid "Moving budget to the same project does not do anything."
 msgstr "Budget auf dasselbe Projekt zu verschieben bewirkt nichts."
+
+#: workbench/projects/reporting.py
+#, python-format
+msgid "Hours per type go back to %(date)s: users who left are anonymized %(years)s years later, their internal types are gone."
+msgstr "Stunden pro Typ reichen bis %(date)s zurück: Mitarbeiter:innen, die gegangen sind, werden %(years)s Jahre später anonymisiert, ihre internen Typen sind dann gelöscht."
 
 #: workbench/projects/urls.py
 #, python-format

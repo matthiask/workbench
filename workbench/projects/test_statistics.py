@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.test import TestCase
 from django.utils import timezone
 from openpyxl import load_workbook
+from time_machine import travel
 
 from workbench import factories
 from workbench.invoices.models import Invoice
@@ -61,6 +62,28 @@ class StatisticsTest(TestCase):
 
         response = self.client.get("/report/hours-per-type/")
         self.assertContains(response, "Hours per type")
+
+    @travel("2026-12-04 12:00")
+    def test_hours_per_type_not_more_than_ten_years_back(self):
+        """Users are anonymized ten years after they left, their internal
+        types go: hours per type doesn't go back further, like squeeze"""
+        self.client.force_login(factories.UserFactory.create(language="en"))
+
+        response = self.client.get("/report/hours-per-type/?date_from=2016-12-04")
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(
+            "/report/hours-per-type/?date_from=2016-12-03&date_until=2016-12-31",
+            follow=True,
+        )
+        self.assertContains(response, "Hours per type go back to 04.12.2016")
+
+        response = self.client.get("/api/reports/hours-per-type/?since=2016-12-04")
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get("/api/reports/hours-per-type/?since=2016-12-03")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["query", "filters", "since"]
+        )
 
     def test_some_project_budget_statistics_view(self):
         """Project budget statistics filter form smoke test"""

@@ -17,7 +17,11 @@ from workbench.invoices.api import InvoiceOut, invoice_out
 from workbench.logbook.reporting import logbook_stats
 from workbench.planning.reporting import planning_vs_logbook
 from workbench.projects.api import ProjectSummary, project_summary
-from workbench.projects.reporting import hours_per_customer, hours_per_type
+from workbench.projects.reporting import (
+    hours_per_customer,
+    hours_per_type,
+    hours_per_type_too_far_back,
+)
 from workbench.reporting import (
     key_data as key_data_module,
     squeeze,
@@ -503,6 +507,13 @@ def hours_per_type_api(request, filters: Query[PeriodFilter]):
     """Logged hours per user, external and per internal type, with the
     expected and reached percentages, this week by default"""
     period = date_range(filters, default=_this_week())
+    if error := hours_per_type_too_far_back(period):
+        raise ValidationError([
+            {
+                "loc": ["query", "filters", "since" if filters.since else "period"],
+                "msg": error,
+            }
+        ])
     stats = hours_per_type(period, users=filter_users(filters))
     return {
         "since": period[0],

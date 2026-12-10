@@ -57,7 +57,8 @@ computed: which records count, which fields and dates.
 
 - **Hours per customer**: hours per customer and person in a period.
 - **Hours per type**: per person external and internal hours against
-  the target shares.
+  the target shares. It goes back ten years at most: the internal types
+  of people who left are deleted then.
 - **Planning vs logbook**: planned and logged hours per customer;
   "allocation" is a customer's share of the logged hours divided by its
   share of the planned hours.

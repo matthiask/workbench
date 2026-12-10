@@ -834,16 +834,19 @@ def _accepted_deals_chart(stats, date_range):
 
 
 @filter_form(DateRangeAndTeamFilterForm)
-def date_range_and_users_filter_view(request, form, *, template_name, stats_fn):
+def date_range_and_users_filter_view(
+    request, form, *, template_name, stats_fn, too_far_back=None
+):
+    date_range = [form.cleaned_data["date_from"], form.cleaned_data["date_until"]]
+    if too_far_back and (error := too_far_back(date_range)):
+        messages.error(request, error)
+        return redirect(".")
     return render(
         request,
         template_name,
         {
             "form": form,
-            "stats": stats_fn(
-                [form.cleaned_data["date_from"], form.cleaned_data["date_until"]],
-                users=form.users(),
-            ),
+            "stats": stats_fn(date_range, users=form.users()),
         },
     )
 

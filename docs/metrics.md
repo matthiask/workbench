@@ -856,6 +856,8 @@ Code: `workbench/reporting/green_hours.py:green_hours`, `green_hours_by_month`.
 | Reached | `100 × hours of the type / user's total hours` |
 | Total / external / internal | per user and summed over users |
 
+Periods before `complete_since()` are refused like squeeze's (`hours_per_type_too_far_back()`): the internal types of anonymized users are gone. The target values are today's for any period.
+
 Highlights: external is green if reached ≥ target value and orange if it is more than 10 points below. Internal types are blue if above and orange if below half. The last internal type turns orange if it is more than 5 points above. The target percentages are not scaled by employment.
 Code: `workbench/projects/reporting.py:hours_per_type`, `highlight_external`, `highlight_internal`.
 

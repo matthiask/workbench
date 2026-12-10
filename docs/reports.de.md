@@ -62,7 +62,8 @@ Daten.
 - **Stunden pro Kundschaft**: Stunden pro Kundschaft und Person in einem
   Zeitraum.
 - **Stunden pro Typ**: pro Person externe und interne Stunden gegenüber
-  den Richtwerten.
+  den Richtwerten. Der Bericht reicht höchstens zehn Jahre zurück: Die internen Typen von Mitarbeiter:innen, die gegangen sind,
+  werden dann gelöscht.
 - **Planung vs Logbuch**: geplante und erfasste Stunden pro Kundschaft;
   «Zuteilung» ist der Anteil einer Kundschaft an den erfassten Stunden
   geteilt durch ihren Anteil an den geplanten Stunden.

@@ -6,12 +6,13 @@ from types import SimpleNamespace
 from django.db.models import Sum
 from django.utils.translation import gettext as _
 
+from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, complete_since
 from workbench.accounts.models import User
 from workbench.awt.reporting import employment_percentages
 from workbench.contacts.models import Organization
 from workbench.logbook.models import LoggedHours
 from workbench.projects.models import InternalType, InternalTypeUser, Project
-from workbench.tools.formats import Z1, Z2
+from workbench.tools.formats import Z1, Z2, local_date_format
 from workbench.tools.forms import querystring
 
 
@@ -74,6 +75,19 @@ def highlight_internal(row, *, is_last):
         return row | {"highlight": "text-warning"}
 
     return row
+
+
+def hours_per_type_too_far_back(date_range):
+    """The error message if the period starts before hours per type goes
+    back, else ``None``: like squeeze, the internal types of anonymized
+    users are gone"""
+    earliest = complete_since()
+    if date_range[0] and date_range[0] < earliest:
+        return _(
+            "Hours per type go back to %(date)s: users who left are anonymized"
+            " %(years)s years later, their internal types are gone."
+        ) % {"date": local_date_format(earliest), "years": ANONYMIZE_AFTER_YEARS}
+    return None
 
 
 def hours_per_type(date_range, *, users=None):
