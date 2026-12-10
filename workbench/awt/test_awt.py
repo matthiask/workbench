@@ -28,6 +28,7 @@ from workbench.awt.reporting import (
     annual_working_time,
     annual_working_time_warnings,
     balance_cutoff,
+    days_taken_and_planned,
     two_consecutive_weeks,
 )
 from workbench.awt.tasks import (
@@ -1706,6 +1707,20 @@ class AWTTest(TestCase):
             data["statistics"][0]["totals"]["vacation_days_correction"], -5
         )
         self.assertAlmostEqual(data["overall"]["absence_vacation"], 25)
+
+    def test_weekend_absence_counts_on_its_start_day(self):
+        """An absence only on a weekend counts where it starts, like in
+        squeeze and the planning"""
+        user = factories.UserFactory.create()
+        absence = user.absences.create(
+            starts_on=dt.date(2018, 4, 7),  # Saturday
+            ends_on=dt.date(2018, 4, 8),
+            days=Decimal(1),
+            reason="vacation",
+        )
+        absence.refresh_from_db()
+        taken, planned = days_taken_and_planned([absence], today=dt.date(2018, 4, 7))
+        self.assertEqual((taken, planned), (1, 0))
 
     def test_holidays_on_the_same_day(self):
         """A public and a company holiday on the same day count once"""

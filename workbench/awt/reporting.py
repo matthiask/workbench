@@ -191,6 +191,13 @@ def balance_cutoff(year, *, today=None):
     return None
 
 
+def absence_weekdays(absence):
+    """The weekdays of an absence; absences only on a weekend (or without
+    end) count on their start day"""
+    ends_on = absence.ends_on or absence.starts_on
+    return list(weekdays(absence.starts_on, ends_on)) or [absence.starts_on]
+
+
 def days_taken_and_planned(absences, *, today=None):
     """Days of absences up to and including today, and after today
 
@@ -204,10 +211,7 @@ def days_taken_and_planned(absences, *, today=None):
         elif absence.starts_on > today:
             planned += absence.days
         else:
-            days = list(weekdays(absence.starts_on, ends_on)) or [
-                absence.starts_on + dt.timedelta(days=i)
-                for i in range((ends_on - absence.starts_on).days + 1)
-            ]
+            days = absence_weekdays(absence)
             past = sum(1 for day in days if day <= today)
             part = absence.days * past / len(days)
             taken += part
@@ -586,9 +590,7 @@ def target_and_absences_by_week(user, first, last, *, default_per_day=None):
     for absence in Absence.objects.filter(
         user=user, starts_on__lte=last, is_working_time=True
     ).filter(Q(ends_on__gte=first) | Q(ends_on__isnull=True, starts_on__gte=first)):
-        days = list(
-            weekdays(absence.starts_on, absence.ends_on or absence.starts_on)
-        ) or [absence.starts_on]
+        days = absence_weekdays(absence)
         for day in days:
             if first <= day <= last and (wtpd := working_time_per_day(day)):
                 weeks[monday(day)]["absences"] += absence.days / len(days) * wtpd

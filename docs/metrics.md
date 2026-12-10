@@ -572,8 +572,8 @@ Absence days: absences overlapping the period (or without `ends_on` starting in
 it) with reason vacation, paid, school, or correction with `days > 0`
 (sickness and other are **not** deducted). Each absence's `days` is spread
 evenly over its weekdays (Monday to Friday, like planning), and those within
-the period are counted; absences only on a weekend count fully where they
-start.
+the period are counted (`absence_weekdays()`: absences only on a weekend count
+fully on their start day, in the annual working time too).
 
 API/XLSX only: `invoiced_per_external_hour = gross_margin / hours_in_range /
 (1 − internal_hours / total_hours)` (≈ gross margin per external hour), 0
@@ -773,7 +773,7 @@ As of figures (`balance_cutoff`, `vacation_days_taken_and_planned`); hours and v
 
 - `as_of` = the end of the last completed month for the current year, December 31 for past years, none for future years and in January.
 - `balance_as_of` = the running balance at the end of the month of `as_of` (hours logged in advance in later months don't count).
-- `vacation_days_taken` = `Σ days` of vacation absences ending today or earlier, `vacation_days_planned` those starting after today. A vacation spanning today is split by weekdays (by calendar days if it has none). Rounded to 0.01.
+- `vacation_days_taken` = `Σ days` of vacation absences ending today or earlier, `vacation_days_planned` those starting after today. A vacation spanning today is split by weekdays (`absence_weekdays()`; one only on a weekend counts on its start day). Rounded to 0.01.
 - `vacation_days_left` = available vacation days (after the override) − taken − planned, may be negative. Rounded to 0.01.
 - `absences_planned` ("other planned absences") = days of sickness, paid leave, school and `other` absences (not working time, e.g. unpaid leave) after today, split like vacations. Corrections are left out, they aren't absences.
 
@@ -786,7 +786,7 @@ Vacation planning warning ("Vacation planning!", `vacation_planning_warnings`, o
 Monthly warning mails (`annual_working_time_warnings`, `workbench/awt/tasks.py:annual_working_time_warnings_mails`) go out on the day the previous month gets locked. They cover active users without `DISABLE_AWT_MONITORING` whose `|running balance at the end of last month| > 40 h`.
 
 #### Weekly view (API `weekly=true` and the web report's balance chart, `working_time_by_week`)
-This view covers January 1 up to today, per Monday-week. Each weekday contributes `target = wtpd × percentage/100 × (1 − min(Σ holiday fractions that day, 1))` per employment that covers it. Hours are logged hours. Absences (`is_working_time`) are spread evenly over the weekdays they span, `days / n_weekdays × wtpd`, and only days ≤ today count. `delta = hours + absences − target`, and `running_delta` is its cumulative sum. There is no vacation correction or credit, and the view uses weekdays instead of `Year.months`.
+This view covers January 1 up to today, per Monday-week. Each weekday contributes `target = wtpd × percentage/100 × (1 − min(Σ holiday fractions that day, 1))` per employment that covers it. Hours are logged hours. Absences (`is_working_time`) are spread evenly over the weekdays they span (`absence_weekdays()`, weekend-only absences on their start day), `days / n_weekdays × wtpd`, and only days ≤ today count. `delta = hours + absences − target`, and `running_delta` is its cumulative sum. There is no vacation correction or credit, and the view uses weekdays instead of `Year.months`.
 
 #### Worked example (made-up)
 Assume wtpd = 8 h and March has `Year.march` = 22 days. The person works 80% all year with 5 vacation weeks. There is one public holiday (fraction 1, a Monday) in March, and a 4-day vacation (Tue–Fri of the same week, entered as `days = 4`). The person logged 110 h in March.

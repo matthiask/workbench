@@ -18,7 +18,7 @@ from django.utils.translation import gettext as _
 from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, complete_since
 from workbench.accounts.models import User
 from workbench.awt.models import Absence
-from workbench.awt.reporting import employment_percentages, weekdays
+from workbench.awt.reporting import absence_weekdays, employment_percentages
 from workbench.awt.utils import monthly_days
 from workbench.deals.reporting import accepted_deals
 from workbench.invoices.models import Invoice, ProjectedInvoice
@@ -557,8 +557,7 @@ def squeeze_data(date_range):  # noqa: C901
     ).select_related("user"):
         # Spread the absence's days over its weekdays, count those in the
         # period (like planning); absences on a weekend count where they start
-        ends_on = absence.ends_on or absence.starts_on
-        days = list(weekdays(absence.starts_on, ends_on)) or [absence.starts_on]
+        days = absence_weekdays(absence)
         overlap = sum(1 for day in days if date_range[0] <= day <= date_range[1])
         absence_days_per_user[absence.user] += absence.days * overlap / len(days)
 
