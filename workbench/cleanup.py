@@ -181,18 +181,26 @@ def down_payment_missing(owner):
 
 
 def _down_payment(project):
-    return item(
-        project,
-        note=_("Accepted offers: %(amount)s, logged: %(hours)s")
-        % {"amount": currency(project.accepted), "hours": hours(project.logged)},
-        actions=[
-            action(
-                _("Create down payment invoice"),
-                f"{project.urls['createinvoice']}?type={Invoice.DOWN_PAYMENT}",
-                modal=False,
-            )
-        ],
-    )
+    actions = [
+        action(
+            _("Create down payment invoice"),
+            f"{project.urls['createinvoice']}?type={Invoice.DOWN_PAYMENT}",
+            modal=False,
+        )
+    ]
+    if project.accepted:
+        note = _("Accepted offers: %(amount)s, logged: %(hours)s") % {
+            "amount": currency(project.accepted),
+            "hours": hours(project.logged),
+        }
+    else:
+        # Acquisition happens on internal projects
+        note = _(
+            "%(hours)s logged without accepted offer. Acquisition work belongs"
+            " on an internal project."
+        ) % {"hours": hours(project.logged)}
+        actions.append(action(_("Update"), project.urls["update"], modal=False))
+    return item(project, note=note, actions=actions)
 
 
 # Smaller differences in projected invoices aren't worth the trouble

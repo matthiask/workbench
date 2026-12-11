@@ -1244,13 +1244,18 @@ msgid "Postpone reminders"
 msgstr "Zahlungserinnerungen aufschieben"
 
 #: workbench/cleanup.py
+msgid "Create down payment invoice"
+msgstr "Anzahlungsrechnung erstellen"
+
+#: workbench/cleanup.py
 #, python-format
 msgid "Accepted offers: %(amount)s, logged: %(hours)s"
 msgstr "Akzeptierte Offerten: %(amount)s, erfasst: %(hours)s"
 
 #: workbench/cleanup.py
-msgid "Create down payment invoice"
-msgstr "Anzahlungsrechnung erstellen"
+#, python-format
+msgid "%(hours)s logged without accepted offer. Acquisition work belongs on an internal project."
+msgstr "%(hours)s ohne akzeptierte Offerte erfasst. Akquise gehört auf ein internes Projekt."
 
 #: workbench/cleanup.py
 #, python-format

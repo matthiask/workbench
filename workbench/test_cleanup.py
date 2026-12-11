@@ -426,7 +426,12 @@ class CleanupTest(TestCase):
         self.client.force_login(user)
         response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, "Accepted offers: 1’000.00, logged: 0.0h")
-        self.assertContains(response, "Accepted offers: 0.00, logged: 3.0h")
+        self.assertContains(
+            response,
+            "3.0h logged without accepted offer. Acquisition work belongs on an"
+            " internal project.",
+        )
+        self.assertContains(response, logged.urls["update"])
         self.assertContains(
             response, f"{accepted.urls['createinvoice']}?type=down-payment"
         )

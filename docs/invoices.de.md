@@ -91,7 +91,8 @@ keinen Rabatt: Ihre Basis ist schon nach den Rabatten der Offerten.
 Die Seite «Aufräumen» führt offene Aufträge mit einer akzeptierten
 Offerte oder erfassten Stunden und noch ohne Rechnung auf, damit zu
 Beginn eine Anzahlungsrechnung versandt wird: Ohne schriftliche
-Vereinbarung ist eine bezahlte Anzahlung oft der Auftrag.
+Vereinbarung ist eine bezahlte Anzahlung oft der Auftrag. Stunden aus
+der Akquise gehören stattdessen auf ein internes Projekt.
 
 Fixbetrags- und Leistungsrechnungen auf einem Projekt mit Anzahlungen
 bieten «Anzahlungen anwenden» an: Die versandten oder bezahlten und noch
