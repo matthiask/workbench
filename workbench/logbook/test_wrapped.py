@@ -225,9 +225,9 @@ class WrappedTest(TestCase):
         self.assertContains(response, "logged anything in 2025")
 
         with travel("2026-12-11 12:00"):
-            self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")
-            with patch.object(wrapped, "ON_DASHBOARD", new=True):
-                self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")
+            self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")
+            with patch.object(wrapped, "ON_DASHBOARD", new=False):
+                self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")
             self.assertContains(self.client.get("/logbook/wrapped/"), "data-wrapped")
         with travel("2026-11-11 12:00"):
             self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")

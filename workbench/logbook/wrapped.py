@@ -25,8 +25,8 @@ from workbench.services.models import ServiceType
 from workbench.tools.formats import Z1
 
 
-# The dashboard doesn't link it until the feedback is in, the page works
-# without
+# The dashboard links it from December 10 to January 10 (``offered_year()``),
+# the page works without
 ON_DASHBOARD = True
 
 # Walking from Zurich to Bern takes about 30 hours
