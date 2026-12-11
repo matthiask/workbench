@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:58+0100\n"
+"POT-Creation-Date: 2026-12-11 15:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7620,6 +7620,14 @@ msgstr "Importieren"
 #: workbench/templates/planning/project_planning.html
 msgid "Download Gantt Chart"
 msgstr "Gantt-Chart herunterladen"
+
+#: workbench/templates/planning/project_planning.html
+msgid "More downloads"
+msgstr "Weitere Downloads"
+
+#: workbench/templates/planning/project_planning.html
+msgid "For customers, without hours and people"
+msgstr "Für Kunden, ohne Stunden und Personen"
 
 #: workbench/templates/planning/project_planning.html
 #: workbench/templates/planning/user_planning.html

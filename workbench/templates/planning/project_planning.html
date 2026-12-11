@@ -28,10 +28,26 @@
         {% translate 'planned work'|capfirst %}
       </a>
       {% include "planning/_new_dropdown.html" with external_work_url=object.urls.createexternalwork milestone_url=object.urls.createmilestone %}
-      <a href="{% url 'projects_project_planning_gantt_xlsx' object.pk %}" class="btn btn-quiet">
-        {% include 'svg/desktop-download.svg' %}
-        {% translate 'Download Gantt Chart' %}
-      </a>
+      {% url 'projects_project_planning_gantt_xlsx' object.pk as gantt_url %}
+      <span class="btn-group">
+        <a href="{{ gantt_url }}" class="btn btn-quiet">
+          {% include 'svg/desktop-download.svg' %}
+          {% translate 'Download Gantt Chart' %}
+        </a>
+        <button
+          type="button"
+          class="btn btn-quiet dropdown-toggle dropdown-toggle-split"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+        >
+          <span class="visually-hidden">{% translate 'More downloads' %}</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+          <a href="{{ gantt_url }}?customer=1" class="dropdown-item">
+            {% translate 'For customers, without hours and people' %}
+          </a>
+        </div>
+      </span>
       <span class="dropdown">
         <button
           type="button"

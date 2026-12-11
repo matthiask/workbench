@@ -48,9 +48,13 @@ class PlanningXLSXDocument:
         except Exception:  # noqa: BLE001
             return False
 
-    def gantt_chart(self, project):  # noqa: C901
+    def gantt_chart(self, project, *, customer=False):  # noqa: C901
         """Create a Gantt chart for a project with planned work and milestones,
-        returns whether there was anything to chart"""
+        returns whether there was anything to chart
+
+        The version for ``customer`` has neither hours nor people (nor
+        providers of external work) nor the status, only the work of
+        milestones and no work of declined offers."""
 
         # Use the existing planning reporting infrastructure
         planning_data = project_planning(project)
@@ -65,16 +69,27 @@ class PlanningXLSXDocument:
         ws = self.workbook.create_sheet("Gantt Chart")
 
         # Build headers
-        headers = [
-            _("Type"),
-            _("Title"),
-            _("Responsible"),
-            _("Service Type"),
-            _("Hours"),
-            _("Start"),
-            _("End"),
-            _("Status"),
+        columns = [
+            ("type", _("Type")),
+            ("title", _("Title")),
+            ("responsible", _("Responsible")),
+            ("service_type", _("Service Type")),
+            ("hours", _("Hours")),
+            ("start", _("Start")),
+            ("end", _("End")),
+            ("status", _("Status")),
         ]
+        if customer:
+            columns = [
+                (key, label)
+                for key, label in columns
+                if key not in {"responsible", "hours", "status"}
+            ]
+        headers = [label for key, label in columns]
+
+        def write(row, values):
+            for col, (key, _label) in enumerate(columns, 1):
+                ws.cell(row=row, column=col, value=values.get(key, ""))
 
         # Add week headers
         week_start_col = len(headers) + 1
@@ -114,20 +129,29 @@ class PlanningXLSXDocument:
             service_type_color = service_type_color.removeprefix("#")
 
             # Write basic info
-            ws.cell(row=row, column=1, value=_("Planned Work"))
-            ws.cell(row=row, column=2, value=work_info["title"])
-            ws.cell(row=row, column=3, value=work_info["user"])
-            ws.cell(row=row, column=4, value=service_type_title)
-            ws.cell(row=row, column=5, value=hours(work_info["planned_hours"]))
-            ws.cell(row=row, column=6, value=work_info["range"])
-            ws.cell(row=row, column=7, value=work_info["range"])
-            ws.cell(row=row, column=8, value=status)
+            write(
+                row,
+                {
+                    "type": _("Planned Work"),
+                    "title": work_info["title"],
+                    "responsible": work_info["user"],
+                    "service_type": service_type_title,
+                    "hours": hours(work_info["planned_hours"]),
+                    "start": work_info["range"],
+                    "end": work_info["range"],
+                    "status": status,
+                },
+            )
 
             # Add colored bars for planned work weeks
             for col_idx, week_hours in enumerate(work_data["hours_per_week"]):
                 col = week_start_col + col_idx
                 if week_hours:
-                    cell = ws.cell(row=row, column=col, value=hours(week_hours))
+                    cell = ws.cell(
+                        row=row,
+                        column=col,
+                        value=None if customer else hours(week_hours),
+                    )
                     # Create colored background based on service type
                     cell.fill = PatternFill(
                         start_color=service_type_color,
@@ -143,14 +167,17 @@ class PlanningXLSXDocument:
 
         def external_row(row, ext_work):
             # Write basic info
-            ws.cell(row=row, column=1, value=_("External Work"))
-            ws.cell(row=row, column=2, value=ext_work["title"])
-            ws.cell(row=row, column=3, value=ext_work["provided_by"])
-            ws.cell(row=row, column=4, value="")
-            ws.cell(row=row, column=5, value="")
-            ws.cell(row=row, column=6, value=ext_work["range"])
-            ws.cell(row=row, column=7, value=ext_work["range"])
-            ws.cell(row=row, column=8, value=_("External"))
+            write(
+                row,
+                {
+                    "type": _("External Work"),
+                    "title": ext_work["title"],
+                    "responsible": ext_work["provided_by"],
+                    "start": ext_work["range"],
+                    "end": ext_work["range"],
+                    "status": _("External"),
+                },
+            )
 
             # Add external work markers
             for col_idx, week_flag in enumerate(ext_work["by_week"]):
@@ -165,6 +192,9 @@ class PlanningXLSXDocument:
                     cell.alignment = Alignment(horizontal="center")
                     cell.font = Font(color="FFFFFF")
 
+        def declined(work_data):
+            return (work_data["work"]["offer"] or {}).get("is_declined")
+
         # Process project data
         current_row = 2
 
@@ -174,18 +204,19 @@ class PlanningXLSXDocument:
             # Add milestones first, each followed by its work
             for milestone in project_info.get("milestones") or []:
                 # Write basic info
-                ws.cell(row=current_row, column=1, value=_("Milestone"))
-                ws.cell(row=current_row, column=2, value=milestone["title"])
-                ws.cell(row=current_row, column=3, value="")
-                ws.cell(row=current_row, column=4, value="")
-                ws.cell(
-                    row=current_row,
-                    column=5,
-                    value=hours(milestone["hours"]) if milestone["hours"] else "",
+                write(
+                    current_row,
+                    {
+                        "type": _("Milestone"),
+                        "title": milestone["title"],
+                        "hours": hours(milestone["hours"])
+                        if milestone["hours"]
+                        else "",
+                        "start": milestone["dow"],
+                        "end": milestone["dow"],
+                        "status": _("Milestone"),
+                    },
                 )
-                ws.cell(row=current_row, column=6, value=milestone["dow"])
-                ws.cell(row=current_row, column=7, value=milestone["dow"])
-                ws.cell(row=current_row, column=8, value=_("Milestone"))
 
                 # Add milestone markers (diamonds) in week columns
                 for col_idx, week_flag in enumerate(milestone["graphical_weeks"]):
@@ -202,14 +233,17 @@ class PlanningXLSXDocument:
                 current_row += 1
 
                 for work_data in milestone["work_list"]:
+                    if customer and declined(work_data):
+                        continue
                     work_row(current_row, work_data)
                     current_row += 1
                 for ext_work in milestone["external_work"]:
                     external_row(current_row, ext_work)
                     current_row += 1
 
-            # Add planned work
-            for offer_data in project_data.get("offers") or []:
+            # Add planned work, not for customers: work outside of milestones
+            # is internal
+            for offer_data in () if customer else project_data.get("offers") or []:
                 for work_data in offer_data["work_list"]:
                     work_row(current_row, work_data)
                     current_row += 1
@@ -232,16 +266,17 @@ class PlanningXLSXDocument:
             ws.column_dimensions[column_letter].width = adjusted_width
 
         # Add summary sheet
-        self._add_summary_sheet(planning_data)
+        self._add_summary_sheet(planning_data, customer=customer)
 
         # Add milestone details sheet
-        self._add_milestone_details_sheet(planning_data)
+        self._add_milestone_details_sheet(planning_data, customer=customer)
 
-        # Add capacity analysis sheet
-        self._add_capacity_analysis_sheet(planning_data)
+        # Add capacity analysis sheet, it has the people's names
+        if not customer:
+            self._add_capacity_analysis_sheet(planning_data)
         return True
 
-    def _add_summary_sheet(self, planning_data):
+    def _add_summary_sheet(self, planning_data, *, customer):
         """Add a summary sheet with project overview"""
         ws = self.workbook.create_sheet("Summary")
 
@@ -282,11 +317,12 @@ class PlanningXLSXDocument:
             row += 2
 
         # Totals
-        ws.cell(row=row, column=1, value=_("Total Planned Hours")).font = Font(
-            bold=True
-        )
-        ws.cell(row=row, column=2, value=hours(total_planned_hours))
-        row += 1
+        if not customer:
+            ws.cell(row=row, column=1, value=_("Total Planned Hours")).font = Font(
+                bold=True
+            )
+            ws.cell(row=row, column=2, value=hours(total_planned_hours))
+            row += 1
 
         ws.cell(row=row, column=1, value=_("Total Milestones")).font = Font(bold=True)
         ws.cell(row=row, column=2, value=total_milestones)
@@ -301,7 +337,7 @@ class PlanningXLSXDocument:
         ws.column_dimensions["A"].width = 30
         ws.column_dimensions["B"].width = 20
 
-    def _add_milestone_details_sheet(self, planning_data):
+    def _add_milestone_details_sheet(self, planning_data, *, customer):
         """Add milestone details sheet if milestones exist"""
         milestones_exist = any(
             project_data["project"].get("milestones")
@@ -315,6 +351,8 @@ class PlanningXLSXDocument:
 
         # Headers
         headers = [_("Title"), _("Date"), _("Estimated Hours"), _("Phase Duration")]
+        if customer:
+            headers.remove(_("Estimated Hours"))
         for col, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col, value=header)
             cell.font = Font(bold=True)
@@ -325,14 +363,16 @@ class PlanningXLSXDocument:
             milestones = project_data["project"].get("milestones")
             if milestones:
                 for milestone in milestones:
-                    ws.cell(row=row, column=1, value=milestone["title"])
-                    ws.cell(row=row, column=2, value=milestone["dow"])
-                    ws.cell(
-                        row=row,
-                        column=3,
-                        value=hours(milestone["hours"]) if milestone["hours"] else "",
-                    )
-                    ws.cell(row=row, column=4, value=milestone.get("range", ""))
+                    values = [
+                        milestone["title"],
+                        milestone["dow"],
+                        hours(milestone["hours"]) if milestone["hours"] else "",
+                        milestone.get("range", ""),
+                    ]
+                    if customer:
+                        del values[2]
+                    for col, value in enumerate(values, 1):
+                        ws.cell(row=row, column=col, value=value)
                     row += 1
 
         # Auto-adjust column widths

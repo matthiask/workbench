@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 from decimal import Decimal
 from io import BytesIO
 
@@ -304,6 +305,41 @@ class PlanningTest(TestCase):
             [row[1] for row in ws.iter_rows(min_row=2, max_col=2, values_only=True)],
             [milestone.title, pw.title, ew.title, other.title],
         )
+
+        # The version for customers has neither hours nor people nor capacity,
+        # only the work of milestones
+        response = self.client.get(
+            reverse("projects_project_planning_gantt_xlsx", kwargs={"pk": project.pk})
+            + "?customer=1"
+        )
+        workbook = load_workbook(BytesIO(response.content))
+        ws = workbook["Gantt Chart"]
+        self.assertEqual(
+            [row[1] for row in ws.iter_rows(min_row=2, max_col=2, values_only=True)],
+            [milestone.title, pw.title, ew.title],
+        )
+        self.assertEqual(
+            workbook.sheetnames, ["Gantt Chart", "Summary", "Milestone Details"]
+        )
+        cells = {
+            str(cell)
+            for sheet in workbook
+            for row in sheet.iter_rows(values_only=True)
+            for cell in row
+            if cell is not None
+        }
+        for text in [
+            "Hours",
+            "Responsible",
+            "Total Planned Hours",
+            pw.user.get_short_name(),
+            pw.user.get_full_name(),
+            ew.provided_by.name,
+        ]:
+            with self.subTest(text=text):
+                self.assertFalse(any(text in cell for cell in cells), cells)
+        self.assertFalse([cell for cell in cells if re.search(r"\d\.\dh", cell)])
+        self.assertIn("planning", response["Content-Disposition"])
 
         # Offers without work outside milestones aren't shown
         other.delete()

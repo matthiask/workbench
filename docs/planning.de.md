@@ -13,6 +13,10 @@ deine Installation sie eingeschaltet hat.
   mit deinem Namen) zeigt deine Wochen über alle Projekte;
   «Retrospektive» zeigt die vergangenen Monate.
 - **Team**- und **Kampagnen**-Seiten haben ihre eigene Planung.
+- «Gantt-Chart herunterladen» in der Planung des Projekts speichert sie
+  als Excel-Datei. Die Version «Für Kunden» daneben lässt die Stunden,
+  die Personen, den Status und die Arbeit weg, die zu keinem Meilenstein
+  gehört.
 
 ## Was geplant wird
 

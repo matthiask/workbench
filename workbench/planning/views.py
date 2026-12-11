@@ -160,9 +160,13 @@ def planning_batch_update(request, *, pk):
 def project_planning_gantt_xlsx(request, pk):
     project = get_object_or_404(Project.objects.all(), pk=pk)
 
+    # For customers without hours and people, see gantt_chart()
+    customer = bool(request.GET.get("customer"))
     doc = PlanningXLSXDocument()
-    if not doc.gantt_chart(project):
+    if not doc.gantt_chart(project, customer=customer):
         messages.info(request, _("This project has no planned work to export."))
         return redirect(project.urls["planning"])
 
+    if customer:
+        return doc.to_response(f"planning-{project.title}.xlsx")
     return doc.to_response(f"gantt-{project.title}-{project.pk}.xlsx")
