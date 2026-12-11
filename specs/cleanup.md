@@ -65,7 +65,9 @@ New:
   internal projects), no invoices in preparation. Action: close the
   project. Faster than the old projects rule, which stays. (Done; also no
   offers sent or in preparation, they're decided first. Logged work not
-  invoiced up to 100 doesn't count.)
+  invoiced up to 100 doesn't count. Accepted offers not invoiced and down
+  payments not applied and not worked off keep projects open; internal
+  projects after six weeks, decided 2026-12-11.)
 - **Order without hours budget**: orders with hours on services without
   service hours and outside of offers: they count as overdrawn hours in
   the key figures. Action: edit the service (add hours) or make the project

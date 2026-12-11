@@ -73,8 +73,9 @@ invoiced yet count again, also those planned for past months (with a
 warning). The project list shows open
 projects by default; "Old projects" lists those without activity for 60
 days, which the clean-up page also suggests closing. It suggests closing
-orders and internal projects sooner, after three weeks without hours,
-when nothing is planned, offered or left to invoice.
+orders sooner, after three weeks without hours, and internal projects
+after six weeks, when nothing is planned, offered or left to invoice and
+no down payment pays for work which hasn't been done yet.
 
 Workbench closes old orders and maintenance projects itself: projects
 without activity (hours, costs, invoices not cancelled, offers) for 120 days are

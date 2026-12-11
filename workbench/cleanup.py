@@ -495,27 +495,35 @@ def _maintenance_not_invoiced(project):
 
 
 # Projects without hours for this long and nothing left to invoice can be
-# closed (old projects are closed after 60 days by themselves)
+# closed (old projects are closed after 60 days by themselves); internal
+# projects are often used rarely, they get more time
 READY_TO_CLOSE_DAYS = 21
+READY_TO_CLOSE_INTERNAL_DAYS = 42
 # Logged work not invoiced up to this value doesn't keep a project open
 READY_TO_CLOSE_THRESHOLD = Decimal(100)
 
 
 def ready_to_close(owner):
-    """Open orders and internal projects without hours for three weeks (or
-    never logged on and created more than three weeks ago), without planned
-    work after this week, invoices in preparation and offers waiting for a
-    decision, whose projections and logged work have been invoiced; not
-    maintenance, nor the old projects"""
+    """Open orders without hours for three weeks and internal projects
+    without hours for six weeks (or never logged on and created before), without
+    planned work after this week, invoices in preparation and offers waiting
+    for a decision, whose projections, accepted offers and logged work have
+    been invoiced and down payments worked off; not maintenance, nor the old
+    projects"""
     cutoff = in_days(-READY_TO_CLOSE_DAYS)
+    internal_cutoff = in_days(-READY_TO_CLOSE_INTERNAL_DAYS)
     hours = LoggedHours.objects.filter(service__project=OuterRef("pk"))
     projects = list(
         Project.objects
         .open()
+        .filter(owned_by_q(owner))
         .filter(
-            owned_by_q(owner),
-            type__in=[Project.ORDER, Project.INTERNAL],
-            created_at__date__lt=cutoff,
+            Q(type=Project.ORDER, created_at__date__lt=cutoff)
+            | Q(type=Project.INTERNAL, created_at__date__lt=internal_cutoff)
+        )
+        .exclude(
+            Q(type=Project.INTERNAL)
+            & Exists(hours.filter(rendered_on__gte=internal_cutoff))
         )
         # Offers waiting for a decision are listed in their own section first
         .exclude(
@@ -552,11 +560,39 @@ def ready_to_close(owner):
     projects = [project for project in projects if project.pk not in planned]
     external = [project for project in projects if project.type != Project.INTERNAL]
     statistics = {
-        row["project"].pk: row["delta"]
+        row["project"].pk: row
         for row in project_budget_statistics(
             Project.objects.filter(pk__in=[project.pk for project in external])
         )["statistics"]
     }
+    # Down payments not applied to a final invoice yet may pay for work
+    # which hasn't been done
+    down_payments = set(
+        Invoice.objects
+        .invoiced()
+        .filter(
+            project__in=external,
+            type=Invoice.DOWN_PAYMENT,
+            down_payment_applied_to__isnull=True,
+        )
+        .values_list("project", flat=True)
+    )
+
+    def invoiced(project):
+        if not (row := statistics.get(project.pk)):
+            return True
+        return (
+            # Logged work invoiced
+            row["delta"] <= READY_TO_CLOSE_THRESHOLD
+            # Accepted offers invoiced
+            and row["sold"] - row["invoiced"] <= READY_TO_CLOSE_THRESHOLD
+            # Down payments worked off
+            and (
+                project.pk not in down_payments
+                or row["delta"] >= -READY_TO_CLOSE_THRESHOLD
+            )
+        )
+
     projected = {
         row["project"].pk
         for row in projected_gross_margin(
@@ -567,10 +603,7 @@ def ready_to_close(owner):
         project
         for project in projects
         if project.type == Project.INTERNAL
-        or (
-            project.pk not in projected
-            and statistics.get(project.pk, Z2) <= READY_TO_CLOSE_THRESHOLD
-        )
+        or (project.pk not in projected and invoiced(project))
     ]
 
 

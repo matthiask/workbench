@@ -645,6 +645,59 @@ class CleanupTest(TestCase):
         project.save()
         self.assertEqual(ready_to_close(user), [])
 
+    def test_ready_to_close_with_work_owed(self):
+        """Accepted offers not invoiced and down payments not worked off yet
+        keep a project open, also without hours"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=30)
+        )
+        self.assertEqual(ready_to_close(user), [project])
+
+        offer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, offered_on=in_days(-25)
+        )
+        factories.ServiceFactory.create(
+            project=project, offer=offer, effort_rate=150, effort_hours=10
+        )
+        offer.save()
+        self.assertEqual(ready_to_close(user), [])
+        offer.delete()
+
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=1500,
+            status=Invoice.SENT,
+        )
+        self.assertEqual(ready_to_close(user), [])
+        # Worked off
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project, effort_rate=150),
+            rendered_on=in_days(-22),
+            hours=10,
+        )
+        self.assertEqual(ready_to_close(user), [project])
+
+    def test_ready_to_close_internal(self):
+        """Internal projects are ready to close after six weeks without hours"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user, type=Project.INTERNAL)
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=100)
+        )
+        hours = factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=in_days(-30),
+        )
+        self.assertEqual(ready_to_close(user), [])
+        hours.rendered_on = in_days(-43)
+        hours.save()
+        self.assertEqual(ready_to_close(user), [project])
+
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
     def test_without_budget(self):
         """Orders with hours but without budgeted hours or costs"""
