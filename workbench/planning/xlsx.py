@@ -125,8 +125,10 @@ class PlanningXLSXDocument:
                 "color", "#3498db"
             )  # Default blue
 
-            # Remove # from color if present
+            # Remove # from color if present, colors may have three digits
             service_type_color = service_type_color.removeprefix("#")
+            if len(service_type_color) == 3:
+                service_type_color = "".join(c * 2 for c in service_type_color)
 
             # Write basic info
             write(

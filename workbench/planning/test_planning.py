@@ -759,6 +759,29 @@ class PlanningTest(TestCase):
         self.assertNotIn("=?utf-8?", response["Content-Disposition"])
         self.assertIn("filename*=utf-8''", response["Content-Disposition"])
 
+    def test_gantt_chart_short_colors(self):
+        """Service types may have colors with three digits"""
+        service_types = factories.service_types()
+        service_types.consulting.color = "#abc"
+        service_types.consulting.full_clean()
+        service_types.consulting.save()
+        work = factories.PlannedWorkFactory.create(
+            weeks=[monday()], service_type=service_types.consulting
+        )
+        self.client.force_login(work.user)
+        response = self.client.get(
+            reverse(
+                "projects_project_planning_gantt_xlsx", kwargs={"pk": work.project.pk}
+            )
+        )
+        cells = [
+            cell
+            for row in load_workbook(BytesIO(response.content))["Gantt Chart"]
+            for cell in row
+            if cell.value == "20.0h" and cell.column > 8
+        ]
+        self.assertEqual([cell.fill.start_color.rgb for cell in cells], ["00aabbcc"])
+
     def test_no_future_weeks_on_closed_projects(self):
         """Planned work of closed projects isn't moved into future weeks"""
         service_types = factories.service_types()
