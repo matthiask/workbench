@@ -133,7 +133,8 @@ def _offer(offer):
     statuses = (
         [Offer.ACCEPTED, Offer.DECLINED]
         if offer.status == Offer.OFFERED
-        else [Offer.OFFERED, Offer.DISCARDED]
+        # Offers which have been sent are declined, not discarded
+        else [Offer.OFFERED, Offer.DECLINED if offer.offered_on else Offer.DISCARDED]
     )
     labels = dict(Offer.STATUS_CHOICES)
     return item(

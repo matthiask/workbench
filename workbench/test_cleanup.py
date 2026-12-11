@@ -12,6 +12,7 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.awt.models import Absence
 from workbench.cleanup import (
+    _offer,
     down_payment_missing,
     maintenance_not_invoiced,
     projections_missing,
@@ -152,6 +153,21 @@ class CleanupTest(TestCase):
         self.assertEqual(
             list(Offer.objects.maybe_actionable(user=user)),
             [expired, valid, preparing],
+        )
+
+    def test_offer_actions(self):
+        """Offers which have been sent are declined, not discarded, also while
+        they're being revised"""
+        offer = factories.OfferFactory.create()
+        url = offer.urls["set_status"]
+        self.assertEqual(
+            [a["url"] for a in _offer(offer)["actions"]],
+            [f"{url}?status={Offer.OFFERED}", f"{url}?status={Offer.DISCARDED}"],
+        )
+        offer.offered_on = in_days(-10)
+        self.assertEqual(
+            [a["url"] for a in _offer(offer)["actions"]],
+            [f"{url}?status={Offer.OFFERED}", f"{url}?status={Offer.DECLINED}"],
         )
 
     def test_order(self):
