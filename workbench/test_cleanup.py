@@ -30,7 +30,7 @@ from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.projects.models import BudgetTransfer, InternalType, Project
 from workbench.tools.testing import html_mail
-from workbench.tools.validation import in_days, monday
+from workbench.tools.validation import in_days, monday, month_range
 
 
 def transfer_budget(*, to_project, amount):
@@ -573,6 +573,21 @@ class CleanupTest(TestCase):
         self.assertEqual(
             [(p, p.overdue) for p in projections_overdue(user)], [(project, 3000)]
         )
+
+        # Invoices dated later this month count, like in the key data and the
+        # reminder at the end of the month
+        later = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            invoiced_on=month_range()[1],
+            due_on=month_range()[1] + dt.timedelta(days=30),
+            subtotal=2700,
+        )
+        self.assertEqual(projections_overdue(user), [])
+        Invoice.objects.filter(pk=later.pk).delete()
 
         # Invoicing uses up the projection
         factories.InvoiceFactory.create(

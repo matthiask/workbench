@@ -39,7 +39,7 @@ from workbench.reporting.project_budget_statistics import project_budget_statist
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z1, Z2, currency, hours, local_date_format
 from workbench.tools.mails import render_mail
-from workbench.tools.validation import in_days
+from workbench.tools.validation import in_days, month_range
 
 
 # Everybody's recommendations, each object once
@@ -349,11 +349,14 @@ def projections_missing(owner):
 
 
 def projections_overdue(owner):
-    """Projections of past months which haven't been invoiced yet"""
+    """Projections of past months which haven't been invoiced yet, invoices
+    dated later this month count (like in the key data)"""
     today = dt.date.today()
     this = (today.year, today.month)
     overdue = {}
-    for row in projected_gross_margin(_owned_projects(owner))["projects"]:
+    for row in projected_gross_margin(
+        _owned_projects(owner), invoiced_until=month_range()[1]
+    )["projects"]:
         amount = sum(
             (total for month, total in row["monthly"].items() if month < this), Z2
         )
