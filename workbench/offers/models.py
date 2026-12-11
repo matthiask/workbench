@@ -163,6 +163,8 @@ class Offer(ModelWithTotal):
     )
     # Offers which don't count anymore, neither their amounts nor their hours
     NOT_PURSUED = (DECLINED, DISCARDED)
+    # Statuses which need the offered on and valid until dates
+    NEEDS_OFFERED_ON = (OFFERED, ACCEPTED, DECLINED)
 
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
     project = models.ForeignKey(
@@ -317,7 +319,7 @@ class Offer(ModelWithTotal):
         errors = {}
         self.external_reference = normalize_external_reference(self.external_reference)
 
-        if self.status in (self.OFFERED, self.ACCEPTED, self.DECLINED):
+        if self.status in self.NEEDS_OFFERED_ON:
             if not self.offered_on:
                 errors.setdefault("offered_on", []).append(
                     _("Offered on date missing for selected state.")
@@ -381,6 +383,8 @@ class Offer(ModelWithTotal):
             (status, label)
             for status, label in self.STATUS_CHOICES
             if status not in {self.status, self.SERVICE_GROUP}
+            # Sent offers are declined, not discarded
+            and not (status == self.DISCARDED and self.offered_on)
         ]
 
     @property

@@ -1715,6 +1715,43 @@ class OffersTest(TestCase):
         self.assertEqual(offer.status, Offer.ACCEPTED)
         self.assertEqual(offer.closed_on, in_days(-1))
 
+    def test_set_status_of_offer_never_sent(self):
+        """Accepting an offer in preparation asks for its offered dates, sent
+        offers are declined, not discarded"""
+        offer = factories.OfferFactory.create()
+        self.client.force_login(offer.owned_by)
+        url = offer.urls["set_status"]
+
+        response = self.client.get(f"{url}?status={Offer.ACCEPTED}", headers=MODAL)
+        self.assertContains(response, 'name="offered_on"')
+        response = self.client.post(
+            f"{url}?status={Offer.ACCEPTED}",
+            {"closed_on": in_days(0).isoformat()},
+            headers=MODAL,
+        )
+        self.assertContains(response, "Offered on date missing for selected state.")
+        response = self.client.post(
+            f"{url}?status={Offer.ACCEPTED}",
+            {
+                "offered_on": in_days(-5).isoformat(),
+                "valid_until": in_days(55).isoformat(),
+                "closed_on": in_days(0).isoformat(),
+            },
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers["HX-Refresh"], "true")
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.ACCEPTED)
+        self.assertEqual(offer.offered_on, in_days(-5))
+
+        self.assertNotIn(Offer.DISCARDED, dict(offer.other_statuses()))
+        response = self.client.post(
+            f"{url}?status={Offer.DISCARDED}", {}, headers=MODAL
+        )
+        self.assertContains(
+            response, "Offers which have been sent are declined, not discarded."
+        )
+
     def test_decline_offer_keeps_past_planned_work(self):
         """Declining an offer only deletes its planned work after the current
         week, like closing a project; only past work doesn't ask"""

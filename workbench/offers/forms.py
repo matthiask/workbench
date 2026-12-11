@@ -3,7 +3,7 @@ import datetime as dt
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import BadRequest
+from django.core.exceptions import NON_FIELD_ERRORS, BadRequest
 from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
@@ -587,10 +587,16 @@ class OfferSetStatusForm(OfferForm):
         super().__init__(*args, with_items=False, **kwargs)
         self.status_before = self.instance.status
         keep = {"loaded_state", "delete_planned_work", *self.FIELDS[self.target_status]}
+        if (
+            self.target_status in Offer.NEEDS_OFFERED_ON
+            and not self.instance.offered_on
+        ):
+            # Offers accepted or declined without having been marked as sent
+            keep |= {"offered_on", "valid_until"}
         for name in list(self.fields):
             if name not in keep:
                 self.fields.pop(name)
-        if self.target_status == Offer.OFFERED:
+        if "offered_on" in self.fields:
             # Offers are usually valid for 60 days
             self.initial["offered_on"] = self.instance.offered_on or dt.date.today()
             self.initial["valid_until"] = self.instance.valid_until or (
@@ -615,6 +621,17 @@ class OfferSetStatusForm(OfferForm):
     def _post_clean(self):
         self.instance.status = self.target_status
         super()._post_clean()
+
+    def _update_errors(self, errors):
+        # The model's errors on fields the dialog doesn't show (e.g. sent
+        # offers can't be discarded) are shown above the form
+        if hasattr(errors, "error_dict"):
+            for name in list(errors.error_dict):
+                if name not in self.fields:
+                    errors.error_dict.setdefault(NON_FIELD_ERRORS, []).extend(
+                        errors.error_dict.pop(name)
+                    )
+        super()._update_errors(errors)
 
 
 class ServiceForm(forms.ModelForm):
