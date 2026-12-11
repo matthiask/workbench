@@ -46,7 +46,9 @@ wählt **Verrechnung** die Quelle:
 
 Die Positionen lassen sich anpassen (Stunden, Ansatz, Kosten, Titel,
 Beschreibung). Hinweise zeigen erfasste Stunden und Kosten, die gemäss
-Offerte nicht verrechnet werden. Der **Logbuch-Abgrenzungstermin** lässt
+Offerte nicht verrechnet werden, und optionale Leistungen (eine Offerte zu
+verrechnen wählt sie nur aus, wenn darauf erfasst wurde; gemäss Offerte
+verrechnet die ganze Option). Der **Logbuch-Abgrenzungstermin** lässt
 spätere Einträge für die nächste Rechnung übrig, und «Erfassung sperren»
 schliesst eine Leistung für die Erfassung. Nur Leistungen mit etwas zu
 verrechnen werden aufgeführt, «Alle Leistungen des Projekts anzeigen»

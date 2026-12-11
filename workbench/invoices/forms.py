@@ -1614,6 +1614,13 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 # instead of own work, or the other way round)
                 offer_hints = []
                 if service.effort_hours or service.cost:
+                    if service.is_optional:
+                        offer_hints.append(
+                            _(
+                                "Optional service: the customer may not have"
+                                " ordered it, it isn't in the offer's total."
+                            )
+                        )
                     if row["not_archived_logged_cost"] and not service.cost:
                         offer_hints.append(
                             _("Logged costs of %s aren't invoiced as offered.")

@@ -41,7 +41,9 @@ Invoices without offer start without discount. Per service,
   afterwards.
 
 The lines can be adjusted (hours, rate, costs, title, description).
-Hints show logged hours and costs which aren't invoiced as offered. The
+Hints show logged hours and costs which aren't invoiced as offered, and
+optional services (invoicing an offer selects them only when work has
+been logged on them; as offered invoices the whole option). The
 **logbook cutoff date** leaves later entries for the next invoice, and
 "disable logging" closes a service for logging. Only services with
 something to invoice are listed, "List all services of the project"

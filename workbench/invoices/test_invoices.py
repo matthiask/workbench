@@ -1136,9 +1136,13 @@ class InvoicesTest(TestCase):
             self.assertFalse(f["selected_services"].value())
 
     def test_invoice_offer_without_optional_services(self):
-        """Invoicing an offer doesn't preselect its optional services"""
+        """Invoicing an offer doesn't preselect its optional services, unless
+        work has been logged on them; they're invoiced as offered (maybe the
+        customer ordered the option) with a hint that they're optional"""
         project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project)
+        offer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, offered_on=in_days(-10)
+        )
         service = factories.ServiceFactory.create(
             project=project, offer=offer, cost=100
         )
@@ -1159,6 +1163,29 @@ class InvoicesTest(TestCase):
                 for _group, options in form.fields["selected_services"].choices
                 for value, _label in options
             ],
+        )
+
+        factories.LoggedCostFactory.create(service=optional, cost=10)
+        form = self.client.get(
+            project.urls["createinvoice"] + f"?type=services&offer={offer.pk}"
+        ).context["form"]
+        self.assertEqual(form["selected_services"].value(), [service.pk, optional.pk])
+        self.assertEqual(form[f"source_{optional.pk}"].value(), Invoice.OFFER)
+        self.assertEqual(
+            {
+                row["service"]: [str(hint) for hint in row["offer_hints"]]
+                for group in form.service_groups
+                for row in group["rows"]
+            },
+            {
+                service: [],
+                optional: [
+                    (
+                        "Optional service: the customer may not have ordered it,"
+                        " it isn't in the offer's total."
+                    )
+                ],
+            },
         )
 
     def test_invoice_offer_discount(self):

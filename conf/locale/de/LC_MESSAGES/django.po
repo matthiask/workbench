@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 15:33+0100\n"
+"POT-Creation-Date: 2026-12-11 16:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3413,6 +3413,10 @@ msgstr "Verrechnung"
 #: workbench/invoices/forms.py workbench/templates/invoices/invoice_form.html
 msgid "disable logging"
 msgstr "Erfassung sperren"
+
+#: workbench/invoices/forms.py
+msgid "Optional service: the customer may not have ordered it, it isn't in the offer's total."
+msgstr "Optionale Leistung: Die Kundschaft hat sie vielleicht nicht bestellt, sie ist nicht im Offertentotal."
 
 #: workbench/invoices/forms.py
 #, python-format
