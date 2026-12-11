@@ -27,7 +27,7 @@ from workbench.tools.formats import Z1
 
 # The dashboard doesn't link it until the feedback is in, the page works
 # without
-ON_DASHBOARD = False
+ON_DASHBOARD = True
 
 # Walking from Zurich to Bern takes about 30 hours
 HIKE_HOURS = 30
