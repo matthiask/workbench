@@ -14,6 +14,7 @@ from workbench.cleanup import (
     projections_overdue,
     ready_to_close,
     without_budget,
+    without_email,
     work_started,
 )
 from workbench.deals.models import Deal
@@ -670,3 +671,40 @@ class CleanupTest(TestCase):
             subtotal=600,
         )
         self.assertEqual(maintenance_not_invoiced(user), [])
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_reminders_without_email(self):
+        """Overdue invoices whose reminder can't be mailed"""
+        user = factories.UserFactory.create()
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            owned_by=user,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-30),
+        )
+        invoice.customer.email = ""
+        invoice.customer.accounts_payable_email = ""
+        invoice.customer.save()
+        self.assertEqual(list(without_email(user)), [invoice])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        rows = {
+            section["key"]: [item["object"] for item in section["items"]]
+            for section in response.context["sections"]
+        }
+        self.assertEqual(rows["reminders-without-email"], [invoice])
+        self.assertNotIn("invoices", rows)
+        self.assertContains(response, invoice.contact.urls["update"])
+
+        invoice.contact.emailaddresses.create(email="hans@example.com")
+        self.assertEqual(list(without_email(user)), [])
+        invoice.contact.emailaddresses.all().delete()
+        invoice.customer.accounts_payable_email = "ap@example.com"
+        invoice.customer.save()
+        self.assertEqual(list(without_email(user)), [])
+
+        invoice.contact = None
+        invoice.save()
+        self.assertEqual(list(without_email(user)), [invoice])

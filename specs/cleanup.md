@@ -74,7 +74,9 @@ New:
   (with at least 500 of logged work not invoiced). Action: create a
   services invoice.
 - **Reminder without address**: overdue invoices whose contact has no email
-  address, so reminders can't be sent. Action: edit the contact.
+  address, so reminders can't be sent. Action: edit the contact. (Done,
+  also without contact; the customer's accounts payable and general
+  addresses count, like in the reminder form.)
 
 Not here: payments which don't match (bookkeeping's job).
 

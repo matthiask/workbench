@@ -11,13 +11,15 @@ from decimal import Decimal
 
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.awt.models import Absence
+from workbench.contacts.models import EmailAddress
 from workbench.deals.models import Deal
-from workbench.invoices.models import Invoice, RecurringInvoice
+from workbench.invoices.models import Invoice, RecurringInvoice, overdue_q
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
@@ -116,6 +118,43 @@ def _offer(offer):
         offer,
         actions=[
             action(labels[status], f"{url}?status={status}") for status in statuses
+        ],
+    )
+
+
+def without_email(owner):
+    """Overdue invoices of the user whose reminder can't be mailed: no
+    contact, or no email address of the contact, nor of the customer's
+    accounts payable or the customer"""
+    return (
+        Invoice.objects
+        .maybe_actionable(user=owner, shared=owner is None)
+        .filter(overdue_q())
+        .filter(
+            Q(contact__isnull=True)
+            | (
+                ~Exists(EmailAddress.objects.filter(person=OuterRef("contact")))
+                & Q(customer__accounts_payable_email="")
+                & Q(customer__email="")
+            )
+        )
+        .select_related("contact", "customer", "owned_by")
+    )
+
+
+def _without_email(invoice):
+    if invoice.contact:
+        note = _("%(person)s has no email address") % {"person": invoice.contact}
+        fix = action(_("Update contact"), invoice.contact.urls["update"], modal=False)
+    else:
+        note = _("The invoice has no contact")
+        fix = action(_("Update"), invoice.urls["update"], modal=False)
+    return item(
+        invoice,
+        note=note,
+        actions=[
+            fix,
+            action(_("Postpone reminders"), invoice.urls["postpone_reminders"]),
         ],
     )
 
@@ -588,10 +627,19 @@ def sections(owner, *, viewer):
                 _offer,
             ),
             _section(
+                "reminders-without-email",
+                _("Reminders without email address"),
+                reverse("invoices_reminders"),
+                without_email(owner),
+                _without_email,
+            ),
+            _section(
                 "invoices",
                 Invoice._meta.verbose_name_plural,
                 Invoice.urls["list"],
-                Invoice.objects.maybe_actionable(user=owner, shared=shared),
+                Invoice.objects.maybe_actionable(user=owner, shared=shared).exclude(
+                    pk__in=without_email(owner).values("pk")
+                ),
                 _invoice,
             ),
         ))
@@ -650,6 +698,7 @@ KEYS = [
     "deals",
     "deals-closed-projects",
     "offers",
+    "reminders-without-email",
     "invoices",
     "recurring-invoices",
     "unconfirmed-absences",

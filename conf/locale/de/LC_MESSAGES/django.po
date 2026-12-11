@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:02+0100\n"
+"POT-Creation-Date: 2026-12-11 10:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1239,6 +1239,19 @@ msgstr "Abgelehnt"
 msgid "%(hours)s logged"
 msgstr "%(hours)s erfasst"
 
+#: workbench/cleanup.py
+#, python-format
+msgid "%(person)s has no email address"
+msgstr "%(person)s hat keine Emailadresse"
+
+#: workbench/cleanup.py
+msgid "Update contact"
+msgstr "Kontakt bearbeiten"
+
+#: workbench/cleanup.py
+msgid "The invoice has no contact"
+msgstr "Die Rechnung hat keinen Kontakt"
+
 #: workbench/cleanup.py workbench/templates/invoices/invoice_detail.html
 msgid "Postpone reminders"
 msgstr "Zahlungserinnerungen aufschieben"
@@ -1329,6 +1342,10 @@ msgstr "Wartung nicht verrechnet"
 #: workbench/cleanup.py
 msgid "Work started, offer not accepted"
 msgstr "Arbeit begonnen, Offerte nicht akzeptiert"
+
+#: workbench/cleanup.py
+msgid "Reminders without email address"
+msgstr "Zahlungserinnerungen ohne Emailadresse"
 
 #: workbench/cleanup.py
 msgid "Unconfirmed paid leave"
