@@ -34,7 +34,7 @@ actions settling them, mostly as dialogs (accept an offer, close a
 project). Choose another person to help them out, "Inactive users" for
 what people who left leave behind, or all users. On Mondays everyone
 gets their recommendations by mail (old projects have a mail of their
-own).
+own), bookkeeping also those of people who left.
 
 ## What Workbench doesn't do
 

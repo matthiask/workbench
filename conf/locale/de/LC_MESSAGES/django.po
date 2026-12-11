@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:30+0100\n"
+"POT-Creation-Date: 2026-12-11 10:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -263,6 +263,7 @@ msgid "Show mine only"
 msgstr "Nur meine anzeigen"
 
 #: workbench/accounts/models.py workbench/reporting/views.py
+#: workbench/templates/cleanup_mail.html
 msgid "Inactive users"
 msgstr "Inaktive Mitarbeiter:innen"
 
@@ -6674,6 +6675,13 @@ msgstr[1] "Workbench hat %(count)s Dinge zum Aufräumen gefunden:"
 #: workbench/templates/cleanup_mail.html workbench/templates/cleanup_mail.txt
 msgid "Settle them on your clean-up page"
 msgstr "Erledige sie auf deiner Seite «Aufräumen»"
+
+#: workbench/templates/cleanup_mail.html workbench/templates/cleanup_mail.txt
+#, python-format
+msgid "People who left leave something behind:"
+msgid_plural "People who left leave %(count)s things behind:"
+msgstr[0] "Ausgetretene Mitarbeiter:innen hinterlassen etwas:"
+msgstr[1] "Ausgetretene Mitarbeiter:innen hinterlassen %(count)s Dinge:"
 
 #: workbench/templates/cleanup_mail.txt
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt

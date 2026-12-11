@@ -37,7 +37,8 @@ in Vorbereitung oder überfällige, alte Projekte und mehr. Die Seite
 Dialoge (eine Offerte akzeptieren, ein Projekt schliessen). Wähle eine
 andere Person, um ihr auszuhelfen, «Inaktive Mitarbeiter:innen» für das,
 was Ausgetretene hinterlassen, oder alle. Am Montag erhalten alle ihre
-Vorschläge per Mail (alte Projekte haben eine eigene Mail).
+Vorschläge per Mail (alte Projekte haben eine eigene Mail), die
+Buchhaltung auch die von Ausgetretenen.
 
 ## Was Workbench nicht macht
 

@@ -18,7 +18,7 @@ from django.utils.text import capfirst
 from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
-from workbench.accounts.models import User
+from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
 from workbench.awt.models import Absence
 from workbench.contacts.models import EmailAddress
 from workbench.deals.models import Deal
@@ -815,17 +815,17 @@ NOT_MAILED = {"old-projects"}
 
 def send_cleanup_mails(*, today=None):
     """Mondays: everyone with recommendations gets them by mail, with the
-    actions on their clean-up page"""
+    actions on their clean-up page; bookkeeping (else the admins) also gets
+    what people who left leave behind"""
     today = today or dt.date.today()
     if today.weekday() != 0:
         return
+    responsible = User.objects.bookkeeping_or_admins()
+    via_admins = not User.objects.with_feature(FEATURES.BOOKKEEPING)
     for user in User.objects.active():
-        rows = [
-            section
-            for section in sections(user, viewer=user)
-            if section["key"] not in NOT_MAILED
-        ]
-        if not rows:
+        rows = _mailed(sections(user, viewer=user))
+        left = _mailed(sections(None, viewer=user)) if user in responsible else []
+        if not rows and not left:
             continue
         with override(user.language):
             render_mail(
@@ -835,6 +835,16 @@ def send_cleanup_mails(*, today=None):
                     "sections": rows,
                     "count": count(rows),
                     "url": reverse("cleanup") + "?user=-1",
+                    "left": left,
+                    "left_count": count(left),
+                    "left_url": reverse("cleanup") + "?user=0",
+                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                    if left and via_admins
+                    else "",
                 },
                 to=[user.email],
             ).send()
+
+
+def _mailed(rows):
+    return [section for section in rows if section["key"] not in NOT_MAILED]

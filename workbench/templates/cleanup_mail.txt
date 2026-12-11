@@ -1,7 +1,9 @@
 {% load i18n %}{% autoescape off %}{% translate "Clean-up" %}
 
 {% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
-
+{% if admin_fallback_note %}
+{{ admin_fallback_note }}
+{% endif %}{% if sections %}
 {% blocktranslate count count=count trimmed %}
 Workbench found something to clean up:
 {% plural %}
@@ -16,4 +18,18 @@ Workbench found {{ count }} things to clean up:
 {% endif %}{% endfor %}{% endfor %}
 {% translate "Settle them on your clean-up page" %}:
 {{ WORKBENCH.URL }}{{ url }}
-{% endautoescape %}
+{% endif %}{% if left %}
+{% blocktranslate count count=left_count trimmed %}
+People who left leave something behind:
+{% plural %}
+People who left leave {{ count }} things behind:
+{% endblocktranslate %}
+{% for section in left %}
+{{ section.title|capfirst }}
+{% for item in section.items %}
+- {% firstof item.label item.object %}
+  {{ WORKBENCH.URL }}{{ item.object.get_absolute_url }}
+{% if item.note %}  {{ item.note }}
+{% endif %}{% endfor %}{% endfor %}
+{{ WORKBENCH.URL }}{{ left_url }}
+{% endif %}{% endautoescape %}

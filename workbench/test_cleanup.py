@@ -791,3 +791,31 @@ class CleanupTest(TestCase):
         mail.outbox.clear()
         send_cleanup_mails(today=monday())
         self.assertNotIn("Old projects", mail.outbox[0].body)
+
+    @override_settings(
+        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.BOOKKEEPING: F.USER}
+    )
+    def test_mails_of_people_who_left(self):
+        """Bookkeeping (else the admins) also gets what people who left leave
+        behind"""
+        inactive = factories.UserFactory.create(is_active=False)
+        project = factories.ProjectFactory.create(owned_by=inactive)
+        offer = factories.OfferFactory.create(
+            project=project, owned_by=inactive, title="Left behind"
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        factories.UserFactory.create()
+
+        send_cleanup_mails(today=monday())
+        self.assertEqual([message.to for message in mail.outbox], [[admin.email]])
+        body = mail.outbox[0].body
+        self.assertIn("People who left leave something behind:", body)
+        self.assertIn(offer.get_absolute_url(), body)
+        self.assertIn("nobody has the feature bookkeeping", body)
+        self.assertIn("/cleanup/?user=0", html_mail(mail.outbox[0]))
+
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        mail.outbox.clear()
+        send_cleanup_mails(today=monday())
+        self.assertEqual([message.to for message in mail.outbox], [[bookkeeping.email]])
+        self.assertNotIn("nobody has the feature", mail.outbox[0].body)

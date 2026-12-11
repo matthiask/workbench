@@ -1,27 +1,31 @@
 {% extends "mails/base.html" %}
 {% load i18n %}
 {% block content %}
-  <p style="margin: 0 0 16px">
-    {% blocktranslate count count=count trimmed %}
-      Workbench found something to clean up:
-    {% plural %}
-      Workbench found {{ count }} things to clean up:
-    {% endblocktranslate %}
-  </p>
-  {% for section in sections %}
-    <h2 style="margin: 24px 0 8px; font-size: 16px; line-height: 1.3; font-weight: 600">
-      {{ section.title|capfirst }}
-    </h2>
-    {% for item in section.items %}
-      <p style="margin: 0 0 8px">
-        <a
-          href="{{ WORKBENCH.URL }}{{ item.object.get_absolute_url }}"
-          style="color: #4257c8; text-decoration: none"
-        >{% firstof item.label item.object %}</a>
-        {% if item.note %}<br><span style="color: #686b70; font-size: 13px">{{ item.note }}</span>{% endif %}
-      </p>
-    {% endfor %}
-  {% endfor %}
-  {% translate "Settle them on your clean-up page" as label %}
-  {% include "mails/_button.html" with url=WORKBENCH.URL|add:url %}
+  {% if admin_fallback_note %}
+    {% include "mails/_note.html" with text=admin_fallback_note %}
+  {% endif %}
+  {% if sections %}
+    <p style="margin: 0 0 16px">
+      {% blocktranslate count count=count trimmed %}
+        Workbench found something to clean up:
+      {% plural %}
+        Workbench found {{ count }} things to clean up:
+      {% endblocktranslate %}
+    </p>
+    {% include "_cleanup_mail_sections.html" %}
+    {% translate "Settle them on your clean-up page" as label %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:url %}
+  {% endif %}
+  {% if left %}
+    <p style="margin: {% if sections %}32px{% else %}0{% endif %} 0 16px">
+      {% blocktranslate count count=left_count trimmed %}
+        People who left leave something behind:
+      {% plural %}
+        People who left leave {{ count }} things behind:
+      {% endblocktranslate %}
+    </p>
+    {% include "_cleanup_mail_sections.html" with sections=left %}
+    {% translate "Inactive users" as label %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:left_url %}
+  {% endif %}
 {% endblock content %}
