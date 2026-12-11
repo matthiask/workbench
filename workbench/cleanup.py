@@ -62,6 +62,40 @@ def _deal(deal):
     )
 
 
+def work_started(owner):
+    """Offers sent or in preparation with logged hours on their services:
+    the work started, probably the offer has been accepted"""
+    return (
+        Offer.objects
+        .maybe_actionable(user=owner, shared=owner is None, deals=False)
+        .annotate(logged=_sum_per_offer(LoggedHours.objects.all(), "hours", Z1))
+        .filter(logged__gt=0)
+    )
+
+
+def _sum_per_offer(queryset, field, default):
+    return Coalesce(
+        Subquery(
+            queryset
+            .filter(service__offer=OuterRef("pk"))
+            .order_by()
+            .values("service__offer")
+            .annotate(total=Sum(field))
+            .values("total")
+        ),
+        default,
+    )
+
+
+def _work_started(offer):
+    url = offer.urls["set_status"]
+    return item(
+        offer,
+        note=_("%(hours)s logged") % {"hours": hours(offer.logged)},
+        actions=[action(_("Accepted"), f"{url}?status={Offer.ACCEPTED}")],
+    )
+
+
 def _offer(offer):
     url = offer.urls["set_status"]
     statuses = (
@@ -213,12 +247,19 @@ def sections(owner, *, viewer):
                 _down_payment,
             ),
             _section(
+                "work-started",
+                _("Work started, offer not accepted"),
+                Offer.urls["list"],
+                work_started(owner),
+                _work_started,
+            ),
+            _section(
                 "offers",
                 Offer._meta.verbose_name_plural,
                 Offer.urls["list"],
                 Offer.objects.maybe_actionable(
                     user=owner, shared=shared, deals=has(FEATURES.DEALS)
-                ),
+                ).exclude(pk__in=work_started(owner).values("pk")),
                 _offer,
             ),
             _section(
@@ -268,6 +309,7 @@ def sections(owner, *, viewer):
 # The order of the sections, the important ones first
 KEYS = [
     "down-payments",
+    "work-started",
     "planned-work",
     "deals",
     "deals-closed-projects",

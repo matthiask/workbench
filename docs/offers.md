@@ -61,6 +61,10 @@ are set in the service's own form on the project.
 | Declined | The customer said no, or a sent offer isn't pursued anymore. |
 | Discarded | Never sent and not pursued anymore. |
 
+The clean-up page lists offers sent or in preparation with logged hours
+on their services: the work started, so the offer has probably been
+accepted.
+
 "Set status" in the offer's menu on the project changes the status
 without opening the offer, asking only for the dates the new status needs
 (sent offers are valid for 60 days unless you change it).

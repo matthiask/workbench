@@ -6,7 +6,7 @@ from django.test.utils import override_settings
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.awt.models import Absence
-from workbench.cleanup import down_payment_missing
+from workbench.cleanup import down_payment_missing, work_started
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -428,3 +428,40 @@ class CleanupTest(TestCase):
         accepted.closed_on = in_days(0)
         accepted.save()
         self.assertEqual(list(down_payment_missing(user)), [logged])
+
+    @override_settings(
+        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.DEALS: F.ALWAYS}
+    )
+    def test_work_started(self):
+        """Offers with logged hours which haven't been accepted are listed
+        on their own, also when their deal is listed"""
+        user = factories.UserFactory.create()
+        offer = factories.OfferFactory.create(
+            owned_by=user,
+            status=Offer.OFFERED,
+            offered_on=in_days(-10),
+            valid_until=in_days(20),
+        )
+        service = factories.ServiceFactory.create(project=offer.project, offer=offer)
+        other = factories.OfferFactory.create(owned_by=user)
+        factories.DealFactory.create(owned_by=user).related_offers.add(offer)
+        self.assertEqual(list(work_started(user)), [])
+
+        factories.LoggedHoursFactory.create(service=service, hours=2)
+        self.assertEqual(list(work_started(user)), [offer])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        rows = {
+            section["key"]: [item["object"] for item in section["items"]]
+            for section in response.context["sections"]
+        }
+        self.assertEqual(rows["work-started"], [offer])
+        self.assertEqual(rows["offers"], [other])
+        self.assertContains(response, "2.0h logged")
+        self.assertContains(response, f"{offer.urls['set_status']}?status=30")
+
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = in_days(0)
+        offer.save()
+        self.assertEqual(list(work_started(user)), [])

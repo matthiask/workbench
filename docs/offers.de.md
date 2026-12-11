@@ -68,6 +68,10 @@ Projekt ein.
 | Abgelehnt | Die Kundschaft hat abgesagt, oder eine versandte Offerte wird nicht mehr verfolgt. |
 | Verworfen | Nie versandt und nicht mehr verfolgt. |
 
+Die Seite «Aufräumen» führt versandte Offerten und solche in
+Vorbereitung mit erfassten Stunden auf ihren Leistungen auf: Die Arbeit
+hat begonnen, die Offerte wurde also wohl akzeptiert.
+
 «Status setzen» im Menü der Offerte beim Projekt ändert den Status, ohne
 die Offerte zu öffnen, und fragt nur nach den Daten, die der neue Status
 braucht (versandte Offerten sind 60 Tage gültig, ausser du änderst es).

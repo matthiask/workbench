@@ -40,7 +40,8 @@ Moved from needs action (unchanged rules):
 New:
 
 - **Work started, offer not accepted**: hours logged on services of an
-  offer which is still sent or in preparation. Action: accept the offer.
+  offer which is still sent or in preparation. Action: accept the offer. (Done; also offers of listed deals, the
+  offers section leaves them out.)
 - **Projected invoices missing or too low**: open orders with logged hours
   whose projected invoices are lower than the accepted offers' gross margin
   (or than the logged services' value without accepted offers), or which
