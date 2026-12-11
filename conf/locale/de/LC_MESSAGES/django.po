@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:35+0100\n"
+"POT-Creation-Date: 2026-12-11 09:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1237,6 +1237,15 @@ msgstr "Abgelehnt"
 msgid "Postpone reminders"
 msgstr "Zahlungserinnerungen aufschieben"
 
+#: workbench/cleanup.py
+#, python-format
+msgid "Accepted offers: %(amount)s, logged: %(hours)s"
+msgstr "Akzeptierte Offerten: %(amount)s, erfasst: %(hours)s"
+
+#: workbench/cleanup.py
+msgid "Create down payment invoice"
+msgstr "Anzahlungsrechnung erstellen"
+
 #: workbench/cleanup.py workbench/templates/projects/project_detail.html
 msgid "Close project"
 msgstr "Projekt schliessen"
@@ -1248,6 +1257,10 @@ msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 #: workbench/cleanup.py
 msgid "Deals of closed projects"
 msgstr "Geschäfte geschlossener Projekte"
+
+#: workbench/cleanup.py
+msgid "Down payment missing"
+msgstr "Anzahlung fehlt"
 
 #: workbench/cleanup.py
 msgid "Unconfirmed paid leave"
@@ -9163,9 +9176,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #~ msgid "projected"
 #~ msgstr "Geplant"
-
-#~ msgid "rate based on accepted offers (offered or logged hours)"
-#~ msgstr "Ansatz basierend auf akzeptierten Offerten (offerierte bzw. erfasste Stunden)"
 
 #~ msgid "Logbook contains work for which no projected invoice exists"
 #~ msgstr "Logbuch enthält Leistungen, für welche es keine geplanten Rechnungen gibt"

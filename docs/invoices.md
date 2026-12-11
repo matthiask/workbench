@@ -79,6 +79,11 @@ show no discount: their base is after the offers' discounts already.
 
 ## Down payments
 
+The clean-up page lists open orders with an accepted offer or logged
+hours and no invoice yet, so that a down payment invoice is sent at the
+start: without a written agreement, a paid down payment is often the
+order.
+
 Fixed amount and services invoices on a project with down payments
 offer "Apply down payment invoices": the down payments sent or paid and
 not applied yet are deducted. Workbench warns when none of them is

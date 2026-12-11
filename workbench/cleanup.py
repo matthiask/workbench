@@ -6,7 +6,8 @@ what people who left leave behind; the viewer only sees what their features
 allow. Each item has its object, an optional note and its actions (dialogs
 where possible, else links)."""
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
@@ -14,10 +15,11 @@ from workbench.accounts.models import User
 from workbench.awt.models import Absence
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, RecurringInvoice
+from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.projects.models import Project
-from workbench.tools.formats import hours
+from workbench.tools.formats import Z1, Z2, currency, hours
 
 
 def action(label, url, *, modal=True):
@@ -86,6 +88,71 @@ def _invoice(invoice):
     )
 
 
+def _sum_per_project(queryset, project, field, default):
+    """The sum of ``field`` for the project of the outer query"""
+    return Coalesce(
+        Subquery(
+            queryset
+            .filter(**{project: OuterRef("pk")})
+            .order_by()
+            .values(project)
+            .annotate(total=Sum(field))
+            .values("total")
+        ),
+        default,
+    )
+
+
+def down_payment_missing(owner):
+    """Open orders with an accepted offer or logged hours and no invoice
+    yet: without written agreements a paid down payment invoice is often
+    the order"""
+    return (
+        Project.objects
+        .filter(
+            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            closed_on__isnull=True,
+            type=Project.ORDER,
+        )
+        .exclude(
+            Exists(
+                Invoice.objects.filter(project=OuterRef("pk")).exclude(
+                    status=Invoice.CANCELED
+                )
+            )
+        )
+        .annotate(
+            accepted=_sum_per_project(
+                Offer.objects.filter(status=Offer.ACCEPTED),
+                "project",
+                "total_excl_tax",
+                Z2,
+            ),
+            logged=_sum_per_project(
+                LoggedHours.objects.all(), "service__project", "hours", Z1
+            ),
+        )
+        .filter(Q(accepted__gt=0) | Q(logged__gt=0))
+        .select_related("owned_by")
+        .order_by("-accepted", "-logged", "pk")
+    )
+
+
+def _down_payment(project):
+    return item(
+        project,
+        note=_("Accepted offers: %(amount)s, logged: %(hours)s")
+        % {"amount": currency(project.accepted), "hours": hours(project.logged)},
+        actions=[
+            action(
+                _("Create down payment invoice"),
+                f"{project.urls['createinvoice']}?type={Invoice.DOWN_PAYMENT}",
+                modal=False,
+            )
+        ],
+    )
+
+
 def _project(project):
     return item(project, actions=[action(_("Close project"), project.urls["close"])])
 
@@ -139,6 +206,13 @@ def sections(owner, *, viewer):
     if has(FEATURES.CONTROLLING):
         rows.extend((
             _section(
+                "down-payments",
+                _("Down payment missing"),
+                Project.urls["list"],
+                down_payment_missing(owner),
+                _down_payment,
+            ),
+            _section(
                 "offers",
                 Offer._meta.verbose_name_plural,
                 Offer.urls["list"],
@@ -185,11 +259,15 @@ def sections(owner, *, viewer):
             _project,
         )
     )
-    return [row for row in rows if row["items"]]
+    return sorted(
+        (row for row in rows if row["items"]),
+        key=lambda section: KEYS.index(section["key"]),
+    )
 
 
-# The order of sections(), also when merging
+# The order of the sections, the important ones first
 KEYS = [
+    "down-payments",
     "planned-work",
     "deals",
     "deals-closed-projects",

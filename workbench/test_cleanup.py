@@ -6,10 +6,12 @@ from django.test.utils import override_settings
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.awt.models import Absence
+from workbench.cleanup import down_payment_missing
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
+from workbench.projects.models import Project
 from workbench.tools.validation import in_days, monday
 
 
@@ -374,3 +376,55 @@ class CleanupTest(TestCase):
         response = self.client.get("/cleanup/?user=0")
         for obj in [deal, recurring]:
             self.assertContains(response, f'href="{obj.get_absolute_url()}"', count=1)
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_down_payment_missing(self):
+        """Open orders with an accepted offer or logged hours and no invoice
+        get a down payment invoice"""
+        user = factories.UserFactory.create()
+        accepted = factories.ProjectFactory.create(owned_by=user, title="Accepted")
+        factories.OfferFactory.create(
+            project=accepted, status=Offer.ACCEPTED, offered_on=in_days(-5)
+        )
+        accepted.offers.update(total_excl_tax=1000)
+        logged = factories.ProjectFactory.create(owned_by=user, title="Logged")
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=logged), hours=3
+        )
+        # Nothing to invoice yet
+        factories.ProjectFactory.create(owned_by=user)
+        # Maintenance is invoiced periodically, internal projects never
+        for type in [Project.MAINTENANCE, Project.INTERNAL]:
+            project = factories.ProjectFactory.create(owned_by=user, type=type)
+            factories.LoggedHoursFactory.create(
+                service=factories.ServiceFactory.create(project=project)
+            )
+        # Invoiced already, also with a cancelled invoice
+        invoiced = factories.ProjectFactory.create(owned_by=user)
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=invoiced)
+        )
+        factories.InvoiceFactory.create(
+            project=invoiced, customer=invoiced.customer, owned_by=user
+        )
+        factories.InvoiceFactory.create(
+            project=logged,
+            customer=logged.customer,
+            owned_by=user,
+            status=Invoice.CANCELED,
+        )
+
+        self.assertEqual(list(down_payment_missing(user)), [accepted, logged])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(response, "Accepted offers: 1’000.00, logged: 0.0h")
+        self.assertContains(response, "Accepted offers: 0.00, logged: 3.0h")
+        self.assertContains(
+            response, f"{accepted.urls['createinvoice']}?type=down-payment"
+        )
+        self.assertEqual(response.context["sections"][0]["key"], "down-payments")
+
+        accepted.closed_on = in_days(0)
+        accepted.save()
+        self.assertEqual(list(down_payment_missing(user)), [logged])
