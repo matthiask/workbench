@@ -23,7 +23,12 @@ from workbench.invoices.models import Invoice, RecurringInvoice, overdue_q
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
-from workbench.projects.models import BudgetTransfer, Project, Service
+from workbench.projects.models import (
+    BudgetTransfer,
+    InternalType,
+    Project,
+    Service,
+)
 from workbench.reporting.cash_data_api import not_in_planned_invoicing
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
@@ -263,6 +268,15 @@ def down_payment_missing(owner):
     )
 
 
+def acquisition():
+    """Acquisition happens on internal projects of an outreach type"""
+    if type := InternalType.objects.filter(is_outreach=True).first():
+        return _(
+            "Acquisition work belongs on an internal project, internal type %(type)s."
+        ) % {"type": type.name}
+    return _("Acquisition work belongs on an internal project.")
+
+
 def _down_payment(project):
     actions = [
         action(
@@ -277,11 +291,11 @@ def _down_payment(project):
             "hours": hours(project.logged),
         }
     else:
-        # Acquisition happens on internal projects
-        note = _(
-            "%(hours)s logged without accepted offer. Acquisition work belongs"
-            " on an internal project."
-        ) % {"hours": hours(project.logged)}
+        note = " ".join((
+            _("%(hours)s logged without accepted offer.")
+            % {"hours": hours(project.logged)},
+            acquisition(),
+        ))
         actions.append(action(_("Update"), project.urls["update"], modal=False))
     return item(project, note=note, actions=actions)
 
@@ -400,11 +414,10 @@ def without_budget(owner):
 def _without_budget(project):
     return item(
         project,
-        note=_(
-            "%(hours)s logged, nothing budgeted. Acquisition work belongs on an"
-            " internal project."
-        )
-        % {"hours": hours(project.logged)},
+        note=" ".join((
+            _("%(hours)s logged, nothing budgeted.") % {"hours": hours(project.logged)},
+            acquisition(),
+        )),
         actions=[
             action(_("Add service"), project.urls["createservice"]),
             action(_("Update"), project.urls["update"], modal=False),

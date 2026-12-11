@@ -21,7 +21,7 @@ from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
-from workbench.projects.models import BudgetTransfer, Project
+from workbench.projects.models import BudgetTransfer, InternalType, Project
 from workbench.tools.validation import in_days, monday
 
 
@@ -460,6 +460,14 @@ class CleanupTest(TestCase):
             " internal project.",
         )
         self.assertContains(response, logged.urls["update"])
+
+        # Acquisition is outreach
+        InternalType.objects.create(name="Outreach", percentage=10, is_outreach=True)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(
+            response,
+            "Acquisition work belongs on an internal project, internal type Outreach.",
+        )
         self.assertContains(
             response, f"{accepted.urls['createinvoice']}?type=down-payment"
         )

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:03+0100\n"
+"POT-Creation-Date: 2026-12-11 10:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1257,6 +1257,15 @@ msgid "Postpone reminders"
 msgstr "Zahlungserinnerungen aufschieben"
 
 #: workbench/cleanup.py
+#, python-format
+msgid "Acquisition work belongs on an internal project, internal type %(type)s."
+msgstr "Akquise gehört auf ein internes Projekt mit internem Typ %(type)s."
+
+#: workbench/cleanup.py
+msgid "Acquisition work belongs on an internal project."
+msgstr "Akquise gehört auf ein internes Projekt."
+
+#: workbench/cleanup.py
 msgid "Create down payment invoice"
 msgstr "Anzahlungsrechnung erstellen"
 
@@ -1267,8 +1276,8 @@ msgstr "Akzeptierte Offerten: %(amount)s, erfasst: %(hours)s"
 
 #: workbench/cleanup.py
 #, python-format
-msgid "%(hours)s logged without accepted offer. Acquisition work belongs on an internal project."
-msgstr "%(hours)s ohne akzeptierte Offerte erfasst. Akquise gehört auf ein internes Projekt."
+msgid "%(hours)s logged without accepted offer."
+msgstr "%(hours)s ohne akzeptierte Offerte erfasst."
 
 #: workbench/cleanup.py
 #, python-format
@@ -1282,8 +1291,8 @@ msgstr "In vergangenen Monaten geplant, nicht verrechnet: %(amount)s"
 
 #: workbench/cleanup.py
 #, python-format
-msgid "%(hours)s logged, nothing budgeted. Acquisition work belongs on an internal project."
-msgstr "%(hours)s erfasst, nichts budgetiert. Akquise gehört auf ein internes Projekt."
+msgid "%(hours)s logged, nothing budgeted."
+msgstr "%(hours)s erfasst, nichts budgetiert."
 
 #: workbench/cleanup.py workbench/templates/projects/project_detail.html
 msgid "Add service"

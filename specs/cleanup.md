@@ -84,9 +84,9 @@ Not here: payments which don't match (bookkeeping's job).
 
 Projects are opened during acquisition and hours logged there; they
 should be internal projects of the outreach type, not orders. Internal
-types might get a flag (outreach, internal, other; currently the first
-internal type is outreach and the last other), so that checks and
-reports can rely on it instead of the order of the types.
+types have `is_outreach` already (the clean-up names that type); they
+might get a kind instead (outreach, internal, other), so that checks and
+reports don't rely on the order of the types for the rest.
 
 ## Offer status
 
