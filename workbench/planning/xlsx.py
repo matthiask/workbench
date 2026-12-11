@@ -53,13 +53,19 @@ class PlanningXLSXDocument:
         returns whether there was anything to chart
 
         The version for ``customer`` has neither hours nor people (nor
-        providers of external work) nor the status, only the work of
-        milestones and no work of declined offers."""
+        providers of external work) nor statuses, only the milestones and
+        the definite work below them: not provisional, and of accepted offers
+        if of any. Without milestones, it has nothing to chart."""
 
         # Use the existing planning reporting infrastructure
         planning_data = project_planning(project)
 
         if not planning_data["projects_offers"]:
+            return False
+        if customer and not any(
+            project_data["project"].get("milestones")
+            for project_data in planning_data["projects_offers"]
+        ):
             return False
 
         # Get service type colors
@@ -194,8 +200,9 @@ class PlanningXLSXDocument:
                     cell.alignment = Alignment(horizontal="center")
                     cell.font = Font(color="FFFFFF")
 
-        def declined(work_data):
-            return (work_data["work"]["offer"] or {}).get("is_declined")
+        def definite(work_data):
+            work, offer = work_data["work"], work_data["work"]["offer"]
+            return not work["is_provisional"] and (not offer or offer["is_accepted"])
 
         # Process project data
         current_row = 2
@@ -235,7 +242,7 @@ class PlanningXLSXDocument:
                 current_row += 1
 
                 for work_data in milestone["work_list"]:
-                    if customer and declined(work_data):
+                    if customer and not definite(work_data):
                         continue
                     work_row(current_row, work_data)
                     current_row += 1
@@ -312,11 +319,15 @@ class PlanningXLSXDocument:
             ws.cell(row=row, column=2, value=proj["title"])
             row += 1
 
-            ws.cell(row=row, column=1, value=_("Status")).font = Font(bold=True)
-            ws.cell(
-                row=row, column=2, value=_("Closed") if proj["is_closed"] else _("Open")
-            )
-            row += 2
+            if not customer:
+                ws.cell(row=row, column=1, value=_("Status")).font = Font(bold=True)
+                ws.cell(
+                    row=row,
+                    column=2,
+                    value=_("Closed") if proj["is_closed"] else _("Open"),
+                )
+                row += 1
+            row += 1
 
         # Totals
         if not customer:

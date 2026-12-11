@@ -611,9 +611,11 @@ the page behind the dialog) and ready to close with costs only.
 - Planned work in the current week doesn't keep a project off "ready to
   close": closing keeps it (2026-12-11).
 - The Gantt chart for customers leaves out the hours, the people (also
-  providers of external work), the status, the capacity, work outside of
-  milestones and work of declined offers (decided 2026-12-11, it replaced
-  the external planning views).
+  providers of external work), the statuses (also the project's), the
+  capacity, work outside of milestones, provisional work and work of
+  offers not accepted; without milestones there's nothing to export
+  (decided 2026-12-11, it replaced the external planning views). Its week
+  columns still span all planned work of the project (left alone).
 - "Planned hours per week" of the project planning includes the absences
   of the people, also those planned on other projects: absences are
   important (decided 2026-12-10).

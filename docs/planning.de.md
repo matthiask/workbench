@@ -14,9 +14,10 @@ deine Installation sie eingeschaltet hat.
   «Retrospektive» zeigt die vergangenen Monate.
 - **Team**- und **Kampagnen**-Seiten haben ihre eigene Planung.
 - «Gantt-Chart herunterladen» in der Planung des Projekts speichert sie
-  als Excel-Datei. Die Version «Für Kunden» daneben lässt die Stunden,
-  die Personen, den Status und die Arbeit weg, die zu keinem Meilenstein
-  gehört.
+  als Excel-Datei. Die Version «Für Kunden» daneben hat nur die
+  Meilensteine und die feste Arbeit darunter: keine Stunden, Personen
+  oder Status, keine provisorische Arbeit und keine Arbeit von Offerten,
+  die nicht akzeptiert sind.
 
 ## Was geplant wird
 

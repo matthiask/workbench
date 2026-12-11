@@ -134,7 +134,12 @@ def project_planning_gantt_xlsx(request, pk):
     customer = bool(request.GET.get("customer"))
     doc = PlanningXLSXDocument()
     if not doc.gantt_chart(project, customer=customer):
-        messages.info(request, _("This project has no planned work to export."))
+        messages.info(
+            request,
+            _("This project has no milestones to export.")
+            if customer and not project.milestones.exists()
+            else _("This project has no planned work to export."),
+        )
         return redirect(project.urls["planning"])
 
     if customer:

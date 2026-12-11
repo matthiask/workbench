@@ -13,8 +13,9 @@ Planning is available where your installation has enabled it.
   the past months.
 - **Team** and **campaign** pages have their own planning.
 - "Download Gantt Chart" on the project's planning saves it as an Excel
-  file. The version "For customers" next to it leaves out the hours, the
-  people, the status and the work which doesn't belong to a milestone.
+  file. The version "For customers" next to it has only the milestones and
+  the definite work below them: no hours, people or statuses, no
+  provisional work and no work of offers which haven't been accepted.
 
 ## What's planned
 

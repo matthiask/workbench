@@ -12,6 +12,7 @@ from openpyxl import load_workbook
 from workbench import factories
 from workbench.accounts.models import User
 from workbench.awt.models import Absence, Holiday
+from workbench.offers.models import Offer
 from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
 from workbench.planning.models import ExternalWork, PlannedWork
@@ -256,7 +257,9 @@ class PlanningTest(TestCase):
         grouped by offer"""
         milestone = factories.MilestoneFactory.create(date=in_days(10))
         project = milestone.project
-        offer = factories.OfferFactory.create(project=project)
+        offer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, offered_on=in_days(-10)
+        )
         pw = factories.PlannedWorkFactory.create(
             project=project,
             offer=offer,
@@ -338,6 +341,7 @@ class PlanningTest(TestCase):
         for text in [
             "Hours",
             "Responsible",
+            "Status",
             "Total Planned Hours",
             pw.user.get_short_name(),
             pw.user.get_full_name(),
@@ -353,6 +357,52 @@ class PlanningTest(TestCase):
         (record,) = reporting.project_planning(project)["projects_offers"]
         self.assertIsNone(record["offers"])
         self.assertEqual(record["project"]["planned_hours"], 10)
+
+    def test_gantt_chart_for_customers(self):
+        """Customers see the milestones and the definite work below them, not
+        provisional work nor work of offers not accepted (yet); projects
+        without milestones have nothing for customers"""
+        work = factories.PlannedWorkFactory.create(weeks=[monday()], title="Plain")
+        project = work.project
+        self.client.force_login(work.user)
+        url = (
+            reverse("projects_project_planning_gantt_xlsx", kwargs={"pk": project.pk})
+            + "?customer=1"
+        )
+        response = self.client.get(url)
+        self.assertRedirects(response, project.urls["planning"])
+        self.assertEqual(
+            messages(response), ["This project has no milestones to export."]
+        )
+
+        milestone = factories.MilestoneFactory.create(project=project, date=in_days(10))
+        work.milestone = milestone
+        work.save()
+        for title, offer_status, is_provisional in [
+            ("Accepted", Offer.ACCEPTED, False),
+            ("Provisional", Offer.ACCEPTED, True),
+            ("Offered", Offer.OFFERED, False),
+            ("Preparing", Offer.IN_PREPARATION, False),
+        ]:
+            factories.PlannedWorkFactory.create(
+                project=project,
+                milestone=milestone,
+                offer=factories.OfferFactory.create(
+                    project=project, status=offer_status, offered_on=in_days(-10)
+                ),
+                title=title,
+                is_provisional=is_provisional,
+                weeks=[monday()],
+            )
+        workbook = load_workbook(BytesIO(self.client.get(url).content))
+        titles = [
+            row[1]
+            for row in workbook["Gantt Chart"].iter_rows(
+                min_row=2, max_col=2, values_only=True
+            )
+        ]
+        self.assertEqual(titles[0], milestone.title)
+        self.assertEqual(sorted(titles[1:]), ["Accepted", "Plain"])
 
     def test_only_external_work(self):
         """Projects with nothing but external work are shown too"""

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:15+0100\n"
+"POT-Creation-Date: 2026-12-11 16:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5062,6 +5062,10 @@ msgstr "Projekt für geplante Arbeit auswählen"
 #: workbench/planning/urls.py
 msgid "Select project for external work"
 msgstr "Projekt für Kundenarbeit auswählen"
+
+#: workbench/planning/views.py
+msgid "This project has no milestones to export."
+msgstr "Dieses Projekt hat keine Meilensteine zum Exportieren."
 
 #: workbench/planning/views.py
 msgid "This project has no planned work to export."
