@@ -21,8 +21,18 @@ from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
-from workbench.projects.models import Project
+from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.validation import in_days, monday
+
+
+def transfer_budget(*, to_project, amount):
+    return BudgetTransfer.objects.create(
+        from_project=factories.ProjectFactory.create(),
+        to_project=to_project,
+        title="Budget",
+        amount=amount,
+        created_by=to_project.owned_by,
+    )
 
 
 class CleanupTest(TestCase):
@@ -404,7 +414,8 @@ class CleanupTest(TestCase):
         accepted.offers.update(total_excl_tax=1000)
         logged = factories.ProjectFactory.create(owned_by=user, title="Logged")
         factories.LoggedHoursFactory.create(
-            service=factories.ServiceFactory.create(project=logged), hours=3
+            service=factories.ServiceFactory.create(project=logged, effort_rate=100),
+            hours=3,
         )
         # Nothing to invoice yet
         factories.ProjectFactory.create(owned_by=user)
@@ -430,6 +441,15 @@ class CleanupTest(TestCase):
         )
 
         self.assertEqual(list(down_payment_missing(user)), [accepted, logged])
+
+        # Budget transferred to the project pays for its work, if it covers
+        # 90% of the logged work
+        transfer = transfer_budget(to_project=logged, amount=269)
+        self.assertEqual(list(down_payment_missing(user)), [accepted, logged])
+        transfer.amount = 270
+        transfer.save()
+        self.assertEqual(list(down_payment_missing(user)), [accepted])
+        transfer.delete()
 
         self.client.force_login(user)
         response = self.client.get("/cleanup/?user=-1")
@@ -613,11 +633,18 @@ class CleanupTest(TestCase):
         """Orders with hours but without budgeted hours or costs"""
         user = factories.UserFactory.create()
         project = factories.ProjectFactory.create(owned_by=user)
-        service = factories.ServiceFactory.create(project=project)
+        service = factories.ServiceFactory.create(project=project, effort_rate=100)
         self.assertEqual(list(without_budget(user)), [])
 
         factories.LoggedHoursFactory.create(service=service, hours=4)
         self.assertEqual(list(without_budget(user)), [project])
+
+        transfer = transfer_budget(to_project=project, amount=359)
+        self.assertEqual(list(without_budget(user)), [project])
+        transfer.amount = 360
+        transfer.save()
+        self.assertEqual(list(without_budget(user)), [])
+        transfer.delete()
 
         # Optional services aren't a budget
         budget = factories.ServiceFactory.create(

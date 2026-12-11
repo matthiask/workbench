@@ -23,7 +23,7 @@ from workbench.invoices.models import Invoice, RecurringInvoice, overdue_q
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
-from workbench.projects.models import Project, Service
+from workbench.projects.models import BudgetTransfer, Project, Service
 from workbench.reporting.cash_data_api import not_in_planned_invoicing
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
@@ -197,10 +197,32 @@ def _sum_per_project(queryset, project, field, default):
     )
 
 
+# Budget transfers covering most of the logged work pay for it
+TRANSFERS_COVERING = Decimal("0.9")
+
+
+def covered_by_transfers(projects):
+    """IDs of projects whose logged work is paid for (90%) by budget
+    transferred to them (net): transfers have nothing to do with offers"""
+    ids = [project.pk for project in projects]
+    adjustments = BudgetTransfer.objects.adjustments(projects=ids)
+    if not any(amount > 0 for amount in adjustments.values()):
+        return set()
+    return {
+        row["project"].pk
+        for row in project_budget_statistics(Project.objects.filter(pk__in=ids))[
+            "statistics"
+        ]
+        if row["logbook"] > 0
+        and adjustments.get(row["project"].pk, Z2)
+        >= row["logbook"] * TRANSFERS_COVERING
+    }
+
+
 def down_payment_missing(owner):
-    """Open orders with an accepted offer or logged hours and no invoice
-    yet: without written agreements a paid down payment invoice is often
-    the order"""
+    """Open orders with an accepted offer or logged hours (not covered by
+    budget transfers) and no invoice yet: without written agreements a paid
+    down payment invoice is often the order"""
     projects = list(
         Project.objects
         .filter(
@@ -228,11 +250,13 @@ def down_payment_missing(owner):
         field="hours",
         default=Z1,
     )
+    covered = covered_by_transfers(projects)
     result = []
     for project in projects:
         project.accepted = accepted[project.pk]
         project.logged = logged[project.pk]
-        if project.accepted > 0 or project.logged > 0:
+        # Without accepted offers, budget transfers may pay for the work
+        if project.accepted > 0 or (project.logged > 0 and project.pk not in covered):
             result.append(project)
     return sorted(
         result, key=lambda project: (-project.accepted, -project.logged, project.pk)
@@ -342,9 +366,10 @@ def _projections_overdue(project):
 
 
 def without_budget(owner):
-    """Open orders with logged hours but without budgeted hours or costs:
-    their hours count as overdrawn right away"""
-    return (
+    """Open orders with logged hours but without budgeted hours or costs
+    (nor budget transfers covering the logged work): their hours count as
+    overdrawn right away"""
+    projects = list(
         Project.objects
         .open()
         .filter(
@@ -368,6 +393,8 @@ def without_budget(owner):
         .select_related("owned_by")
         .order_by("-logged", "pk")
     )
+    covered = covered_by_transfers(projects)
+    return [project for project in projects if project.pk not in covered]
 
 
 def _without_budget(project):

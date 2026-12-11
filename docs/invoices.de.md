@@ -92,7 +92,9 @@ Die Seite «Aufräumen» führt offene Aufträge mit einer akzeptierten
 Offerte oder erfassten Stunden und noch ohne Rechnung auf, damit zu
 Beginn eine Anzahlungsrechnung versandt wird: Ohne schriftliche
 Vereinbarung ist eine bezahlte Anzahlung oft der Auftrag. Stunden aus
-der Akquise gehören stattdessen auf ein internes Projekt.
+der Akquise gehören stattdessen auf ein internes Projekt. Projekte, deren
+Arbeit Budgetverschiebungen bezahlen (90% der erfassten Arbeit), brauchen
+keine Anzahlung.
 
 Fixbetrags- und Leistungsrechnungen auf einem Projekt mit Anzahlungen
 bieten «Anzahlungen anwenden» an: Die versandten oder bezahlten und noch

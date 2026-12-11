@@ -83,7 +83,8 @@ The clean-up page lists open orders with an accepted offer or logged
 hours and no invoice yet, so that a down payment invoice is sent at the
 start: without a written agreement, a paid down payment is often the
 order. Hours logged during acquisition belong on an internal project
-instead.
+instead. Projects whose work is paid for by budget transfers (90% of the
+logged work) need no down payment.
 
 Fixed amount and services invoices on a project with down payments
 offer "Apply down payment invoices": the down payments sent or paid and

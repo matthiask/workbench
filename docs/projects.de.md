@@ -50,7 +50,8 @@ führt sie auf, wenn Stunden älter als drei Monate nicht verrechnet sind
 Die Seite «Aufräumen» führt Aufträge mit erfassten Stunden, aber ohne
 budgetierte Stunden oder Kosten auf, die sofort im Minus sind: Füge eine
 Leistung mit Budget hinzu, oder mache das Projekt intern, wenn es Akquise
-ist.
+ist. Budgetverschiebungen, die 90% der erfassten Arbeit decken, zählen als
+Budget.
 
 ## Ein Projekt schliessen
 
