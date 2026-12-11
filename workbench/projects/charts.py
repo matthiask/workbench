@@ -25,19 +25,27 @@ def _months_between(first, last):
         month = (month + dt.timedelta(days=32)).replace(day=1)
 
 
-def _invoiced_gross_margin(project):
+def _invoiced_gross_margin(project, *, today):
     """Changes of the invoiced gross margin per invoice date and per day with
     logged third party costs, as computed by the reports: third party costs
     are deducted once (the larger of invoiced and logged), also when final
-    invoices repeat those of down payments"""
+    invoices repeat those of down payments; nothing after today, it hasn't
+    been invoiced yet (like in the projected gross margin)"""
     days = defaultdict(list)
     for invoice in (
-        Invoice.objects.invoiced().filter(project=project).order_by("invoiced_on", "pk")
+        Invoice.objects
+        .invoiced()
+        .filter(project=project, invoiced_on__lte=today)
+        .order_by("invoiced_on", "pk")
     ):
         days[invoice.invoiced_on].append(invoice.title)
     for day in (
         LoggedCost.objects
-        .filter(service__project=project, third_party_costs__isnull=False)
+        .filter(
+            service__project=project,
+            third_party_costs__isnull=False,
+            rendered_on__lte=today,
+        )
         .values_list("rendered_on", flat=True)
         .distinct()
     ):
@@ -70,7 +78,7 @@ def projected_vs_invoiced_chart(project, *, today=None):
                 project.projected_invoices.all(), key=lambda pi: pi.invoiced_on
             )
         ],
-        "invoiced": _invoiced_gross_margin(project),
+        "invoiced": _invoiced_gross_margin(project, today=today),
     }
     days = [day for entries in series.values() for day, _amount, _text in entries]
     if not days:

@@ -2172,6 +2172,16 @@ class ProjectedInvoicesTimelineTest(TestCase):
             subtotal=999,
             status=Invoice.IN_PREPARATION,
         )
+        # Invoices dated after today haven't been invoiced yet
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            invoiced_on=dt.date(2026, 4, 28),
+            due_on=dt.date(2026, 5, 28),
+            subtotal=300,
+            status=Invoice.SENT,
+        )
 
         chart = projected_vs_invoiced_chart(project, today=dt.date(2026, 4, 15))
         self.assertEqual(
