@@ -754,6 +754,58 @@ class StatisticsTest(TestCase):
         self.assertEqual(offered_row[-1], 500)
         self.assertEqual(extra_row[-1], 100)
 
+    def test_cost_by_month_figures(self):
+        """The project's figures and labels are those of the project page:
+        budgeted work and costs before discounts, optional services left
+        out, the total invoiced with all invoices"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, discount=50)
+        offered = factories.ServiceFactory.create(
+            project=project,
+            offer=offer,
+            title="Concept",
+            effort_rate=100,
+            effort_type="Consulting",
+            effort_hours=5,
+        )
+        offer.save()
+        optional = factories.ServiceFactory.create(
+            project=project, offer=offer, title="Option", cost=300, is_optional=True
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
+        rows = list(
+            load_workbook(io.BytesIO(response.content)).active.iter_rows(
+                values_only=True
+            )
+        )
+        self.assertEqual(
+            [cell for cell in rows[1] if cell],
+            [
+                "Logged work and costs",
+                "Logged work and costs",
+                "Budgeted work and costs",
+                "Invoiced excl. tax",
+            ],
+        )
+        project_row = next(row for row in rows if row[0] == str(project))
+        offer_row = next(row for row in rows if row[0] == str(offer))
+        offered_row = next(row for row in rows if row[2] == str(offered))
+        optional_row = next(row for row in rows if row[2] == str(optional))
+        self.assertEqual(project_row[-2:], (500, 1000))
+        self.assertEqual(offer_row[-2], 500)
+        self.assertEqual(offered_row[-2], 500)
+        self.assertEqual(optional_row[-2], "-")
+
     def test_cost_by_month_budget_retainer(self):
         """Services without offer release a budget retainer's budget, the
         project's budget counts it once and adds only what goes beyond"""

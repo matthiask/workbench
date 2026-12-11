@@ -428,6 +428,12 @@ Without budgeted services (not internal projects): "Projected invoice total isn'
 
 ---
 
+### Cost by month and service (XLSX)
+
+- `cost_by_month_and_service_xlsx` (`workbench/projects/views.py`, project page, **CONTROLLING**): the project, its offers and their services, each with the logbook value per month (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, "Logged work and costs"), "Budgeted work and costs" and "Invoiced excl. tax".
+- Project row: budgeted = `gs.total_service_cost` + max(`gs.budget_retainment`, 0), the project page's "Budgeted work and costs" plus what's left of accepted budget retainers (before discounts); invoiced = `project_invoices_total_excl_tax`, the project page's "Total invoiced excl. tax" (all invoiced invoices: fixed amounts, down payments, after discounts).
+- Offer and service rows: budgeted = Σ `service_cost` of the budgeted services (`Service.is_budgeted`, empty for others), accepted budget retainers their `total_excl_tax`; invoiced = Σ `service_cost` of the lines of invoiced services invoices linked to the service, before the invoice's discount, so the rows don't add up to the project's total. Declined offers are listed only with logged or invoiced work, services without offer only with logged work or invoice lines.
+
 ### Budget transfers
 
 - Created from the project's "New" dropdown (`projects_project_createbudgettransfer`), edited/deleted via `projects_budgettransfer_update/delete`. Requires `CONTROLLING` (the form shows the project's gross margin). Fields: to project (optional), title, amount, notes; the source is the project the transfer was created on. No date.

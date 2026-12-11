@@ -441,7 +441,7 @@ def cost_by_month_and_service_xlsx(request, pk):
     service_costs = defaultdict(lambda: defaultdict(lambda: Z2))
     offer_costs = defaultdict(lambda: defaultdict(lambda: Z2))
 
-    service_budget = defaultdict(lambda: Z2)
+    service_budget = {}
     offer_budget = defaultdict(lambda: Z2)
 
     service_invoiced = defaultdict(lambda: Z2)
@@ -450,13 +450,19 @@ def cost_by_month_and_service_xlsx(request, pk):
     offers = defaultdict(set)
     months = set()
 
+    # Budgeted work and costs like on the project page (docs/metrics.md):
+    # budgeted services before discounts, accepted budget retainers with
+    # their total
     for service in Service.objects.filter(project=project).select_related("offer"):
-        service_budget[service] = service.service_cost
+        if service.is_budgeted:
+            service_budget[service] = service.service_cost
+            offer_budget[service.offer] += service.service_cost
         # Declined offers only appear when work was logged or invoiced on
         # them, below
         if service.offer and not service.offer.is_declined:
             offers[service.offer].add(service)
-            offer_budget[service.offer] = service.offer.total_excl_tax
+            if service.offer.is_budget_retainer and service.offer.is_accepted:
+                offer_budget[service.offer] = service.offer.total_excl_tax
 
     # Sent and paid invoices, all their lines (also of services without offer)
     for service in InvoiceService.objects.filter(
@@ -497,28 +503,22 @@ def cost_by_month_and_service_xlsx(request, pk):
         offers[cost.service.offer].add(cost.service)
 
     months = sorted(months)
-    # Services without offer release budget retainers first
-    released = sum(
-        (budget for service, budget in service_budget.items() if not service.offer),
-        Z2,
-    )
-    retained = sum(
-        (budget for offer, budget in offer_budget.items() if offer.is_budget_retainer),
-        Z2,
-    )
+    gs = project.grouped_services
 
     rows = []
     rows.extend((
         [_("Cost by month and service")],
-        ["", _("cost"), "", _("cost")]
+        ["", _("Logged work and costs"), "", _("Logged work and costs")]
         + [local_date_format(month, fmt="F Y") for month in months]
-        + [_("Budgeted"), _("Invoiced")],
+        + [_("Budgeted work and costs"), _("Invoiced excl. tax")],
         [_("project")],
         [project, sum(project_costs.values()), "", ""]
         + [project_costs.get(month) for month in months]
         + [
-            sum(offer_budget.values()) + max(released - retained, Z2),
-            sum(service_invoiced.values()),
+            # Services without offer release budget retainers first
+            gs["total_service_cost"] + max(gs["budget_retainment"], Z2),
+            # All invoices, the rows below only the lines of services
+            project.project_invoices_total_excl_tax,
         ],
         [],
         [_("offer or service group"), "", _("service"), ""],
@@ -547,7 +547,7 @@ def cost_by_month_and_service_xlsx(request, pk):
             ]
             + [service_costs[service].get(month) for month in months]
             + [
-                service_budget[service],
+                service_budget.get(service),
                 service_invoiced[service],
             ]
             for service in sorted(services)
