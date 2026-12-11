@@ -655,6 +655,11 @@ class CleanupTest(TestCase):
         invoice.status = Invoice.SENT
         invoice.save()
         self.assertEqual(ready_to_close(user), [project])
+        # Also when dated later this month (like in the key data)
+        invoice.invoiced_on = month_range()[1]
+        invoice.due_on = invoice.invoiced_on + dt.timedelta(days=30)
+        invoice.save()
+        self.assertEqual(ready_to_close(user), [project])
 
         # Projections not invoiced, planned work ahead and offers waiting for
         # a decision keep it open
@@ -847,7 +852,8 @@ class CleanupTest(TestCase):
         self.assertContains(response, "Maintenance not invoiced")
         self.assertContains(response, f"{project.urls['createinvoice']}?type=services")
 
-        # Invoiced with a fixed amount, which doesn't link the entries
+        # Invoiced with a fixed amount, which doesn't link the entries, also
+        # when dated later this month (like in the key data)
         factories.InvoiceFactory.create(
             project=project,
             customer=project.customer,
@@ -855,6 +861,8 @@ class CleanupTest(TestCase):
             type=Invoice.FIXED,
             status=Invoice.SENT,
             subtotal=600,
+            invoiced_on=month_range()[1],
+            due_on=month_range()[1] + dt.timedelta(days=30),
         )
         self.assertEqual(maintenance_not_invoiced(user), [])
 

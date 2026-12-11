@@ -469,8 +469,10 @@ def maintenance_not_invoiced(owner):
     )
     deltas = {
         row["project"].pk: row["delta"]
+        # Invoices dated later this month count, like in the key data
         for row in project_budget_statistics(
-            Project.objects.filter(pk__in=[project.pk for project in projects])
+            Project.objects.filter(pk__in=[project.pk for project in projects]),
+            cutoff_date=month_range()[1],
         )["statistics"]
     }
     result = []
@@ -586,8 +588,10 @@ def ready_to_close(owner):
     external = [project for project in projects if project.type != Project.INTERNAL]
     statistics = {
         row["project"].pk: row
+        # Invoices dated later this month count, like in the key data
         for row in project_budget_statistics(
-            Project.objects.filter(pk__in=[project.pk for project in external])
+            Project.objects.filter(pk__in=[project.pk for project in external]),
+            cutoff_date=month_range()[1],
         )["statistics"]
     }
     # Down payments not applied to a final invoice yet may pay for work
@@ -622,7 +626,8 @@ def ready_to_close(owner):
     projected = {
         row["project"].pk
         for row in projected_gross_margin(
-            Project.objects.filter(pk__in=[project.pk for project in external])
+            Project.objects.filter(pk__in=[project.pk for project in external]),
+            invoiced_until=month_range()[1],
         )["projects"]
     }
     return [
