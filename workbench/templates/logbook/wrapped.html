@@ -27,9 +27,6 @@
           <p class="wb-wrapped-big">
             {% blocktranslate count count=stats.count %}Your year in {{ count }} entry.{% plural %}Your year in {{ count }} entries.{% endblocktranslate %}
           </p>
-          <p>
-            {% blocktranslate with days=stats.days projects=stats.projects customers=stats.customers %}{{ days }} days, {{ projects }} projects, {{ customers }} customers.{% endblocktranslate %}
-          </p>
           <p class="wb-wrapped-hint">{% translate "Tap or press → to continue" %}</p>
         </section>
 
@@ -39,13 +36,12 @@
           <p class="wb-wrapped-big">
             {% blocktranslate with hikes=stats.hikes|floatformat:"0" %}That's like walking from Zurich to Bern {{ hikes }} times.{% endblocktranslate %}
           </p>
-          <p>
-            {% blocktranslate with hours=stats.hours_per_entry|hours %}On average {{ hours }} per entry.{% endblocktranslate %}
-            {% blocktranslate with day=stats.longest_day|date:"j. F" hours=stats.longest_hours|hours %}Your longest day: {{ day }}, with {{ hours }}.{% endblocktranslate %}
-            {% if stats.longest_hours > 12 %}
+          {% if stats.longest_hours > 12 %}
+            <p>
+              {% blocktranslate with day=stats.longest_day|date:"j. F" hours=stats.longest_hours|hours %}Your longest day: {{ day }}, with {{ hours }}.{% endblocktranslate %}
               {% translate "An epic day, or a few days caught up at once before the logbook locked?" %}
-            {% endif %}
-          </p>
+            </p>
+          {% endif %}
         </section>
 
         <section class="wb-wrapped-card wb-wrapped-2">
@@ -58,17 +54,11 @@
         {% if stats.words %}
           <section class="wb-wrapped-card wb-wrapped-3">
             <p class="wb-wrapped-kicker">{% translate "Your word of the year" %}</p>
-            <p class="wb-wrapped-huge wb-wrapped-word">{{ stats.words.0.0 }}</p>
-            <p class="wb-wrapped-big">
-              {% blocktranslate count count=stats.words.0.1 %}{{ count }} time in your descriptions.{% plural %}{{ count }} times in your descriptions.{% endblocktranslate %}
-            </p>
+            <p class="wb-wrapped-huge">{{ stats.words.0 }}</p>
             {% if stats.words|length > 1 %}
-              <p>{% translate "Runners-up:" %}</p>
-              <ol class="wb-wrapped-list" start="2">
-                {% for word, count in stats.words|slice:"1:" %}
-                  <li><strong>{{ word }}</strong> <span>{{ count }}×</span></li>
-                {% endfor %}
-              </ol>
+              <p class="wb-wrapped-big">
+                {% blocktranslate with words=stats.words|slice:"1:"|join:", " %}Just ahead of {{ words }}.{% endblocktranslate %}
+              </p>
             {% endif %}
           </section>
         {% endif %}
@@ -89,32 +79,17 @@
             <p class="wb-wrapped-big">
               {% blocktranslate with project=stats.loyal_project.project.title %}You stayed loyal to {{ project }}.{% endblocktranslate %}
             </p>
-            <p>
-              {% if stats.top_hours_project.project == stats.loyal_project.project %}
-                {% blocktranslate with hours=stats.top_hours_project.hours|hours percent=stats.top_hours_project.percent %}And no other project got more of your time: {{ hours }}, {{ percent }}% of your year.{% endblocktranslate %}
-              {% else %}
-                {% blocktranslate with project=stats.top_hours_project.project.title hours=stats.top_hours_project.hours|hours percent=stats.top_hours_project.percent %}Most of your time went to {{ project }} though: {{ hours }}, {{ percent }}% of your year.{% endblocktranslate %}
-              {% endif %}
-            </p>
           </section>
         {% endif %}
 
         {% if stats.roles %}
           <section class="wb-wrapped-card wb-wrapped-8">
-            <p class="wb-wrapped-kicker">{% translate "Your role" %}</p>
-            <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.roles.0.title }}</p>
-            <p class="wb-wrapped-big">
-              {% blocktranslate with percent=stats.roles.0.percent %}{{ percent }}% of your hours. No surprise there.{% endblocktranslate %}
-            </p>
+            <p class="wb-wrapped-kicker">{% translate "Starring" %}</p>
+            <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.roles.0 }}</p>
             {% if stats.roles|length > 1 %}
-              <p>
-                {% blocktranslate with title=stats.roles.1.title percent=stats.roles.1.percent %}But your secret side job: {{ title }}, {{ percent }}%. Who would have thought?{% endblocktranslate %}
+              <p class="wb-wrapped-big">
+                {% blocktranslate with title=stats.roles.1 %}And in a supporting role: {{ title }}.{% endblocktranslate %}
               </p>
-              <ol class="wb-wrapped-list">
-                {% for role in stats.roles|slice:":5" %}
-                  <li><strong>{{ role.title }}</strong> <span>{{ role.percent }}%</span></li>
-                {% endfor %}
-              </ol>
             {% endif %}
           </section>
         {% endif %}
@@ -122,37 +97,33 @@
         {% if stats.internal %}
           <section class="wb-wrapped-card wb-wrapped-3">
             <p class="wb-wrapped-kicker">{% translate "Behind the scenes" %}</p>
-            <p class="wb-wrapped-huge">{{ stats.internal.percent }}%</p>
-            <p class="wb-wrapped-big">
-              {% blocktranslate with hours=stats.internal.hours|hours %}of your hours were internal, {{ hours }} in all.{% endblocktranslate %}
-            </p>
-            <ul class="wb-wrapped-list wb-wrapped-emoji-list">
-              {% for type in stats.internal.types|slice:":5" %}
-                <li>
-                  <span aria-hidden="true">{{ type.emoji }}</span> <strong>{{ type.name }}</strong> <span
-                  >{{ type.hours|hours }}</span>
-                </li>
-              {% endfor %}
-            </ul>
+            <p class="wb-wrapped-emoji" aria-hidden="true">{{ stats.internal.emoji }}</p>
+            <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.internal.name }}</p>
+            <p class="wb-wrapped-big">{% translate "Your favorite internal topic." %}</p>
+            {% if stats.internal.catch_all %}
+              <p>
+                {% blocktranslate with catch_all=stats.internal.catch_all %}{{ catch_all }} not counted, everyone has lots of that.{% endblocktranslate %}
+              </p>
+            {% endif %}
           </section>
         {% endif %}
 
-        {% if stats.top_customers %}
+        {% if stats.customers %}
           <section class="wb-wrapped-card wb-wrapped-6">
-            <p class="wb-wrapped-kicker">{% translate "Your customers" %}</p>
-            <p class="wb-wrapped-huge">{{ stats.customers }}</p>
-            <p class="wb-wrapped-big">{% translate "Those you wrote about most often:" %}</p>
-            <ol class="wb-wrapped-list">
-              {% for customer, count in stats.top_customers %}
-                <li><strong>{{ customer }}</strong> <span>{{ count }}×</span></li>
-              {% endfor %}
-            </ol>
+            <p class="wb-wrapped-kicker">{% translate "Your favorite customer" %}</p>
+            <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.customers.0 }}</p>
+            {% if stats.customers|length > 1 %}
+              <p class="wb-wrapped-big">
+                {% blocktranslate with customers=stats.customers|slice:"1:"|join:", " %}Closely followed by {{ customers }}.{% endblocktranslate %}
+              </p>
+            {% endif %}
           </section>
         {% endif %}
 
         <section class="wb-wrapped-card wb-wrapped-7">
-          <p class="wb-wrapped-kicker">{% translate "Your favorite day" %}</p>
-          <p class="wb-wrapped-huge">{{ stats.favorite_weekday }}</p>
+          <p class="wb-wrapped-kicker">{% translate "Your most chopped-up day" %}</p>
+          <p class="wb-wrapped-huge">{{ stats.chopped_weekday }}</p>
+          <p class="wb-wrapped-big">{% translate "Nowhere do you jump between more things." %}</p>
           <div class="wb-wrapped-bars">
             {% for day in stats.weekdays %}
               <div class="wb-wrapped-bar" style="--value: {{ day.percent }}%">
@@ -160,12 +131,13 @@
               </div>
             {% endfor %}
           </div>
-          {% if stats.weekend %}
+          {% if stats.calm_weekday %}
             <p>
-              {% blocktranslate count count=stats.weekend %}And {{ count }} entry on a weekend. We didn't see anything.{% plural %}And {{ count }} entries on weekends. We didn't see anything.{% endblocktranslate %}
+              {% blocktranslate with weekday=stats.calm_weekday %}Your calmest day: {{ weekday }}. Time for real project work.{% endblocktranslate %}
             </p>
-          {% else %}
-            <p>{% translate "Not a single entry on a weekend. Exemplary." %}</p>
+          {% endif %}
+          {% if stats.weekend %}
+            <p>{% translate "And on weekends now and then. We didn't see anything." %}</p>
           {% endif %}
         </section>
 
@@ -173,24 +145,22 @@
           <p class="wb-wrapped-kicker">{% translate "Logging habits" %}</p>
           <p class="wb-wrapped-huge">{{ stats.favorite_hour }}:00</p>
           <p class="wb-wrapped-big">{% translate "Your favorite hour for logging." %}</p>
-          <p>
-            {% blocktranslate with percent=stats.same_day %}{{ percent }}% of your entries were logged on the same day.{% endblocktranslate %}
-            {% if stats.max_delay > 0 %}
+          {% if stats.max_delay >= 7 %}
+            <p>
               {% blocktranslate count days=stats.max_delay %}Record: one entry logged {{ days }} day later.{% plural %}Record: one entry logged {{ days }} days later.{% endblocktranslate %}
-            {% endif %}
-          </p>
+            </p>
+          {% endif %}
         </section>
 
-        <section class="wb-wrapped-card wb-wrapped-1">
-          <p class="wb-wrapped-kicker">{% translate "Stamina" %}</p>
-          <p class="wb-wrapped-huge">{{ stats.streak }}</p>
-          <p class="wb-wrapped-big">
-            {% blocktranslate count count=stats.streak %}working day in a row with entries.{% plural %}working days in a row with entries.{% endblocktranslate %}
-          </p>
-          <p>
-            {% blocktranslate with day=stats.busiest_day|date:"j. F" count count=stats.busiest_count %}Your busiest day: {{ day }}, with {{ count }} entry.{% plural %}Your busiest day: {{ day }}, with {{ count }} entries.{% endblocktranslate %}
-          </p>
-        </section>
+        {% if stats.streak > 1 %}
+          <section class="wb-wrapped-card wb-wrapped-1">
+            <p class="wb-wrapped-kicker">{% translate "Stamina" %}</p>
+            <p class="wb-wrapped-huge">{{ stats.streak }}</p>
+            <p class="wb-wrapped-big">
+              {% blocktranslate count count=stats.streak %}working day in a row with entries.{% plural %}working days in a row with entries.{% endblocktranslate %}
+            </p>
+          </section>
+        {% endif %}
 
         {% if stats.repeated %}
           <section class="wb-wrapped-card wb-wrapped-2">
@@ -213,11 +183,8 @@
         {% if stats.buddy %}
           <section class="wb-wrapped-card wb-wrapped-4">
             <p class="wb-wrapped-kicker">{% translate "Your project buddy" %}</p>
-            <p class="wb-wrapped-huge">{{ stats.buddy.user.get_full_name }}</p>
-            <p class="wb-wrapped-big">
-              {% blocktranslate count count=stats.buddy.projects %}{{ count }} project together.{% plural %}{{ count }} projects together.{% endblocktranslate %}
-            </p>
-            <p>{% translate "Maybe it's time for a coffee together." %}</p>
+            <p class="wb-wrapped-huge">{{ stats.buddy.get_full_name }}</p>
+            <p class="wb-wrapped-big">{% translate "Maybe it's time for a coffee together." %}</p>
           </section>
         {% endif %}
 
@@ -225,18 +192,11 @@
           <p class="wb-wrapped-kicker">{% translate "All of us" %}</p>
           <p class="wb-wrapped-huge">{{ team.hours|hours }}</p>
           <p class="wb-wrapped-big">
-            {% blocktranslate with count=team.count|floatformat:"g" people=team.people projects=team.projects customers=team.customers %}in {{ count }} entries by {{ people }} people, on {{ projects }} projects for {{ customers }} customers.{% endblocktranslate %}
+            {% blocktranslate with people=team.people %}together, {{ people }} people.{% endblocktranslate %}
           </p>
           {% if team.words %}
             <p>
-              {% translate "Our words of the year:" %}
-              {% for word, count in team.words %}<strong>{{ word }}</strong>{% if not forloop.last %},
-                {% endif %}{% endfor %}.
-            </p>
-          {% endif %}
-          {% if team.busiest_day %}
-            <p>
-              {% blocktranslate with day=team.busiest_day|date:"j. F" count=team.busiest_count %}The busiest day was {{ day }}, with {{ count }} entries.{% endblocktranslate %}
+              {% blocktranslate with words=team.words|join:", " %}Our words of the year: {{ words }}.{% endblocktranslate %}
             </p>
           {% endif %}
         </section>

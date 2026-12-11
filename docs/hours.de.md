@@ -203,8 +203,8 @@ Ende zu erfassen, oder setze sie zurück.
 ## Workbench Wrapped
 
 Im Dezember und Januar verlinkt das Dashboard Workbench Wrapped: dein Jahr
-im Logbuch als Folge von Karten, deine Stunden, deine Rollen nach Leistungsart, deine internen Stunden nach internem Typ, dein Wort des Jahres, dein
-Seelentier, das Projekt, dem du treu geblieben bist, deine Kundschaft, dein
-Lieblingstag, dein Projekt-Buddy, das Jahr des ganzen Teams und ein Motto
+im Logbuch als Folge von Karten, deine Stunden, deine Haupt- und Nebenrolle, dein liebstes internes Thema, dein Wort des Jahres, dein
+Seelentier, das Projekt, dem du treu geblieben bist, deine Lieblingskundschaft,
+dein zerstückeltster und dein ruhigster Tag, dein Projekt-Buddy, das Jahr des ganzen Teams und ein Motto
 fürs nächste Jahr. Deine Karten siehst nur du. Klick oder tippe rechts oder
 drücke → für weiter, links oder ← für zurück.

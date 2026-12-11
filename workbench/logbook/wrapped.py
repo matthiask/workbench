@@ -273,13 +273,18 @@ def personal(user, year):
     tz = timezone.get_current_timezone()
     count = len(entries)
     days = Counter(e["rendered_on"] for e in entries)
-    weekdays = Counter(e["rendered_on"].weekday() for e in entries)
+    # Entries per day with entries, by weekday: the most chopped-up day
+    weekday_days = Counter(day.weekday() for day in days)
+    chopped = {
+        weekday: sum(n for day, n in days.items() if day.weekday() == weekday)
+        / weekday_days[weekday]
+        for weekday in weekday_days
+    }
     projects = Counter(e["service__project"] for e in entries)
     hours = sum((e["hours"] for e in entries), Z1)
     hours_by_day = Counter()
     # Internal projects and our own organization are no fun to be loyal to
     customers = Counter()
-    hours_by_project = Counter()
     project_weeks = defaultdict(set)
     projects_by_day = defaultdict(set)
     hours_of_day = Counter()
@@ -291,7 +296,6 @@ def personal(user, year):
         projects_by_day[e["rendered_on"]].add(e["service__project"])
         if e["service__project__type"] != Project.INTERNAL:
             customers[e["service__project__customer__name"]] += 1
-            hours_by_project[e["service__project"]] += e["hours"]
             project_weeks[e["service__project"]].add(e["rendered_on"].isocalendar()[:2])
         created = e["created_at"].astimezone(tz)
         hours_of_day[created.hour] += 1
@@ -323,7 +327,6 @@ def personal(user, year):
 
     favorite_hour = hours_of_day.most_common(1)[0][0]
     max_delay = max(delays)
-    busiest_day, busiest_count = max(days.items(), key=lambda item: (item[1], item[0]))
     weekday_names = [date_format(dt.date(2024, 1, 1 + i), "l") for i in range(7)]
 
     repeated = [(d, n) for d, n in descriptions.most_common(1) if n > 1 and d]
@@ -332,45 +335,45 @@ def personal(user, year):
         "count": count,
         "hours": hours,
         "hikes": hours / HIKE_HOURS,
-        "hours_per_entry": hours / count,
-        "top_hours_project": top_hours_project(hours_by_project, hours, project_info),
         "longest_day": longest_day,
         "longest_hours": longest_hours,
-        "days": len(days),
-        "projects": len(projects),
-        "customers": len(customers),
         "first": entries[0],
-        "last": entries[-1],
-        "words": word_counter.most_common(5),
-        "top_customers": customers.most_common(3),
+        "words": [word for word, n in word_counter.most_common(4)],
+        "customers": [name for name, n in customers.most_common(3)],
         "loyal_project": loyal_project(project_weeks, projects, project_info),
         "roles": roles(entries),
-        "internal": internal(entries, hours),
+        "internal": internal(entries, year),
         "animal": {"key": key, "emoji": emoji, "name": name},
         "animal_text": text,
         "weekdays": [
             {
                 "name": weekday_names[i],
-                "count": weekdays[i],
-                "percent": round(100 * weekdays[i] / max(weekdays.values())),
+                "percent": round(100 * chopped.get(i, 0) / max(chopped.values())),
             }
             for i in range(7)
-            if i < 5 or weekdays[i]
+            if i < 5 or i in chopped
         ],
-        "favorite_weekday": weekday_names[weekdays.most_common(1)[0][0]],
-        "weekend": weekdays[5] + weekdays[6],
+        "chopped_weekday": weekday_names[max(chopped, key=chopped.get)],
+        "calm_weekday": calm_weekday(chopped, weekday_days, weekday_names),
+        "weekend": weekday_days[5] + weekday_days[6],
         "favorite_hour": favorite_hour,
-        "same_day": round(100 * sum(1 for d in delays if d <= 0) / count),
         "max_delay": max_delay,
         "streak": streak,
-        "busiest_day": busiest_day,
-        "busiest_count": busiest_count,
         "repeated": repeated[0] if repeated else None,
         "vacation_days": Absence.objects.filter(
             user=user, reason=Absence.VACATION, starts_on__year=year
         ).aggregate(days=Sum("days"))["days"],
         "buddy": buddy(user, year, list(projects)),
     }
+
+
+def calm_weekday(chopped, weekday_days, weekday_names):
+    """The weekday with the fewest entries per day (most room for project
+    work), of the weekdays worked at least five times"""
+    candidates = [d for d in chopped if d < 5 and weekday_days[d] >= 5]
+    if len(candidates) < 2:
+        return None
+    return weekday_names[min(candidates, key=chopped.get)]
 
 
 def service_type(effort_type, titles):
@@ -392,7 +395,8 @@ def service_type(effort_type, titles):
 
 
 def roles(entries):
-    """Hours per service type, if they cover at least a tenth of the hours"""
+    """The main and the side role: service types with the most hours, if
+    they cover at least a tenth of the hours"""
     titles = {
         title.lower(): title
         for title in ServiceType.objects.values_list("title", flat=True)
@@ -404,32 +408,39 @@ def roles(entries):
     total = sum(hours.values(), Z1)
     if not total or total < sum((e["hours"] for e in entries), Z1) / 10:
         return None
-    return [
-        {"title": title, "percent": round(100 * value / total)}
-        for title, value in hours.most_common()
-    ]
+    return [title for title, value in hours.most_common(2)]
 
 
-def internal(entries, hours):
-    """Hours on internal projects by their internal type"""
+def internal(entries, year):
+    """Hours on internal projects and the favorite internal type besides
+    the one with the most hours company-wide (the catch-all everybody has)"""
     by_type = Counter()
     for e in entries:
         if e["service__project__type"] == Project.INTERNAL:
             by_type[e["service__project__internal_type__name"]] += e["hours"]
     if not by_type:
         return None
-    total = sum(by_type.values(), Z1)
+    catch_all = (
+        LoggedHours.objects
+        .filter(
+            rendered_on__year=year,
+            service__project__type=Project.INTERNAL,
+            service__project__internal_type__isnull=False,
+        )
+        .values("service__project__internal_type__name")
+        .annotate(hours=Sum("hours"))
+        .order_by("-hours")
+        .values_list("service__project__internal_type__name", flat=True)
+        .first()
+    )
+    favorite = [name for name, value in by_type.most_common() if name]
+    others = [name for name in favorite if name != catch_all]
+    if not (name := (others or favorite or [None])[0]):
+        return None
     return {
-        "hours": total,
-        "percent": round(100 * total / hours),
-        "types": [
-            {
-                "name": name or _("Without internal type"),
-                "emoji": INTERNAL_TYPE_EMOJIS.get(name, FALLBACK_EMOJI),
-                "hours": value,
-            }
-            for name, value in by_type.most_common()
-        ],
+        "name": name,
+        "emoji": INTERNAL_TYPE_EMOJIS.get(name, FALLBACK_EMOJI),
+        "catch_all": catch_all if others and catch_all in by_type else None,
     }
 
 
@@ -439,17 +450,6 @@ def loyal_project(project_weeks, projects, project_info):
         return None
     pk = max(project_weeks, key=lambda p: (len(project_weeks[p]), projects[p]))
     return {"project": project_info[pk], "weeks": len(project_weeks[pk])}
-
-
-def top_hours_project(hours_by_project, hours, project_info):
-    if not hours_by_project:
-        return None
-    pk, project_hours = hours_by_project.most_common(1)[0]
-    return {
-        "project": project_info[pk],
-        "hours": project_hours,
-        "percent": round(100 * project_hours / hours),
-    }
 
 
 def buddy(user, year, projects):
@@ -467,10 +467,7 @@ def buddy(user, year, projects):
     )
     if not (best := others.first()):
         return None
-    return {
-        "user": User.objects.get(pk=best["rendered_by"]),
-        "projects": best["projects"],
-    }
+    return User.objects.get(pk=best["rendered_by"])
 
 
 def team(year):
@@ -478,26 +475,10 @@ def team(year):
     word_counter = Counter()
     for description in entries.values_list("description", flat=True).iterator():
         word_counter.update(words(description))
-    busiest = (
-        entries
-        .values("rendered_on")
-        .annotate(n=Count("id"))
-        .order_by("-n", "rendered_on")
-        .first()
-    )
     return {
-        "count": entries.count(),
         "hours": entries.aggregate(hours=Sum("hours"))["hours"] or Z1,
         "people": entries.values("rendered_by").distinct().count(),
-        "projects": entries.values("service__project").distinct().count(),
-        "customers": entries
-        .exclude(service__project__type=Project.INTERNAL)
-        .values("service__project__customer")
-        .distinct()
-        .count(),
-        "words": word_counter.most_common(3),
-        "busiest_day": busiest and busiest["rendered_on"],
-        "busiest_count": busiest and busiest["n"],
+        "words": [word for word, n in word_counter.most_common(3)],
     }
 
 
@@ -505,11 +486,11 @@ def sayings(stats, year, seed):
     """Silly advice for the year to come, built from the person's year"""
     facts = {
         "year": year + 1,
-        "word": stats["words"][0][0] if stats["words"] else _("coffee"),
+        "word": stats["words"][0] if stats["words"] else _("coffee"),
         "animal": stats["animal"]["name"],
-        "weekday": stats["favorite_weekday"],
-        "customer": stats["top_customers"][0][0] if stats["top_customers"] else "",
-        "buddy": stats["buddy"]["user"].get_full_name() if stats["buddy"] else "",
+        "weekday": stats["chopped_weekday"],
+        "customer": stats["customers"][0] if stats["customers"] else "",
+        "buddy": stats["buddy"].get_full_name() if stats["buddy"] else "",
         "streak": stats["streak"],
     }
     templates = [
@@ -519,7 +500,7 @@ def sayings(stats, year, seed):
             " Until then, keep logging."
         ),
         _("A wise %(animal)s never logs on a %(weekday)s what it can log today."),
-        _("%(weekday)s stays your day in %(year)s. Treat it to an extra coffee."),
+        _("%(weekday)s stays chopped up in %(year)s. Treat it to an extra coffee."),
         _(
             "%(streak)s days in a row! In %(year)s you may take a break in"
             " between. The logbook will wait."

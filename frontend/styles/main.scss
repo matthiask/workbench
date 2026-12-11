@@ -2844,6 +2844,7 @@ body:has(dialog.wb-modal[open]) {
 .wb-wrapped {
   position: relative;
   flex: 1;
+  container-type: inline-size;
   max-width: 32rem;
   height: min(44rem, calc(100dvh - 7rem));
   border-radius: 1.5rem;
@@ -2944,21 +2945,20 @@ body:has(dialog.wb-modal[open]) {
   opacity: 0.8;
 }
 
+// Sized by the card's width, words only broken where they don't fit at
+// all, then with hyphens
 .wb-wrapped-huge {
-  font-size: clamp(2.5rem, 12vw, 4.5rem);
+  font-size: clamp(2rem, 11.5cqi, 4.5rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-
-.wb-wrapped-word {
+  overflow-wrap: break-word;
   hyphens: auto;
+  text-wrap: balance;
 }
 
 .wb-wrapped-long {
-  font-size: clamp(2rem, 9vw, 3.25rem);
-  overflow-wrap: normal;
+  font-size: clamp(1.75rem, 8.5cqi, 3.25rem);
 }
 
 .wb-wrapped-big {
@@ -2986,11 +2986,6 @@ body:has(dialog.wb-modal[open]) {
   span {
     opacity: 0.75;
   }
-}
-
-.wb-wrapped-emoji-list {
-  padding-left: 0;
-  list-style: none;
 }
 
 .wb-wrapped-bars {

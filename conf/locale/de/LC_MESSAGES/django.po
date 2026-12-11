@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:27+0100\n"
+"POT-Creation-Date: 2026-12-11 08:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4217,10 +4217,6 @@ msgid "Playful, social and always where the team is."
 msgstr "Verspielt, gesellig und immer dort, wo das Team ist."
 
 #: workbench/logbook/wrapped.py
-msgid "Without internal type"
-msgstr "Ohne internen Typ"
-
-#: workbench/logbook/wrapped.py
 msgid "coffee"
 msgstr "Kaffee"
 
@@ -4241,8 +4237,8 @@ msgstr "Alte %(animal)s-Weisheit: Was du heute erfassen kannst, verschiebe nicht
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "%(weekday)s stays your day in %(year)s. Treat it to an extra coffee."
-msgstr "Auch %(year)s bleibt %(weekday)s dein Tag. Gönn ihm einen Kaffee extra."
+msgid "%(weekday)s stays chopped up in %(year)s. Treat it to an extra coffee."
+msgstr "Auch %(year)s bleibt %(weekday)s zerstückelt. Gönn ihm einen Kaffee extra."
 
 #: workbench/logbook/wrapped.py
 #, python-format
@@ -7113,11 +7109,6 @@ msgstr[0] "Dein Jahr in %(count)s Eintrag."
 msgstr[1] "Dein Jahr in %(count)s Einträgen."
 
 #: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "%(days)s days, %(projects)s projects, %(customers)s customers."
-msgstr "%(days)s Tage, %(projects)s Projekte, %(customers)s Kundschaften."
-
-#: workbench/templates/logbook/wrapped.html
 msgid "Tap or press → to continue"
 msgstr "Tippen oder → drücken für weiter"
 
@@ -7129,11 +7120,6 @@ msgstr "Deine Stunden"
 #, python-format
 msgid "That's like walking from Zurich to Bern %(hikes)s times."
 msgstr "Damit wärst du %(hikes)s-mal von Zürich nach Bern gewandert."
-
-#: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "On average %(hours)s per entry."
-msgstr "Im Schnitt %(hours)s pro Eintrag."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
@@ -7158,14 +7144,8 @@ msgstr "Dein Wort des Jahres"
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "%(count)s time in your descriptions."
-msgid_plural "%(count)s times in your descriptions."
-msgstr[0] "%(count)s-mal in deinen Beschreibungen."
-msgstr[1] "%(count)s-mal in deinen Beschreibungen."
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Runners-up:"
-msgstr "Knapp dahinter:"
+msgid "Just ahead of %(words)s."
+msgstr "Knapp vor %(words)s."
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Your soul animal"
@@ -7188,60 +7168,52 @@ msgid "You stayed loyal to %(project)s."
 msgstr "So lange bist du %(project)s treu geblieben."
 
 #: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "And no other project got more of your time: %(hours)s, %(percent)s%% of your year."
-msgstr "Und kein Projekt bekam mehr von deiner Zeit: %(hours)s, %(percent)s%% deines Jahres."
+msgid "Starring"
+msgstr "In der Hauptrolle"
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "Most of your time went to %(project)s though: %(hours)s, %(percent)s%% of your year."
-msgstr "Am meisten Zeit ging aber in %(project)s: %(hours)s, %(percent)s%% deines Jahres."
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Your role"
-msgstr "Deine Rolle"
-
-#: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "%(percent)s%% of your hours. No surprise there."
-msgstr "%(percent)s%% deiner Stunden. Keine Überraschung."
-
-#: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "But your secret side job: %(title)s, %(percent)s%%. Who would have thought?"
-msgstr "Aber deine heimliche Nebenrolle: %(title)s, %(percent)s%%. Wer hätte das gedacht?"
+msgid "And in a supporting role: %(title)s."
+msgstr "Und in der Nebenrolle: %(title)s."
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Behind the scenes"
 msgstr "Hinter den Kulissen"
 
 #: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "of your hours were internal, %(hours)s in all."
-msgstr "deiner Stunden waren intern, insgesamt %(hours)s."
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Your customers"
-msgstr "Deine Kundschaft"
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Those you wrote about most often:"
-msgstr "Über diese hast du am häufigsten geschrieben:"
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Your favorite day"
-msgstr "Dein Lieblingstag"
+msgid "Your favorite internal topic."
+msgstr "Dein liebstes internes Thema."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "And %(count)s entry on a weekend. We didn't see anything."
-msgid_plural "And %(count)s entries on weekends. We didn't see anything."
-msgstr[0] "Und %(count)s Eintrag an einem Wochenende. Wir haben nichts gesehen."
-msgstr[1] "Und %(count)s Einträge an Wochenenden. Wir haben nichts gesehen."
+msgid "%(catch_all)s not counted, everyone has lots of that."
+msgstr "%(catch_all)s nicht mitgezählt, davon haben alle viel."
 
 #: workbench/templates/logbook/wrapped.html
-msgid "Not a single entry on a weekend. Exemplary."
-msgstr "Kein einziger Eintrag am Wochenende. Vorbildlich."
+msgid "Your favorite customer"
+msgstr "Deine Lieblingskundschaft"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Closely followed by %(customers)s."
+msgstr "Dicht gefolgt von %(customers)s."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your most chopped-up day"
+msgstr "Dein zerstückeltster Tag"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Nowhere do you jump between more things."
+msgstr "An keinem Tag springst du öfter hin und her."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Your calmest day: %(weekday)s. Time for real project work."
+msgstr "Dein ruhigster Tag: %(weekday)s. Zeit für richtige Projektarbeit."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "And on weekends now and then. We didn't see anything."
+msgstr "Und ab und zu am Wochenende. Wir haben nichts gesehen."
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Logging habits"
@@ -7250,11 +7222,6 @@ msgstr "Erfassungsgewohnheiten"
 #: workbench/templates/logbook/wrapped.html
 msgid "Your favorite hour for logging."
 msgstr "Deine liebste Stunde fürs Erfassen."
-
-#: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "%(percent)s%% of your entries were logged on the same day."
-msgstr "%(percent)s%% deiner Einträge hast du am selben Tag erfasst."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
@@ -7272,13 +7239,6 @@ msgid "working day in a row with entries."
 msgid_plural "working days in a row with entries."
 msgstr[0] "Arbeitstag am Stück mit Einträgen."
 msgstr[1] "Arbeitstage am Stück mit Einträgen."
-
-#: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "Your busiest day: %(day)s, with %(count)s entry."
-msgid_plural "Your busiest day: %(day)s, with %(count)s entries."
-msgstr[0] "Dein vollster Tag: %(day)s, mit %(count)s Eintrag."
-msgstr[1] "Dein vollster Tag: %(day)s, mit %(count)s Einträgen."
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Your evergreen"
@@ -7301,13 +7261,6 @@ msgid "Your project buddy"
 msgstr "Dein Projekt-Buddy"
 
 #: workbench/templates/logbook/wrapped.html
-#, python-format
-msgid "%(count)s project together."
-msgid_plural "%(count)s projects together."
-msgstr[0] "%(count)s gemeinsames Projekt."
-msgstr[1] "%(count)s gemeinsame Projekte."
-
-#: workbench/templates/logbook/wrapped.html
 msgid "Maybe it's time for a coffee together."
 msgstr "Vielleicht Zeit für einen gemeinsamen Kaffee."
 
@@ -7317,17 +7270,13 @@ msgstr "Wir alle"
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "in %(count)s entries by %(people)s people, on %(projects)s projects for %(customers)s customers."
-msgstr "in %(count)s Einträgen von %(people)s Personen, auf %(projects)s Projekten für %(customers)s Kundschaften."
-
-#: workbench/templates/logbook/wrapped.html
-msgid "Our words of the year:"
-msgstr "Unsere Wörter des Jahres:"
+msgid "together, %(people)s people."
+msgstr "zusammen, %(people)s Personen."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "The busiest day was %(day)s, with %(count)s entries."
-msgstr "Der vollste Tag war der %(day)s, mit %(count)s Einträgen."
+msgid "Our words of the year: %(words)s."
+msgstr "Unsere Wörter des Jahres: %(words)s."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
@@ -8801,6 +8750,82 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Your role"
+#~ msgstr "Deine Rolle"
+
+#~ msgid "No surprise there."
+#~ msgstr "Keine Überraschung."
+
+#, python-format
+#~ msgid "But your secret side job: %(title)s. Who would have thought?"
+#~ msgstr "Aber deine heimliche Nebenrolle: %(title)s. Wer hätte das gedacht?"
+
+#~ msgid "Without internal type"
+#~ msgstr "Ohne internen Typ"
+
+#, python-format
+#~ msgid "%(days)s days, %(projects)s projects, %(customers)s customers."
+#~ msgstr "%(days)s Tage, %(projects)s Projekte, %(customers)s Kundschaften."
+
+#, python-format
+#~ msgid "On average %(hours)s per entry."
+#~ msgstr "Im Schnitt %(hours)s pro Eintrag."
+
+#, python-format
+#~ msgid "%(count)s time in your descriptions."
+#~ msgid_plural "%(count)s times in your descriptions."
+#~ msgstr[0] "%(count)s-mal in deinen Beschreibungen."
+#~ msgstr[1] "%(count)s-mal in deinen Beschreibungen."
+
+#~ msgid "Runners-up:"
+#~ msgstr "Knapp dahinter:"
+
+#, python-format
+#~ msgid "And no other project got more of your time: %(hours)s, %(percent)s%% of your year."
+#~ msgstr "Und kein Projekt bekam mehr von deiner Zeit: %(hours)s, %(percent)s%% deines Jahres."
+
+#, python-format
+#~ msgid "Most of your time went to %(project)s though: %(hours)s, %(percent)s%% of your year."
+#~ msgstr "Am meisten Zeit ging aber in %(project)s: %(hours)s, %(percent)s%% deines Jahres."
+
+#, python-format
+#~ msgid "%(percent)s%% of your hours. No surprise there."
+#~ msgstr "%(percent)s%% deiner Stunden. Keine Überraschung."
+
+#, python-format
+#~ msgid "of your hours were internal, %(hours)s in all."
+#~ msgstr "deiner Stunden waren intern, insgesamt %(hours)s."
+
+#~ msgid "Those you wrote about most often:"
+#~ msgstr "Über diese hast du am häufigsten geschrieben:"
+
+#~ msgid "Not a single entry on a weekend. Exemplary."
+#~ msgstr "Kein einziger Eintrag am Wochenende. Vorbildlich."
+
+#, python-format
+#~ msgid "%(percent)s%% of your entries were logged on the same day."
+#~ msgstr "%(percent)s%% deiner Einträge hast du am selben Tag erfasst."
+
+#, python-format
+#~ msgid "Your busiest day: %(day)s, with %(count)s entry."
+#~ msgid_plural "Your busiest day: %(day)s, with %(count)s entries."
+#~ msgstr[0] "Dein vollster Tag: %(day)s, mit %(count)s Eintrag."
+#~ msgstr[1] "Dein vollster Tag: %(day)s, mit %(count)s Einträgen."
+
+#, python-format
+#~ msgid "%(count)s project together."
+#~ msgid_plural "%(count)s projects together."
+#~ msgstr[0] "%(count)s gemeinsames Projekt."
+#~ msgstr[1] "%(count)s gemeinsame Projekte."
+
+#, python-format
+#~ msgid "in %(count)s entries by %(people)s people, on %(projects)s projects for %(customers)s customers."
+#~ msgstr "in %(count)s Einträgen von %(people)s Personen, auf %(projects)s Projekten für %(customers)s Kundschaften."
+
+#, python-format
+#~ msgid "The busiest day was %(day)s, with %(count)s entries."
+#~ msgstr "Der vollste Tag war der %(day)s, mit %(count)s Einträgen."
 
 #~ msgid "Export selected items as CSV"
 #~ msgstr "Ausgewählte Objekte als CSV exportieren"

@@ -939,17 +939,18 @@ Code: `workbench/management/commands/workload.py`.
 
 ### Workbench Wrapped
 
-- Where: web `/logbook/wrapped/` and `/logbook/wrapped/<year>/` (`logbook_wrapped`, `workbench/logbook/wrapped.py`), linked on the dashboard in December and January (`offered_year()`). Without `<year>` the current year from November on, else the previous one (`default_year()`). No feature, everyone sees only their own year; the team card has company-wide totals. No money.
+- Where: web `/logbook/wrapped/` and `/logbook/wrapped/<year>/` (`logbook_wrapped`, `workbench/logbook/wrapped.py`), linked on the dashboard in December and January (`offered_year()`). Without `<year>` the current year from November on, else the previous one (`default_year()`). No feature, everyone sees only their own year; the team card has company-wide totals. No money, and few figures on purpose: it should be fun and surprising, the reports have the facts.
 - Inputs: the person's logged hours with `rendered_on` in the year, vacation absences starting in the year.
-- Hours, entries and days with entries; the longest day (most hours), the busiest day (most entries). Days over 12 h get a hint that they may be a few days logged at once.
-- Words: the descriptions split into words of at least four letters, numbers and German and English stop words left out (`words()`).
-- Projects and customers leave out internal projects: the loyal project has entries in the most ISO weeks (ties: more entries), the top project the most hours; customers are counted by entries.
-- Role: hours per service type (`roles()`). Services only keep the effort type as free text, it is matched with the service types' titles (case-insensitively, else the title it begins or which begins it, for older titles); flat rates and services without effort type are left out, and the card too when less than a tenth of the hours remain. Shares are of the matched hours.
-- Behind the scenes: hours on internal projects, their share of all hours and per internal type (`internal()`), with the internal types' emojis of the celebrations.
-- Logging habits use `created_at` in Zurich time: the most frequent hour, the share logged on `rendered_on` or before, the largest delay in days. Streak: the longest run of weekdays with entries, weekends neither count nor break it.
+- Hours and entries. The longest day (most hours) only shows when it has more than 12 h, with a hint that it may be a few days logged at once.
+- Words: the descriptions split into words of at least four letters, numbers and German and English stop words left out (`words()`); the most frequent and the three after it.
+- Projects and customers leave out internal projects: the loyal project has entries in the most ISO weeks (ties: more entries); the favorite customer and the two after it by entries.
+- Starring: the two service types with the most hours, the main and the supporting role (`roles()`). Services only keep the effort type as free text, it is matched with the service types' titles (case-insensitively, else the title it begins or which begins it, for older titles); flat rates and services without effort type are left out, and the card too when less than a tenth of the hours remain.
+- Behind the scenes: the internal type with the most of the person's hours (`internal()`), leaving out the one with the most hours company-wide (the catch-all everybody has) unless it's the only one; with the internal types' emojis of the celebrations.
+- Most chopped-up day: the weekday with the most entries per day with entries (bars relative to it), the calmest day the one with the fewest, of the weekdays Monday to Friday worked at least five times (`calm_weekday()`).
+- Logging habits use `created_at` in Zurich time: the most frequent hour, the largest delay in days (shown from 7 days). Streak: the longest run of weekdays with entries, weekends neither count nor break it.
 - Soul animal, the first rule which applies (`ANIMALS`): squirrel (≥ 30% logged three or more days later), owl (≥ 15% logged from 19 to 5 o'clock), rooster (≥ 10% from 5 to 8 o'clock), beaver (≥ 35% of the entries on one project, internal ones included), hummingbird (≥ 6.5 projects per day with entries), ant (streak ≥ 30), else dolphin.
 - Buddy: the active user with entries on the most of the person's projects in the year (ties: more entries).
-- Team: hours and entries of everyone, people, projects, customers (without internal projects), the three most frequent words and the day with the most entries.
+- Team: hours of everyone, the number of people and the three most frequent words.
 - Sayings for the next year are templates filled with these facts, shuffled with the user and the year as seed.
 
 ## Deals

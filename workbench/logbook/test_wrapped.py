@@ -89,43 +89,60 @@ class WrappedTest(TestCase):
         stats = wrapped.personal(user, 2026)
         self.assertEqual(stats["count"], 5)
         self.assertEqual(stats["hours"], Decimal("5.5"))
-        self.assertEqual(stats["days"], 5)
-        self.assertEqual(stats["projects"], 2)
-        self.assertEqual(stats["customers"], 1)
-        self.assertEqual(stats["top_customers"], [(project.customer.name, 2)])
-        self.assertEqual(stats["words"][0], ("review", 5))
+        self.assertEqual(stats["customers"], [project.customer.name])
+        self.assertEqual(stats["words"][0], "review")
         self.assertEqual(stats["loyal_project"], {"project": project, "weeks": 2})
-        self.assertEqual(stats["top_hours_project"]["hours"], 4)
-        self.assertEqual(stats["top_hours_project"]["percent"], 73)
         self.assertEqual(stats["longest_day"], dt.date(2026, 3, 9))
         self.assertEqual(stats["streak"], 2)
         self.assertEqual(stats["repeated"], ("Review", 3))
         self.assertEqual(stats["vacation_days"], 5)
-        self.assertEqual(stats["buddy"], {"user": buddy, "projects": 1})
+        self.assertEqual(stats["buddy"], buddy)
         self.assertEqual(stats["first"]["rendered_on"], dt.date(2026, 3, 2))
         # Older effort types match the service type they begin
-        self.assertEqual(
-            stats["roles"], [{"title": "Programmierung & IT", "percent": 100}]
-        )
+        self.assertEqual(stats["roles"], ["Programmierung & IT"])
         self.assertEqual(
             stats["internal"],
-            {
-                "hours": Decimal("1.5"),
-                "percent": 27,
-                "types": [{"name": "Outreach", "emoji": "📣", "hours": Decimal("1.5")}],
-            },
+            {"name": "Outreach", "emoji": "📣", "catch_all": None},
         )
+        # Too few days for a calm day
+        self.assertIsNone(stats["calm_weekday"])
 
         self.assertIsNone(wrapped.personal(user, 2024))
 
         team = wrapped.team(2026)
-        self.assertEqual(team["count"], 6)
+        self.assertEqual(team["hours"], Decimal("6.5"))
         self.assertEqual(team["people"], 2)
-        self.assertEqual(team["customers"], 1)
 
         sayings = wrapped.sayings(stats, 2026, seed="x")
         self.assertEqual(sayings, wrapped.sayings(stats, 2026, seed="x"))
         self.assertTrue(any(buddy.get_full_name() in s for s in sayings))
+
+    def test_internal(self):
+        """The internal type with the most hours company-wide is left out"""
+        user = factories.UserFactory.create()
+        catch_all = factories.ServiceFactory.create(
+            project__type=Project.INTERNAL,
+            project__internal_type=InternalType.objects.create(
+                name="Diverses", percentage=20
+            ),
+        )
+        controlling = factories.ServiceFactory.create(
+            project__type=Project.INTERNAL,
+            project__internal_type=InternalType.objects.create(
+                name="Controlling", percentage=2
+            ),
+        )
+        day = dt.date(2026, 5, 4)
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=day, service=catch_all, hours=5
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=day, service=controlling, hours=1
+        )
+        self.assertEqual(
+            wrapped.personal(user, 2026)["internal"],
+            {"name": "Controlling", "emoji": "📊", "catch_all": "Diverses"},
+        )
 
     def test_service_type(self):
         """Effort types without service type (flat rates) are left out"""
@@ -137,6 +154,23 @@ class WrappedTest(TestCase):
         self.assertEqual(wrapped.service_type("Design", titles), "Design, Illustration")
         self.assertIsNone(wrapped.service_type("Pauschalsatz", titles))
         self.assertIsNone(wrapped.service_type("", titles))
+
+    def test_weekdays(self):
+        """The day with the most entries per day is the most chopped-up, the
+        one with the fewest the calmest"""
+        user = factories.UserFactory.create()
+        for week in range(5):
+            monday = dt.date(2026, 3, 2) + dt.timedelta(days=7 * week)
+            for weekday, count in [(0, 3), (1, 1), (2, 2)]:
+                factories.LoggedHoursFactory.create_batch(
+                    count,
+                    rendered_by=user,
+                    rendered_on=monday + dt.timedelta(days=weekday),
+                )
+        stats = wrapped.personal(user, 2026)
+        self.assertEqual(stats["chopped_weekday"], "Monday")
+        self.assertEqual(stats["calm_weekday"], "Tuesday")
+        self.assertEqual(stats["weekend"], 0)
 
     def test_animal(self):
         """People logging late in the evening are owls"""
