@@ -307,7 +307,14 @@ class PlanningTest(TestCase):
         )
 
         # The version for customers has neither hours nor people nor capacity,
-        # only the work of milestones
+        # only the work of milestones, also no external work outside of them
+        ExternalWork.objects.create(
+            project=project,
+            provided_by=ew.provided_by,
+            created_by=pw.user,
+            title="Supplier job",
+            weeks=[monday()],
+        )
         response = self.client.get(
             reverse("projects_project_planning_gantt_xlsx", kwargs={"pk": project.pk})
             + "?customer=1"

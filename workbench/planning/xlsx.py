@@ -248,8 +248,8 @@ class PlanningXLSXDocument:
                     work_row(current_row, work_data)
                     current_row += 1
 
-            # Add external work
-            for ext_work in project_data.get("external_work") or []:
+            # Add external work, not for customers outside of milestones either
+            for ext_work in () if customer else project_data.get("external_work") or []:
                 external_row(current_row, ext_work)
                 current_row += 1
 
@@ -292,7 +292,7 @@ class PlanningXLSXDocument:
         )
 
         total_external_work = sum(
-            len(project_data.get("external_work") or [])
+            (0 if customer else len(project_data.get("external_work") or []))
             + sum(
                 len(milestone["external_work"])
                 for milestone in project_data["project"].get("milestones") or []
