@@ -7,7 +7,6 @@ from django.db import connections
 from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils.functional import cached_property
-from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
 from workbench.accounts.models import User
@@ -48,11 +47,9 @@ def absence_week_shares(starts_on, ends_on):
 
 
 class Planning:
-    def __init__(self, *, external_view=False, weeks, users=None, projects=None):
+    def __init__(self, *, weeks, users=None, projects=None):
         self.weeks = weeks
         self.users = users
-
-        self.external = external_view
 
         self._by_week = defaultdict(lambda: Z1)
         self._by_week_provisional = defaultdict(lambda: Z1)
@@ -78,8 +75,6 @@ class Planning:
         milestones_qs,
         external_work_qs=None,
     ):
-        if self.external:
-            planned_work_qs = planned_work_qs.filter(milestone__isnull=False)
         for pw in planned_work_qs.filter(weeks__overlap=self.weeks).select_related(
             "user",
             "project__owned_by",
@@ -110,7 +105,7 @@ class Planning:
                     "title": pw.title,
                     "text": pw.user.get_short_name(),
                     "user": pw.user.get_short_name(),
-                    "planned_hours": pw.planned_hours if not self.external else 0,
+                    "planned_hours": pw.planned_hours,
                     "url": pw.get_absolute_url(),
                     "date_from": date_from,
                     "date_until": date_until,
@@ -255,13 +250,7 @@ class Planning:
                 if week in shares
             ]
 
-            # The external view is shown to customers: neither the reason
-            # nor the description
-            text, reason = (
-                (capfirst(_("absence")), "absence")
-                if self.external
-                else (absence.public_text(), absence.reason)
-            )
+            text, reason = absence.public_text(), absence.reason
             for idx, week, hours in weeks:
                 self._absences[absence.user][idx].append((
                     hours,
@@ -340,8 +329,7 @@ order by ph.date
             ))
             self._absences[user][idx].append((
                 ph_hours,
-                # The external view is shown to customers: not the employment
-                name if self.external else f"{name} ({detail} = {hours(ph_hours)})",
+                f"{name} ({detail} = {hours(ph_hours)})",
                 reverse("awt_holiday_detail", kwargs={"pk": id}),
                 "holiday",
             ))
@@ -371,8 +359,7 @@ order by ph.date
 
     def _decision(self, offer):
         if (
-            self.external
-            or offer.is_accepted
+            offer.is_accepted
             or offer.is_declined
             or not (date := self._decisions.get(offer.id))
         ):
@@ -704,22 +691,14 @@ on week=abs_week and user_id=abs_user_id
             "by_week_provisional": [
                 self._by_week_provisional[week] for week in self.weeks
             ],
-            # The external view is shown to customers: short names, like the
-            # planned work
             "absences": [
-                (user.get_short_name() if self.external else str(user), lst)
-                for user, lst in sorted(self._absences.items())
+                (str(user), lst) for user, lst in sorted(self._absences.items())
             ],
-            # The external view is shown to customers: not the people's
-            # names and free hours
-            "capacity": self.capacity()
-            if (self.users or self._user_ids) and not self.external
-            else None,
+            "capacity": self.capacity() if (self.users or self._user_ids) else None,
             "service_types": [
                 {"id": type.id, "title": type.title, "color": type.color}
                 for type in ServiceType.objects.all()
             ],
-            "external_view": self.external,
         }
 
 
@@ -805,25 +784,20 @@ SELECT MIN(week), MAX(week) FROM sq
     return list(islice(recurring(first, "weekly"), 2 + (last - first).days // 7))
 
 
-def project_planning(project, *, external_view=False):
+def project_planning(project):
     weeks = _project_weeks([project.id])
 
-    planning = Planning(external_view=external_view, weeks=weeks)
+    planning = Planning(weeks=weeks)
     planning.add_planned_work_and_milestones(
         project.planned_work.select_related("service_type"),
         project.milestones,
         project.external_work.select_related("service_type"),
     )
-    if not external_view:
-        planning.add_worked_hours(LoggedHours.objects.all())
+    planning.add_worked_hours(LoggedHours.objects.all())
     planning.add_absences(Absence.objects.all())
     planning.add_public_holidays()
     planning.add_milestones(Milestone.objects.all())
     return planning.report()
-
-
-def project_planning_external(project):
-    return project_planning(project, external_view=True)
 
 
 def _diff_css_class(p, lo, diff):
@@ -979,15 +953,11 @@ def _add_allocation(c, total_planned, total_logged):
         c["allocation_css_class"] = ""
 
 
-def campaign_planning_external(campaign):
-    return campaign_planning(campaign, external_view=True)
-
-
-def campaign_planning(campaign, *, external_view=False):
+def campaign_planning(campaign):
     projects = Project.objects.filter(campaign=campaign)
     weeks = _project_weeks([project.id for project in projects])
 
-    planning = Planning(weeks=weeks, projects=projects, external_view=external_view)
+    planning = Planning(weeks=weeks, projects=projects)
 
     planning.add_planned_work_and_milestones(
         PlannedWork.objects.filter(project__campaign=campaign).select_related(
@@ -998,8 +968,7 @@ def campaign_planning(campaign, *, external_view=False):
             "service_type"
         ),
     )
-    if not external_view:
-        planning.add_worked_hours(LoggedHours.objects.all())
+    planning.add_worked_hours(LoggedHours.objects.all())
     planning.add_absences(Absence.objects.all())
     planning.add_public_holidays()
     planning.add_milestones(Milestone.objects.all())

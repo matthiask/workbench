@@ -181,17 +181,17 @@ function Planning({ data: initialData }) {
         drag,
         weeks: data.weeks.length,
         mondays: data.weeks.map((week) => week.monday),
-        editable: !data.external_view,
+        editable: true,
       }}
     >
       <RowContext.Provider value={bodyRowCtx}>
         <div
           ref={gridRef}
-          className={`planning${data.external_view ? " external" : ""}`}
+          className="planning"
           style={{
             "--weeks": data.weeks.length + 1,
           }}
-          {...(data.external_view ? {} : dragHandlers)}
+          {...dragHandlers}
         >
           {/* Spans the week columns, used to find the week below the pointer */}
           <Cell
@@ -264,19 +264,15 @@ function Planning({ data: initialData }) {
                   {week.period}
                 </Cell>
               ))}
-              {data.external_view || (
-                <>
-                  <TotalByWeek
-                    by_week={data.by_week}
-                    title={gettext("Planned hours per week")}
-                  />
-                  <TotalByWeek
-                    by_week={data.by_week_provisional}
-                    title={gettext("Of which provisional")}
-                  />
-                  {data.capacity && <Capacity {...data.capacity} />}
-                </>
-              )}
+              <TotalByWeek
+                by_week={data.by_week}
+                title={gettext("Planned hours per week")}
+              />
+              <TotalByWeek
+                by_week={data.by_week_provisional}
+                title={gettext("Of which provisional")}
+              />
+              {data.capacity && <Capacity {...data.capacity} />}
             </div>
           </RowContext.Provider>
 
@@ -284,7 +280,6 @@ function Planning({ data: initialData }) {
             <Project
               key={project.project.id}
               {...project}
-              external_view={data.external_view}
               collapse={collapse.includes(project.project.id)}
               toggleCollapse={() => {
                 toggleCollapse(project.project.id)
@@ -445,7 +440,6 @@ function Project({
   by_week,
   offers,
   project,
-  external_view,
   external_work,
   collapse,
   toggleCollapse,
@@ -479,43 +473,41 @@ function Project({
         </a>
       </Cell>
 
-      {external_view || (
-        <Cell
-          row={row}
-          column={2}
-          style={{ color: "var(--bs-primary)" }}
-          className="planning--actions no-pr no-wrap"
+      <Cell
+        row={row}
+        column={2}
+        style={{ color: "var(--bs-primary)" }}
+        className="planning--actions no-pr no-wrap"
+      >
+        <Collapse
+          key={project.id}
+          name={`planning-collapse-${project.id}`}
+          collapse={collapse}
+          toggleCollapse={toggleCollapse}
+        />{" "}
+        <a
+          className="planning--add-pw"
+          data-modal
+          title={gettext("Add planned work")}
+          href={project.creatework}
         >
-          <Collapse
-            key={project.id}
-            name={`planning-collapse-${project.id}`}
-            collapse={collapse}
-            toggleCollapse={toggleCollapse}
-          />{" "}
-          <a
-            className="planning--add-pw"
-            data-modal
-            title={gettext("Add planned work")}
-            href={project.creatework}
+          +
+        </a>{" "}
+        <a href={project.planning}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="16"
+            viewBox="0 0 15 16"
           >
-            +
-          </a>{" "}
-          <a href={project.planning}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="15"
-              height="16"
-              viewBox="0 0 15 16"
-            >
-              <path
-                fill="currentColor"
-                fillRule="evenodd"
-                d="M10 12h3V2h-3v10zm-4-2h3V2H6v8zm-4 4h3V2H2v12zm-1 1h13V1H1v14zM14 0H1a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V1a1 1 0 0 0-1-1z"
-              />
-            </svg>
-          </a>
-        </Cell>
-      )}
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M10 12h3V2h-3v10zm-4-2h3V2H6v8zm-4 4h3V2H2v12zm-1 1h13V1H1v14zM14 0H1a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V1a1 1 0 0 0-1-1z"
+            />
+          </svg>
+        </a>
+      </Cell>
       <Cell
         row={row}
         column={3}
@@ -524,43 +516,38 @@ function Project({
       >
         {project.range}
       </Cell>
-      {external_view || (
-        <Cell row={row} column={4} className="planning--small text-end">
-          {fixed(project.planned_hours, 0)}h
-        </Cell>
-      )}
+      <Cell row={row} column={4} className="planning--small text-end">
+        {fixed(project.planned_hours, 0)}h
+      </Cell>
       {project.is_closed ? null : (
         <CreateZone row={row} url={project.creatework} />
       )}
-      {external_view ||
-        by_week.map((hours, idx) => {
-          hours = Number.parseFloat(hours)
-          if (!hours) return null
+      {by_week.map((hours, idx) => {
+        hours = Number.parseFloat(hours)
+        if (!hours) return null
 
-          const { className, style } = hoursHeat(hours)
-          return (
-            <Cell
-              key={idx}
-              row={row}
-              column={FIRST_DATA_COLUMN + idx}
-              className={`planning--range planning--small is-project ${className}`}
-              style={style}
-            >
-              {hours.toFixed(1)}
-            </Cell>
-          )
-        })}
+        const { className, style } = hoursHeat(hours)
+        return (
+          <Cell
+            key={idx}
+            row={row}
+            column={FIRST_DATA_COLUMN + idx}
+            className={`planning--range planning--small is-project ${className}`}
+            style={style}
+          >
+            {hours.toFixed(1)}
+          </Cell>
+        )
+      })}
       {collapse || (
         <>
-          {external_view ||
-            (project.worked_hours && <WorkedHours project={project} />)}
+          {project.worked_hours && <WorkedHours project={project} />}
           {project.milestones ? <Milestones project={project} /> : null}
           {external_work && <ExternalExpenses {...{ external_work }} />}
           {offers?.map((offer, idx) => (
             <Offer
               key={idx}
               {...offer}
-              external_view={external_view}
               createUrl={
                 project.is_closed || offer.offer.is_declined
                   ? null
@@ -727,7 +714,7 @@ const Milestone = ({ m, createUrl }) => {
   )
 }
 
-function Offer({ offer, external_view, work_list, createUrl }) {
+function Offer({ offer, work_list, createUrl }) {
   const ctx = useContext(RowContext)
   const row = ctx.next()
 
@@ -780,11 +767,9 @@ function Offer({ offer, external_view, work_list, createUrl }) {
         {offer.range}
       </Cell>
       <CreateZone row={row} url={createUrl} />
-      {external_view || (
-        <Cell row={row} column={4} className="planning--small text-end">
-          {fixed(offer.planned_hours, 0)}h
-        </Cell>
-      )}
+      <Cell row={row} column={4} className="planning--small text-end">
+        {fixed(offer.planned_hours, 0)}h
+      </Cell>
       {work_list.map((work, idx) => (
         <Work key={work.work.id} {...work} isEven={(1 + idx) % 2 === 0} />
       ))}

@@ -1064,8 +1064,8 @@ class PlanningTest(TestCase):
         deal = factories.DealFactory.create(decision_expected_on=in_days(-3))
         deal.related_offers.add(offer)
 
-        def decision(**kwargs):
-            report = reporting.project_planning(pw.project, **kwargs)
+        def decision():
+            report = reporting.project_planning(pw.project)
             (project,) = report["projects_offers"]
             if not project["offers"]:
                 return None
@@ -1073,7 +1073,6 @@ class PlanningTest(TestCase):
             return row["offer"].get("decision_overdue")
 
         self.assertTrue(decision())
-        self.assertIsNone(decision(external_view=True))
         deal.status = deal.ACCEPTED
         deal.closed_on = dt.date.today()
         deal.save()
@@ -1395,8 +1394,7 @@ class CapacityTest(TestCase):
         self.assertEqual(sum(row[0] for row in planning._absences[user][0]), 40)
 
     def test_absence_reasons(self):
-        """The planning colors absences by their reason, the external view
-        shows neither the reason nor the description"""
+        """The planning colors absences by their reason"""
         deactivate_all()
         user = factories.UserFactory.create()
         week = monday()
@@ -1413,13 +1411,8 @@ class CapacityTest(TestCase):
         [(_hours, text, _url, reason)] = planning._absences[user][0]
         self.assertEqual((text, reason), ("sickness", Absence.SICKNESS))
 
-        planning = reporting.Planning(weeks=[week], users=[user], external_view=True)
-        planning.add_absences(Absence.objects.all())
-        [(_hours, text, _url, reason)] = planning._absences[user][0]
-        self.assertEqual((text, reason), ("Absence", "absence"))
-
-    def test_public_holidays_external_view(self):
-        """The external view doesn't show the employment of people"""
+    def test_public_holidays(self):
+        """Public holidays show how they reduce the person's hours"""
         user = factories.UserFactory.create(planning_hours_per_day=8)
         week = dt.date(2026, 11, 2)
         factories.EmploymentFactory.create(
@@ -1436,34 +1429,6 @@ class CapacityTest(TestCase):
         planning.add_public_holidays()
         [(_hours, text, _url, _reason)] = planning._absences[user][0]
         self.assertIn("80%", text)
-
-        planning = reporting.Planning(weeks=[week], users=[user], external_view=True)
-        planning.add_public_holidays()
-        [(_hours, text, _url, _reason)] = planning._absences[user][0]
-        self.assertEqual(text, "Some holiday")
-
-    def test_no_capacity_in_external_view(self):
-        """The external view (shown to customers) doesn't contain the capacity
-        of the people, neither their names nor their free hours; absences
-        show short names"""
-        project = factories.ProjectFactory.create()
-        user = factories.UserFactory.create(_full_name="Hans Muster", _short_name="hm")
-        factories.EmploymentFactory.create(user=user)
-        pw = factories.PlannedWorkFactory.create(
-            project=project,
-            user=user,
-            # The external view only shows planned work of milestones
-            milestone=factories.MilestoneFactory.create(project=project, date=monday()),
-            weeks=[monday()],
-        )
-        factories.AbsenceFactory.create(user=user, starts_on=monday())
-
-        report = reporting.project_planning(pw.project)
-        self.assertIsNotNone(report["capacity"])
-        self.assertEqual([name for name, _ in report["absences"]], ["Hans Muster"])
-        report = reporting.project_planning_external(pw.project)
-        self.assertIsNone(report["capacity"])
-        self.assertEqual([name for name, _ in report["absences"]], ["hm"])
 
     def test_capacity_employment_changes_during_the_week(self):
         """Employments starting or ending during a week count for the days

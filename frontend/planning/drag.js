@@ -112,7 +112,7 @@ export function usePlanningDrag({
   }
 
   const onPointerDown = (e) => {
-    if (data.external_view || e.button !== 0 || e.pointerType === "touch") {
+    if (e.button !== 0 || e.pointerType === "touch") {
       return
     }
 

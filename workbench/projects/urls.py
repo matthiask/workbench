@@ -19,10 +19,8 @@ from workbench.offers.views import (
 )
 from workbench.planning.views import (
     campaign_planning,
-    campaign_planning_external,
     planning_batch_update,
     project_planning,
-    project_planning_external,
     project_planning_gantt_xlsx,
     project_planning_import,
 )
@@ -162,11 +160,6 @@ urlpatterns = [
         campaigns_only(campaign_planning),
         name="projects_campaign_planning",
     ),
-    path(
-        "campaigns/<int:pk>/external/",
-        campaigns_only(campaign_planning_external),
-        name="projects_campaign_planning_external",
-    ),
     # Projects
     path(
         "",
@@ -233,11 +226,6 @@ urlpatterns = [
         "<int:pk>/planning/batch-update/",
         planning_batch_update,
         name="projects_project_planning_batch_update",
-    ),
-    path(
-        "<int:pk>/external/",
-        project_planning_external,
-        name="projects_project_planning_external",
     ),
     path(
         "<int:pk>/offer-history/",

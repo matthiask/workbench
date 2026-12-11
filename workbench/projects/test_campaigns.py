@@ -86,7 +86,6 @@ class CampaignsTest(TestCase):
         self.client.force_login(campaign.owned_by)
         urls = [
             reverse("projects_campaign_planning", args=[campaign.pk]),
-            reverse("projects_campaign_planning_external", args=[campaign.pk]),
         ]
         for url in urls:
             self.assertEqual(self.client.get(url).status_code, 200)
@@ -220,7 +219,6 @@ class CampaignsTest(TestCase):
             "update",
             "delete",
             "planning",
-            "planning_external",
         ]:
             with self.subTest(name=name):
                 url = reverse(f"projects_campaign_{name}", kwargs={"pk": campaign.pk})

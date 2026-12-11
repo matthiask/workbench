@@ -15,11 +15,9 @@ people without address, deleted people staying in the search texts,
 full names of absences in the external planning, ready to close with
 budget transferred in, null in the API) and decided the rest, below.
 
-To do: rethink the external planning (customers): it's ugly, a common
-Gantt format or an XLSX export (or both) would serve them better. It's
-still used now and then (access logs, 2026-12-11), so it stays until
-something replaces it; a Gantt XLSX of the project planning exists
-already (`project_planning_gantt_xlsx`).
+The external planning views have been replaced by the Gantt chart for
+customers (`gantt_chart(customer=True)`, 2026-12-11): customers get a
+file, nothing shows planned hours, people or capacity to them.
 
 The untested risks of rounds 32 and 33 have been tested (2026-12-11):
 fixed were the API's HTML 404 and plain 405, null for text in offer
@@ -612,8 +610,10 @@ the page behind the dialog) and ready to close with costs only.
 
 - Planned work in the current week doesn't keep a project off "ready to
   close": closing keeps it (2026-12-11).
-- The external planning shows who is absent with short names, like the
-  planned work (decided 2026-12-11).
+- The Gantt chart for customers leaves out the hours, the people (also
+  providers of external work), the status, the capacity, work outside of
+  milestones and work of declined offers (decided 2026-12-11, it replaced
+  the external planning views).
 - "Planned hours per week" of the project planning includes the absences
   of the people, also those planned on other projects: absences are
   important (decided 2026-12-10).

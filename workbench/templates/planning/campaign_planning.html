@@ -29,9 +29,6 @@
       </a>
       {% url 'planning_milestone_create' as milestone_url %}
       {% include "planning/_new_dropdown.html" with milestone_url=milestone_url %}
-      <a href="{% url 'projects_campaign_planning_external' object.pk %}" class="btn btn-quiet">
-        {% translate 'External planning view' %}
-      </a>
     </div>
   </div>
   {% include "planning/_planning.html" %}

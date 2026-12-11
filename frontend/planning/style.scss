@@ -365,20 +365,6 @@
   display: block;
 }
 
-.planning.external {
-  --default-height: min-content;
-
-  & .planning--title {
-    white-space: initial;
-    line-height: 1.1;
-    padding: 0.2em 0;
-  }
-
-  .no-pr {
-    display: none;
-  }
-}
-
 @media print {
   html {
     -webkit-print-color-adjust: exact !important;

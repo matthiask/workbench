@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 15:30+0100\n"
+"POT-Creation-Date: 2026-12-11 15:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -179,11 +179,9 @@ msgstr "Mitarbeiter:innen nerven wenn sie ihre Stunden spät eintragen."
 #: workbench/accounts/features.py workbench/planning/apps.py
 #: workbench/templates/accounts/team_detail.html
 #: workbench/templates/planning/campaign_planning.html
-#: workbench/templates/planning/campaign_planning_external.html
 #: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/planning_import.html
 #: workbench/templates/planning/project_planning.html
-#: workbench/templates/planning/project_planning_external.html
 #: workbench/templates/planning/team_planning.html
 #: workbench/templates/planning/user_planning.html
 #: workbench/templates/projects/campaign_detail.html
@@ -989,8 +987,7 @@ msgstr "bestätigt am"
 msgid "confirmed by"
 msgstr "bestätigt von"
 
-#: workbench/awt/models.py workbench/planning/reporting.py
-#: workbench/templates/awt/absence_calendar.html
+#: workbench/awt/models.py workbench/templates/awt/absence_calendar.html
 #: workbench/templates/awt/absence_detail.html
 #: workbench/templates/awt/changes_by_others_mail.html
 #: workbench/templates/planning/_new_dropdown.html
@@ -5063,10 +5060,6 @@ msgid "Select project for external work"
 msgstr "Projekt für Kundenarbeit auswählen"
 
 #: workbench/planning/views.py
-msgid "Please define at least one milestone."
-msgstr "Bitte definiere mindestens einen Meilenstein."
-
-#: workbench/planning/views.py
 msgid "This project has no planned work to export."
 msgstr "Dieses Projekt hat keine geplante Arbeit zum Exportieren."
 
@@ -7548,17 +7541,6 @@ msgstr "Diese Seite existiert nicht (mehr)."
 msgid "Batch update"
 msgstr "Batch-Bearbeitung"
 
-#: workbench/templates/planning/campaign_planning.html
-#: workbench/templates/planning/campaign_planning_external.html
-#: workbench/templates/planning/project_planning.html
-#: workbench/templates/planning/project_planning_external.html
-msgid "External planning view"
-msgstr "Externe Planungsansicht"
-
-#: workbench/templates/planning/campaign_planning_external.html
-msgid "back to campaign planning"
-msgstr "Zurück zur Kampagnenplanung"
-
 #: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/changes_mail.txt
 msgid "This mail sums up the planning updates since last Monday."
@@ -7637,10 +7619,6 @@ msgstr "Geschichte der geplanten Arbeit"
 #: workbench/templates/planning/project_planning.html
 msgid "History of milestones"
 msgstr "Geschichte der Meilensteine"
-
-#: workbench/templates/planning/project_planning_external.html
-msgid "back to project planning"
-msgstr "Zurück zum Projektplan"
 
 #: workbench/templates/projects/_logged_hours_per_rate.html
 msgid "Logged hours per effort type and hourly rate"
@@ -8923,6 +8901,18 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Please define at least one milestone."
+#~ msgstr "Bitte definiere mindestens einen Meilenstein."
+
+#~ msgid "External planning view"
+#~ msgstr "Externe Planungsansicht"
+
+#~ msgid "back to campaign planning"
+#~ msgstr "Zurück zur Kampagnenplanung"
+
+#~ msgid "back to project planning"
+#~ msgstr "Zurück zum Projektplan"
 
 #~ msgid "Budgeted"
 #~ msgstr "Budgetiert"

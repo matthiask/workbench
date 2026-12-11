@@ -66,9 +66,6 @@
           <a href="{{ object.urls.planning_batch_update }}" data-modal class="dropdown-item">
             {% translate 'Batch update' %}
           </a>
-          <a href="{% url 'projects_project_planning_external' object.pk %}" class="dropdown-item">
-            {% translate 'External planning view' %}
-          </a>
           <div class="dropdown-divider"></div>
           <a
             href="{% url 'history' 'planning_plannedwork' 'project_id' object.pk %}"
