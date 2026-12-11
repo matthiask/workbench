@@ -16,7 +16,10 @@ full names of absences in the external planning, ready to close with
 budget transferred in, null in the API) and decided the rest, below.
 
 To do: rethink the external planning (customers): it's ugly, a common
-Gantt format or an XLSX export (or both) would serve them better.
+Gantt format or an XLSX export (or both) would serve them better. It's
+still used now and then (access logs, 2026-12-11), so it stays until
+something replaces it; a Gantt XLSX of the project planning exists
+already (`project_planning_gantt_xlsx`).
 
 The untested risks of rounds 32 and 33 have been tested (2026-12-11):
 fixed were the API's HTML 404 and plain 405, null for text in offer
