@@ -8,6 +8,12 @@
   <div class="wb-page-header">
     <h1 class="mb-0 min-w-0">{% translate 'dashboard'|capfirst %}</h1>
     <div class="wb-page-actions">
+      {% if wrapped_year %}
+        <a href="{% url 'logbook_wrapped' wrapped_year %}" class="btn btn-quiet">
+          <span aria-hidden="true">🎁</span>
+          Workbench Wrapped {{ wrapped_year }}
+        </a>
+      {% endif %}
       <a href="{% url 'cleanup' %}?user=-1" class="btn btn-quiet d-inline-flex align-items-center gap-2">
         {% if cleanup_count %}
           <span class="badge rounded-pill text-bg-secondary align-self-center">{{ cleanup_count }}</span>
@@ -17,12 +23,6 @@
           {% translate 'Clean-up' %}
         {% endif %}
       </a>
-      {% if wrapped_year %}
-        <a href="{% url 'logbook_wrapped' wrapped_year %}" class="btn btn-quiet">
-          <span aria-hidden="true">🎁</span>
-          Workbench Wrapped {{ wrapped_year }}
-        </a>
-      {% endif %}
       <a href="{% url 'timestamps' %}" class="btn btn-quiet">
         {% include 'svg/clock.svg' %}
         {% translate 'timestamps'|capfirst %}
