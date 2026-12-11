@@ -223,9 +223,11 @@ def default_year(today=None):
 
 
 def offered_year(today=None):
-    """The dashboard offers Workbench Wrapped in December and January"""
+    """The dashboard offers Workbench Wrapped from December 10 to January 10"""
     today = today or dt.date.today()
-    return default_year(today) if today.month in {12, 1} else None
+    if (today.month, today.day) >= (12, 10) or (today.month, today.day) <= (1, 10):
+        return default_year(today)
+    return None
 
 
 def words(description):

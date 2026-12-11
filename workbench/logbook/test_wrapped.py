@@ -13,13 +13,14 @@ from workbench.services.models import ServiceType
 
 class WrappedTest(TestCase):
     def test_years(self):
-        """The current year from November on, offered in December and January"""
+        """The current year from November on, offered from December 10 to
+        January 10"""
         self.assertEqual(wrapped.default_year(dt.date(2026, 10, 31)), 2025)
         self.assertEqual(wrapped.default_year(dt.date(2026, 11, 1)), 2026)
-        self.assertEqual(wrapped.offered_year(dt.date(2026, 11, 30)), None)
-        self.assertEqual(wrapped.offered_year(dt.date(2026, 12, 1)), 2026)
-        self.assertEqual(wrapped.offered_year(dt.date(2027, 1, 31)), 2026)
-        self.assertEqual(wrapped.offered_year(dt.date(2027, 2, 1)), None)
+        self.assertEqual(wrapped.offered_year(dt.date(2026, 12, 9)), None)
+        self.assertEqual(wrapped.offered_year(dt.date(2026, 12, 10)), 2026)
+        self.assertEqual(wrapped.offered_year(dt.date(2027, 1, 10)), 2026)
+        self.assertEqual(wrapped.offered_year(dt.date(2027, 1, 11)), None)
 
     def test_words(self):
         """Short words, numbers and stop words don't count"""

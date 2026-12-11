@@ -939,7 +939,7 @@ Code: `workbench/management/commands/workload.py`.
 
 ### Workbench Wrapped
 
-- Where: web `/logbook/wrapped/` and `/logbook/wrapped/<year>/` (`logbook_wrapped`, `workbench/logbook/wrapped.py`), linked on the dashboard in December and January (`offered_year()`). Without `<year>` the current year from November on, else the previous one (`default_year()`). No feature, everyone sees only their own year; the team card has company-wide totals. No money, and few figures on purpose: it should be fun and surprising, the reports have the facts.
+- Where: web `/logbook/wrapped/` and `/logbook/wrapped/<year>/` (`logbook_wrapped`, `workbench/logbook/wrapped.py`), linked on the dashboard from December 10 to January 10 (`offered_year()`). Without `<year>` the current year from November on, else the previous one (`default_year()`). No feature, everyone sees only their own year; the team card has company-wide totals. No money, and few figures on purpose: it should be fun and surprising, the reports have the facts.
 - Inputs: the person's logged hours with `rendered_on` in the year, vacation absences starting in the year.
 - Hours and entries. The longest day (most hours) only shows when it has more than 12 h, with a hint that it may be a few days logged at once.
 - Words: the descriptions split into words of at least four letters, numbers and German and English stop words left out (`words()`); the most frequent and the three after it.
