@@ -100,10 +100,8 @@ class WrappedTest(TestCase):
         self.assertEqual(stats["first"]["rendered_on"], dt.date(2026, 3, 2))
         # Older effort types match the service type they begin
         self.assertEqual(stats["roles"], ["Programmierung & IT"])
-        self.assertEqual(
-            stats["internal"],
-            {"name": "Outreach", "emoji": "📣", "catch_all": None},
-        )
+        # The only internal type is the catch-all
+        self.assertIsNone(stats["internal"])
         # Too few days for a calm day
         self.assertIsNone(stats["calm_weekday"])
 
@@ -118,31 +116,41 @@ class WrappedTest(TestCase):
         self.assertTrue(any(buddy.get_full_name() in s for s in sayings))
 
     def test_internal(self):
-        """The internal type with the most hours company-wide is left out"""
-        user = factories.UserFactory.create()
-        catch_all = factories.ServiceFactory.create(
-            project__type=Project.INTERNAL,
-            project__internal_type=InternalType.objects.create(
-                name="Diverses", percentage=20
-            ),
-        )
-        controlling = factories.ServiceFactory.create(
-            project__type=Project.INTERNAL,
-            project__internal_type=InternalType.objects.create(
-                name="Controlling", percentage=2
-            ),
-        )
-        day = dt.date(2026, 5, 4)
-        factories.LoggedHoursFactory.create(
-            rendered_by=user, rendered_on=day, service=catch_all, hours=5
-        )
-        factories.LoggedHoursFactory.create(
-            rendered_by=user, rendered_on=day, service=controlling, hours=1
-        )
-        self.assertEqual(
-            wrapped.personal(user, 2026)["internal"],
-            {"name": "Controlling", "emoji": "📊", "catch_all": "Diverses"},
-        )
+        """The internal type where someone went furthest beyond the average,
+        without the catch-all with the most hours company-wide"""
+        user, other = factories.UserFactory.create_batch(2)
+        services = {
+            name: factories.ServiceFactory.create(
+                project__type=Project.INTERNAL,
+                project__internal_type=InternalType.objects.create(
+                    name=name, percentage=5
+                ),
+            )
+            for name in ["Diverses", "Outreach", "Controlling"]
+        }
+
+        def log(by, name, hours):
+            factories.LoggedHoursFactory.create(
+                rendered_by=by,
+                rendered_on=dt.date(2026, 5, 4),
+                service=services[name],
+                hours=hours,
+            )
+
+        log(other, "Diverses", 100)
+        log(other, "Outreach", 50)
+        log(user, "Diverses", 20)
+        log(user, "Outreach", 10)
+        # Less than 8 hours don't count
+        log(user, "Controlling", 7)
+        self.assertIsNone(wrapped.personal(user, 2026)["internal"])
+
+        log(user, "Controlling", 3)
+        internal = wrapped.personal(user, 2026)["internal"]
+        self.assertEqual(internal["name"], "Controlling")
+        self.assertEqual(internal["emoji"], "📊")
+        # 10 of 40 hours, and 10 of 190 hours of everyone
+        self.assertAlmostEqual(float(internal["factor"]), 4.75)
 
     def test_service_type(self):
         """Effort types without service type (flat rates) are left out"""

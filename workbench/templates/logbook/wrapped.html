@@ -99,12 +99,14 @@
             <p class="wb-wrapped-kicker">{% translate "Behind the scenes" %}</p>
             <p class="wb-wrapped-emoji" aria-hidden="true">{{ stats.internal.emoji }}</p>
             <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.internal.name }}</p>
-            <p class="wb-wrapped-big">{% translate "Your favorite internal topic." %}</p>
-            {% if stats.internal.catch_all %}
-              <p>
-                {% blocktranslate with catch_all=stats.internal.catch_all %}{{ catch_all }} not counted, everyone has lots of that.{% endblocktranslate %}
-              </p>
-            {% endif %}
+            <p class="wb-wrapped-big">{% translate "Here you did more than most." %}</p>
+            <p>
+              {% if stats.internal.factor >= 2 %}
+                {% blocktranslate with factor=stats.internal.factor|floatformat:"0" %}{{ factor }} times the average. Thank you!{% endblocktranslate %}
+              {% else %}
+                {% translate "Thank you!" %}
+              {% endif %}
+            </p>
           </section>
         {% endif %}
 

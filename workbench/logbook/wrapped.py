@@ -412,15 +412,15 @@ def roles(entries):
 
 
 def internal(entries, year):
-    """Hours on internal projects and the favorite internal type besides
-    the one with the most hours company-wide (the catch-all everybody has)"""
-    by_type = Counter()
+    """The internal type where the person went furthest beyond the average:
+    its share of the person's internal hours compared with its share of
+    everyone's, at least 8 hours. The internal type with the most hours
+    company-wide (the catch-all everybody has) is left out"""
+    mine = Counter()
     for e in entries:
-        if e["service__project__type"] == Project.INTERNAL:
-            by_type[e["service__project__internal_type__name"]] += e["hours"]
-    if not by_type:
-        return None
-    catch_all = (
+        if name := e["service__project__internal_type__name"]:
+            mine[name] += e["hours"]
+    company = dict(
         LoggedHours.objects
         .filter(
             rendered_on__year=year,
@@ -429,18 +429,24 @@ def internal(entries, year):
         )
         .values("service__project__internal_type__name")
         .annotate(hours=Sum("hours"))
-        .order_by("-hours")
-        .values_list("service__project__internal_type__name", flat=True)
-        .first()
+        .values_list("service__project__internal_type__name", "hours")
     )
-    favorite = [name for name, value in by_type.most_common() if name]
-    others = [name for name in favorite if name != catch_all]
-    if not (name := (others or favorite or [None])[0]):
+    if not mine or not company:
+        return None
+    catch_all = max(company, key=company.get)
+    mine_total = sum(mine.values(), Z1)
+    company_total = sum(company.values(), Z1)
+    factors = {
+        name: (hours / mine_total) / (company[name] / company_total)
+        for name, hours in mine.items()
+        if name != catch_all and hours >= 8
+    }
+    if not factors or factors[name := max(factors, key=factors.get)] < 1:
         return None
     return {
         "name": name,
         "emoji": INTERNAL_TYPE_EMOJIS.get(name, FALLBACK_EMOJI),
-        "catch_all": catch_all if others and catch_all in by_type else None,
+        "factor": factors[name],
     }
 
 

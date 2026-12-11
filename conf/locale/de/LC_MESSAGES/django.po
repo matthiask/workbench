@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:33+0100\n"
+"POT-Creation-Date: 2026-12-11 08:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7181,13 +7181,17 @@ msgid "Behind the scenes"
 msgstr "Hinter den Kulissen"
 
 #: workbench/templates/logbook/wrapped.html
-msgid "Your favorite internal topic."
-msgstr "Dein liebstes internes Thema."
+msgid "Here you did more than most."
+msgstr "Hier hast du mehr gemacht als die meisten."
 
 #: workbench/templates/logbook/wrapped.html
 #, python-format
-msgid "%(catch_all)s not counted, everyone has lots of that."
-msgstr "%(catch_all)s nicht mitgezählt, davon haben alle viel."
+msgid "%(factor)s times the average. Thank you!"
+msgstr "%(factor)s-mal so viel wie im Durchschnitt. Danke!"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Thank you!"
+msgstr "Danke!"
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Your favorite customer"
@@ -8750,6 +8754,13 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Your favorite internal topic."
+#~ msgstr "Dein liebstes internes Thema."
+
+#, python-format
+#~ msgid "%(catch_all)s not counted, everyone has lots of that."
+#~ msgstr "%(catch_all)s nicht mitgezählt, davon haben alle viel."
 
 #~ msgid "Your role"
 #~ msgstr "Deine Rolle"
