@@ -35,14 +35,16 @@ With users or a team, the table shows the free capacity per person and week
     wb planning context <project_id> > <scratchpad>/context.json
 
 The context contains the project, its offers with their services, the people
-(short names and planning hours per day), their absences, the existing
+(short names, planning hours per day and `free_hours` per week: employment
+and holidays less absences and all planned work, from this week for half a
+year or until the last milestone), their absences, the existing
 milestones and planned work, and `import_schema`, the exact JSON schema of
 the import. Read the project's notes too, debriefings and agreements (e.g.
 a prototype first, no launch before a date) change the plan:
 
     wb notes search --project <project_id>
 
-Check everyone's capacity in the weeks in question:
+For weeks beyond the context's `free_hours`, check the capacity:
 
     wb planning export --team "<team>" --since <first monday> --until <last day>
 
@@ -60,8 +62,9 @@ does what. Then write the plan as YAML to the scratchpad, e.g.
 - Weeks are given by their Monday (YYYY-MM-DD) and don't have to be
   consecutive.
 - `planned_hours` is the total over all weeks of an entry, not per week.
-- Respect each person's planning hours per day and their absences. People
-  also work on other projects: don't plan anyone fully, check the capacity.
+- Respect each person's `free_hours` per week (negative is overbooked). The
+  existing planned work of this project is already subtracted. Leave some
+  room, plans change.
 - Only use the listed people (by short name), service types and offers (by
   code). Planned work references new milestones by their key and existing
   ones by their ID.

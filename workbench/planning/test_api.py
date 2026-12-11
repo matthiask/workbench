@@ -6,6 +6,7 @@ from django.test import Client, TestCase
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.awt.models import Holiday
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
 from workbench.tools.validation import in_days, monday
@@ -72,6 +73,43 @@ class PlanningAPITest(TestCase):
         self.assertEqual(
             self.client.get("/api/projects/0/planning/context/").status_code, 404
         )
+
+    def test_context_free_hours(self):
+        """People's free hours per week, with their employment, holidays,
+        absences and all planned work subtracted, from this week for half a
+        year or until the project's last milestone (at most a year)"""
+        project = factories.ProjectFactory.create()
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=in_days(-400), percentage=50
+        )
+        factories.PlannedWorkFactory.create(
+            user=user, weeks=[monday()], planned_hours=6
+        )
+        Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=monday() + dt.timedelta(days=7),
+            name="Some holiday",
+            fraction=1,
+        )
+        self.client.force_login(project.owned_by)
+        url = f"/api/projects/{project.pk}/planning/context/"
+
+        data = self.client.get(url).json()
+        (person,) = (u for u in data["users"] if u["short_name"] == user._short_name)
+        free = person["free_hours"]
+        self.assertEqual(len(free), 26)
+        self.assertEqual(
+            [
+                free[week.isoformat()]
+                for week in [monday(), monday() + dt.timedelta(days=7)]
+            ],
+            ["14.0", "16.0"],
+        )
+
+        factories.MilestoneFactory.create(project=project, date=in_days(7 * 40))
+        data = self.client.get(url).json()
+        self.assertEqual(len(data["users"][0]["free_hours"]), 41)
 
     def test_import(self):
         """Importing adds milestones and planned work, or nothing at all"""

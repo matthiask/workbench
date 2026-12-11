@@ -108,6 +108,11 @@ class PlanningOfferOut(Schema):
 class PlanningUserOut(Schema):
     short_name: str
     planning_hours_per_day: Decimal
+    free_hours: dict[str, Hours] = Field(
+        description="Hours free per week (by its Monday): the employment and"
+        " holidays less absences and all planned work, also this project's;"
+        " negative if overbooked"
+    )
 
 
 class MilestoneOut(Schema):
@@ -174,6 +179,34 @@ def plannable_users():
     }
 
 
+def _free_hours(project, users, milestones):
+    """The free hours of the users per week (by its Monday as ISO date), from
+    this week for half a year or until the last milestone or planned week of
+    the project, at most a year"""
+    first = monday()
+    last = max([
+        first + dt.timedelta(days=7 * 25),
+        *(monday(milestone.date) for milestone in milestones),
+        *(week for pw in project.planned_work.all() for week in pw.weeks),
+    ])
+    last = min(last, first + dt.timedelta(days=7 * 51))
+    weeks = [
+        first + dt.timedelta(days=7 * index)
+        for index in range((last - first).days // 7 + 1)
+    ]
+    people = sorted(users.values())
+    if not people:
+        return {}
+    rows = Planning(weeks=weeks, users=people).capacity()["by_user"]
+    return {
+        user.pk: {
+            week.isoformat(): hours
+            for week, hours in zip(weeks, row["capacity"], strict=True)
+        }
+        for user, row in zip(people, rows, strict=True)
+    }
+
+
 def project_planning_context(project):
     """Everything needed to plan the project, and the schema of the import"""
     offers = (
@@ -197,6 +230,9 @@ def project_planning_context(project):
         .exclude(ends_on__isnull=True, starts_on__lt=monday(today))
         .order_by("starts_on")
     )
+
+    milestones = list(project.milestones.all())
+    free_hours = _free_hours(project, users, milestones)
 
     planned_work = [
         {
@@ -246,11 +282,12 @@ def project_planning_context(project):
             {
                 "short_name": short_name,
                 "planning_hours_per_day": user.planning_hours_per_day,
+                "free_hours": free_hours[user.pk],
             }
             for short_name, user in users.items()
         ],
         "service_types": service_types,
-        "milestones": list(project.milestones.all()),
+        "milestones": milestones,
         "planned_work": planned_work,
         "external_work": [
             {
