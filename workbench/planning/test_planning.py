@@ -6,7 +6,7 @@ from io import BytesIO
 from django.core.exceptions import ValidationError
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
-from django.utils.translation import deactivate_all
+from django.utils.translation import deactivate_all, override
 from openpyxl import load_workbook
 
 from workbench import factories
@@ -16,6 +16,7 @@ from workbench.offers.models import Offer
 from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
 from workbench.planning.models import ExternalWork, PlannedWork
+from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, messages
 from workbench.tools.validation import in_days, monday
@@ -808,6 +809,17 @@ class PlanningTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("=?utf-8?", response["Content-Disposition"])
         self.assertIn("filename*=utf-8''", response["Content-Disposition"])
+
+    def test_gantt_chart_translated(self):
+        """The sheets are named in the language of the chart"""
+        work = factories.PlannedWorkFactory.create(weeks=[monday()])
+        with override("de"):
+            doc = PlanningXLSXDocument()
+            doc.gantt_chart(work.project)
+        self.assertEqual(
+            doc.workbook.sheetnames,
+            ["Gantt-Chart", "Übersicht", "Kapazität"],
+        )
 
     def test_gantt_chart_short_colors(self):
         """Service types may have colors with three digits"""

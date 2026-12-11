@@ -5076,6 +5076,10 @@ msgid "This project has no planned work to export."
 msgstr "Dieses Projekt hat keine geplante Arbeit zum Exportieren."
 
 #: workbench/planning/xlsx.py
+msgid "Gantt Chart"
+msgstr "Gantt-Chart"
+
+#: workbench/planning/xlsx.py
 msgid "Type"
 msgstr "Typ"
 
@@ -5129,6 +5133,10 @@ msgstr "Kundenarbeit"
 msgid "Milestone"
 msgstr "Meilenstein"
 
+#: workbench/planning/xlsx.py
+msgid "Summary"
+msgstr "Übersicht"
+
 #: workbench/planning/xlsx.py workbench/templates/reporting/squeeze.html
 msgid "Project"
 msgstr "Projekt"
@@ -5146,6 +5154,10 @@ msgid "Total External Work Items"
 msgstr "Total Kundenarbeit"
 
 #: workbench/planning/xlsx.py
+msgid "Milestone Details"
+msgstr "Meilensteine"
+
+#: workbench/planning/xlsx.py
 msgid "Date"
 msgstr "Datum"
 
@@ -5156,6 +5168,10 @@ msgstr "Geschätzte Stunden"
 #: workbench/planning/xlsx.py
 msgid "Phase Duration"
 msgstr "Dauer der Phase"
+
+#: workbench/planning/xlsx.py
+msgid "Capacity Analysis"
+msgstr "Kapazität"
 
 #: workbench/planning/xlsx.py workbench/templates/reporting/squeeze.html
 msgid "User"

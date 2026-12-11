@@ -72,7 +72,7 @@ class PlanningXLSXDocument:
         service_types = {st["id"]: st for st in planning_data["service_types"]}
 
         # Create the main Gantt chart sheet
-        ws = self.workbook.create_sheet("Gantt Chart")
+        ws = self.workbook.create_sheet(_("Gantt Chart"))
 
         # Build headers
         columns = [
@@ -287,7 +287,7 @@ class PlanningXLSXDocument:
 
     def _add_summary_sheet(self, planning_data, *, customer):
         """Add a summary sheet with project overview"""
-        ws = self.workbook.create_sheet("Summary")
+        ws = self.workbook.create_sheet(_("Summary"))
 
         # Calculate summary data
         total_planned_hours = sum(
@@ -360,7 +360,7 @@ class PlanningXLSXDocument:
         if not milestones_exist:
             return
 
-        ws = self.workbook.create_sheet("Milestone Details")
+        ws = self.workbook.create_sheet(_("Milestone Details"))
 
         # Headers
         headers = [_("Title"), _("Date"), _("Estimated Hours"), _("Phase Duration")]
@@ -397,7 +397,7 @@ class PlanningXLSXDocument:
         if not planning_data.get("capacity"):
             return
 
-        ws = self.workbook.create_sheet("Capacity Analysis")
+        ws = self.workbook.create_sheet(_("Capacity Analysis"))
 
         # Headers
         headers = [_("User")] + [f"KW {w['week']}" for w in planning_data["weeks"]]
