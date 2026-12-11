@@ -1661,6 +1661,9 @@ class OffersTest(TestCase):
         self.assertEqual(self.client.get(url, headers=MODAL).status_code, 400)
         response = self.client.get(f"{url}?status=99", headers=MODAL)
         self.assertEqual(response.status_code, 400)
+        # Service groups are made in the offer form
+        response = self.client.get(f"{url}?status={Offer.SERVICE_GROUP}", headers=MODAL)
+        self.assertEqual(response.status_code, 400)
 
         response = self.client.get(f"{url}?status={Offer.OFFERED}", headers=MODAL)
         self.assertContains(response, 'name="offered_on"')

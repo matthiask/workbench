@@ -276,6 +276,22 @@ class OfferForm(PostalAddressSelectionForm):
                 code="status-change-but-already-closed",
             )
 
+        # Closed offers get the warning above
+        if (
+            data["status"] == Offer.SERVICE_GROUP
+            and "status" in self.changed_data
+            and self.instance.offered_on
+            and not self.instance.closed_on
+        ):
+            self.add_warning(
+                _(
+                    "This offer has been sent. As a service group it doesn't"
+                    " count as offered anymore and its services can be"
+                    " changed again."
+                ),
+                code="service-group-but-sent",
+            )
+
         if data["status"] == Offer.DECLINED and "status" in self.changed_data:
             self.add_warning(
                 _(
@@ -568,9 +584,9 @@ class OfferSetStatusForm(OfferForm):
 
     warn_not_in_preparation = False
 
+    # Service groups are made in the offer form
     FIELDS = {
         Offer.IN_PREPARATION: [],
-        Offer.SERVICE_GROUP: [],
         Offer.OFFERED: ["offered_on", "valid_until"],
         Offer.ACCEPTED: ["closed_on"],
         Offer.DECLINED: ["closed_on"],

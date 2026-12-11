@@ -96,6 +96,7 @@ accepted again.
   per group. Their services stay editable, and new services can be
   created in them while logging. Their services count as budget, but not
   as sold. The offer list only shows them when filtering by their status.
+  Making a sent offer a service group (in the offer form) warns.
 - **Budget retainers** ("is budget retainer") are accepted offers which
   only retain budget and release none for work: no hours are logged on
   their services, so services with logged hours or costs can't be moved

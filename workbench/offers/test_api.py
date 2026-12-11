@@ -1080,6 +1080,28 @@ class OfferServicesAPITest(TestCase):
             response.json()["detail"][0]["loc"], ["body", "data", "status"]
         )
 
+    def test_sent_offer_into_service_group(self):
+        """Sent offers made service groups warn: they don't count as offered
+        anymore and their services can be changed again"""
+        today = dt.date.today()
+        self.offer.status = Offer.OFFERED
+        self.offer.offered_on = today
+        self.offer.valid_until = today + dt.timedelta(days=60)
+        self.offer.save()
+
+        response = self.patch({"status": "service_group"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e.get("code") for e in response.json()["detail"]],
+            ["service-group-but-sent"],
+        )
+        response = self.patch(
+            {"status": "service_group"}, ignore_warnings=["service-group-but-sent"]
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.offer.refresh_from_db()
+        self.assertEqual(self.offer.status, Offer.SERVICE_GROUP)
+
     def test_back_into_preparation(self):
         """Accepted offers are put back into preparation to revise them,
         the warning about the closing date is ignored explicitly"""

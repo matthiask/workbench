@@ -107,6 +107,8 @@ Offerte.
   weiterhin ändern, und beim Erfassen lassen sich darin neue Leistungen
   erstellen. Ihre Leistungen zählen zum Budget, aber nicht als verkauft.
   Die Offertenliste zeigt sie nur, wenn nach ihrem Status gefiltert wird.
+  Eine versandte Offerte zur Leistungsgruppe zu machen (im
+  Offertformular) warnt.
 - Offerten, die **Budget zurückbehalten** («behält Budget zurück»), sind
   akzeptierte Offerten, die nur Budget zurückbehalten und keines für
   Arbeit freigeben: Auf ihren Leistungen werden keine Stunden erfasst,

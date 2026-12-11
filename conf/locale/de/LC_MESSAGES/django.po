@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:37+0100\n"
+"POT-Creation-Date: 2026-12-11 16:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4619,6 +4619,10 @@ msgstr "Die Arbeit kann nicht in der Zukunft abgeschlossen werden."
 #, python-format
 msgid "The offer has been closed on %(closed)s. Enter this date again as \"closed on\" when setting it back to '%(status)s'."
 msgstr "Die Offerte wurde am %(closed)s geschlossen. Gib dieses Datum wieder als «Geschlossen am» ein, wenn du sie zurück auf «%(status)s» setzt."
+
+#: workbench/offers/forms.py
+msgid "This offer has been sent. As a service group it doesn't count as offered anymore and its services can be changed again."
+msgstr "Diese Offerte wurde versandt. Als Leistungsgruppe zählt sie nicht mehr als offeriert, und ihre Leistungen lassen sich wieder ändern."
 
 #: workbench/offers/forms.py
 msgid "You are setting the offer status to 'Declined'. However, if you just want to change a few things and send the offer to the client again then you could just as well put the offer back into preparation."
