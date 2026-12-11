@@ -716,6 +716,20 @@ class DealsTest(TestCase):
         group.refresh_from_db()
         self.assertEqual(group.status, Offer.DISCARDED)
 
+        # Service groups haven't been offered, the customer can't accept them
+        deal = factories.DealFactory.create()
+        group = factories.OfferFactory.create(status=Offer.SERVICE_GROUP, **details)
+        deal.related_offers.add(group)
+        response = self.client.post(
+            f"/api/deals/{deal.pk}/status/",
+            {"status": "accepted", "closing_type": "Won", "offers": [group.pk]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("service group", response.json()["detail"][0]["msg"])
+        group.refresh_from_db()
+        self.assertEqual(group.status, Offer.SERVICE_GROUP)
+
     def test_closing_deals_leaves_settled_offers_alone(self):
         """Closing a deal only preselects offers which aren't settled yet:
         Offers settled elsewhere (another deal, the offer form) or before

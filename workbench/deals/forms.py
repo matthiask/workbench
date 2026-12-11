@@ -582,6 +582,61 @@ class SetStatusForm(ModelForm):
                     # see clean()
                     self.fields["delete_planned_work"].required = False
 
+    def _settle_offers(self, data):
+        """Set the status of the offers settled with the deal"""
+        for offer in self.offers_to_update:
+            if (
+                data.get("status") == Deal.ACCEPTED
+                and offer.status == offer.SERVICE_GROUP
+            ):
+                # Never offered, so the customer can't have accepted it
+                self.add_error(
+                    "related_offers",
+                    _(
+                        '"%(offer)s" is a service group, it hasn\'t been'
+                        " offered. Send it as an offer first or leave it out."
+                    )
+                    % {"offer": offer},
+                )
+                continue
+            if (
+                data.get("status") == Deal.DECLINED
+                and offer.status == offer.SERVICE_GROUP
+                and not offer.offered_on
+            ):
+                # Never sent, so the customer didn't decline it
+                offer.status = offer.DISCARDED
+            else:
+                offer.status = (
+                    offer.ACCEPTED
+                    if data.get("status") == Deal.ACCEPTED
+                    else offer.DECLINED
+                )
+                # Drafts are settled with the deal
+                if closed_on := data.get("closed_on"):
+                    offer.offered_on = offer.offered_on or closed_on
+                    offer.valid_until = offer.valid_until or max(
+                        offer.offered_on, closed_on
+                    )
+            # Settled with the deal, also when settled before reopening it
+            if closed_on := data.get("closed_on"):
+                offer.closed_on = closed_on
+            try:
+                offer.full_clean()
+            except ValidationError as exc:
+                self.add_error(
+                    "__all__",
+                    _(
+                        'Setting the status of offer "%(offer)s" to "%(status)s" is'
+                        " not possible because of the following errors: %(error)s"
+                    )
+                    % {
+                        "offer": offer,
+                        "status": offer.get_status_display(),
+                        "error": _field_errors(offer, exc),
+                    },
+                )
+
     def clean(self):
         data = super().clean()
         if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
@@ -619,44 +674,7 @@ class SetStatusForm(ModelForm):
                 )
             ):
                 self.add_error("delete_planned_work", field.error_messages["required"])
-            for offer in self.offers_to_update:
-                if (
-                    data.get("status") == Deal.DECLINED
-                    and offer.status == offer.SERVICE_GROUP
-                    and not offer.offered_on
-                ):
-                    # Never sent, so the customer didn't decline it
-                    offer.status = offer.DISCARDED
-                else:
-                    offer.status = (
-                        offer.ACCEPTED
-                        if data.get("status") == Deal.ACCEPTED
-                        else offer.DECLINED
-                    )
-                    # Drafts are settled with the deal
-                    if closed_on := data.get("closed_on"):
-                        offer.offered_on = offer.offered_on or closed_on
-                        offer.valid_until = offer.valid_until or max(
-                            offer.offered_on, closed_on
-                        )
-                # Settled with the deal, also when settled before reopening it
-                if closed_on := data.get("closed_on"):
-                    offer.closed_on = closed_on
-                try:
-                    offer.full_clean()
-                except ValidationError as exc:
-                    self.add_error(
-                        "__all__",
-                        _(
-                            'Setting the status of offer "%(offer)s" to "%(status)s" is'
-                            " not possible because of the following errors: %(error)s"
-                        )
-                        % {
-                            "offer": offer,
-                            "status": offer.get_status_display(),
-                            "error": _field_errors(offer, exc),
-                        },
-                    )
+            self._settle_offers(data)
         # Possible, e.g. accepted by phone before the offer was sent
         if (closed_on := data.get("closed_on")) and (
             sent_later := [

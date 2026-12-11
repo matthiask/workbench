@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:46+0100\n"
+"POT-Creation-Date: 2026-12-11 13:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2419,6 +2419,11 @@ msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäft
 #: workbench/deals/forms.py
 msgid "This field is required when closing a deal."
 msgstr "Dieses Feld wird benötigt wenn Du ein Geschäft schliesst."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "\"%(offer)s\" is a service group, it hasn't been offered. Send it as an offer first or leave it out."
+msgstr "«%(offer)s» ist eine Leistungsgruppe, sie wurde nicht offeriert. Zuerst als Offerte versenden oder weglassen."
 
 #: workbench/deals/forms.py
 #, python-format
