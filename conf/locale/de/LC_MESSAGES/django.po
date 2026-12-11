@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:37+0100\n"
+"POT-Creation-Date: 2026-12-11 13:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1315,12 +1315,12 @@ msgstr "Rechnung erstellen"
 
 #: workbench/cleanup.py
 #, python-format
-msgid "No hours since %(date)s"
-msgstr "Keine Stunden seit %(date)s"
+msgid "Nothing logged since %(date)s"
+msgstr "Nichts erfasst seit %(date)s"
 
 #: workbench/cleanup.py
-msgid "No hours logged"
-msgstr "Keine Stunden erfasst"
+msgid "Nothing logged"
+msgstr "Nichts erfasst"
 
 #: workbench/cleanup.py workbench/templates/projects/project_detail.html
 msgid "Close project"

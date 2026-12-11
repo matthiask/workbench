@@ -12,7 +12,7 @@ from functools import partial
 
 from django.core.cache import cache
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Greatest
 from django.urls import reverse
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _, override
@@ -23,7 +23,7 @@ from workbench.awt.models import Absence
 from workbench.contacts.models import EmailAddress
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, RecurringInvoice, overdue_q
-from workbench.logbook.models import LoggedHours
+from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.models import (
@@ -504,15 +504,19 @@ READY_TO_CLOSE_THRESHOLD = Decimal(100)
 
 
 def ready_to_close(owner):
-    """Open orders without hours for three weeks and internal projects
-    without hours for six weeks (or never logged on and created before), without
+    """Open orders without hours or costs for three weeks and internal
+    projects likewise for six weeks (or never logged on and created before), without
     planned work after this week, invoices in preparation and offers waiting
     for a decision, whose projections, accepted offers and logged work have
     been invoiced and down payments worked off; not maintenance, nor the old
     projects"""
     cutoff = in_days(-READY_TO_CLOSE_DAYS)
     internal_cutoff = in_days(-READY_TO_CLOSE_INTERNAL_DAYS)
-    hours = LoggedHours.objects.filter(service__project=OuterRef("pk"))
+    # Hours and costs are activity
+    logged = [
+        model.objects.filter(service__project=OuterRef("pk"))
+        for model in [LoggedHours, LoggedCost]
+    ]
     projects = list(
         Project.objects
         .open()
@@ -523,7 +527,10 @@ def ready_to_close(owner):
         )
         .exclude(
             Q(type=Project.INTERNAL)
-            & Exists(hours.filter(rendered_on__gte=internal_cutoff))
+            & (
+                Exists(logged[0].filter(rendered_on__gte=internal_cutoff))
+                | Exists(logged[1].filter(rendered_on__gte=internal_cutoff))
+            )
         )
         # Offers waiting for a decision are listed in their own section first
         .exclude(
@@ -534,7 +541,8 @@ def ready_to_close(owner):
                 )
             )
         )
-        .exclude(Exists(hours.filter(rendered_on__gte=cutoff)))
+        .exclude(Exists(logged[0].filter(rendered_on__gte=cutoff)))
+        .exclude(Exists(logged[1].filter(rendered_on__gte=cutoff)))
         .exclude(
             Exists(
                 Invoice.objects.filter(
@@ -544,8 +552,12 @@ def ready_to_close(owner):
         )
         .exclude(pk__in=Project.objects.old_projects().values("pk"))
         .annotate(
-            last_logged=Subquery(
-                hours.order_by("-rendered_on").values("rendered_on")[:1]
+            # NULLs are left out
+            last_logged=Greatest(
+                *(
+                    Subquery(qs.order_by("-rendered_on").values("rendered_on")[:1])
+                    for qs in logged
+                )
             )
         )
         .select_related("owned_by")
@@ -611,10 +623,10 @@ def ready_to_close(owner):
 def _ready_to_close(project):
     return item(
         project,
-        note=_("No hours since %(date)s")
+        note=_("Nothing logged since %(date)s")
         % {"date": local_date_format(project.last_logged)}
         if project.last_logged
-        else _("No hours logged"),
+        else _("Nothing logged"),
         actions=[action(_("Close project"), project.urls["close"])],
     )
 

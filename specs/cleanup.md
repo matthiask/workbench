@@ -59,7 +59,7 @@ New:
   invoice is often the order, so this comes right at the start. Action:
   create a down payment invoice. (Done; listed first. In the snapshot about 20
   projects, so no age limit.)
-- **Ready to close**: open projects without hours for three weeks (or never
+- **Ready to close**: open projects without hours or costs for three weeks (or never
   logged on and older than three weeks), no planned work ahead, all
   projected invoices and all accepted, logged work invoiced (not for
   internal projects), no invoices in preparation. Action: close the

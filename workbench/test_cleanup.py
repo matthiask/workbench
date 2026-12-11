@@ -714,6 +714,14 @@ class CleanupTest(TestCase):
         hours.rendered_on = in_days(-43)
         hours.save()
         self.assertEqual(ready_to_close(user), [project])
+        # Costs are activity too
+        cost = factories.LoggedCostFactory.create(
+            service=hours.service, rendered_on=in_days(-30)
+        )
+        self.assertEqual(ready_to_close(user), [])
+        cost.rendered_on = in_days(-43)
+        cost.save()
+        self.assertEqual(ready_to_close(user), [project])
 
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
     def test_without_budget(self):
