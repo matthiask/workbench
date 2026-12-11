@@ -180,12 +180,3 @@ one ending in the minute it started is dropped.
 Breaks can't span midnight: a break which started on another day isn't
 saved but stays in the timer, open its form to log it with the right end
 or reset it.
-
-## Workbench Wrapped
-
-In December and January the dashboard links Workbench Wrapped: your year in
-the logbook as a series of cards, your hours, your main and supporting role, where you did more than most internally, your word of the year, your
-soul animal, the project you stayed loyal to, your favorite customer, your
-most chopped-up and your calmest day, your project buddy, the whole team's year and a motto for the next
-year. Only you see your cards. Click or tap the right side or press → to
-continue, the left side or ← to go back.
