@@ -1073,8 +1073,12 @@ class RecurringInvoice(ModelWithTotal):
 
     @property
     def pretty_status(self):
+        # The end date cancels the auto-renewal, the period running on it is
+        # invoiced in full
         if self.ends_on:
-            return _("%(periodicity)s from %(from)s until %(until)s") % {
+            return _(
+                "%(periodicity)s from %(from)s, auto-renewal cancelled on %(until)s"
+            ) % {
                 "periodicity": self.get_periodicity_display(),
                 "from": local_date_format(self.starts_on),
                 "until": local_date_format(self.ends_on),

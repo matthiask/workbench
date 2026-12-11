@@ -638,6 +638,10 @@ class RecurringTest(TestCase):
         # Not for periods which haven't been invoiced yet
         response = self.client.post(ri.urls["update"], data | {"ends_on": "2027-01-31"})
         self.assertRedirects(response, ri.urls["detail"])
+        # Nor for the period which has started on the end date: the end date
+        # cancels the auto-renewal, the last period is invoiced in full
+        response = self.client.post(ri.urls["update"], data | {"ends_on": "2027-01-15"})
+        self.assertRedirects(response, ri.urls["detail"])
         # Nor for cancelled invoices
         january.status = Invoice.CANCELED
         january.payment_notice = "Ended"
@@ -751,7 +755,10 @@ class RecurringTest(TestCase):
             periodicity="monthly",
             subtotal=200,
         )
-        self.assertEqual(ri.pretty_status, "monthly from 01.01.2018 until 31.12.2050")
+        self.assertEqual(
+            ri.pretty_status,
+            "monthly from 01.01.2018, auto-renewal cancelled on 31.12.2050",
+        )
         self.assertEqual(
             ri.pretty_next_period,
             "Next period starts on 01.01.2018, invoice will be created on 12.12.2017",
@@ -784,7 +791,10 @@ class RecurringTest(TestCase):
             periodicity="monthly",
             subtotal=200,
         )
-        self.assertEqual(ri.pretty_status, "monthly from 01.01.2018 until 31.01.2018")
+        self.assertEqual(
+            ri.pretty_status,
+            "monthly from 01.01.2018, auto-renewal cancelled on 31.01.2018",
+        )
         self.assertEqual(ri.pretty_next_period, "")
 
     def test_pre_form(self):

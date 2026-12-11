@@ -142,8 +142,10 @@ invoice and create a new one to change them. Reactivating an ended
 recurring invoice or creating invoices more days before their period
 warns when it creates the invoices of several periods at once, so do
 recurring invoices starting with a period which is over already.
-Invoices are created in advance: ending a recurring invoice or changing
-its amounts warns about the invoices of later periods created already,
+The end date cancels the auto-renewal: the period running on that day is
+still invoiced in full, no later one. Invoices are created in advance:
+ending a recurring invoice or changing its amounts warns about the
+invoices of later periods created already,
 change, cancel or delete them too. New invoices are created in
 preparation, marked as sent, or mailed automatically (the list filters by it); the
 owner gets a mail (the people with bookkeeping if the owner has left, the

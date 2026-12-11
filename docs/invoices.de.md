@@ -157,6 +157,8 @@ dafür und erstelle eine neue. Eine beendete Stapelrechnung zu
 reaktivieren oder Rechnungen mehr Tage vor ihrer Periode zu erstellen
 warnt, wenn dadurch die Rechnungen mehrerer Perioden auf einmal
 entstehen, ebenso Stapelrechnungen, deren erste Periode schon vorbei ist.
+Das Enddatum hebt die automatische Verlängerung auf: Die Periode, die an
+diesem Tag läuft, wird noch ganz verrechnet, keine spätere.
 Rechnungen entstehen im Voraus: Eine Stapelrechnung zu beenden oder ihre
 Beträge zu ändern warnt vor den schon erstellten Rechnungen späterer
 Perioden; ändere, storniere oder lösche sie auch. Neue Rechnungen werden in
