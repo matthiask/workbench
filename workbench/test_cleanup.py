@@ -1,5 +1,6 @@
 import datetime as dt
 
+from django.core import mail
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -13,6 +14,8 @@ from workbench.cleanup import (
     projections_missing,
     projections_overdue,
     ready_to_close,
+    sections,
+    send_cleanup_mails,
     without_budget,
     without_email,
     work_started,
@@ -22,6 +25,7 @@ from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.projects.models import BudgetTransfer, InternalType, Project
+from workbench.tools.testing import html_mail
 from workbench.tools.validation import in_days, monday
 
 
@@ -750,3 +754,40 @@ class CleanupTest(TestCase):
         invoice.contact = None
         invoice.save()
         self.assertEqual(list(without_email(user)), [invoice])
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_mails(self):
+        """Mondays everyone with recommendations gets them by mail; old
+        projects have their own mail"""
+        user = factories.UserFactory.create()
+        offer = factories.OfferFactory.create(owned_by=user, title="Website")
+        factories.UserFactory.create()  # Nothing to clean up
+        tuesday = monday() + dt.timedelta(days=1)
+
+        send_cleanup_mails(today=tuesday)
+        self.assertEqual(len(mail.outbox), 0)
+
+        send_cleanup_mails(today=monday())
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, [user.email])
+        self.assertEqual(message.subject, "Clean-up")
+        self.assertIn("Workbench found something to clean up:", message.body)
+        self.assertIn(offer.get_absolute_url(), message.body)
+        html = html_mail(message)
+        self.assertIn("Website", html)
+        self.assertIn("/cleanup/?user=-1", html)
+
+        offer.delete()
+        project = factories.ProjectFactory.create(owned_by=user)
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=in_days(-100),
+        )
+        self.assertEqual(
+            [section["key"] for section in sections(user, viewer=user)],
+            ["down-payments", "without-budget", "old-projects"],
+        )
+        mail.outbox.clear()
+        send_cleanup_mails(today=monday())
+        self.assertNotIn("Old projects", mail.outbox[0].body)

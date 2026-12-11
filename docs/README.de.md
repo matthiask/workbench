@@ -36,7 +36,8 @@ in Vorbereitung oder überfällige, alte Projekte und mehr. Die Seite
 «Aufräumen» führt sie mit den Aktionen auf, die sie erledigen, meist als
 Dialoge (eine Offerte akzeptieren, ein Projekt schliessen). Wähle eine
 andere Person, um ihr auszuhelfen, «Inaktive Mitarbeiter:innen» für das,
-was Ausgetretene hinterlassen, oder alle.
+was Ausgetretene hinterlassen, oder alle. Am Montag erhalten alle ihre
+Vorschläge per Mail (alte Projekte haben eine eigene Mail).
 
 ## Was Workbench nicht macht
 

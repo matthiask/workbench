@@ -1,0 +1,19 @@
+{% load i18n %}{% autoescape off %}{% translate "Clean-up" %}
+
+{% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
+
+{% blocktranslate count count=count trimmed %}
+Workbench found something to clean up:
+{% plural %}
+Workbench found {{ count }} things to clean up:
+{% endblocktranslate %}
+{% for section in sections %}
+{{ section.title|capfirst }}
+{% for item in section.items %}
+- {% firstof item.label item.object %}
+  {{ WORKBENCH.URL }}{{ item.object.get_absolute_url }}
+{% if item.note %}  {{ item.note }}
+{% endif %}{% endfor %}{% endfor %}
+{% translate "Settle them on your clean-up page" %}:
+{{ WORKBENCH.URL }}{{ url }}
+{% endautoescape %}

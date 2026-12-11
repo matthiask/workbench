@@ -22,6 +22,9 @@ action" card. Replaces the to-dos which controlling writes by hand
   instead of the needs action card; `/needs-action/` (everyone's needs
   action) goes away and redirects to the page.
 
+- Mondays everyone with recommendations gets them by mail, linking to
+  their page (old projects have their own Monday mail and are left out).
+
 ## Kinds
 
 Moved from needs action (unchanged rules):

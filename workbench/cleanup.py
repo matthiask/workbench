@@ -15,9 +15,10 @@ from django.db.models import Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils.text import capfirst
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, override
 
 from workbench.accounts.features import FEATURES
+from workbench.accounts.models import User
 from workbench.awt.models import Absence
 from workbench.contacts.models import EmailAddress
 from workbench.deals.models import Deal
@@ -36,6 +37,7 @@ from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z1, Z2, currency, hours, local_date_format
+from workbench.tools.mails import render_mail
 from workbench.tools.validation import in_days
 
 
@@ -805,3 +807,34 @@ def refresh_count(user, sections):
     value = count(sections)
     cache.set(_count_key(user), value, COUNT_TIMEOUT)
     return value
+
+
+# Old projects have their own Monday mail (closing.py), with the closing date
+NOT_MAILED = {"old-projects"}
+
+
+def send_cleanup_mails(*, today=None):
+    """Mondays: everyone with recommendations gets them by mail, with the
+    actions on their clean-up page"""
+    today = today or dt.date.today()
+    if today.weekday() != 0:
+        return
+    for user in User.objects.active():
+        rows = [
+            section
+            for section in sections(user, viewer=user)
+            if section["key"] not in NOT_MAILED
+        ]
+        if not rows:
+            continue
+        with override(user.language):
+            render_mail(
+                "cleanup_mail",
+                {
+                    "user": user,
+                    "sections": rows,
+                    "count": count(rows),
+                    "url": reverse("cleanup") + "?user=-1",
+                },
+                to=[user.email],
+            ).send()

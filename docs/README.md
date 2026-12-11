@@ -32,7 +32,9 @@ for a decision, provisional planned work, invoices in preparation or
 overdue, old projects and more. The clean-up page lists them with the
 actions settling them, mostly as dialogs (accept an offer, close a
 project). Choose another person to help them out, "Inactive users" for
-what people who left leave behind, or all users.
+what people who left leave behind, or all users. On Mondays everyone
+gets their recommendations by mail (old projects have a mail of their
+own).
 
 ## What Workbench doesn't do
 

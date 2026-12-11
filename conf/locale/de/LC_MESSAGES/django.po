@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:22+0100\n"
+"POT-Creation-Date: 2026-12-11 10:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6655,13 +6655,36 @@ msgstr "Habe eine Pause gemacht"
 msgid "Quick actions"
 msgstr "Schnellaktionen"
 
-#: workbench/templates/cleanup.html workbench/templates/start.html
+#: workbench/templates/cleanup.html workbench/templates/cleanup_mail.txt
+#: workbench/templates/start.html
 msgid "Clean-up"
 msgstr "Aufräumen"
 
 #: workbench/templates/cleanup.html
 msgid "Nothing to clean up."
 msgstr "Nichts aufzuräumen."
+
+#: workbench/templates/cleanup_mail.html workbench/templates/cleanup_mail.txt
+#, python-format
+msgid "Workbench found something to clean up:"
+msgid_plural "Workbench found %(count)s things to clean up:"
+msgstr[0] "Workbench hat etwas zum Aufräumen gefunden:"
+msgstr[1] "Workbench hat %(count)s Dinge zum Aufräumen gefunden:"
+
+#: workbench/templates/cleanup_mail.html workbench/templates/cleanup_mail.txt
+msgid "Settle them on your clean-up page"
+msgstr "Erledige sie auf deiner Seite «Aufräumen»"
+
+#: workbench/templates/cleanup_mail.txt
+#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
+#: workbench/templates/mails/base.html
+#: workbench/templates/planning/changes_mail.txt
+#: workbench/templates/projects/budget_alert_mail.txt
+#: workbench/templates/projects/closed_projects_digest.txt
+#: workbench/templates/projects/old_projects_mail.txt
+#, python-format
+msgid "Hello %(user)s"
+msgstr "Hallo %(user)s"
 
 #: workbench/templates/contacts/_detail_form_handle.html
 #: workbench/templates/offers/offer_form_heading.html
@@ -7208,16 +7231,6 @@ msgstr "Wenn Du die Rechnungen nicht stellen kannst, aktualisiere bitte die gepl
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
 msgid "Unsent projected invoices"
 msgstr "Nicht verschickte geplante Rechnungen"
-
-#: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-#: workbench/templates/mails/base.html
-#: workbench/templates/planning/changes_mail.txt
-#: workbench/templates/projects/budget_alert_mail.txt
-#: workbench/templates/projects/closed_projects_digest.txt
-#: workbench/templates/projects/old_projects_mail.txt
-#, python-format
-msgid "Hello %(user)s"
-msgstr "Hallo %(user)s"
 
 #: workbench/templates/logbook/_loggedhours_row.html workbench/timer/models.py
 msgid "timestamp"
