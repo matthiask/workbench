@@ -2651,6 +2651,8 @@ planned_work:
         anders.postaladdresses.create(
             type="Privat", street="Heimweg", postal_code="8001", city="Zürich"
         )
+        # People without address don't have a different one
+        factories.PersonFactory.create(organization=other)
 
         result = self.wb("organizations", "search", "--several-postal-addresses")
         self.assertIn("Beispiel AG", result.output)

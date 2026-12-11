@@ -219,6 +219,8 @@ def organization_list(request, filters: Query[OrganizationSearchFilter]):
                 address,
                 distinct=True,
                 filter=Q(people__is_archived=False)
+                # People without address don't have a different one
+                & Q(people__postaladdresses__isnull=False)
                 & ~Q(people__postaladdresses__type__iregex=HOME_TYPE.pattern),
             )
         ).filter(addresses__gt=1)
