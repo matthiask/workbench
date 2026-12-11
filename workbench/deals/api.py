@@ -823,7 +823,8 @@ def deal_update(
     )
     for field in ["title", "description", "customer", "contact"]:
         if field in patch:
-            values[field] = patch[field] or ""
+            # validate_form() refuses null where it isn't valid
+            values[field] = patch[field]
     if "decision_expected_on" in patch:
         values["decision_expected_on"] = patch["decision_expected_on"] or ""
     # null empties fields, the form decides

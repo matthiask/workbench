@@ -1104,10 +1104,14 @@ def offer_heading_update(
     offer = _heading_offer(heading.offer)
     fields = data.model_dump(exclude_unset=True)
     before = _heading_before(offer, fields.get("before"))
-    for field in ["title", "description"]:
-        if field in fields:
-            setattr(heading, field, fields[field] or "")
     errors = []
+    for field in ["title", "description"]:
+        if field not in fields:
+            continue
+        if fields[field] is None:
+            errors.append(null_error(["body", "data", field]))
+        else:
+            setattr(heading, field, fields[field])
     full_clean(heading, ["body", "data"], errors, exclude=["offer"])
     if errors:
         raise ValidationError(errors)

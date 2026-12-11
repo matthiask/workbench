@@ -466,6 +466,10 @@ class DealsAPITest(TestCase):
         response = patch({"owned_by": "ab"})
         self.assertEqual(response.status_code, 200, response.content)
 
+        # Text is emptied with "", null isn't empty text
+        response = patch({"description": None})
+        self.assertEqual(response.json()["detail"][0]["code"], "null")
+
         response = patch({"probability": "high", "decision_expected_on": None})
         self.assertEqual(response.status_code, 422)
         self.assertEqual(

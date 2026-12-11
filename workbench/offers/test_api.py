@@ -395,6 +395,9 @@ class OffersAPITest(TestCase):
 
         response = send("patch", url, {"title": ""})
         self.assertEqual(response.status_code, 422)
+        # Text is emptied with "", null isn't empty text
+        response = send("patch", url, {"description": None})
+        self.assertEqual(response.json()["detail"][0]["code"], "null")
 
         response = send("delete", url, query="?dry_run=1")
         self.assertEqual(len(response.json()["headings"]), 1)
