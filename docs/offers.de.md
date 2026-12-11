@@ -81,7 +81,8 @@ und abgelehnter Offerten bleiben, wie sie versandt wurden. Um sie zu ändern, se
 «In Vorbereitung» und speichere, dann bearbeite die Leistungen und
 setze die Offerte wieder auf ihren Status. «Geschlossen am» bietet das
 Datum an, an dem sie zuletzt akzeptiert oder abgelehnt wurde, damit
-Auswertungen sie weiterhin im Monat der Annahme zählen.
+Auswertungen sie weiterhin im Monat der Annahme zählen; Daten mehr als
+drei Monate in der Zukunft warnen, wie bei Geschäften.
 Das ist so vorgesehen:
 Offerten sollen dem besten aktuellen Wissensstand entsprechen, z.B. wenn
 eine optionale Leistung doch bestellt wird, eine Leistung wegfällt oder

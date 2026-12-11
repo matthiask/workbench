@@ -1080,6 +1080,29 @@ class OfferServicesAPITest(TestCase):
             response.json()["detail"][0]["loc"], ["body", "data", "status"]
         )
 
+    def test_closed_in_future(self):
+        """Accepting an offer more than three months ahead warns, like deals:
+        the accepted deals report counts it in that month"""
+        today = dt.date.today()
+        self.offer.status = Offer.OFFERED
+        self.offer.offered_on = today
+        self.offer.valid_until = today + dt.timedelta(days=60)
+        self.offer.save()
+
+        data = {"status": "accepted", "closed_on": in_days(400).isoformat()}
+        response = self.patch(data)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e.get("code") for e in response.json()["detail"]], ["closed-in-future"]
+        )
+        response = self.patch(data, ignore_warnings=["closed-in-future"])
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.patch({
+            "status": "accepted",
+            "closed_on": in_days(30).isoformat(),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_sent_offer_into_service_group(self):
         """Sent offers made service groups warn: they don't count as offered
         anymore and their services can be changed again"""

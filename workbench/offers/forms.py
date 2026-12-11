@@ -276,6 +276,19 @@ class OfferForm(PostalAddressSelectionForm):
                 code="status-change-but-already-closed",
             )
 
+        # Like deals: the accepted deals report counts it in that month
+        if (
+            "closed_on" in self.changed_data
+            and (closed_on := data.get("closed_on"))
+            and closed_on > dt.date.today() + dt.timedelta(days=90)
+        ):
+            self.add_warning(
+                _(
+                    "Attention! The closed on date is more than three months in the future!"
+                ),
+                code="closed-in-future",
+            )
+
         # Closed offers get the warning above
         if (
             data["status"] == Offer.SERVICE_GROUP
