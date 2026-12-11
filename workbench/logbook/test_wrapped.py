@@ -201,6 +201,7 @@ class WrappedTest(TestCase):
                 description=description,
             )
         self.assertEqual(wrapped.personal(user, 2026)["words"], ["konzept"])
+        self.assertEqual(wrapped.team(2026)["words"], ["konzept"])
 
     def test_animal(self):
         """People logging late in the evening are owls"""

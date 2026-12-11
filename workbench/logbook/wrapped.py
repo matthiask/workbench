@@ -492,8 +492,16 @@ def buddy(user, year, projects):
 def team(year):
     entries = LoggedHours.objects.filter(rendered_on__year=year)
     word_counter = Counter()
-    for description in entries.values_list("description", flat=True).iterator():
+    customers = set()
+    for description, customer in entries.values_list(
+        "description", "service__project__customer__name"
+    ).iterator():
         word_counter.update(words(description))
+        customers.add(customer)
+    # Customer names aren't favorite words, like in personal()
+    for name in customers:
+        for word in words(name):
+            del word_counter[word]
     return {
         "hours": entries.aggregate(hours=Sum("hours"))["hours"] or Z1,
         "people": entries.values("rendered_by").distinct().count(),
