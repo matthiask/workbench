@@ -2956,6 +2956,11 @@ body:has(dialog.wb-modal[open]) {
   hyphens: auto;
 }
 
+.wb-wrapped-long {
+  font-size: clamp(2rem, 9vw, 3.25rem);
+  overflow-wrap: normal;
+}
+
 .wb-wrapped-big {
   font-size: 1.35rem;
   font-weight: 600;
@@ -2981,6 +2986,11 @@ body:has(dialog.wb-modal[open]) {
   span {
     opacity: 0.75;
   }
+}
+
+.wb-wrapped-emoji-list {
+  padding-left: 0;
+  list-style: none;
 }
 
 .wb-wrapped-bars {

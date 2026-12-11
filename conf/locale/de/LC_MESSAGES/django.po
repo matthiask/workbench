@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:21+0100\n"
+"POT-Creation-Date: 2026-12-11 08:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4217,6 +4217,10 @@ msgid "Playful, social and always where the team is."
 msgstr "Verspielt, gesellig und immer dort, wo das Team ist."
 
 #: workbench/logbook/wrapped.py
+msgid "Without internal type"
+msgstr "Ohne internen Typ"
+
+#: workbench/logbook/wrapped.py
 msgid "coffee"
 msgstr "Kaffee"
 
@@ -7192,6 +7196,29 @@ msgstr "Und kein Projekt bekam mehr von deiner Zeit: %(hours)s, %(percent)s%% de
 #, python-format
 msgid "Most of your time went to %(project)s though: %(hours)s, %(percent)s%% of your year."
 msgstr "Am meisten Zeit ging aber in %(project)s: %(hours)s, %(percent)s%% deines Jahres."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your role"
+msgstr "Deine Rolle"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(percent)s%% of your hours. No surprise there."
+msgstr "%(percent)s%% deiner Stunden. Keine Überraschung."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "But your secret side job: %(title)s, %(percent)s%%. Who would have thought?"
+msgstr "Aber deine heimliche Nebenrolle: %(title)s, %(percent)s%%. Wer hätte das gedacht?"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Behind the scenes"
+msgstr "Hinter den Kulissen"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "of your hours were internal, %(hours)s in all."
+msgstr "deiner Stunden waren intern, insgesamt %(hours)s."
 
 #: workbench/templates/logbook/wrapped.html
 msgid "Your customers"

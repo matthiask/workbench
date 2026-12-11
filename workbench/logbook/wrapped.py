@@ -18,8 +18,10 @@ from django.utils.translation import gettext as _
 
 from workbench.accounts.models import User
 from workbench.awt.models import Absence
+from workbench.logbook.celebrations import FALLBACK_EMOJI, INTERNAL_TYPE_EMOJIS
 from workbench.logbook.models import LoggedHours
 from workbench.projects.models import Project
+from workbench.services.models import ServiceType
 from workbench.tools.formats import Z1
 
 
@@ -258,8 +260,10 @@ def personal(user, year):
             "created_at",
             "description",
             "hours",
+            "service__effort_type",
             "service__project",
             "service__project__type",
+            "service__project__internal_type__name",
             "service__project__customer__name",
         )
     )
@@ -340,6 +344,8 @@ def personal(user, year):
         "words": word_counter.most_common(5),
         "top_customers": customers.most_common(3),
         "loyal_project": loyal_project(project_weeks, projects, project_info),
+        "roles": roles(entries),
+        "internal": internal(entries, hours),
         "animal": {"key": key, "emoji": emoji, "name": name},
         "animal_text": text,
         "weekdays": [
@@ -364,6 +370,66 @@ def personal(user, year):
             user=user, reason=Absence.VACATION, starts_on__year=year
         ).aggregate(days=Sum("days"))["days"],
         "buddy": buddy(user, year, list(projects)),
+    }
+
+
+def service_type(effort_type, titles):
+    """The service type of an effort type (free text, maybe of an older
+    title), or None for flat rates and services without effort type"""
+    effort_type = effort_type.strip().lower()
+    if not effort_type:
+        return None
+    if effort_type in titles:
+        return titles[effort_type]
+    return next(
+        (
+            title
+            for lower, title in titles.items()
+            if lower.startswith(effort_type) or effort_type.startswith(lower)
+        ),
+        None,
+    )
+
+
+def roles(entries):
+    """Hours per service type, if they cover at least a tenth of the hours"""
+    titles = {
+        title.lower(): title
+        for title in ServiceType.objects.values_list("title", flat=True)
+    }
+    hours = Counter()
+    for e in entries:
+        if title := service_type(e["service__effort_type"], titles):
+            hours[title] += e["hours"]
+    total = sum(hours.values(), Z1)
+    if not total or total < sum((e["hours"] for e in entries), Z1) / 10:
+        return None
+    return [
+        {"title": title, "percent": round(100 * value / total)}
+        for title, value in hours.most_common()
+    ]
+
+
+def internal(entries, hours):
+    """Hours on internal projects by their internal type"""
+    by_type = Counter()
+    for e in entries:
+        if e["service__project__type"] == Project.INTERNAL:
+            by_type[e["service__project__internal_type__name"]] += e["hours"]
+    if not by_type:
+        return None
+    total = sum(by_type.values(), Z1)
+    return {
+        "hours": total,
+        "percent": round(100 * total / hours),
+        "types": [
+            {
+                "name": name or _("Without internal type"),
+                "emoji": INTERNAL_TYPE_EMOJIS.get(name, FALLBACK_EMOJI),
+                "hours": value,
+            }
+            for name, value in by_type.most_common()
+        ],
     }
 
 

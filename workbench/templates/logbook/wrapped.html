@@ -99,6 +99,44 @@
           </section>
         {% endif %}
 
+        {% if stats.roles %}
+          <section class="wb-wrapped-card wb-wrapped-8">
+            <p class="wb-wrapped-kicker">{% translate "Your role" %}</p>
+            <p class="wb-wrapped-huge wb-wrapped-long">{{ stats.roles.0.title }}</p>
+            <p class="wb-wrapped-big">
+              {% blocktranslate with percent=stats.roles.0.percent %}{{ percent }}% of your hours. No surprise there.{% endblocktranslate %}
+            </p>
+            {% if stats.roles|length > 1 %}
+              <p>
+                {% blocktranslate with title=stats.roles.1.title percent=stats.roles.1.percent %}But your secret side job: {{ title }}, {{ percent }}%. Who would have thought?{% endblocktranslate %}
+              </p>
+              <ol class="wb-wrapped-list">
+                {% for role in stats.roles|slice:":5" %}
+                  <li><strong>{{ role.title }}</strong> <span>{{ role.percent }}%</span></li>
+                {% endfor %}
+              </ol>
+            {% endif %}
+          </section>
+        {% endif %}
+
+        {% if stats.internal %}
+          <section class="wb-wrapped-card wb-wrapped-3">
+            <p class="wb-wrapped-kicker">{% translate "Behind the scenes" %}</p>
+            <p class="wb-wrapped-huge">{{ stats.internal.percent }}%</p>
+            <p class="wb-wrapped-big">
+              {% blocktranslate with hours=stats.internal.hours|hours %}of your hours were internal, {{ hours }} in all.{% endblocktranslate %}
+            </p>
+            <ul class="wb-wrapped-list wb-wrapped-emoji-list">
+              {% for type in stats.internal.types|slice:":5" %}
+                <li>
+                  <span aria-hidden="true">{{ type.emoji }}</span> <strong>{{ type.name }}</strong> <span
+                  >{{ type.hours|hours }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
+
         {% if stats.top_customers %}
           <section class="wb-wrapped-card wb-wrapped-6">
             <p class="wb-wrapped-kicker">{% translate "Your customers" %}</p>

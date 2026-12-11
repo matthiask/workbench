@@ -944,6 +944,8 @@ Code: `workbench/management/commands/workload.py`.
 - Hours, entries and days with entries; the longest day (most hours), the busiest day (most entries). Days over 12 h get a hint that they may be a few days logged at once.
 - Words: the descriptions split into words of at least four letters, numbers and German and English stop words left out (`words()`).
 - Projects and customers leave out internal projects: the loyal project has entries in the most ISO weeks (ties: more entries), the top project the most hours; customers are counted by entries.
+- Role: hours per service type (`roles()`). Services only keep the effort type as free text, it is matched with the service types' titles (case-insensitively, else the title it begins or which begins it, for older titles); flat rates and services without effort type are left out, and the card too when less than a tenth of the hours remain. Shares are of the matched hours.
+- Behind the scenes: hours on internal projects, their share of all hours and per internal type (`internal()`), with the internal types' emojis of the celebrations.
 - Logging habits use `created_at` in Zurich time: the most frequent hour, the share logged on `rendered_on` or before, the largest delay in days. Streak: the longest run of weekdays with entries, weekends neither count nor break it.
 - Soul animal, the first rule which applies (`ANIMALS`): squirrel (≥ 30% logged three or more days later), owl (≥ 15% logged from 19 to 5 o'clock), rooster (≥ 10% from 5 to 8 o'clock), beaver (≥ 35% of the entries on one project, internal ones included), hummingbird (≥ 6.5 projects per day with entries), ant (streak ≥ 30), else dolphin.
 - Buddy: the active user with entries on the most of the person's projects in the year (ties: more entries).

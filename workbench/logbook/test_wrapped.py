@@ -7,7 +7,8 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.logbook import wrapped
-from workbench.projects.models import Project
+from workbench.projects.models import InternalType, Project
+from workbench.services.models import ServiceType
 
 
 class WrappedTest(TestCase):
@@ -45,8 +46,14 @@ class WrappedTest(TestCase):
         user = factories.UserFactory.create()
         buddy = factories.UserFactory.create()
         project = factories.ProjectFactory.create()
-        internal = factories.ProjectFactory.create(type=Project.INTERNAL)
-        service = factories.ServiceFactory.create(project=project)
+        internal = factories.ProjectFactory.create(
+            type=Project.INTERNAL,
+            internal_type=InternalType.objects.create(name="Outreach", percentage=10),
+        )
+        ServiceType.objects.create(title="Programmierung & IT", hourly_rate=150)
+        service = factories.ServiceFactory.create(
+            project=project, effort_type="Programmierung", effort_rate=150
+        )
         internal_service = factories.ServiceFactory.create(project=internal)
 
         for day in [dt.date(2026, 3, 2), dt.date(2026, 3, 9)]:
@@ -96,6 +103,18 @@ class WrappedTest(TestCase):
         self.assertEqual(stats["vacation_days"], 5)
         self.assertEqual(stats["buddy"], {"user": buddy, "projects": 1})
         self.assertEqual(stats["first"]["rendered_on"], dt.date(2026, 3, 2))
+        # Older effort types match the service type they begin
+        self.assertEqual(
+            stats["roles"], [{"title": "Programmierung & IT", "percent": 100}]
+        )
+        self.assertEqual(
+            stats["internal"],
+            {
+                "hours": Decimal("1.5"),
+                "percent": 27,
+                "types": [{"name": "Outreach", "emoji": "📣", "hours": Decimal("1.5")}],
+            },
+        )
 
         self.assertIsNone(wrapped.personal(user, 2024))
 
@@ -107,6 +126,17 @@ class WrappedTest(TestCase):
         sayings = wrapped.sayings(stats, 2026, seed="x")
         self.assertEqual(sayings, wrapped.sayings(stats, 2026, seed="x"))
         self.assertTrue(any(buddy.get_full_name() in s for s in sayings))
+
+    def test_service_type(self):
+        """Effort types without service type (flat rates) are left out"""
+        titles = {
+            "beratung": "Beratung",
+            "design, illustration": "Design, Illustration",
+        }
+        self.assertEqual(wrapped.service_type("Beratung", titles), "Beratung")
+        self.assertEqual(wrapped.service_type("Design", titles), "Design, Illustration")
+        self.assertIsNone(wrapped.service_type("Pauschalsatz", titles))
+        self.assertIsNone(wrapped.service_type("", titles))
 
     def test_animal(self):
         """People logging late in the evening are owls"""
