@@ -466,7 +466,9 @@ class CleanupTest(TestCase):
         response = self.client.get("/cleanup/?user=-1")
         self.assertContains(
             response,
-            "Acquisition work belongs on an internal project, internal type Outreach.",
+            "Acquisition work belongs on an internal project, internal type"
+            " Outreach. Ongoing work invoiced by effort is of type"
+            " &quot;Maintenance&quot;.",
         )
         self.assertContains(
             response, f"{accepted.urls['createinvoice']}?type=down-payment"

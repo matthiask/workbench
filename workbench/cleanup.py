@@ -269,12 +269,18 @@ def down_payment_missing(owner):
 
 
 def acquisition():
-    """Acquisition happens on internal projects of an outreach type"""
+    """Acquisition happens on internal projects of an outreach type, ongoing
+    work invoiced by effort on maintenance projects"""
     if type := InternalType.objects.filter(is_outreach=True).first():
-        return _(
+        internal = _(
             "Acquisition work belongs on an internal project, internal type %(type)s."
         ) % {"type": type.name}
-    return _("Acquisition work belongs on an internal project.")
+    else:
+        internal = _("Acquisition work belongs on an internal project.")
+    maintenance = _('Ongoing work invoiced by effort is of type "%(type)s".') % {
+        "type": dict(Project.TYPE_CHOICES)[Project.MAINTENANCE]
+    }
+    return f"{internal} {maintenance}"
 
 
 def _down_payment(project):

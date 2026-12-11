@@ -44,7 +44,8 @@ at least 500 of logged work isn't).
 
 The clean-up page lists orders with logged hours but without budgeted
 hours or costs, which are in the red right away: add a service with a
-budget, or make the project internal if it's acquisition. Budget
+budget, make the project internal if it's acquisition, or maintenance
+for ongoing work invoiced by effort. Budget
 transfers covering 90% of the logged work count as budget.
 
 ## Closing a project
