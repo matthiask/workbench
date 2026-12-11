@@ -35,23 +35,16 @@ the Gantt chart, ready to close ignoring open deals with their decision
 ahead, discarding sent offers from the clean-up, invoices dated after
 today in the projected vs. invoiced chart) and decided the rest, below.
 
-Untested risks of round 34 (low):
-- Invoices: sent invoices dated later keep projects in "maintenance not
-  invoiced" and off "ready to close" until their date (budget statistics
-  cut off today); a recurring invoice ending mid-period invoices the whole
-  last period; assigning a payment to an invoice marked paid by hand keeps
-  its `closed_on` and adds no payment details; existing projections of
-  closed projects can still be edited, without effect.
-- Offers and deals: `ServiceMoveForm` POSTs moving services bound to an
-  offer; the status dialog accepts `?status=15` (service group) from an
-  edited URL; offers accepted with `closed_on` far ahead don't warn
-  (deals do); which Monday mail sections bookkeeping recipients without
-  CONTROLLING get; `close()` passing offers re-accepted by
-  `discard_offers_in_preparation()` to `deals_settled_by()`.
-- Planning: moving planned work to its own project in the batch update
-  drops its offer and milestone; the closing task with a declined offer
-  and future planned work; the Gantt chart's sheet names and "KW" aren't
-  translated.
+The untested risks of round 34 have been tested (2026-12-11): fixed were
+moving planned work to its own project in the batch update (it lost its
+offer and milestone), the closing task declining deals of offers it
+accepted again, the clean-up's maintenance not invoiced and ready to
+close with invoices dated later this month, and the Gantt chart's sheet
+names (translated). Fine as they were: services bound to offers can't be
+moved (also not by POST or the API), bookkeeping without CONTROLLING
+gets only the deals in the Monday mail, the closing task keeps projects
+with future planned work open, existing projections of closed projects
+stay editable (reopening counts them again).
 
 ## Decided
 
@@ -94,6 +87,11 @@ Untested risks of round 34 (low):
 
 ### Invoices and payments
 
+- The end date of a recurring invoice cancels the auto-renewal: the
+  period running on it is invoiced in full (decided 2026-12-11; the
+  status and the warning about invoices created already say so).
+- Payments assigned to invoices marked as paid by hand set the payment
+  date to their value date and add their details (decided 2026-12-11).
 - Invoicing an offer selects optional services with logged work as
   offered, like the others (maybe the customer ordered the option); a
   hint below "as offered" says that the option may not have been ordered
@@ -236,6 +234,10 @@ Untested risks of round 34 (low):
 
 ### Offers, deals, projects and services
 
+- Sent offers may become service groups (in the offer form, not the
+  status dialog), with a warning; closed ones with the warning about
+  their closing date (decided 2026-12-11). Accepting or declining more
+  than three months ahead warns, like deals.
 - Sent offers with "work completed" stay out of the clean-up and keep
   their project off "ready to close"; closing old projects declines them
   (decided 2026-12-11, completed work hides offers on purpose).
