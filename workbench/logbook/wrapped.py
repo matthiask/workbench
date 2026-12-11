@@ -520,8 +520,10 @@ def sayings(stats, year, seed):
         "animal": stats["animal"]["name"],
         "weekday": stats["chopped_weekday"],
         "customer": stats["customers"][0] if stats["customers"] else "",
-        # The first name
-        "buddy": stats["buddy"].get_full_name().split()[0] if stats["buddy"] else "",
+        # The first name, if there is one
+        "buddy": next(iter(stats["buddy"].get_full_name().split()), "")
+        if stats["buddy"]
+        else "",
         "streak": stats["streak"],
     }
     templates = [

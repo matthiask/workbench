@@ -119,6 +119,10 @@ class WrappedTest(TestCase):
         first_name = buddy.get_full_name().split()[0]
         self.assertTrue(any(first_name in s for s in sayings), sayings)
 
+        # Buddies without name are left out of the sayings
+        stats["buddy"]._full_name = ""
+        self.assertTrue(wrapped.sayings(stats, 2026, seed="x"))
+
     def test_internal(self):
         """The internal type where someone went furthest beyond the average,
         without the catch-all with the most hours company-wide"""
