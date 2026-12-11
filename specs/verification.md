@@ -27,9 +27,6 @@ employment duration, Wrapped with an empty buddy name or an internal type
 on a project which isn't internal, expired sessions in dialogs (back to
 the page behind the dialog) and ready to close with costs only.
 
-Still untested (low): Workbench Wrapped reads all of the year's entries
-of the company per view, uncached (December and January only).
-
 ## Decided
 
 ### Users
@@ -478,6 +475,9 @@ of the company per view, uncached (December and January only).
 
 ### Time: logbook, timer, absences, working time
 
+- Workbench Wrapped reads all of the year's entries of the company per
+  view, uncached: fine for December and January (decided 2026-12-11;
+  extracting the words with SQL would be the way to make it faster).
 - Workbench Wrapped's logging habits take `created_at`: entries created
   in batches (API, `wb`, agents) skew them, fine for a card shown a few
   weeks a year (decided 2026-12-11).
