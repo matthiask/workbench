@@ -124,7 +124,8 @@ class DealQuerySet(SearchQuerySet):
         ``shared``, those of people who left (``user=None``: only those);
         deals of closed projects are listed on their own
         (``projects_closed()``), decisions due later than in four weeks
-        aren't listed yet"""
+        aren't listed yet; decisions long overdue are, whatever the
+        probability: open deals count in the funnel until they're closed"""
         return (
             self
             ._of(user=user, shared=shared, everyone=everyone)
@@ -132,14 +133,6 @@ class DealQuerySet(SearchQuerySet):
                 Q(status=Deal.OPEN),
                 Q(decision_expected_on__isnull=True)
                 | Q(decision_expected_on__lte=in_days(28)),
-                Q(probability__gte=Deal.HIGH)
-                | (
-                    Q(probability__lt=Deal.HIGH)
-                    & (
-                        Q(decision_expected_on__isnull=True)
-                        | Q(decision_expected_on__gte=in_days(-90))
-                    )
-                ),
             )
             .exclude(pk__in=self.projects_closed().values("pk"))
             .select_related("owned_by")

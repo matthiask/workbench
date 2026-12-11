@@ -196,6 +196,17 @@ class CleanupTest(TestCase):
             list(Deal.objects.maybe_actionable(user=user)), [overdue, newer, later]
         )
 
+        # Decisions long overdue are listed too, whatever their probability:
+        # the deal has to be closed or its decision postponed
+        long_overdue = factories.DealFactory.create(
+            owned_by=user, probability=Deal.LOW, decision_expected_on=in_days(-200)
+        )
+        self.assertEqual(
+            list(Deal.objects.maybe_actionable(user=user)),
+            [long_overdue, overdue, newer, later],
+        )
+        long_overdue.delete()
+
         sent = factories.InvoiceFactory.create(
             subtotal=100,
             owned_by=user,
