@@ -1028,7 +1028,7 @@ Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 
 
 ## Clean-up
 
-Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. Mondays, active users with recommendations get them by mail (`send_cleanup_mails()`, fairy tasks), without the old projects, which have their own mail; the people with BOOKKEEPING (else the admins) also get those of inactive users. `workbench/cleanup.py`
+Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. Mondays, active users with recommendations get them by mail (`send_cleanup_mails()`, fairy tasks), without the old projects, which have their own mail; the people with BOOKKEEPING (else the admins) also get those of inactive users. A failing mail doesn't stop the others (the task fails afterwards). `workbench/cleanup.py`
 Answers: what to settle next, with the action settling it.
 
 Sections need the feature of the viewer and of the user (CONTROLLING unless noted); projects of people who left go to "inactive users". In this order:

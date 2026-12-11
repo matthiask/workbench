@@ -1,6 +1,8 @@
 import datetime as dt
+from unittest import mock
 
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -834,3 +836,21 @@ class CleanupTest(TestCase):
         with override("de"):
             send_cleanup_mails(today=monday())
         self.assertIn("Down payment missing", mail.outbox[0].body)
+
+    def test_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent"""
+        failed = factories.OfferFactory.create().owned_by
+        sent = factories.OfferFactory.create().owned_by
+        send = EmailMessage.send
+
+        def fail_for_failed(message, *args, **kwargs):
+            if message.to == [failed.email]:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            send_cleanup_mails(today=monday())
+        self.assertEqual([message.to for message in mail.outbox], [[sent.email]])

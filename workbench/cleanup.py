@@ -822,29 +822,42 @@ def send_cleanup_mails(*, today=None):
         return
     responsible = User.objects.bookkeeping_or_admins()
     via_admins = not User.objects.with_feature(FEATURES.BOOKKEEPING)
+    error = None
     for user in User.objects.active():
-        # The sections' titles and notes too
-        with override(user.language):
-            rows = _mailed(sections(user, viewer=user))
-            left = _mailed(sections(None, viewer=user)) if user in responsible else []
-            if not rows and not left:
-                continue
-            render_mail(
-                "cleanup_mail",
-                {
-                    "user": user,
-                    "sections": rows,
-                    "count": count(rows),
-                    "url": reverse("cleanup") + "?user=-1",
-                    "left": left,
-                    "left_count": count(left),
-                    "left_url": reverse("cleanup") + "?user=0",
-                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
-                    if left and via_admins
-                    else "",
-                },
-                to=[user.email],
-            ).send()
+        try:
+            _send_cleanup_mail(
+                user, responsible=user in responsible, via_admins=via_admins
+            )
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards
+            error = error or exc
+    if error:
+        raise error
+
+
+def _send_cleanup_mail(user, *, responsible, via_admins):
+    # The sections' titles and notes too
+    with override(user.language):
+        rows = _mailed(sections(user, viewer=user))
+        left = _mailed(sections(None, viewer=user)) if responsible else []
+        if not rows and not left:
+            return
+        render_mail(
+            "cleanup_mail",
+            {
+                "user": user,
+                "sections": rows,
+                "count": count(rows),
+                "url": reverse("cleanup") + "?user=-1",
+                "left": left,
+                "left_count": count(left),
+                "left_url": reverse("cleanup") + "?user=0",
+                "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                if left and via_admins
+                else "",
+            },
+            to=[user.email],
+        ).send()
 
 
 def _mailed(rows):
