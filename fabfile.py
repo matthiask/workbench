@@ -1,7 +1,7 @@
 import fh_fablib as fl
 
 
-fl.require("1.0.20261203")
+fl.require("1.0.20261210")
 fl.config.update(
     app="workbench",
     domain="workbench.feinheit.ch",
