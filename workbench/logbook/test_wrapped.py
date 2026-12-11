@@ -224,6 +224,7 @@ class WrappedTest(TestCase):
         response = self.client.get("/logbook/wrapped/2025/")
         self.assertNotContains(response, "data-wrapped")
         self.assertContains(response, "logged anything in 2025")
+        self.assertEqual(self.client.get("/logbook/wrapped/10000/").status_code, 404)
 
         with travel("2026-12-11 12:00"):
             self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")

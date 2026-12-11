@@ -1,3 +1,6 @@
+import datetime as dt
+
+from django.http import Http404
 from django.shortcuts import redirect, render
 
 from workbench.logbook import wrapped as w
@@ -41,6 +44,8 @@ def create(request, *, viewname, title):
 
 def wrapped(request, year=None):
     year = year or w.default_year()
+    if not dt.MINYEAR <= year <= dt.MAXYEAR:
+        raise Http404
     stats = w.personal(request.user, year)
     return render(
         request,
