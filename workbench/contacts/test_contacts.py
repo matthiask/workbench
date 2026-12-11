@@ -1342,8 +1342,8 @@ class ContactsTest(TestCase):
         self.assertRedirects(response, person.urls["list"])
         self.assertEqual(Person.objects.count(), 0)
 
-        person = factories.PersonFactory.create()
-        factories.ProjectFactory.create(contact=person)
+        person = factories.PersonFactory.create(family_name="Zyxwvu")
+        project = factories.ProjectFactory.create(contact=person)
         response = self.client.post(person.urls["delete"])
         self.assertContains(response, "lose-contact")
         self.assertContains(response, "is the contact of 1 project")
@@ -1352,6 +1352,9 @@ class ContactsTest(TestCase):
         )
         self.assertRedirects(response, person.urls["list"])
         self.assertFalse(Person.objects.filter(pk=person.pk).exists())
+        # The name of the deleted contact isn't found anymore
+        self.assertEqual(list(Project.objects.search("Zyxwvu")), [])
+        self.assertEqual(list(Project.objects.search(project.title)), [project])
 
         person = factories.PersonFactory.create()
         factories.UserFactory.create(person=person)

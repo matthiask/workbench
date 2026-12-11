@@ -597,17 +597,38 @@ class Person(Model):
             )
         )
 
-    def refresh_related_fts(self):
-        """The search texts of related objects contain the name"""
+    def _related_fts(self):
+        """The related objects whose search texts contain the name"""
         from workbench.deals.models import Deal
         from workbench.invoices.models import Invoice
         from workbench.offers.models import Offer
         from workbench.projects.models import Project
 
-        refresh_fts(Project.objects.filter(contact=self))
-        refresh_fts(Offer.objects.filter(project__contact=self))
-        refresh_fts(Deal.objects.filter(contact=self))
-        refresh_fts(Invoice.objects.filter(contact=self))
+        return [
+            Project.objects.filter(contact=self),
+            Offer.objects.filter(project__contact=self),
+            Deal.objects.filter(contact=self),
+            Invoice.objects.filter(contact=self),
+        ]
+
+    def refresh_related_fts(self):
+        """The search texts of related objects contain the name"""
+        for queryset in self._related_fts():
+            refresh_fts(queryset)
+
+    def delete(self, *args, **kwargs):
+        # The deleted name shouldn't be found in the objects it was the
+        # contact of anymore
+        related = [
+            (queryset.model, list(queryset.values_list("pk", flat=True)))
+            for queryset in self._related_fts()
+        ]
+        result = super().delete(*args, **kwargs)
+        for model, pks in related:
+            refresh_fts(model.objects.filter(pk__in=pks))
+        return result
+
+    delete.alters_data = True
 
     def save(self, *args, **kwargs):
         renamed = (
