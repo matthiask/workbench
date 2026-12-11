@@ -1036,6 +1036,7 @@ Sections need the feature of the viewer and of the user (CONTROLLING unless note
 | Section | Computation |
 |---|---|
 | Down payment missing | Open orders (`ORDER`) of the user without invoice (cancelled ones don't count) with Σ accepted offers' `total_excl_tax` > 0 or Σ logged hours > 0. Sorted by accepted total, then hours. Without accepted offers the note suggests an internal project (acquisition) and links the project form. |
+| Orders without budget | Open orders of the user with logged hours but no budgeted service (`Service.objects.budgeted()`: not optional, offer not declined, discarded or a budget retainer) with `service_hours` or `service_cost` > 0: their hours count as overdrawn. |
 | Work started, offer not accepted | The user's offers of the offers section (sent or in preparation, open project, work not completed; also those of listed deals) with Σ logged hours on their services > 0; left out of the offers section. |
 | Projected invoices overdue | PROJECTED_GROSS_MARGIN. Open external projects of the user: Σ of the [projected gross margin](#projected-gross-margin) months before the current month ≥ 500. |
 | Projected invoices missing | PROJECTED_GROSS_MARGIN. Open external projects of the user with accepted offers: max(max(offered GM − invoiced GM, 0) − projected-not-invoiced delta, 0) ≥ 500, the per-project `not_in_planned_invoicing_excl_tax` of the [cash data API](#cash-data-api-no-web-ui-label). |

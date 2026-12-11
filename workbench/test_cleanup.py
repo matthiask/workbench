@@ -12,6 +12,7 @@ from workbench.cleanup import (
     projections_missing,
     projections_overdue,
     ready_to_close,
+    without_budget,
     work_started,
 )
 from workbench.deals.models import Deal
@@ -599,3 +600,39 @@ class CleanupTest(TestCase):
         project.type = Project.MAINTENANCE
         project.save()
         self.assertEqual(ready_to_close(user), [])
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_without_budget(self):
+        """Orders with hours but without budgeted hours or costs"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        service = factories.ServiceFactory.create(project=project)
+        self.assertEqual(list(without_budget(user)), [])
+
+        factories.LoggedHoursFactory.create(service=service, hours=4)
+        self.assertEqual(list(without_budget(user)), [project])
+
+        # Optional services aren't a budget
+        budget = factories.ServiceFactory.create(
+            project=project, effort_hours=10, is_optional=True
+        )
+        self.assertEqual(list(without_budget(user)), [project])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(response, "4.0h logged, nothing budgeted.")
+        self.assertContains(response, project.urls["createservice"])
+
+        budget.is_optional = False
+        budget.save()
+        self.assertEqual(list(without_budget(user)), [])
+
+        budget.effort_hours = None
+        budget.cost = 500
+        budget.save()
+        self.assertEqual(list(without_budget(user)), [])
+
+        project.type = Project.INTERNAL
+        project.save()
+        budget.delete()
+        self.assertEqual(list(without_budget(user)), [])

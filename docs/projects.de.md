@@ -43,6 +43,11 @@ Zusammenführen mit einer Leistung, auf der nicht mehr erfasst werden
 kann: Danach könnte niemand mehr auf dieser Arbeit erfassen.
 Verrechnete Leistungen lassen sich nicht löschen.
 
+Die Seite «Aufräumen» führt Aufträge mit erfassten Stunden, aber ohne
+budgetierte Stunden oder Kosten auf, die sofort im Minus sind: Füge eine
+Leistung mit Budget hinzu, oder mache das Projekt intern, wenn es Akquise
+ist.
+
 ## Ein Projekt schliessen
 
 Wähle «Projekt schliessen» im Menü des Projekts, oder setze «Geschlossen

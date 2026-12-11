@@ -21,7 +21,7 @@ from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
-from workbench.projects.models import Project
+from workbench.projects.models import Project, Service
 from workbench.reporting.cash_data_api import not_in_planned_invoicing
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
@@ -287,6 +287,50 @@ def _projections_overdue(project):
     )
 
 
+def without_budget(owner):
+    """Open orders with logged hours but without budgeted hours or costs:
+    their hours count as overdrawn right away"""
+    return (
+        Project.objects
+        .open()
+        .filter(
+            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            type=Project.ORDER,
+        )
+        .filter(Exists(LoggedHours.objects.filter(service__project=OuterRef("pk"))))
+        .exclude(
+            Exists(
+                Service.objects
+                .budgeted()
+                .filter(project=OuterRef("pk"))
+                .filter(Q(service_hours__gt=0) | Q(service_cost__gt=0))
+            )
+        )
+        .annotate(
+            logged=_sum_per_project(
+                LoggedHours.objects.all(), "service__project", "hours", Z1
+            )
+        )
+        .select_related("owned_by")
+        .order_by("-logged", "pk")
+    )
+
+
+def _without_budget(project):
+    return item(
+        project,
+        note=_(
+            "%(hours)s logged, nothing budgeted. Acquisition work belongs on an"
+            " internal project."
+        )
+        % {"hours": hours(project.logged)},
+        actions=[
+            action(_("Add service"), project.urls["createservice"]),
+            action(_("Update"), project.urls["update"], modal=False),
+        ],
+    )
+
+
 # Projects without hours for this long and nothing left to invoice can be
 # closed (old projects are closed after 60 days by themselves)
 READY_TO_CLOSE_DAYS = 21
@@ -455,6 +499,13 @@ def sections(owner, *, viewer):
                 _down_payment,
             ),
             _section(
+                "without-budget",
+                _("Orders without budget"),
+                Project.urls["list"],
+                without_budget(owner),
+                _without_budget,
+            ),
+            _section(
                 "work-started",
                 _("Work started, offer not accepted"),
                 Offer.urls["list"],
@@ -524,6 +575,7 @@ def sections(owner, *, viewer):
 # The order of the sections, the important ones first
 KEYS = [
     "down-payments",
+    "without-budget",
     "work-started",
     "projections-overdue",
     "projections-missing",

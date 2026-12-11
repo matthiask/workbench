@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:00+0100\n"
+"POT-Creation-Date: 2026-12-11 10:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1269,6 +1269,15 @@ msgstr "In vergangenen Monaten geplant, nicht verrechnet: %(amount)s"
 
 #: workbench/cleanup.py
 #, python-format
+msgid "%(hours)s logged, nothing budgeted. Acquisition work belongs on an internal project."
+msgstr "%(hours)s erfasst, nichts budgetiert. Akquise gehört auf ein internes Projekt."
+
+#: workbench/cleanup.py workbench/templates/projects/project_detail.html
+msgid "Add service"
+msgstr "Leistung hinzufügen"
+
+#: workbench/cleanup.py
+#, python-format
 msgid "No hours since %(date)s"
 msgstr "Keine Stunden seit %(date)s"
 
@@ -1299,6 +1308,10 @@ msgstr "Geplanter Umsatz fehlt"
 #: workbench/cleanup.py
 msgid "Down payment missing"
 msgstr "Anzahlung fehlt"
+
+#: workbench/cleanup.py
+msgid "Orders without budget"
+msgstr "Aufträge ohne Budget"
 
 #: workbench/cleanup.py
 msgid "Work started, offer not accepted"
@@ -7857,10 +7870,6 @@ msgstr "Das Total der geplanten Rechnungen ist nicht hoch genug, um die erfasste
 #: workbench/templates/projects/project_detail.html
 msgid "Related deals"
 msgstr "Verbundene Geschäfte"
-
-#: workbench/templates/projects/project_detail.html
-msgid "Add service"
-msgstr "Leistung hinzufügen"
 
 #: workbench/templates/projects/project_detail.html
 msgid "Expand all"

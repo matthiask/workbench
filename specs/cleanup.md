@@ -66,7 +66,9 @@ New:
 - **Order without hours budget**: orders with hours on services without
   service hours and outside of offers: they count as overdrawn hours in
   the key figures. Action: edit the service (add hours) or make the project
-  a maintenance project.
+  a maintenance project. (Done as orders with hours and no budgeted
+  service with hours or costs: add a service, or make it internal if it's
+  acquisition.)
 - **Reminder without address**: overdue invoices whose contact has no email
   address, so reminders can't be sent. Action: edit the contact.
 

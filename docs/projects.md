@@ -38,6 +38,10 @@ doesn't allow logging anymore: nobody could log on the work afterwards.
 Services which have
 been invoiced can't be deleted.
 
+The clean-up page lists orders with logged hours but without budgeted
+hours or costs, which are in the red right away: add a service with a
+budget, or make the project internal if it's acquisition.
+
 ## Closing a project
 
 Choose "Close project" in the project's menu, or set "closed on" in the
