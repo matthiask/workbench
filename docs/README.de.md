@@ -35,8 +35,8 @@ die auf einen Entscheid warten, provisorische geplante Arbeit, Rechnungen
 in Vorbereitung oder überfällige, alte Projekte und mehr. Die Seite
 «Aufräumen» führt sie mit den Aktionen auf, die sie erledigen, meist als
 Dialoge (eine Offerte akzeptieren, ein Projekt schliessen). Wähle eine
-andere Person, um ihr auszuhelfen, oder «Ausgetretene Mitarbeiter:innen»
-für das, worum sich sonst niemand kümmert.
+andere Person, um ihr auszuhelfen, «Inaktive Mitarbeiter:innen» für das,
+was Ausgetretene hinterlassen, oder alle.
 
 ## Was Workbench nicht macht
 

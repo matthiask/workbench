@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
+from workbench.accounts.models import User
 from workbench.awt.models import Absence
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, RecurringInvoice
@@ -185,6 +186,34 @@ def sections(owner, *, viewer):
         )
     )
     return [row for row in rows if row["items"]]
+
+
+# The order of sections(), also when merging
+KEYS = [
+    "planned-work",
+    "deals",
+    "deals-closed-projects",
+    "offers",
+    "invoices",
+    "recurring-invoices",
+    "unconfirmed-absences",
+    "old-projects",
+]
+
+
+def all_sections(*, viewer):
+    """Everyone's recommendations, each object once"""
+    merged = {}
+    for owner in [*User.objects.active(), None]:
+        for section in sections(owner, viewer=viewer):
+            if row := merged.get(section["key"]):
+                seen = {item["object"] for item in row["items"]}
+                row["items"].extend(
+                    item for item in section["items"] if item["object"] not in seen
+                )
+            else:
+                merged[section["key"]] = section
+    return sorted(merged.values(), key=lambda section: KEYS.index(section["key"]))
 
 
 def count(sections):

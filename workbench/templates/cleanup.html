@@ -12,17 +12,7 @@
       <h1 class="mb-0 min-w-0">{% translate 'Clean-up' %}</h1>
     </div>
     <form method="get" class="form-search" data-autosubmit>
-      <select name="owner" class="form-select" aria-label="{% translate 'Responsible' %}">
-        {% for user in users %}
-          <option
-            value="{% if user != request.user %}{{ user.pk }}{% endif %}"
-            {% if user == owner %}selected{% endif %}
-          >
-            {{ user }}
-          </option>
-        {% endfor %}
-        <option value="left" {% if not owner %}selected{% endif %}>{% translate 'People who left' %}</option>
-      </select>
+      {{ owner_select }}
     </form>
 
     {% for section in sections %}

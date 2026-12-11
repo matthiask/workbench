@@ -3,6 +3,7 @@ import operator
 from functools import reduce
 from urllib.parse import urlencode
 
+from django import forms
 from django.apps import apps
 from django.contrib import messages
 from django.db import connections
@@ -127,21 +128,31 @@ def start(request):
 
 
 def cleanup_page(request):
-    owner = request.user
-    if (value := request.GET.get("owner")) == "left":
-        owner = None
-    elif value:
+    """``user``: an active user's ID, ``-1`` for oneself, ``0`` for people
+    who left, everyone if empty"""
+    value = request.GET.get("user", "")
+    choices = User.objects.choices(collapse_inactive=True, myself=True)
+    if not value:
+        sections = cleanup.all_sections(viewer=request.user)
+    elif value == "0":
+        sections = cleanup.sections(None, viewer=request.user)
+    elif value == "-1":
+        sections = cleanup.sections(request.user, viewer=request.user)
+    else:
         try:
             owner = User.objects.active().get(pk=value)
         except User.DoesNotExist, ValueError:
             raise Http404 from None
+        sections = cleanup.sections(owner, viewer=request.user)
     return render(
         request,
         "cleanup.html",
         {
-            "owner": owner,
-            "sections": cleanup.sections(owner, viewer=request.user),
-            "users": User.objects.active(),
+            "owner_select": forms.Select(
+                choices=choices,
+                attrs={"class": "form-select", "aria-label": _("Responsible")},
+            ).render("user", value),
+            "sections": sections,
         },
     )
 

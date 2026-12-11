@@ -34,32 +34,38 @@ class CleanupTest(TestCase):
         self.assertContains(response, ">2</span>")
         self.assertContains(response, "clean-up actions")
 
-        response = self.client.get("/cleanup/")
+        response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, f"{deal.urls['set_status']}?status=20")
         self.assertContains(response, f"{offer.urls['set_status']}?status=30")
         self.assertContains(response, f"{offer.urls['set_status']}?status=40")
 
         other = factories.UserFactory.create()
-        response = self.client.get(f"/cleanup/?owner={other.pk}")
+        response = self.client.get(f"/cleanup/?user={other.pk}")
         self.assertContains(response, "Nothing to clean up.")
         self.client.force_login(other)
         response = self.client.get("/")
         self.assertNotContains(response, "clean-up action")
         self.assertContains(response, "Clean-up")
-        response = self.client.get(f"/cleanup/?owner={user.pk}")
+        response = self.client.get(f"/cleanup/?user={user.pk}")
         self.assertContains(response, offer.get_absolute_url())
 
         user.is_active = False
         user.save()
-        response = self.client.get("/cleanup/?owner=left")
+        response = self.client.get("/cleanup/?user=0")
         self.assertContains(response, deal.get_absolute_url())
         # Offers go to the owner of their project
         self.assertNotContains(response, offer.get_absolute_url())
-        response = self.client.get(f"/cleanup/?owner={offer.project.owned_by.pk}")
+        response = self.client.get(f"/cleanup/?user={offer.project.owned_by.pk}")
         self.assertContains(response, offer.get_absolute_url())
-        self.assertEqual(self.client.get(f"/cleanup/?owner={user.pk}").status_code, 404)
-        self.assertEqual(self.client.get("/cleanup/?owner=x").status_code, 404)
+        self.assertEqual(self.client.get(f"/cleanup/?user={user.pk}").status_code, 404)
+        self.assertEqual(self.client.get("/cleanup/?user=x").status_code, 404)
+
+        # Everyone: each object once
+        response = self.client.get("/cleanup/?user=")
+        self.assertContains(response, f'href="{deal.get_absolute_url()}"', count=1)
+        self.assertContains(response, f'href="{offer.get_absolute_url()}"', count=1)
         self.assertRedirects(self.client.get("/needs-action/"), "/cleanup/")
+        self.assertContains(self.client.get("/"), "/cleanup/?user=-1")
 
     def test_provisional_planned_work(self):
         """Provisional work of closed projects isn't actionable anymore, work
@@ -79,13 +85,13 @@ class CleanupTest(TestCase):
         )
         work.offer = offer
         work.save()
-        response = self.client.get("/cleanup/")
+        response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, work.get_absolute_url())
         self.assertContains(response, '<span class="badge text-bg-danger">Declined')
 
         work.project.closed_on = dt.date.today()
         work.project.save()
-        response = self.client.get("/cleanup/")
+        response = self.client.get("/cleanup/?user=-1")
         self.assertNotContains(response, work.get_absolute_url())
 
     def test_offers(self):
@@ -215,7 +221,7 @@ class CleanupTest(TestCase):
         self.client.force_login(user)
         rows = {
             section["key"]: {item["object"] for item in section["items"]}
-            for section in self.client.get("/cleanup/").context["sections"]
+            for section in self.client.get("/cleanup/?user=-1").context["sections"]
         }
         self.assertEqual(rows["deals-closed-projects"], {stale, maintenance})
         self.assertEqual(rows["deals"], {running, empty})
@@ -339,12 +345,12 @@ class CleanupTest(TestCase):
         factories.OfferFactory.create(owned_by=boss, title="Secret offer title")
         absence = factories.AbsenceFactory.create(reason=Absence.PAID)
         self.client.force_login(factories.UserFactory.create())
-        response = self.client.get(f"/cleanup/?owner={boss.pk}")
+        response = self.client.get(f"/cleanup/?user={boss.pk}")
         self.assertNotContains(response, "Secret offer title")
         self.assertNotContains(response, absence.get_absolute_url())
 
         self.client.force_login(boss)
-        response = self.client.get("/cleanup/")
+        response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, "Secret offer title")
         # Paid leave is confirmed by personnel administration
         self.assertContains(response, absence.get_absolute_url())
@@ -363,8 +369,8 @@ class CleanupTest(TestCase):
         recurring = factories.RecurringInvoiceFactory.create(owned_by=inactive)
         self.client.force_login(factories.UserFactory.create())
 
-        response = self.client.get("/cleanup/")
+        response = self.client.get("/cleanup/?user=-1")
         self.assertNotContains(response, deal.get_absolute_url())
-        response = self.client.get("/cleanup/?owner=left")
+        response = self.client.get("/cleanup/?user=0")
         for obj in [deal, recurring]:
             self.assertContains(response, f'href="{obj.get_absolute_url()}"', count=1)

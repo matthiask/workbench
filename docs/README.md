@@ -31,8 +31,8 @@ The start page counts what you could clean up: offers and deals waiting
 for a decision, provisional planned work, invoices in preparation or
 overdue, old projects and more. The clean-up page lists them with the
 actions settling them, mostly as dialogs (accept an offer, close a
-project). Choose another person to help them out, or "People who left"
-for what nobody else takes care of.
+project). Choose another person to help them out, "Inactive users" for
+what people who left leave behind, or all users.
 
 ## What Workbench doesn't do
 
