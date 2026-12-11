@@ -13,6 +13,7 @@ from django.core.cache import cache
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
@@ -362,7 +363,7 @@ def _projections_missing(project):
         note=_("Not projected: %(amount)s") % {"amount": currency(project.missing)},
         actions=[
             action(
-                _("projected gross margin").capitalize(),
+                capfirst(_("projected gross margin")),
                 project.urls["projected_invoices"],
                 modal=False,
             )
@@ -377,7 +378,7 @@ def _projections_overdue(project):
         % {"amount": currency(project.overdue)},
         actions=[
             action(
-                _("projected gross margin").capitalize(),
+                capfirst(_("projected gross margin")),
                 project.urls["projected_invoices"],
                 modal=False,
             )
