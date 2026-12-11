@@ -28,6 +28,7 @@ from workbench.tools.models import (
     MoneyField,
     SearchQuerySet,
     default_tax_rate,
+    everyone_q,
 )
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import in_days, raise_if_errors
@@ -73,11 +74,11 @@ class InvoiceQuerySet(SearchQuerySet):
             Q(last_reminded_on__isnull=True) | Q(last_reminded_on__lte=in_days(-30))
         )
 
-    def maybe_actionable(self, *, user=None, shared=True):
+    def maybe_actionable(self, *, user=None, shared=True, everyone=False):
         """Invoices in preparation and overdue invoices of the user and of
         people who left on their projects; if ``shared`` also the overdue
         invoices of people who left nobody else takes care of, for
-        bookkeeping (``user=None``: only those)"""
+        bookkeeping (``user=None``: only those); ``everyone``: all of them"""
         return (
             self
             .filter(
@@ -127,7 +128,8 @@ class InvoiceQuerySet(SearchQuerySet):
                         )
                     )
                     else Q(pk__in=[])
-                ),
+                )
+                | everyone_q(everyone),
             )
             .select_related("project", "owned_by")
             .order_by(

@@ -46,7 +46,12 @@ class CleanupTest(TestCase):
         self.assertContains(response, ">2</span>")
         self.assertContains(response, "clean-up actions")
 
+        # The start page's count is cached, the user's page refreshes it
+        factories.DealFactory.create(owned_by=user)
+        self.assertContains(self.client.get("/"), ">2</span>")
+
         response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(self.client.get("/"), ">3</span>")
         self.assertContains(response, f"{deal.urls['set_status']}?status=20")
         self.assertContains(response, f"{offer.urls['set_status']}?status=30")
         self.assertContains(response, f"{offer.urls['set_status']}?status=40")

@@ -9,13 +9,13 @@ where possible, else links)."""
 import datetime as dt
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from workbench.accounts.features import FEATURES
-from workbench.accounts.models import User
 from workbench.awt.models import Absence
 from workbench.contacts.models import EmailAddress
 from workbench.deals.models import Deal
@@ -27,9 +27,32 @@ from workbench.projects.models import Project, Service
 from workbench.reporting.cash_data_api import not_in_planned_invoicing
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
-from workbench.reporting.utils import accepted_offers_by_project
+from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z1, Z2, currency, hours, local_date_format
 from workbench.tools.validation import in_days
+
+
+# Everybody's recommendations, each object once
+EVERYONE = object()
+
+
+def owned_by_q(owner, field="owned_by"):
+    """Filters by owner: a user, ``None`` for people who left, or
+    ``EVERYONE``"""
+    if owner is EVERYONE:
+        return Q()
+    if owner is None:
+        return Q(**{f"{field}__is_active": False})
+    return Q(**{field: owner})
+
+
+def actionable(owner):
+    """The arguments of the ``maybe_actionable()`` methods for ``owner``"""
+    return {
+        "user": None if owner is EVERYONE else owner,
+        "shared": owner is None,
+        "everyone": owner is EVERYONE,
+    }
 
 
 def action(label, url, *, modal=True):
@@ -75,26 +98,16 @@ def _deal(deal):
 def work_started(owner):
     """Offers sent or in preparation with logged hours on their services:
     the work started, probably the offer has been accepted"""
-    return (
-        Offer.objects
-        .maybe_actionable(user=owner, shared=owner is None, deals=False)
-        .annotate(logged=_sum_per_offer(LoggedHours.objects.all(), "hours", Z1))
-        .filter(logged__gt=0)
+    offers = list(Offer.objects.maybe_actionable(**actionable(owner), deals=False))
+    logged = sum_by(
+        LoggedHours.objects.filter(service__offer__in=offers),
+        key="service__offer",
+        field="hours",
+        default=Z1,
     )
-
-
-def _sum_per_offer(queryset, field, default):
-    return Coalesce(
-        Subquery(
-            queryset
-            .filter(service__offer=OuterRef("pk"))
-            .order_by()
-            .values("service__offer")
-            .annotate(total=Sum(field))
-            .values("total")
-        ),
-        default,
-    )
+    for offer in offers:
+        offer.logged = logged[offer.pk]
+    return [offer for offer in offers if offer.logged > 0]
 
 
 def _work_started(offer):
@@ -128,7 +141,7 @@ def without_email(owner):
     accounts payable or the customer"""
     return (
         Invoice.objects
-        .maybe_actionable(user=owner, shared=owner is None)
+        .maybe_actionable(**actionable(owner))
         .filter(overdue_q())
         .filter(
             Q(contact__isnull=True)
@@ -188,10 +201,10 @@ def down_payment_missing(owner):
     """Open orders with an accepted offer or logged hours and no invoice
     yet: without written agreements a paid down payment invoice is often
     the order"""
-    return (
+    projects = list(
         Project.objects
         .filter(
-            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            owned_by_q(owner),
             closed_on__isnull=True,
             type=Project.ORDER,
         )
@@ -202,20 +215,27 @@ def down_payment_missing(owner):
                 )
             )
         )
-        .annotate(
-            accepted=_sum_per_project(
-                Offer.objects.filter(status=Offer.ACCEPTED),
-                "project",
-                "total_excl_tax",
-                Z2,
-            ),
-            logged=_sum_per_project(
-                LoggedHours.objects.all(), "service__project", "hours", Z1
-            ),
-        )
-        .filter(Q(accepted__gt=0) | Q(logged__gt=0))
         .select_related("owned_by")
-        .order_by("-accepted", "-logged", "pk")
+    )
+    # Summed for these projects only, the logbook is large
+    accepted = sum_by(
+        Offer.objects.filter(status=Offer.ACCEPTED, project__in=projects),
+        key="project",
+    )
+    logged = sum_by(
+        LoggedHours.objects.filter(service__project__in=projects),
+        key="service__project",
+        field="hours",
+        default=Z1,
+    )
+    result = []
+    for project in projects:
+        project.accepted = accepted[project.pk]
+        project.logged = logged[project.pk]
+        if project.accepted > 0 or project.logged > 0:
+            result.append(project)
+    return sorted(
+        result, key=lambda project: (-project.accepted, -project.logged, project.pk)
     )
 
 
@@ -247,12 +267,7 @@ PROJECTION_THRESHOLD = Decimal(500)
 
 
 def _owned_projects(owner):
-    return (
-        Project.objects
-        .open()
-        .external()
-        .filter(Q(owned_by=owner) if owner else Q(owned_by__is_active=False))
-    )
+    return Project.objects.open().external().filter(owned_by_q(owner))
 
 
 def _with(projects, values, attribute):
@@ -333,7 +348,7 @@ def without_budget(owner):
         Project.objects
         .open()
         .filter(
-            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            owned_by_q(owner),
             type=Project.ORDER,
         )
         .filter(Exists(LoggedHours.objects.filter(service__project=OuterRef("pk"))))
@@ -388,7 +403,7 @@ def maintenance_not_invoiced(owner):
         Project.objects
         .open()
         .filter(
-            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            owned_by_q(owner),
             type=Project.MAINTENANCE,
         )
         .filter(Exists(old))
@@ -448,7 +463,7 @@ def ready_to_close(owner):
         Project.objects
         .open()
         .filter(
-            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            owned_by_q(owner),
             type__in=[Project.ORDER, Project.INTERNAL],
             created_at__date__lt=cutoff,
         )
@@ -537,19 +552,21 @@ def sections(owner, *, viewer):
     """The recommendations for ``owner`` (``None``: people who left) which
     ``viewer`` may see, sections without items left out"""
 
-    def has(feature):
-        return viewer.features[feature] and (owner is None or owner.features[feature])
+    user = owner if owner not in {None, EVERYONE} else None
 
-    # Lists of people who left are listed once, not for everyone
-    shared = owner is None
+    def has(feature):
+        return viewer.features[feature] and (user is None or user.features[feature])
+
     rows = []
-    if owner and has(FEATURES.PLANNING):
+    if owner is not None and has(FEATURES.PLANNING):
         rows.append(
             _section(
                 "planned-work",
                 _("Provisional planned work in the near future"),
-                owner.urls["planning"],
-                PlannedWork.objects.maybe_actionable(user=owner),
+                user.urls["planning"] if user else reverse("planning_plannedwork_list"),
+                PlannedWork.objects.maybe_actionable(
+                    user=user, everyone=owner is EVERYONE
+                ),
                 _planned_work,
             )
         )
@@ -559,14 +576,14 @@ def sections(owner, *, viewer):
                 "deals",
                 Deal._meta.verbose_name_plural,
                 Deal.urls["list"],
-                Deal.objects.maybe_actionable(user=owner, shared=shared),
+                Deal.objects.maybe_actionable(**actionable(owner)),
                 _deal,
             ),
             _section(
                 "deals-closed-projects",
                 _("Deals of closed projects"),
                 Deal.urls["list"],
-                Deal.objects.projects_closed(user=owner, shared=shared),
+                Deal.objects.projects_closed(**actionable(owner)),
                 _deal,
             ),
         ))
@@ -588,6 +605,9 @@ def sections(owner, *, viewer):
             ),
         ))
     if has(FEATURES.CONTROLLING):
+        # Listed in their own sections instead of the offers and invoices
+        started = work_started(owner)
+        no_email = list(without_email(owner))
         rows.extend((
             _section(
                 "down-payments",
@@ -614,7 +634,7 @@ def sections(owner, *, viewer):
                 "work-started",
                 _("Work started, offer not accepted"),
                 Offer.urls["list"],
-                work_started(owner),
+                started,
                 _work_started,
             ),
             _section(
@@ -622,28 +642,28 @@ def sections(owner, *, viewer):
                 Offer._meta.verbose_name_plural,
                 Offer.urls["list"],
                 Offer.objects.maybe_actionable(
-                    user=owner, shared=shared, deals=has(FEATURES.DEALS)
-                ).exclude(pk__in=work_started(owner).values("pk")),
+                    **actionable(owner), deals=has(FEATURES.DEALS)
+                ).exclude(pk__in=[offer.pk for offer in started]),
                 _offer,
             ),
             _section(
                 "reminders-without-email",
                 _("Reminders without email address"),
                 reverse("invoices_reminders"),
-                without_email(owner),
+                no_email,
                 _without_email,
             ),
             _section(
                 "invoices",
                 Invoice._meta.verbose_name_plural,
                 Invoice.urls["list"],
-                Invoice.objects.maybe_actionable(user=owner, shared=shared).exclude(
-                    pk__in=without_email(owner).values("pk")
+                Invoice.objects.maybe_actionable(**actionable(owner)).exclude(
+                    pk__in=[invoice.pk for invoice in no_email]
                 ),
                 _invoice,
             ),
         ))
-        if owner is None:
+        if user is None:
             rows.append(
                 _section(
                     "recurring-invoices",
@@ -652,7 +672,7 @@ def sections(owner, *, viewer):
                     RecurringInvoice.objects.maybe_actionable(),
                 )
             )
-    if owner and has(FEATURES.PERSONNEL_ADMINISTRATION):
+    if owner is not None and has(FEATURES.PERSONNEL_ADMINISTRATION):
         rows.append(
             _section(
                 "unconfirmed-absences",
@@ -675,7 +695,7 @@ def sections(owner, *, viewer):
             Project.urls["list"] + "?s=old-projects",
             Project.objects
             .old_projects()
-            .filter(Q(owned_by=owner) if owner else Q(owned_by__is_active=False))
+            .filter(owned_by_q(owner))
             .select_related("owned_by"),
             _project,
         ),
@@ -708,19 +728,30 @@ KEYS = [
 
 
 def all_sections(*, viewer):
-    """Everyone's recommendations, each object once"""
-    merged = {}
-    for owner in [*User.objects.active(), None]:
-        for section in sections(owner, viewer=viewer):
-            if row := merged.get(section["key"]):
-                seen = {item["object"] for item in row["items"]}
-                row["items"].extend(
-                    item for item in section["items"] if item["object"] not in seen
-                )
-            else:
-                merged[section["key"]] = section
-    return sorted(merged.values(), key=lambda section: KEYS.index(section["key"]))
+    return sections(EVERYONE, viewer=viewer)
 
 
 def count(sections):
     return sum(len(section["items"]) for section in sections)
+
+
+# The start page shows the count of the user's recommendations; their page
+# refreshes it
+COUNT_TIMEOUT = 15 * 60
+
+
+def _count_key(user):
+    return f"cleanup-count-{user.pk}"
+
+
+def cached_count(user):
+    value = cache.get(_count_key(user))
+    if value is None:
+        value = refresh_count(user, sections(user, viewer=user))
+    return value
+
+
+def refresh_count(user, sections):
+    value = count(sections)
+    cache.set(_count_key(user), value, COUNT_TIMEOUT)
+    return value

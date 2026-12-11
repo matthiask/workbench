@@ -17,7 +17,7 @@ from workbench.projects.models import Project
 from workbench.services.models import ServiceType
 from workbench.tools.formats import hours, local_date_format
 from workbench.tools.modals import is_modal
-from workbench.tools.models import HoursField, Model, SearchQuerySet
+from workbench.tools.models import HoursField, Model, SearchQuerySet, everyone_q
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import monday, raise_if_errors
 
@@ -322,7 +322,9 @@ class PlannedWorkQuerySet(SearchQuerySet):
                 work.delete()
         delete_emptied_milestones(milestone_ids)
 
-    def maybe_actionable(self, *, user):
+    def maybe_actionable(self, *, user, everyone=False):
+        """Provisional work of the next four weeks of the planned person, its
+        creator and the project owner; ``everyone``: all of it"""
         day = monday()
         weeks = [day + dt.timedelta(days=days) for days in [0, 7, 14, 21]]
         return (
@@ -333,7 +335,8 @@ class PlannedWorkQuerySet(SearchQuerySet):
                 | Q(
                     project__owned_by=user,
                     project__suppress_planning_update_mails=False,
-                ),
+                )
+                | everyone_q(everyone),
                 Q(is_provisional=True),
                 Q(weeks__overlap=weeks),
                 # Closing deletes the work after this week

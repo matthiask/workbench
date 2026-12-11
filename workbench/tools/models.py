@@ -6,7 +6,7 @@ from itertools import islice
 from django.contrib import messages
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.db.models.deletion import Collector
 from django.utils.translation import gettext, gettext_lazy as _
 
@@ -171,3 +171,9 @@ class CalculationModel(ModelWithTotal):
 
     def __str__(self):
         return str(self.total)
+
+
+def everyone_q(everyone):
+    """Added to a filter by owner with ``|``: matches every row if
+    ``everyone``, else none"""
+    return Q(pk__isnull=False) if everyone else Q(pk__in=[])

@@ -115,9 +115,7 @@ def start(request):
         request,
         "start.html",
         {
-            "cleanup_count": cleanup.count(
-                cleanup.sections(request.user, viewer=request.user)
-            ),
+            "cleanup_count": cleanup.cached_count(request.user),
             "todays_hours": _todays_hours(request.user),
             "others_hours": others_hours,
             "more_others_hours": more_others_hours,
@@ -138,12 +136,15 @@ def cleanup_page(request):
         sections = cleanup.sections(None, viewer=request.user)
     elif value == "-1":
         sections = cleanup.sections(request.user, viewer=request.user)
+        cleanup.refresh_count(request.user, sections)
     else:
         try:
             owner = User.objects.active().get(pk=value)
         except User.DoesNotExist, ValueError:
             raise Http404 from None
         sections = cleanup.sections(owner, viewer=request.user)
+        if owner == request.user:
+            cleanup.refresh_count(request.user, sections)
     return render(
         request,
         "cleanup.html",

@@ -1028,7 +1028,7 @@ Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 
 
 ## Clean-up
 
-Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (each object once). The start page counts the recommendations of the current user. `workbench/cleanup.py`
+Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. `workbench/cleanup.py`
 Answers: what to settle next, with the action settling it.
 
 Sections need the feature of the viewer and of the user (CONTROLLING unless noted); projects of people who left go to "inactive users". In this order:

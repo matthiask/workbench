@@ -100,9 +100,12 @@ class ClosingType(models.Model):
 
 
 class DealQuerySet(SearchQuerySet):
-    def _of(self, *, user=None, shared=True):
+    def _of(self, *, user=None, shared=True, everyone=False):
         """Deals of the user (or those they contribute to) and, if
-        ``shared``, those of people who left (``user=None``: only those)"""
+        ``shared``, those of people who left (``user=None``: only those);
+        ``everyone``: all of them"""
+        if everyone:
+            return self
         return self.filter(
             (
                 Q(owned_by=user, owned_by__is_active=True)
@@ -116,7 +119,7 @@ class DealQuerySet(SearchQuerySet):
             | (Q(owned_by__is_active=False) if shared else Q(pk__in=[]))
         )
 
-    def maybe_actionable(self, *, user=None, shared=True):
+    def maybe_actionable(self, *, user=None, shared=True, everyone=False):
         """Open deals of the user (or those they contribute to) and, if
         ``shared``, those of people who left (``user=None``: only those);
         deals of closed projects are listed on their own
@@ -124,7 +127,7 @@ class DealQuerySet(SearchQuerySet):
         aren't listed yet"""
         return (
             self
-            ._of(user=user, shared=shared)
+            ._of(user=user, shared=shared, everyone=everyone)
             .filter(
                 Q(status=Deal.OPEN),
                 Q(decision_expected_on__isnull=True)
@@ -148,7 +151,7 @@ class DealQuerySet(SearchQuerySet):
             )
         )
 
-    def projects_closed(self, *, user=None, shared=None):
+    def projects_closed(self, *, user=None, shared=None, everyone=False):
         """Open deals whose projects (linked directly or through their
         offers) are all closed: closing them may have declined their other
         offers, nothing settles the deal then. Of the user and people who
@@ -164,7 +167,7 @@ class DealQuerySet(SearchQuerySet):
                 | Exists(projects.filter(project__closed_on__isnull=True))
             )
         )
-        if user or shared is not None:
+        if not everyone and (user or shared is not None):
             queryset = queryset._of(user=user, shared=bool(shared))
         return queryset.select_related("owned_by").order_by("created_at", "pk")
 
