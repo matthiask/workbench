@@ -463,6 +463,16 @@ class ErrorsTest(TestCase):
         response = self.client.get("/api/offers/999999/")
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json(), {"detail": [{"loc": [], "msg": ANY}]})
+        # Also unknown paths, IDs which aren't numbers and wrong methods
+        for method, url, status in [
+            ("get", "/api/offerz/", 404),
+            ("get", "/api/offers/abc/", 404),
+            ("delete", "/api/offers/", 405),
+        ]:
+            with self.subTest(url=url):
+                response = getattr(self.client, method)(url)
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(response.json(), {"detail": [{"loc": [], "msg": ANY}]})
 
         with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
             response = self.client.get("/api/invoices/")

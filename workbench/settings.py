@@ -103,6 +103,7 @@ MIDDLEWARE = [
         "django.contrib.auth.middleware.AuthenticationMiddleware",
         "django.contrib.messages.middleware.MessageMiddleware",
         "workbench.middleware.api_messages_middleware",
+        "workbench.middleware.api_errors_middleware",
         "django.middleware.clickjacking.XFrameOptionsMiddleware",
         "workbench.tools.modals.modal_login_middleware",
         "workbench.tools.modals.modal_page_middleware",

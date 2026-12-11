@@ -177,7 +177,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   stable keys (`workbench/api_keys.py`), choices get a localized `*_label`,
   never display strings; `/api/choices/` lists them.
 - Errors are `{"detail": [{"loc", "msg", "code"}]}`, also for `HttpError`
-  and 404; only the upgrade notice for outdated CLIs stays plain.
+  and 404, unknown paths and wrong methods too (`api_errors_middleware()`);
+  only the upgrade notice for outdated CLIs stays plain.
 - Schema class names are unique across routers, query parameters have
   descriptions (both checked by `workbench/test_api_schema.py`).
 - Searches use `@paginate` with a `Serialized` queryset ordered

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 12:43+0100\n"
+"POT-Creation-Date: 2026-12-11 13:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4475,6 +4475,14 @@ msgstr "Arbeitslast der Mitarbeitenden"
 #: workbench/management/commands/workload.py
 msgid "specialist fields workload"
 msgstr "Arbeitslast in den Fachbereichen"
+
+#: workbench/middleware.py
+msgid "Unknown endpoint, this Workbench may not have it yet."
+msgstr "Unbekannter Endpunkt, dieses Workbench kennt ihn vielleicht noch nicht."
+
+#: workbench/middleware.py
+msgid "Method not allowed."
+msgstr "Methode nicht erlaubt."
 
 #: workbench/notes/admin.py
 msgid "content object"

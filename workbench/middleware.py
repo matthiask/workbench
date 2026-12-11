@@ -1,8 +1,10 @@
 import re
 
 from django.contrib.messages.storage.base import BaseStorage
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext_lazy
 
 
 FALLBACKS = None
@@ -68,6 +70,34 @@ class DiscardedMessages(BaseStorage):
 
     def _store(self, messages, response, *args, **kwargs):
         return []
+
+
+def api_errors_middleware(get_response):
+    """Unknown paths of the API and wrong methods are errors like all others
+    (``{"detail": [{"loc", "msg"}]}``), not Django's HTML pages"""
+    # Unknown paths may be endpoints of a newer Workbench than the server's
+    messages = {
+        404: gettext_lazy("Unknown endpoint, this Workbench may not have it yet."),
+        405: gettext_lazy("Method not allowed."),
+    }
+
+    def middleware(request):
+        response = get_response(request)
+        if (
+            request.path.startswith("/api/")
+            and response.status_code in messages
+            and not response.get("Content-Type", "").startswith("application/json")
+        ):
+            error = JsonResponse(
+                {"detail": [{"loc": [], "msg": str(messages[response.status_code])}]},
+                status=response.status_code,
+            )
+            if allow := response.get("Allow"):
+                error["Allow"] = allow
+            return error
+        return response
+
+    return middleware
 
 
 def api_messages_middleware(get_response):
