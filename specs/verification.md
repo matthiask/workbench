@@ -18,37 +18,17 @@ budget transferred in, null in the API) and decided the rest, below.
 To do: rethink the external planning (customers): it's ugly, a common
 Gantt format or an XLSX export (or both) would serve them better.
 
-Untested risks of round 33 (low): unknown API paths and wrong methods
-answer Django's HTML 404 and a plain 405 instead of `{"detail": [...]}`;
-routes which don't validate with `validate_form()` or `patch_with_form()`
-may still accept null for text; merging organizations leaves gaps in the
-positions of details (`renumber()` isn't called, the order holds); the
-planning import prompt has neither employment percentages, holidays nor
-work on other projects; the project cost by month export counts offers in
-preparation as budgeted and leaves out fixed amount invoices, down
-payments and discounts; accepting a deal can accept a ticked service
-group; `average_employment_duration()` loses a day per employment; the
-balance chart labels the first week of 2027 "KW53".
+The untested risks of rounds 32 and 33 have been tested (2026-12-11):
+fixed were the API's HTML 404 and plain 405, null for text in offer
+headings and deals, accepted deals accepting service groups, the project
+cost by month export (now with the project page's figures and labels),
+the planning import prompt (free hours per person and week), the average
+employment duration, Wrapped with an empty buddy name or an internal type
+on a project which isn't internal, expired sessions in dialogs (back to
+the page behind the dialog) and ready to close with costs only.
 
-Round 32 (2026-12-11, the clean-up page, Workbench Wrapped, the offer
-status and close project dialogs) fixed its verified bugs (the status
-dialog crashing on offers never sent and on discarding sent offers,
-customer names among the team's words, Wrapped years out of range, the
-Monday mails' language) and decided the rest, below.
-
-Untested risks (low): expired sessions in dialogs lose `next` (the login
-page loads, the dialog's URL isn't remembered, though it would open as a
-page now); pinning and sorting fail
-without a `csrftoken` cookie (Django sets it on pages with forms).
-
-Untested risks of round 32 (low): Workbench Wrapped reads all of the
-year's entries of the company per view, uncached (December and January
-only); its logging habits take `created_at`, so entries created in
-batches (API, `wb`, agents) make people owls or squirrels; a user with an
-empty full name as buddy, or an internal type on a non-internal project
-with enough hours, would raise. "Ready to close" only counts hours as
-activity (an internal project with costs only is listed) and treats
-planned work in the current week as none ahead.
+Still untested (low): Workbench Wrapped reads all of the year's entries
+of the company per view, uncached (December and January only).
 
 ## Decided
 
@@ -229,6 +209,9 @@ planned work in the current week as none ahead.
 
 ### Offers, deals, projects and services
 
+- Pinning and sorting read the `csrftoken` cookie: they're only on the
+  project page, which sets it (2026-12-11). New places need a page with a
+  form or `{% csrf_token %}`.
 - The start page lists open deals only once their decision is expected
   within four weeks, whatever their probability (decided 2026-12-10);
   deals without expected decision stay listed.
@@ -495,6 +478,11 @@ planned work in the current week as none ahead.
 
 ### Time: logbook, timer, absences, working time
 
+- Workbench Wrapped's logging habits take `created_at`: entries created
+  in batches (API, `wb`, agents) skew them, fine for a card shown a few
+  weeks a year (decided 2026-12-11).
+- The balance chart labels weeks with their ISO number, the first week of
+  2027 is "KW53" of 2026 (2026-12-11).
 - Paid leave changed by the absent person (dates, days, reason) needs a
   confirmation again, like changes by anybody without personnel
   administration (decided 2026-12-11, the help said "by others").
@@ -619,6 +607,8 @@ planned work in the current week as none ahead.
 
 ### Planning
 
+- Planned work in the current week doesn't keep a project off "ready to
+  close": closing keeps it (2026-12-11).
 - The external planning shows who is absent with short names, like the
   planned work (decided 2026-12-11).
 - "Planned hours per week" of the project planning includes the absences
@@ -665,6 +655,8 @@ planned work in the current week as none ahead.
 
 ### Contacts and hosting
 
+- Stored positions of contact details may have gaps (merging, deleting),
+  the API numbers them 1, 2, 3, ... in their order (2026-12-11).
 - External work on open projects keeps its provider from being archived;
   the nightly archiving of unused contacts still only looks at when it was
   created (five years).
