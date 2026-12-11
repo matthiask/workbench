@@ -87,8 +87,8 @@ with date_from_until as (
     select
         user_id,
         date_from,
-        -- Only the past part of employments counts
-        least(date_until, %(today)s) as date_until
+        -- Only the past part of employments counts, their last day too
+        least(date_until + 1, %(today)s) as date_until
     from awt_employment e
     left join accounts_user u on e.user_id=u.id
     where u.is_active=TRUE and date_from <= %(today)s
@@ -109,8 +109,8 @@ with date_from_until as (
     select
         user_id,
         date_from,
-        -- Only the past part of employments counts
-        least(date_until, %(today)s) as date_until
+        -- Only the past part of employments counts, their last day too
+        least(date_until + 1, %(today)s) as date_until
     from awt_employment
     where date_from <= %(today)s
 ),

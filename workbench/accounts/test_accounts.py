@@ -375,6 +375,21 @@ class EmploymentDurationTest(TestCase):
         self.assertAlmostEqual(stats["current_users"], Decimal(365 / 365.24), 3)
         self.assertAlmostEqual(stats["all_users"], Decimal(365 / 365.24), 3)
 
+    @travel("2030-06-01 12:00")
+    def test_ended_employments(self):
+        """The last day of an employment counts too"""
+        user = factories.UserFactory.create()
+        for date_from, date_until in [
+            (dt.date(2029, 1, 1), dt.date(2029, 6, 30)),
+            (dt.date(2029, 7, 1), dt.date(2029, 12, 31)),
+        ]:
+            factories.EmploymentFactory.create(
+                user=user, date_from=date_from, date_until=date_until
+            )
+        stats = average_employment_duration()
+        self.assertAlmostEqual(stats["current_users"], Decimal(365 / 365.24), 3)
+        self.assertAlmostEqual(stats["all_users"], Decimal(365 / 365.24), 3)
+
     def test_average_employment_duration(self):
         """Only the past part of employments counts, future employments
         don't count at all"""
