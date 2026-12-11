@@ -8,10 +8,10 @@ action" card. Replaces the to-dos which controlling writes by hand
 
 ## Page
 
-- `/cleanup/?owner=<id>|left`, owner defaults to the current user; the
-  selector lists the active users with recommendations and "People who
-  left" (what nobody else takes care of: their deals, offers, overdue
-  invoices, recurring invoices and old projects).
+- `/cleanup/?user=<id>`, `-1` for oneself, `0` for "People who left"
+  (what nobody else takes care of: their deals, offers, overdue invoices,
+  recurring invoices and old projects), everyone if empty (the default);
+  the selector groups the users like the other user filters.
 - Recommendations are grouped by kind, each with its object, a short reason
   with the figures behind it and its actions: buttons opening the dialog
   which settles it (set an offer's or deal's status, add a projected
