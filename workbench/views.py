@@ -19,6 +19,7 @@ from workbench.audit.models import LoggedAction
 from workbench.awt.models import Absence
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, RecurringInvoice
+from workbench.logbook import wrapped
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
@@ -255,6 +256,7 @@ def start(request):
             "others_hours": others_hours,
             "more_others_hours": more_others_hours,
             "birthdays": _birthdays(),
+            "wrapped_year": wrapped.offered_year(),
         },
     )
 

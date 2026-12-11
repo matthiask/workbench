@@ -1,5 +1,6 @@
 from django.shortcuts import redirect, render
 
+from workbench.logbook import wrapped as w
 from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.templatetags.workbench import h
 from workbench.tools.modals import is_modal
@@ -34,5 +35,22 @@ def create(request, *, viewname, title):
                 }
                 for idx, project in enumerate(request.user.active_projects)
             ],
+        },
+    )
+
+
+def wrapped(request, year=None):
+    year = year or w.default_year()
+    stats = w.personal(request.user, year)
+    return render(
+        request,
+        "logbook/wrapped.html",
+        {
+            "year": year,
+            "stats": stats,
+            "team": w.team(year) if stats else None,
+            "sayings": w.sayings(stats, year, seed=f"{request.user.pk}-{year}")
+            if stats
+            else [],
         },
     )

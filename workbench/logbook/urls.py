@@ -16,11 +16,13 @@ from workbench.logbook.forms import (
     LoggedHoursSearchForm,
 )
 from workbench.logbook.models import Break, LoggedCost, LoggedHours
-from workbench.logbook.views import create
+from workbench.logbook.views import create, wrapped
 
 
 urlpatterns = [
     path("", lambda request: redirect("logbook_loggedhours_list"), name="logbook"),
+    path("wrapped/", wrapped, name="logbook_wrapped"),
+    path("wrapped/<int:year>/", wrapped, name="logbook_wrapped"),
     path(
         "hours/create/",
         create,

@@ -1,0 +1,137 @@
+import datetime as dt
+from decimal import Decimal
+
+from django.test import TestCase
+from django.utils import timezone
+from time_machine import travel
+
+from workbench import factories
+from workbench.logbook import wrapped
+from workbench.projects.models import Project
+
+
+class WrappedTest(TestCase):
+    def test_years(self):
+        """The current year from November on, offered in December and January"""
+        self.assertEqual(wrapped.default_year(dt.date(2026, 10, 31)), 2025)
+        self.assertEqual(wrapped.default_year(dt.date(2026, 11, 1)), 2026)
+        self.assertEqual(wrapped.offered_year(dt.date(2026, 11, 30)), None)
+        self.assertEqual(wrapped.offered_year(dt.date(2026, 12, 1)), 2026)
+        self.assertEqual(wrapped.offered_year(dt.date(2027, 1, 31)), 2026)
+        self.assertEqual(wrapped.offered_year(dt.date(2027, 2, 1)), None)
+
+    def test_words(self):
+        """Short words, numbers and stop words don't count"""
+        self.assertEqual(
+            wrapped.words("Review mit Hans, 2 Mails und das Go-live (Seite 12)"),
+            ["review", "hans", "mails", "go-live", "seite"],
+        )
+
+    def test_longest_streak(self):
+        """Weekends don't break streaks, gaps on weekdays do"""
+        days = [
+            dt.date(2026, 3, 5),  # Thursday
+            dt.date(2026, 3, 6),
+            dt.date(2026, 3, 9),  # Monday
+            dt.date(2026, 3, 10),
+            dt.date(2026, 3, 12),  # Wednesday missing
+            dt.date(2026, 3, 14),  # Saturday
+        ]
+        self.assertEqual(wrapped.longest_streak(days), 4)
+        self.assertEqual(wrapped.longest_streak([]), 0)
+
+    def test_personal(self):
+        """Internal projects aren't the customers or the loyal project"""
+        user = factories.UserFactory.create()
+        buddy = factories.UserFactory.create()
+        project = factories.ProjectFactory.create()
+        internal = factories.ProjectFactory.create(type=Project.INTERNAL)
+        service = factories.ServiceFactory.create(project=project)
+        internal_service = factories.ServiceFactory.create(project=internal)
+
+        for day in [dt.date(2026, 3, 2), dt.date(2026, 3, 9)]:
+            factories.LoggedHoursFactory.create(
+                rendered_by=user,
+                rendered_on=day,
+                service=service,
+                hours=2,
+                description="Konzept und Review",
+            )
+        for day in [dt.date(2026, 3, 3), dt.date(2026, 3, 10), dt.date(2026, 3, 17)]:
+            factories.LoggedHoursFactory.create(
+                rendered_by=user,
+                rendered_on=day,
+                service=internal_service,
+                hours=Decimal("0.5"),
+                description="Review",
+            )
+        factories.LoggedHoursFactory.create(
+            rendered_by=buddy, rendered_on=dt.date(2026, 5, 1), service=service
+        )
+        # Another year
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2025, 12, 31), service=service
+        )
+        factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2026, 7, 6), days=5
+        )
+        factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2026, 2, 2), days=2, reason="sickness"
+        )
+
+        stats = wrapped.personal(user, 2026)
+        self.assertEqual(stats["count"], 5)
+        self.assertEqual(stats["hours"], Decimal("5.5"))
+        self.assertEqual(stats["days"], 5)
+        self.assertEqual(stats["projects"], 2)
+        self.assertEqual(stats["customers"], 1)
+        self.assertEqual(stats["top_customers"], [(project.customer.name, 2)])
+        self.assertEqual(stats["words"][0], ("review", 5))
+        self.assertEqual(stats["loyal_project"], {"project": project, "weeks": 2})
+        self.assertEqual(stats["top_hours_project"]["hours"], 4)
+        self.assertEqual(stats["top_hours_project"]["percent"], 73)
+        self.assertEqual(stats["longest_day"], dt.date(2026, 3, 9))
+        self.assertEqual(stats["streak"], 2)
+        self.assertEqual(stats["repeated"], ("Review", 3))
+        self.assertEqual(stats["vacation_days"], 5)
+        self.assertEqual(stats["buddy"], {"user": buddy, "projects": 1})
+        self.assertEqual(stats["first"]["rendered_on"], dt.date(2026, 3, 2))
+
+        self.assertIsNone(wrapped.personal(user, 2024))
+
+        team = wrapped.team(2026)
+        self.assertEqual(team["count"], 6)
+        self.assertEqual(team["people"], 2)
+        self.assertEqual(team["customers"], 1)
+
+        sayings = wrapped.sayings(stats, 2026, seed="x")
+        self.assertEqual(sayings, wrapped.sayings(stats, 2026, seed="x"))
+        self.assertTrue(any(buddy.get_full_name() in s for s in sayings))
+
+    def test_animal(self):
+        """People logging late in the evening are owls"""
+        user = factories.UserFactory.create()
+        evening = timezone.make_aware(dt.datetime(2026, 4, 1, 21, 30))
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 4, 1), created_at=evening
+        )
+        self.assertEqual(wrapped.personal(user, 2026)["animal"]["key"], "owl")
+
+    def test_view(self):
+        """Everyone sees their own year, the dashboard links it in December"""
+        hours = factories.LoggedHoursFactory.create(rendered_on=dt.date(2026, 6, 1))
+        self.client.force_login(hours.rendered_by)
+
+        response = self.client.get("/logbook/wrapped/2026/")
+        self.assertContains(response, "data-wrapped")
+        self.assertContains(response, "Workbench Wrapped")
+
+        response = self.client.get("/logbook/wrapped/2025/")
+        self.assertNotContains(response, "data-wrapped")
+        self.assertContains(response, "logged anything in 2025")
+
+        with travel("2026-12-11 12:00"):
+            self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")
+            self.assertContains(self.client.get("/logbook/wrapped/"), "data-wrapped")
+        with travel("2026-11-11 12:00"):
+            self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")

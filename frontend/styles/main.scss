@@ -2829,3 +2829,209 @@ dialog.wb-modal {
 body:has(dialog.wb-modal[open]) {
   overflow: hidden;
 }
+
+// Workbench Wrapped (logbook/wrapped.html, wrapped.js): one colorful card
+// at a time, white text on gradients in light and dark mode, centered in
+// the viewport below the navbar
+.wb-wrapped-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 5rem);
+  padding: 1rem 0;
+}
+
+.wb-wrapped {
+  position: relative;
+  flex: 1;
+  max-width: 32rem;
+  height: min(44rem, calc(100dvh - 7rem));
+  border-radius: 1.5rem;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  color: #fff;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+}
+
+.wb-wrapped-progress {
+  position: absolute;
+  inset: 0.75rem 1rem auto;
+  z-index: 2;
+  display: flex;
+  gap: 0.25rem;
+
+  span {
+    flex: 1;
+    height: 0.25rem;
+    border-radius: 0.125rem;
+    background: rgb(255 255 255 / 0.3);
+    transition: background 0.3s;
+  }
+
+  .is-done {
+    background: #fff;
+  }
+}
+
+.wb-wrapped-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem 2rem 2.5rem;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+
+  &.is-active {
+    visibility: visible;
+    opacity: 1;
+
+    > * {
+      animation: wb-wrapped-in 0.6s ease-out backwards;
+    }
+
+    @for $i from 2 through 6 {
+      > :nth-child(#{$i}) {
+        animation-delay: #{($i - 1) * 0.12}s;
+      }
+    }
+  }
+
+  p {
+    margin-bottom: 0.75rem;
+  }
+
+  a:not(.btn) {
+    color: inherit;
+  }
+}
+
+.wb-wrapped-1 {
+  background: linear-gradient(160deg, #1d3f73, #2a78d6 60%, #39b5e0);
+}
+.wb-wrapped-2 {
+  background: linear-gradient(160deg, #6b2d5c, #c2416b 60%, #f47c3c);
+}
+.wb-wrapped-3 {
+  background: linear-gradient(160deg, #1f5f4a, #2e9a6a 60%, #93c54b);
+}
+.wb-wrapped-4 {
+  background: linear-gradient(160deg, #3b2a73, #7048c8 60%, #c27ae8);
+}
+.wb-wrapped-5 {
+  background: linear-gradient(160deg, #7a3412, #e0612f 60%, #f1b53b);
+}
+.wb-wrapped-6 {
+  background: linear-gradient(160deg, #0f2f3f, #1f6f7f 60%, #3fc1b0);
+}
+.wb-wrapped-7 {
+  background: linear-gradient(160deg, #2b2b2b, #4a4a5a 60%, #8a7ad0);
+}
+.wb-wrapped-8 {
+  background: linear-gradient(160deg, #5a1f1f, #b33a3a 60%, #f08a5d);
+}
+
+.wb-wrapped-kicker {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.wb-wrapped-huge {
+  font-size: clamp(2.5rem, 12vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.wb-wrapped-word {
+  hyphens: auto;
+}
+
+.wb-wrapped-big {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wb-wrapped-emoji {
+  font-size: 5rem;
+  line-height: 1;
+}
+
+.wb-wrapped-quote {
+  margin: 0 0 0.75rem;
+  padding-left: 1rem;
+  border-left: 0.25rem solid rgb(255 255 255 / 0.6);
+  font-style: italic;
+}
+
+.wb-wrapped-list {
+  padding-left: 1.5rem;
+  font-size: 1.1rem;
+
+  span {
+    opacity: 0.75;
+  }
+}
+
+.wb-wrapped-bars {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  height: 8rem;
+  margin-bottom: 1rem;
+}
+
+.wb-wrapped-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  font-size: 0.8rem;
+  text-align: center;
+
+  &::before {
+    content: "";
+    height: var(--value);
+    min-height: 2px;
+    margin-bottom: 0.25rem;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: rgb(255 255 255 / 0.85);
+  }
+}
+
+.wb-wrapped-hint {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+
+.wb-wrapped-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+@keyframes wb-wrapped-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-wrapped-card.is-active > * {
+    animation: none;
+  }
+}

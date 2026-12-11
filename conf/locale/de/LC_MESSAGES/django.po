@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 18:39+0100\n"
+"POT-Creation-Date: 2026-12-11 08:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4160,6 +4160,106 @@ msgstr "%(object)s verschieben"
 msgid "Select project for logging costs"
 msgstr "Projekt für Kostenerfassung auswählen"
 
+#: workbench/logbook/wrapped.py
+msgid "Owl"
+msgstr "Eule"
+
+#: workbench/logbook/wrapped.py
+msgid "You log when others are asleep. The logbook never closes for you."
+msgstr "Du erfasst, wenn andere schlafen. Für dich hat das Logbuch nie Feierabend."
+
+#: workbench/logbook/wrapped.py
+msgid "Rooster"
+msgstr "Hahn"
+
+#: workbench/logbook/wrapped.py
+msgid "The day has barely started and your entries are in already."
+msgstr "Der Tag hat kaum begonnen, und deine Einträge sind schon drin."
+
+#: workbench/logbook/wrapped.py
+msgid "Squirrel"
+msgstr "Eichhörnchen"
+
+#: workbench/logbook/wrapped.py
+msgid "You gather your work first and log it later, all at once. Hopefully you find all the nuts again."
+msgstr "Du sammelst deine Arbeit zuerst und erfasst sie später, alles auf einmal. Hoffentlich findest du alle Nüsse wieder."
+
+#: workbench/logbook/wrapped.py
+msgid "Beaver"
+msgstr "Biber"
+
+#: workbench/logbook/wrapped.py
+msgid "One project, one dam, built with devotion all year long."
+msgstr "Ein Projekt, ein Damm, das ganze Jahr mit Hingabe gebaut."
+
+#: workbench/logbook/wrapped.py
+msgid "Hummingbird"
+msgstr "Kolibri"
+
+#: workbench/logbook/wrapped.py
+msgid "Several projects a day, from flower to flower, never tired."
+msgstr "Mehrere Projekte am Tag, von Blüte zu Blüte, nie müde."
+
+#: workbench/logbook/wrapped.py
+msgid "Ant"
+msgstr "Ameise"
+
+#: workbench/logbook/wrapped.py
+msgid "Day after day, entry after entry, never a gap in the trail."
+msgstr "Tag für Tag, Eintrag für Eintrag, nie eine Lücke in der Spur."
+
+#: workbench/logbook/wrapped.py
+msgid "Dolphin"
+msgstr "Delfin"
+
+#: workbench/logbook/wrapped.py
+msgid "Playful, social and always where the team is."
+msgstr "Verspielt, gesellig und immer dort, wo das Team ist."
+
+#: workbench/logbook/wrapped.py
+msgid "coffee"
+msgstr "Kaffee"
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(year)s: less %(word)s, more %(animal)s."
+msgstr "%(year)s: weniger %(word)s, mehr %(animal)s."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "The stars say: in %(year)s %(word)s will finally explain itself. Until then, keep logging."
+msgstr "Die Sterne sagen: %(year)s erklärt sich %(word)s endlich von selbst. Bis dahin: weiter erfassen."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "A wise %(animal)s never logs on a %(weekday)s what it can log today."
+msgstr "Alte %(animal)s-Weisheit: Was du heute erfassen kannst, verschiebe nicht auf %(weekday)s."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(weekday)s stays your day in %(year)s. Treat it to an extra coffee."
+msgstr "Auch %(year)s bleibt %(weekday)s dein Tag. Gönn ihm einen Kaffee extra."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(streak)s days in a row! In %(year)s you may take a break in between. The logbook will wait."
+msgstr "%(streak)s Tage am Stück! %(year)s darfst du zwischendurch auch Pause machen. Das Logbuch wartet."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "Who says %(word)s must also say %(word)s again. Happy %(year)s!"
+msgstr "Wer %(word)s sagt, muss auch %(word)s sagen. Happy %(year)s!"
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(customer)s thinks of you more often than you think. Maybe."
+msgstr "%(customer)s denkt öfter an dich, als du denkst. Vielleicht."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "In %(year)s, %(buddy)s buys the first coffee. It says so in the logbook."
+msgstr "%(year)s zahlt %(buddy)s den ersten Kaffee. Steht so im Logbuch."
+
 #: workbench/management/commands/employment_percentages.py
 msgid "employment percentages"
 msgstr "Stellenprozent"
@@ -6996,6 +7096,229 @@ msgstr "Neue Leistung"
 msgid "The hours for invoicing take precedence when creating invoices."
 msgstr "Die Stunden für Verrechnung haben beim Erstellen von Rechnungen Vorrang."
 
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "You haven't logged anything in %(year)s. Maybe next year?"
+msgstr "Du hast %(year)s nichts erfasst. Vielleicht nächstes Jahr?"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Your year in %(count)s entry."
+msgid_plural "Your year in %(count)s entries."
+msgstr[0] "Dein Jahr in %(count)s Eintrag."
+msgstr[1] "Dein Jahr in %(count)s Einträgen."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(days)s days, %(projects)s projects, %(customers)s customers."
+msgstr "%(days)s Tage, %(projects)s Projekte, %(customers)s Kundschaften."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Tap or press → to continue"
+msgstr "Tippen oder → drücken für weiter"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your hours"
+msgstr "Deine Stunden"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "That's like walking from Zurich to Bern %(hikes)s times."
+msgstr "Damit wärst du %(hikes)s-mal von Zürich nach Bern gewandert."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "On average %(hours)s per entry."
+msgstr "Im Schnitt %(hours)s pro Eintrag."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Your longest day: %(day)s, with %(hours)s."
+msgstr "Dein längster Tag: %(day)s, mit %(hours)s."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "An epic day, or a few days caught up at once before the logbook locked?"
+msgstr "Ein epischer Tag, oder ein paar Tage auf einmal nachgetragen, bevor das Logbuch zuging?"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "How it all began"
+msgstr "Wie alles begann"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your first entry of the year. Do you still remember?"
+msgstr "Dein erster Eintrag des Jahres. Weisst du es noch?"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your word of the year"
+msgstr "Dein Wort des Jahres"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(count)s time in your descriptions."
+msgid_plural "%(count)s times in your descriptions."
+msgstr[0] "%(count)s-mal in deinen Beschreibungen."
+msgstr[1] "%(count)s-mal in deinen Beschreibungen."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Runners-up:"
+msgstr "Knapp dahinter:"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your soul animal"
+msgstr "Dein Seelentier"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Loyalty"
+msgstr "Treue"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(weeks)s week"
+msgid_plural "%(weeks)s weeks"
+msgstr[0] "%(weeks)s Woche"
+msgstr[1] "%(weeks)s Wochen"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "You stayed loyal to %(project)s."
+msgstr "So lange bist du %(project)s treu geblieben."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "And no other project got more of your time: %(hours)s, %(percent)s%% of your year."
+msgstr "Und kein Projekt bekam mehr von deiner Zeit: %(hours)s, %(percent)s%% deines Jahres."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Most of your time went to %(project)s though: %(hours)s, %(percent)s%% of your year."
+msgstr "Am meisten Zeit ging aber in %(project)s: %(hours)s, %(percent)s%% deines Jahres."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your customers"
+msgstr "Deine Kundschaft"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Those you wrote about most often:"
+msgstr "Über diese hast du am häufigsten geschrieben:"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your favorite day"
+msgstr "Dein Lieblingstag"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "And %(count)s entry on a weekend. We didn't see anything."
+msgid_plural "And %(count)s entries on weekends. We didn't see anything."
+msgstr[0] "Und %(count)s Eintrag an einem Wochenende. Wir haben nichts gesehen."
+msgstr[1] "Und %(count)s Einträge an Wochenenden. Wir haben nichts gesehen."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Not a single entry on a weekend. Exemplary."
+msgstr "Kein einziger Eintrag am Wochenende. Vorbildlich."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Logging habits"
+msgstr "Erfassungsgewohnheiten"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your favorite hour for logging."
+msgstr "Deine liebste Stunde fürs Erfassen."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(percent)s%% of your entries were logged on the same day."
+msgstr "%(percent)s%% deiner Einträge hast du am selben Tag erfasst."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Record: one entry logged %(days)s day later."
+msgid_plural "Record: one entry logged %(days)s days later."
+msgstr[0] "Rekord: ein Eintrag %(days)s Tag später erfasst."
+msgstr[1] "Rekord: ein Eintrag %(days)s Tage später erfasst."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Stamina"
+msgstr "Ausdauer"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "working day in a row with entries."
+msgid_plural "working days in a row with entries."
+msgstr[0] "Arbeitstag am Stück mit Einträgen."
+msgstr[1] "Arbeitstage am Stück mit Einträgen."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Your busiest day: %(day)s, with %(count)s entry."
+msgid_plural "Your busiest day: %(day)s, with %(count)s entries."
+msgstr[0] "Dein vollster Tag: %(day)s, mit %(count)s Eintrag."
+msgstr[1] "Dein vollster Tag: %(day)s, mit %(count)s Einträgen."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your evergreen"
+msgstr "Dein Evergreen"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Word for word. A classic."
+msgstr "Wort für Wort. Ein Klassiker."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Time off"
+msgstr "Auszeit"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "days of vacation. Well deserved."
+msgstr "Tage Ferien. Wohlverdient."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Your project buddy"
+msgstr "Dein Projekt-Buddy"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "%(count)s project together."
+msgid_plural "%(count)s projects together."
+msgstr[0] "%(count)s gemeinsames Projekt."
+msgstr[1] "%(count)s gemeinsame Projekte."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Maybe it's time for a coffee together."
+msgstr "Vielleicht Zeit für einen gemeinsamen Kaffee."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "All of us"
+msgstr "Wir alle"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "in %(count)s entries by %(people)s people, on %(projects)s projects for %(customers)s customers."
+msgstr "in %(count)s Einträgen von %(people)s Personen, auf %(projects)s Projekten für %(customers)s Kundschaften."
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Our words of the year:"
+msgstr "Unsere Wörter des Jahres:"
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "The busiest day was %(day)s, with %(count)s entries."
+msgstr "Der vollste Tag war der %(day)s, mit %(count)s Einträgen."
+
+#: workbench/templates/logbook/wrapped.html
+#, python-format
+msgid "Your motto for %(next)s"
+msgstr "Dein Motto für %(next)s"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Another one"
+msgstr "Noch einer"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Once more from the start"
+msgstr "Nochmals von vorne"
+
+#: workbench/templates/logbook/wrapped.html
+msgid "Back to work"
+msgstr "Zurück an die Arbeit"
+
 #: workbench/templates/mails/_change.html
 #: workbench/templates/planning/changes_mail.html
 #: workbench/templates/planning/changes_mail.txt
@@ -8243,10 +8566,6 @@ msgstr "Unbekannte Mitarbeiter:innen: %s"
 msgid "Not in the team %(team)s: %(users)s"
 msgstr "Nicht im Team %(team)s: %(users)s"
 
-#: workbench/tools/csv.py
-msgid "Export selected items as CSV"
-msgstr "Ausgewählte Objekte als CSV exportieren"
-
 #: workbench/tools/formats.py
 msgid "incl. tax"
 msgstr "inkl. MwSt"
@@ -8455,6 +8774,9 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Export selected items as CSV"
+#~ msgstr "Ausgewählte Objekte als CSV exportieren"
 
 #~ msgid "median age"
 #~ msgstr "Median-Alter"

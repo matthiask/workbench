@@ -199,3 +199,12 @@ wird sie verworfen. Pausen können nicht über Mitternacht gehen: Eine
 Pause, die an einem anderen Tag begonnen hat, wird nicht gespeichert,
 sondern bleibt im Timer. Öffne ihr Formular, um sie mit dem richtigen
 Ende zu erfassen, oder setze sie zurück.
+
+## Workbench Wrapped
+
+Im Dezember und Januar verlinkt das Dashboard Workbench Wrapped: dein Jahr
+im Logbuch als Folge von Karten, deine Stunden, dein Wort des Jahres, dein
+Seelentier, das Projekt, dem du treu geblieben bist, deine Kundschaft, dein
+Lieblingstag, dein Projekt-Buddy, das Jahr des ganzen Teams und ein Motto
+fürs nächste Jahr. Deine Karten siehst nur du. Klick oder tippe rechts oder
+drücke → für weiter, links oder ← für zurück.

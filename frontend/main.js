@@ -19,6 +19,7 @@ import "./widgets/autocomplete.js"
 import "./offers.js"
 import "./sortable.js"
 import "./celebration.js"
+import "./wrapped.js"
 import { runOnLoad } from "./utils.js"
 
 // The other bundles (timer, planning) use window.openModal and

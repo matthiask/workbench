@@ -937,6 +937,19 @@ Code: `workbench/planning/reporting.py:Planning.capacity`, `Planning.add_absence
 
 Code: `workbench/management/commands/workload.py`.
 
+### Workbench Wrapped
+
+- Where: web `/logbook/wrapped/` and `/logbook/wrapped/<year>/` (`logbook_wrapped`, `workbench/logbook/wrapped.py`), linked on the dashboard in December and January (`offered_year()`). Without `<year>` the current year from November on, else the previous one (`default_year()`). No feature, everyone sees only their own year; the team card has company-wide totals. No money.
+- Inputs: the person's logged hours with `rendered_on` in the year, vacation absences starting in the year.
+- Hours, entries and days with entries; the longest day (most hours), the busiest day (most entries). Days over 12 h get a hint that they may be a few days logged at once.
+- Words: the descriptions split into words of at least four letters, numbers and German and English stop words left out (`words()`).
+- Projects and customers leave out internal projects: the loyal project has entries in the most ISO weeks (ties: more entries), the top project the most hours; customers are counted by entries.
+- Logging habits use `created_at` in Zurich time: the most frequent hour, the share logged on `rendered_on` or before, the largest delay in days. Streak: the longest run of weekdays with entries, weekends neither count nor break it.
+- Soul animal, the first rule which applies (`ANIMALS`): squirrel (≥ 30% logged three or more days later), owl (≥ 15% logged from 19 to 5 o'clock), rooster (≥ 10% from 5 to 8 o'clock), beaver (≥ 35% of the entries on one project, internal ones included), hummingbird (≥ 6.5 projects per day with entries), ant (streak ≥ 30), else dolphin.
+- Buddy: the active user with entries on the most of the person's projects in the year (ties: more entries).
+- Team: hours and entries of everyone, people, projects, customers (without internal projects), the three most frequent words and the day with the most entries.
+- Sayings for the next year are templates filled with these facts, shuffled with the user and the year as seed.
+
 ## Deals
 
 ### Accepted deals
