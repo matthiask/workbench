@@ -28,6 +28,31 @@ employment duration, Wrapped with an empty buddy name or an internal type
 on a project which isn't internal, expired sessions in dialogs (back to
 the page behind the dialog) and ready to close with costs only.
 
+Round 34 (2026-12-11, invoices over time, offers, deals and the
+clean-up, planning and the Gantt chart for customers, users) fixed its
+verified bugs (external work outside milestones and three-digit colors in
+the Gantt chart, ready to close ignoring open deals with their decision
+ahead, discarding sent offers from the clean-up, invoices dated after
+today in the projected vs. invoiced chart) and decided the rest, below.
+
+Untested risks of round 34 (low):
+- Invoices: sent invoices dated later keep projects in "maintenance not
+  invoiced" and off "ready to close" until their date (budget statistics
+  cut off today); a recurring invoice ending mid-period invoices the whole
+  last period; assigning a payment to an invoice marked paid by hand keeps
+  its `closed_on` and adds no payment details; existing projections of
+  closed projects can still be edited, without effect.
+- Offers and deals: `ServiceMoveForm` POSTs moving services bound to an
+  offer; the status dialog accepts `?status=15` (service group) from an
+  edited URL; offers accepted with `closed_on` far ahead don't warn
+  (deals do); which Monday mail sections bookkeeping recipients without
+  CONTROLLING get; `close()` passing offers re-accepted by
+  `discard_offers_in_preparation()` to `deals_settled_by()`.
+- Planning: moving planned work to its own project in the batch update
+  drops its offer and milestone; the closing task with a declined offer
+  and future planned work; the Gantt chart's sheet names and "KW" aren't
+  translated.
+
 ## Decided
 
 ### Users
@@ -69,6 +94,10 @@ the page behind the dialog) and ready to close with costs only.
 
 ### Invoices and payments
 
+- Invoicing an offer selects optional services with logged work as
+  offered, like the others (maybe the customer ordered the option); a
+  hint below "as offered" says that the option may not have been ordered
+  and isn't in the offer's total (decided 2026-12-11).
 - Projects created by recurring invoices (`create_project`) take the
   recurring invoice's owner and contact as they are, also an owner who
   left: there's no better way to decide.
@@ -207,6 +236,16 @@ the page behind the dialog) and ready to close with costs only.
 
 ### Offers, deals, projects and services
 
+- Sent offers with "work completed" stay out of the clean-up and keep
+  their project off "ready to close"; closing old projects declines them
+  (decided 2026-12-11, completed work hides offers on purpose).
+- "Offered" in the status dialog pre-fills the offer's earlier dates when
+  re-sending a revised offer, they're changed by hand (decided
+  2026-12-11).
+- Open deals whose decision is long overdue are listed in the clean-up
+  whatever their probability, they count in the funnel until closed
+  (decided 2026-12-11; the clean-up's overdue projections count invoices
+  up to the end of the month, like the key data).
 - Pinning and sorting read the `csrftoken` cookie: they're only on the
   project page, which sets it (2026-12-11). New places need a page with a
   form or `{% csrf_token %}`.
