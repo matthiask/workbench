@@ -1645,6 +1645,76 @@ class OffersTest(TestCase):
         )
         self.assertEqual(offer.planned_work.count(), 1)
 
+    def test_set_status(self):
+        """The status dialog changes the status and its dates only, with the
+        offer form's warnings and the planned work decision"""
+        offer = factories.OfferFactory.create(title="Kept")
+        factories.ServiceFactory.create(
+            project=offer.project, offer=offer, service_hours=10
+        )
+        factories.PlannedWorkFactory.create(
+            project=offer.project, offer=offer, weeks=[in_days(7)]
+        )
+        self.client.force_login(offer.owned_by)
+        url = offer.urls["set_status"]
+
+        self.assertEqual(self.client.get(url, headers=MODAL).status_code, 400)
+        response = self.client.get(f"{url}?status=99", headers=MODAL)
+        self.assertEqual(response.status_code, 400)
+
+        response = self.client.get(f"{url}?status={Offer.OFFERED}", headers=MODAL)
+        self.assertContains(response, 'name="offered_on"')
+        self.assertContains(response, f'value="{in_days(60).isoformat()}"')
+        self.assertNotContains(response, 'name="title"')
+
+        response = self.client.post(
+            f"{url}?status={Offer.OFFERED}",
+            {
+                "offered_on": in_days(0).isoformat(),
+                "valid_until": in_days(60).isoformat(),
+            },
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers["HX-Refresh"], "true")
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.OFFERED)
+        self.assertEqual(offer.title, "Kept")
+        self.assertEqual(offer.services.count(), 1)
+
+        # Declining warns and asks about the planned work
+        response = self.client.get(f"{url}?status={Offer.DECLINED}", headers=MODAL)
+        self.assertContains(response, 'name="delete_planned_work"')
+        response = self.client.post(
+            f"{url}?status={Offer.DECLINED}",
+            {"delete_planned_work": "1"},
+            headers=MODAL,
+        )
+        self.assertContains(response, "yes-please-decline")
+        response = self.client.post(
+            f"{url}?status={Offer.DECLINED}",
+            {
+                "delete_planned_work": "1",
+                WarningsForm.ignore_warnings_id: "yes-please-decline",
+            },
+            headers=MODAL,
+        )
+        self.assertEqual(response.status_code, 200)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.DECLINED)
+        self.assertEqual(offer.closed_on, dt.date.today())
+        self.assertEqual(offer.planned_work.count(), 0)
+
+        # Accepting a declined offer
+        response = self.client.post(
+            f"{url}?status={Offer.ACCEPTED}",
+            {"closed_on": in_days(-1).isoformat()},
+            headers=MODAL,
+        )
+        self.assertEqual(response.status_code, 200)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.ACCEPTED)
+        self.assertEqual(offer.closed_on, in_days(-1))
+
     def test_decline_offer_keeps_past_planned_work(self):
         """Declining an offer only deletes its planned work after the current
         week, like closing a project; only past work doesn't ask"""

@@ -5,7 +5,12 @@ from workbench import generic
 from workbench.accounts.features import controlling_only
 from workbench.offers.forms import OfferForm, OfferSearchForm
 from workbench.offers.models import Offer
-from workbench.offers.views import OfferDeleteView, OfferPDFView, copy_offer
+from workbench.offers.views import (
+    OfferDeleteView,
+    OfferPDFView,
+    OfferSetStatusView,
+    copy_offer,
+)
 
 
 urlpatterns = [
@@ -56,4 +61,9 @@ urlpatterns = [
         name="offers_offer_pdf",
     ),
     path("<int:pk>/copy/", controlling_only(copy_offer), name="offers_offer_copy"),
+    path(
+        "<int:pk>/set-status/",
+        controlling_only(OfferSetStatusView.as_view()),
+        name="offers_offer_set_status",
+    ),
 ]

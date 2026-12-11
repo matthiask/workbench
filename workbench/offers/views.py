@@ -6,7 +6,7 @@ from django.utils.translation import gettext
 from workbench import generic
 from workbench.accounts.models import User
 from workbench.audit.models import audit_user_id
-from workbench.offers.forms import OfferCopyForm, OfferDeleteForm
+from workbench.offers.forms import OfferCopyForm, OfferDeleteForm, OfferSetStatusForm
 from workbench.offers.history import YEARS, offer_states, state_by_event_id
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
@@ -150,3 +150,17 @@ def copy_offer(request, pk):
         "generic/select_object.html",
         {"form": form, "title": gettext("Copy %s to project") % offer},
     )
+
+
+class OfferSetStatusView(generic.UpdateView):
+    model = Offer
+    form_class = OfferSetStatusForm
+    template_name = "modalform.html"
+
+    def get_context_data(self, **kwargs):
+        kwargs.setdefault(
+            "title",
+            gettext("Set status: %(status)s")
+            % {"status": dict(Offer.STATUS_CHOICES)[kwargs["form"].target_status]},
+        )
+        return super().get_context_data(**kwargs)

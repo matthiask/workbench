@@ -3,9 +3,11 @@ import datetime as dt
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import BadRequest
 from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
+from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _, override
 
@@ -91,7 +93,8 @@ class OfferSearchForm(Form):
 
 def warn_if_not_in_preparation(form):
     if (
-        form.instance.pk
+        form.warn_not_in_preparation
+        and form.instance.pk
         and form.instance.status >= form.instance.OFFERED
         and form.request.method == "GET"
     ):
@@ -107,6 +110,7 @@ def warn_if_not_in_preparation(form):
 class OfferForm(PostalAddressSelectionForm):
     user_fields = default_to_current_user = ("owned_by",)
     warn_if_changed_since_loaded = True
+    warn_not_in_preparation = True
 
     class Meta:
         model = Offer
@@ -216,8 +220,13 @@ class OfferForm(PostalAddressSelectionForm):
             posted_status = (
                 self.data.get(self.add_prefix("status")) if self.is_bound else None
             )
-            # The API passes numbers, the web interface strings
-            status = str(posted_status or self.instance.status)
+            # The API passes numbers, the web interface strings; the status
+            # dialog has its own
+            status = str(
+                posted_status
+                or getattr(self, "target_status", None)
+                or self.instance.status
+            )
             # Only asked when declining or discarding, later changes keep
             # the planned work which has been kept
             if status == str(self.instance.status):
@@ -551,6 +560,61 @@ class OfferForm(PostalAddressSelectionForm):
             instance.planned_work.all().delete_after_this_week()
         instance.project.solely_declined_offers_warning(request=self.request)
         return instance
+
+
+class OfferSetStatusForm(OfferForm):
+    """Changes only the status (and its dates) with the offer form's rules
+    and warnings; the new status comes from the query string"""
+
+    warn_not_in_preparation = False
+
+    FIELDS = {
+        Offer.IN_PREPARATION: [],
+        Offer.SERVICE_GROUP: [],
+        Offer.OFFERED: ["offered_on", "valid_until"],
+        Offer.ACCEPTED: ["closed_on"],
+        Offer.DECLINED: ["closed_on"],
+        Offer.DISCARDED: [],
+    }
+
+    def __init__(self, *args, **kwargs):
+        try:
+            self.target_status = int(kwargs["request"].GET.get("status"))
+        except (TypeError, ValueError) as exc:
+            raise BadRequest from exc
+        if self.target_status not in self.FIELDS:
+            raise BadRequest
+        super().__init__(*args, with_items=False, **kwargs)
+        self.status_before = self.instance.status
+        keep = {"loaded_state", "delete_planned_work", *self.FIELDS[self.target_status]}
+        for name in list(self.fields):
+            if name not in keep:
+                self.fields.pop(name)
+        if self.target_status == Offer.OFFERED:
+            # Offers are usually valid for 60 days
+            self.initial["offered_on"] = self.instance.offered_on or dt.date.today()
+            self.initial["valid_until"] = self.instance.valid_until or (
+                self.initial["offered_on"] + dt.timedelta(days=60)
+            )
+
+    @cached_property
+    def changed_data(self):
+        changed = super().changed_data
+        if self.target_status != self.status_before:
+            changed = [*changed, "status"]
+        return changed
+
+    def clean(self):
+        # For the offer form's checks; the instance gets it in _post_clean()
+        # (there's no field to construct it from)
+        self.cleaned_data["status"] = self.target_status
+        data = super().clean()
+        data.pop("status")
+        return data
+
+    def _post_clean(self):
+        self.instance.status = self.target_status
+        super()._post_clean()
 
 
 class ServiceForm(forms.ModelForm):

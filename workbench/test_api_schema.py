@@ -131,6 +131,7 @@ API_ROUTES = {
     "offers_offer_copy": "POST /api/offers/{offer_id}/copy/",
     "offers_offer_create": "POST /api/projects/{project_id}/offers/",
     "offers_offer_delete": "DELETE /api/offers/{offer_id}/",
+    "offers_offer_set_status": "PATCH /api/offers/{offer_id}/",
     "offers_offer_update": "PATCH /api/offers/{offer_id}/",
     "planning_externalwork_create": (
         "POST /api/projects/{project_id}/planning/external-work/"

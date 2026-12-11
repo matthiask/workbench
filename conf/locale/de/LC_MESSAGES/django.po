@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:01+0100\n"
+"POT-Creation-Date: 2026-12-11 09:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4616,6 +4616,11 @@ msgstr "Keine Offerten im Projekt."
 msgid "Copy %s to project"
 msgstr "%s zu Projekt kopieren"
 
+#: workbench/offers/views.py
+#, python-format
+msgid "Set status: %(status)s"
+msgstr "Status setzen: %(status)s"
+
 #: workbench/planning/api.py
 msgid "The period may cover at most ten years."
 msgstr "Der Zeitraum darf höchstens zehn Jahre umfassen."
@@ -7797,6 +7802,10 @@ msgstr "Arbeit planen"
 #: workbench/templates/projects/project_detail.html
 msgid "Create invoice"
 msgstr "Rechnung erstellen"
+
+#: workbench/templates/projects/project_detail.html
+msgid "Set status"
+msgstr "Status setzen"
 
 #: workbench/templates/projects/project_detail.html
 msgid "Move all services to"

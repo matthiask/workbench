@@ -61,6 +61,10 @@ are set in the service's own form on the project.
 | Declined | The customer said no, or a sent offer isn't pursued anymore. |
 | Discarded | Never sent and not pursued anymore. |
 
+"Set status" in the offer's menu on the project changes the status
+without opening the offer, asking only for the dates the new status needs
+(sent offers are valid for 60 days unless you change it).
+
 The services, the discount and the tax settings of offered, accepted
 and declined offers stay as they were sent. To change them, set the offer back to "In preparation" and save,
 then edit the services and set the offer back to its status. "Closed on"

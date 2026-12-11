@@ -68,6 +68,10 @@ Projekt ein.
 | Abgelehnt | Die Kundschaft hat abgesagt, oder eine versandte Offerte wird nicht mehr verfolgt. |
 | Verworfen | Nie versandt und nicht mehr verfolgt. |
 
+«Status setzen» im Menü der Offerte beim Projekt ändert den Status, ohne
+die Offerte zu öffnen, und fragt nur nach den Daten, die der neue Status
+braucht (versandte Offerten sind 60 Tage gültig, ausser du änderst es).
+
 Die Leistungen, der Rabatt und die Mehrwertsteuer offerierter, akzeptierter
 und abgelehnter Offerten bleiben, wie sie versandt wurden. Um sie zu ändern, setze die Offerte zurück auf
 «In Vorbereitung» und speichere, dann bearbeite die Leistungen und

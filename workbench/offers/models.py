@@ -371,6 +371,15 @@ class Offer(ModelWithTotal):
             }
         return self.get_status_display()
 
+    def other_statuses(self):
+        """The statuses the status dialog offers (service groups are made in
+        the offer form)"""
+        return [
+            (status, label)
+            for status, label in self.STATUS_CHOICES
+            if status not in {self.status, self.SERVICE_GROUP}
+        ]
+
     @property
     def status_badge(self):
         if self.status == self.OFFERED and (
