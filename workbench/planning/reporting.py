@@ -704,8 +704,11 @@ on week=abs_week and user_id=abs_user_id
             "by_week_provisional": [
                 self._by_week_provisional[week] for week in self.weeks
             ],
+            # The external view is shown to customers: short names, like the
+            # planned work
             "absences": [
-                (str(user), lst) for user, lst in sorted(self._absences.items())
+                (user.get_short_name() if self.external else str(user), lst)
+                for user, lst in sorted(self._absences.items())
             ],
             # The external view is shown to customers: not the people's
             # names and free hours

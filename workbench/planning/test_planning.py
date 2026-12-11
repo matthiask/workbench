@@ -1408,17 +1408,26 @@ class CapacityTest(TestCase):
 
     def test_no_capacity_in_external_view(self):
         """The external view (shown to customers) doesn't contain the capacity
-        of the people, neither their names nor their free hours"""
+        of the people, neither their names nor their free hours; absences
+        show short names"""
         project = factories.ProjectFactory.create()
+        user = factories.UserFactory.create(_full_name="Hans Muster", _short_name="hm")
+        factories.EmploymentFactory.create(user=user)
         pw = factories.PlannedWorkFactory.create(
             project=project,
+            user=user,
             # The external view only shows planned work of milestones
             milestone=factories.MilestoneFactory.create(project=project, date=monday()),
             weeks=[monday()],
         )
+        factories.AbsenceFactory.create(user=user, starts_on=monday())
 
-        self.assertIsNotNone(reporting.project_planning(pw.project)["capacity"])
-        self.assertIsNone(reporting.project_planning_external(pw.project)["capacity"])
+        report = reporting.project_planning(pw.project)
+        self.assertIsNotNone(report["capacity"])
+        self.assertEqual([name for name, _ in report["absences"]], ["Hans Muster"])
+        report = reporting.project_planning_external(pw.project)
+        self.assertIsNone(report["capacity"])
+        self.assertEqual([name for name, _ in report["absences"]], ["hm"])
 
     def test_capacity_employment_changes_during_the_week(self):
         """Employments starting or ending during a week count for the days
