@@ -33,7 +33,8 @@ except for corrections.
   Changing and deleting them is up to the absent person, personnel
   administration and, on the same day, whoever entered them.
 - Paid leave counts right away but stays "Unconfirmed" until personnel
-  administration confirms it; changes by others reset the confirmation.
+  administration confirms it; changing its dates, days or reason resets
+  the confirmation, unless personnel administration changes it.
 - A sickness absence with a description can't be changed to another
   reason, since the description would become visible to everybody.
   Replace it with a new absence without description instead (the error

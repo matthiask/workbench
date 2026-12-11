@@ -34,8 +34,9 @@ bei Korrekturen.
   krank meldet. Ändern und löschen können sie die abwesende Person, die
   Personaladministration und, am selben Tag, wer sie erfasst hat.
 - Bezahlter Urlaub zählt sofort, bleibt aber «Nicht bestätigt», bis die
-  Personaladministration ihn bestätigt; Änderungen durch andere setzen
-  die Bestätigung zurück.
+  Personaladministration ihn bestätigt; Änderungen der Daten, Tage oder
+  des Grunds setzen die Bestätigung zurück, ausser die
+  Personaladministration ändert ihn.
 - Eine Krankheitsabwesenheit mit Beschreibung lässt sich nicht auf einen
   anderen Grund ändern, sonst würde die Beschreibung für alle sichtbar.
   Ersetze sie stattdessen durch eine neue ohne Beschreibung (die
