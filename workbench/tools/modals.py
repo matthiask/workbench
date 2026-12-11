@@ -4,6 +4,7 @@ Dialogs (and the timer) send ``HX-Modal: true``; the answers are 200 with
 htmx's ``HX-Refresh`` or ``HX-Redirect``."""
 
 import re
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -55,6 +56,15 @@ def modal_login_middleware(get_response):
         ):
             answer = HttpResponse()
             answer["HX-Redirect"] = response["Location"]
+            # Back to the page behind the dialog after logging in
+            current = urlsplit(request.headers.get("HX-Current-URL", ""))
+            if (
+                response["Location"] == reverse("login")
+                and current.netloc == request.get_host()
+                and current.path not in {"", "/"}
+            ):
+                path = urlunsplit(("", "", current.path, current.query, ""))
+                answer["HX-Redirect"] += "?" + urlencode({"next": path})
             return answer
         return response
 

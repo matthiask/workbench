@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django.test import RequestFactory, TestCase
 from django.utils.translation import deactivate_all
 
@@ -89,6 +91,19 @@ class ModalsTest(TestCase):
         response = self.client.get(project.urls["createhours"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Redirect"], "/accounts/login/")
+        # Back to the page behind the dialog after logging in
+        url = project.get_absolute_url()
+        for current, next in [
+            (f"http://testserver{url}", f"?next={quote(url, safe='')}"),
+            (f"http://example.com{url}", ""),
+            ("http://testserver/", ""),
+        ]:
+            with self.subTest(current=current):
+                response = self.client.get(
+                    project.urls["createhours"],
+                    headers=MODAL | {"HX-Current-URL": current},
+                )
+                self.assertEqual(response["HX-Redirect"], f"/accounts/login/{next}")
 
         response = self.client.get(project.urls["createhours"])
         self.assertEqual(response.status_code, 302)

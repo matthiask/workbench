@@ -95,8 +95,9 @@ status codes the tests check:
 
 A middleware answers redirects of modal requests to the login page with
 `HX-Redirect`, so that an expired session loads the login page instead of
-showing it in the dialog (htmx follows redirects like `fetch()`). Other
-redirects stay as they are.
+showing it in the dialog (htmx follows redirects like `fetch()`); its
+`next` is the page behind the dialog (`HX-Current-URL`, same host only).
+Other redirects stay as they are.
 
 ## Step 3: htmx and `<dialog>`
 
