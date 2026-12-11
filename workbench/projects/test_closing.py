@@ -503,6 +503,27 @@ class OldProjectsTest(TestCase):
         kept.refresh_from_db()
         self.assertEqual(kept.status, Deal.OPEN)
 
+    def test_reaccepted_offers_keep_deals_open(self):
+        """Offers accepted again (put back into preparation for editing) are
+        still pursued, their deals aren't declined"""
+        project = old_project()
+        accepted = offer(
+            project,
+            status=Offer.ACCEPTED,
+            offered_on=dt.date(2026, 5, 1),
+            closed_on=dt.date(2026, 5, 10),
+        )
+        accepted.status = Offer.IN_PREPARATION
+        accepted.save()
+        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
+        deal.related_offers.add(accepted)
+
+        settled = close(project, MONDAY)
+        self.assertEqual(settled["accepted"], [accepted])
+        self.assertEqual(settled["deals"], [])
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.OPEN)
+
     def test_activity(self):
         """Activity after the announcement stops the closing, the project is
         announced again once it's old again"""

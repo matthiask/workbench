@@ -435,14 +435,12 @@ def close(project, today):
             offer.closed_on = today
             offer.save()
             settled["declined"].append(offer)
-        offers = [
-            offer
-            for offers in settled.values()
-            for offer in offers
-            if isinstance(offer, Offer)
-        ]
+        # Offers accepted again are still pursued, like when closing by hand
         settled["deals"] = decline_deals(
-            deals_settled_by(offers, projects=[project]), today
+            deals_settled_by(
+                settled["discarded"] + settled["declined"], projects=[project]
+            ),
+            today,
         )
     return settled
 
