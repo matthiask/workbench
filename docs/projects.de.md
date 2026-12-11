@@ -72,7 +72,9 @@ verrechneten geplanten Rechnungen zählen dann wieder, auch die für
 vergangene Monate (mit einer Warnung). Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
 Aktivität seit 60 Tagen auf, deren Schliessen auch die Seite
-«Aufräumen» vorschlägt.
+«Aufräumen» vorschlägt. Aufträge und interne Projekte schlägt sie schon
+nach drei Wochen ohne Stunden vor, wenn nichts mehr geplant, offeriert
+oder zu verrechnen ist.
 
 Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
 ohne Aktivität (Stunden, Kosten, nicht stornierte Rechnungen, Offerten) seit 120 Tagen

@@ -2,6 +2,7 @@ import datetime as dt
 
 from django.test import TestCase
 from django.test.utils import override_settings
+from django.utils import timezone
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
@@ -10,6 +11,7 @@ from workbench.cleanup import (
     down_payment_missing,
     projections_missing,
     projections_overdue,
+    ready_to_close,
     work_started,
 )
 from workbench.deals.models import Deal
@@ -529,3 +531,66 @@ class CleanupTest(TestCase):
         response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, "Projected invoices overdue")
         self.assertContains(response, project.urls["projected_invoices"])
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_ready_to_close(self):
+        """Projects without hours for three weeks and nothing left to invoice
+        are ready to close"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=30)
+        )
+        service = factories.ServiceFactory.create(project=project, effort_rate=150)
+        hours = factories.LoggedHoursFactory.create(
+            service=service, rendered_on=in_days(-10), hours=2
+        )
+        self.assertEqual(ready_to_close(user), [])
+
+        hours.rendered_on = in_days(-22)
+        hours.save()
+        # Logged work which hasn't been invoiced keeps it open
+        self.assertEqual(ready_to_close(user), [])
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            type=Invoice.FIXED,
+            subtotal=hours.hours * service.effort_rate,
+        )
+        # Invoices in preparation too
+        self.assertEqual(ready_to_close(user), [])
+        invoice.status = Invoice.SENT
+        invoice.save()
+        self.assertEqual(ready_to_close(user), [project])
+
+        # Projections not invoiced, planned work ahead and offers waiting for
+        # a decision keep it open
+        projected = project.projected_invoices.create(
+            invoiced_on=in_days(10), gross_margin=10000
+        )
+        self.assertEqual(ready_to_close(user), [])
+        projected.delete()
+        work = factories.PlannedWorkFactory.create(project=project, weeks=[in_days(14)])
+        self.assertEqual(ready_to_close(user), [])
+        work.delete()
+        offer = factories.OfferFactory.create(project=project)
+        self.assertEqual(ready_to_close(user), [])
+        offer.delete()
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(response, "Ready to close")
+        self.assertContains(response, project.urls["close"])
+
+        # Old projects are listed on their own
+        hours.rendered_on = in_days(-61)
+        hours.save()
+        self.assertEqual(ready_to_close(user), [])
+
+        # Maintenance runs on
+        hours.rendered_on = in_days(-22)
+        hours.save()
+        project.type = Project.MAINTENANCE
+        project.save()
+        self.assertEqual(ready_to_close(user), [])

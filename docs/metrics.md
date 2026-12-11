@@ -1039,6 +1039,7 @@ Sections need the feature of the viewer and of the user (CONTROLLING unless note
 | Work started, offer not accepted | The user's offers of the offers section (sent or in preparation, open project, work not completed; also those of listed deals) with Σ logged hours on their services > 0; left out of the offers section. |
 | Projected invoices overdue | PROJECTED_GROSS_MARGIN. Open external projects of the user: Σ of the [projected gross margin](#projected-gross-margin) months before the current month ≥ 500. |
 | Projected invoices missing | PROJECTED_GROSS_MARGIN. Open external projects of the user with accepted offers: max(max(offered GM − invoiced GM, 0) − projected-not-invoiced delta, 0) ≥ 500, the per-project `not_in_planned_invoicing_excl_tax` of the [cash data API](#cash-data-api-no-web-ui-label). |
+| Ready to close | Open orders and internal projects of the user created more than 21 days ago without hours in the last 21 days, without invoices in preparation, offers sent or in preparation, planned or external work after this week, not old projects; orders also without projected gross margin not invoiced and with a [project budget statistics](#project-budget-statistics) delta ≤ 100. Listed before the old projects. |
 | Provisional planned work, deals, deals of closed projects, offers, invoices, recurring invoices, paid leave, old projects | `maybe_actionable()` of each model (planned work: of the planned person, its creator and the project owner, next four weeks; old projects: `Project.objects.old_projects()`). |
 
 ## Known inconsistencies

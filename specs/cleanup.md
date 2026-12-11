@@ -60,7 +60,9 @@ New:
   logged on and older than three weeks), no planned work ahead, all
   projected invoices and all accepted, logged work invoiced (not for
   internal projects), no invoices in preparation. Action: close the
-  project. Faster than the old projects rule, which stays.
+  project. Faster than the old projects rule, which stays. (Done; also no
+  offers sent or in preparation, they're decided first. Logged work not
+  invoiced up to 100 doesn't count.)
 - **Order without hours budget**: orders with hours on services without
   service hours and outside of offers: they count as overdrawn hours in
   the key figures. Action: edit the service (add hours) or make the project
@@ -69,6 +71,14 @@ New:
   address, so reminders can't be sent. Action: edit the contact.
 
 Not here: payments which don't match (bookkeeping's job).
+
+## Later: flags for internal types
+
+Projects are opened during acquisition and hours logged there; they
+should be internal projects of the outreach type, not orders. Internal
+types might get a flag (outreach, internal, other; currently the first
+internal type is outreach and the last other), so that checks and
+reports can rely on it instead of the order of the types.
 
 ## Offer status
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:58+0100\n"
+"POT-Creation-Date: 2026-12-11 10:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1262,6 +1262,15 @@ msgstr "Nicht geplant: %(amount)s"
 msgid "Projected in past months, not invoiced: %(amount)s"
 msgstr "In vergangenen Monaten geplant, nicht verrechnet: %(amount)s"
 
+#: workbench/cleanup.py
+#, python-format
+msgid "No hours since %(date)s"
+msgstr "Keine Stunden seit %(date)s"
+
+#: workbench/cleanup.py
+msgid "No hours logged"
+msgstr "Keine Stunden erfasst"
+
 #: workbench/cleanup.py workbench/templates/projects/project_detail.html
 msgid "Close project"
 msgstr "Projekt schliessen"
@@ -1293,6 +1302,10 @@ msgstr "Arbeit begonnen, Offerte nicht akzeptiert"
 #: workbench/cleanup.py
 msgid "Unconfirmed paid leave"
 msgstr "Bezahlter Urlaub zu bestätigen"
+
+#: workbench/cleanup.py
+msgid "Ready to close"
+msgstr "Bereit zum Schliessen"
 
 #: workbench/cleanup.py workbench/templates/projects/old_projects_mail.txt
 msgid "Old projects"

@@ -20,12 +20,14 @@ from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
-from workbench.planning.models import PlannedWork
+from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.projects.models import Project
 from workbench.reporting.cash_data_api import not_in_planned_invoicing
 from workbench.reporting.key_data import projected_gross_margin
+from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project
-from workbench.tools.formats import Z1, Z2, currency, hours
+from workbench.tools.formats import Z1, Z2, currency, hours, local_date_format
+from workbench.tools.validation import in_days
 
 
 def action(label, url, *, modal=True):
@@ -277,6 +279,97 @@ def _projections_overdue(project):
     )
 
 
+# Projects without hours for this long and nothing left to invoice can be
+# closed (old projects are closed after 60 days by themselves)
+READY_TO_CLOSE_DAYS = 21
+# Logged work not invoiced up to this value doesn't keep a project open
+READY_TO_CLOSE_THRESHOLD = Decimal(100)
+
+
+def ready_to_close(owner):
+    """Open orders and internal projects without hours for three weeks (or
+    never logged on and created more than three weeks ago), without planned
+    work after this week, invoices in preparation and offers waiting for a
+    decision, whose projections and logged work have been invoiced; not
+    maintenance, nor the old projects"""
+    cutoff = in_days(-READY_TO_CLOSE_DAYS)
+    hours = LoggedHours.objects.filter(service__project=OuterRef("pk"))
+    projects = list(
+        Project.objects
+        .open()
+        .filter(
+            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            type__in=[Project.ORDER, Project.INTERNAL],
+            created_at__date__lt=cutoff,
+        )
+        # Offers waiting for a decision are listed in their own section first
+        .exclude(
+            Exists(
+                Offer.objects.filter(
+                    project=OuterRef("pk"),
+                    status__in=[Offer.IN_PREPARATION, Offer.OFFERED],
+                )
+            )
+        )
+        .exclude(Exists(hours.filter(rendered_on__gte=cutoff)))
+        .exclude(
+            Exists(
+                Invoice.objects.filter(
+                    project=OuterRef("pk"), status=Invoice.IN_PREPARATION
+                )
+            )
+        )
+        .exclude(pk__in=Project.objects.old_projects().values("pk"))
+        .annotate(
+            last_logged=Subquery(
+                hours.order_by("-rendered_on").values("rendered_on")[:1]
+            )
+        )
+        .select_related("owned_by")
+    )
+    planned = {
+        work.project_id
+        for work in PlannedWork.objects.filter(project__in=projects).after_this_week()
+    } | {
+        work.project_id
+        for work in ExternalWork.objects.filter(project__in=projects).after_this_week()
+    }
+    projects = [project for project in projects if project.pk not in planned]
+    external = [project for project in projects if project.type != Project.INTERNAL]
+    statistics = {
+        row["project"].pk: row["delta"]
+        for row in project_budget_statistics(
+            Project.objects.filter(pk__in=[project.pk for project in external])
+        )["statistics"]
+    }
+    projected = {
+        row["project"].pk
+        for row in projected_gross_margin(
+            Project.objects.filter(pk__in=[project.pk for project in external])
+        )["projects"]
+    }
+    return [
+        project
+        for project in projects
+        if project.type == Project.INTERNAL
+        or (
+            project.pk not in projected
+            and statistics.get(project.pk, Z2) <= READY_TO_CLOSE_THRESHOLD
+        )
+    ]
+
+
+def _ready_to_close(project):
+    return item(
+        project,
+        note=_("No hours since %(date)s")
+        % {"date": local_date_format(project.last_logged)}
+        if project.last_logged
+        else _("No hours logged"),
+        actions=[action(_("Close project"), project.urls["close"])],
+    )
+
+
 def _project(project):
     return item(project, actions=[action(_("Close project"), project.urls["close"])])
 
@@ -395,7 +488,14 @@ def sections(owner, *, viewer):
                 Absence.objects.unconfirmed().select_related("user"),
             )
         )
-    rows.append(
+    rows.extend((
+        _section(
+            "ready-to-close",
+            _("Ready to close"),
+            Project.urls["list"],
+            ready_to_close(owner),
+            _ready_to_close,
+        ),
         _section(
             "old-projects",
             _("Old projects"),
@@ -405,8 +505,8 @@ def sections(owner, *, viewer):
             .filter(Q(owned_by=owner) if owner else Q(owned_by__is_active=False))
             .select_related("owned_by"),
             _project,
-        )
-    )
+        ),
+    ))
     return sorted(
         (row for row in rows if row["items"]),
         key=lambda section: KEYS.index(section["key"]),
@@ -426,6 +526,7 @@ KEYS = [
     "invoices",
     "recurring-invoices",
     "unconfirmed-absences",
+    "ready-to-close",
     "old-projects",
 ]
 
