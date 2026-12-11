@@ -26,6 +26,7 @@ from workbench.invoices.models import Invoice, RecurringInvoice, overdue_q
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
+from workbench.projects.closing import DECISION_EXPECTED, _blockers
 from workbench.projects.models import (
     BudgetTransfer,
     InternalType,
@@ -507,8 +508,8 @@ READY_TO_CLOSE_THRESHOLD = Decimal(100)
 def ready_to_close(owner):
     """Open orders without hours or costs for three weeks and internal
     projects likewise for six weeks (or never logged on and created before), without
-    planned work after this week, invoices in preparation and offers waiting
-    for a decision, whose projections, accepted offers and logged work have
+    planned work after this week, invoices in preparation, offers and deals
+    waiting for a decision, whose projections, accepted offers and logged work have
     been invoiced and down payments worked off; not maintenance, nor the old
     projects"""
     cutoff = in_days(-READY_TO_CLOSE_DAYS)
@@ -571,6 +572,14 @@ def ready_to_close(owner):
         for work in ExternalWork.objects.filter(project__in=projects).after_this_week()
     }
     projects = [project for project in projects if project.pk not in planned]
+    # Closing would decline open deals with their decision ahead, the task
+    # closing old projects keeps them open too
+    deciding = {
+        project_id
+        for project_id, reasons in _blockers(projects, dt.date.today()).items()
+        if any(reason.message == DECISION_EXPECTED for reason in reasons)
+    }
+    projects = [project for project in projects if project.pk not in deciding]
     external = [project for project in projects if project.type != Project.INTERNAL]
     statistics = {
         row["project"].pk: row

@@ -67,7 +67,8 @@ New:
   offers sent or in preparation, they're decided first. Logged work not
   invoiced up to 100 doesn't count. Accepted offers not invoiced and down
   payments not applied and not worked off keep projects open; internal
-  projects after six weeks, decided 2026-12-11.)
+  projects after six weeks, decided 2026-12-11. Open deals with their
+  decision ahead keep projects open, like when closing old projects.)
 - **Order without hours budget**: orders with hours on services without
   service hours and outside of offers: they count as overdrawn hours in
   the key figures. Action: edit the service (add hours) or make the project

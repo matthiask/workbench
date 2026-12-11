@@ -644,6 +644,23 @@ class CleanupTest(TestCase):
         self.assertEqual(ready_to_close(user), [])
         offer.delete()
 
+        # Open deals with their decision ahead too (closing them would decline
+        # the deal), like the task closing old projects, also when linking a
+        # service group
+        deal = factories.DealFactory.create(
+            customer=project.customer, decision_expected_on=in_days(14)
+        )
+        deal.related_projects.add(project)
+        self.assertEqual(ready_to_close(user), [])
+        deal.related_projects.clear()
+        group = factories.OfferFactory.create(
+            project=project, status=Offer.SERVICE_GROUP
+        )
+        deal.related_offers.add(group)
+        self.assertEqual(ready_to_close(user), [])
+        group.delete()
+        self.assertEqual(ready_to_close(user), [project])
+
         self.client.force_login(user)
         response = self.client.get("/cleanup/?user=-1")
         self.assertContains(response, "Ready to close")
