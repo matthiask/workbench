@@ -8,6 +8,7 @@ where possible, else links)."""
 
 import datetime as dt
 from decimal import Decimal
+from functools import partial
 
 from django.core.cache import cache
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
@@ -284,7 +285,7 @@ def acquisition():
     return f"{internal} {maintenance}"
 
 
-def _down_payment(project):
+def _down_payment(project, *, acquisition):
     actions = [
         action(
             _("Create down payment invoice"),
@@ -301,7 +302,7 @@ def _down_payment(project):
         note = " ".join((
             _("%(hours)s logged without accepted offer.")
             % {"hours": hours(project.logged)},
-            acquisition(),
+            acquisition,
         ))
         actions.append(action(_("Update"), project.urls["update"], modal=False))
     return item(project, note=note, actions=actions)
@@ -418,12 +419,12 @@ def without_budget(owner):
     return [project for project in projects if project.pk not in covered]
 
 
-def _without_budget(project):
+def _without_budget(project, *, acquisition):
     return item(
         project,
         note=" ".join((
             _("%(hours)s logged, nothing budgeted.") % {"hours": hours(project.logged)},
-            acquisition(),
+            acquisition,
         )),
         actions=[
             action(_("Add service"), project.urls["createservice"]),
@@ -652,6 +653,8 @@ def sections(owner, *, viewer):
             ),
         ))
     if has(FEATURES.CONTROLLING):
+        # Once, not per project
+        acquisition_note = acquisition()
         # Listed in their own sections instead of the offers and invoices
         started = work_started(owner)
         no_email = list(without_email(owner))
@@ -661,14 +664,14 @@ def sections(owner, *, viewer):
                 _("Down payment missing"),
                 Project.urls["list"],
                 down_payment_missing(owner),
-                _down_payment,
+                partial(_down_payment, acquisition=acquisition_note),
             ),
             _section(
                 "without-budget",
                 _("Orders without budget"),
                 Project.urls["list"],
                 without_budget(owner),
-                _without_budget,
+                partial(_without_budget, acquisition=acquisition_note),
             ),
             _section(
                 "maintenance-not-invoiced",
