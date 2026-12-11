@@ -69,6 +69,10 @@ New:
   a maintenance project. (Done as orders with hours and no budgeted
   service with hours or costs: add a service, or make it internal if it's
   acquisition.)
+- **Maintenance not invoiced** (added): maintenance doesn't need a down
+  payment, but shouldn't have uninvoiced entries older than 90 days
+  (with at least 500 of logged work not invoiced). Action: create a
+  services invoice.
 - **Reminder without address**: overdue invoices whose contact has no email
   address, so reminders can't be sent. Action: edit the contact.
 

@@ -331,6 +331,65 @@ def _without_budget(project):
     )
 
 
+# Maintenance is invoiced regularly, work logged this long ago should be
+MAINTENANCE_INVOICING_DAYS = 90
+MAINTENANCE_INVOICING_THRESHOLD = Decimal(500)
+
+
+def maintenance_not_invoiced(owner):
+    """Open maintenance projects with entries older than 90 days which
+    aren't on an invoice and logged work not invoiced of at least 500 (fixed
+    amount invoices don't link entries)"""
+    old = LoggedHours.objects.filter(
+        service__project=OuterRef("pk"),
+        invoice_service__isnull=True,
+        rendered_on__lt=in_days(-MAINTENANCE_INVOICING_DAYS),
+    )
+    projects = list(
+        Project.objects
+        .open()
+        .filter(
+            Q(owned_by=owner) if owner else Q(owned_by__is_active=False),
+            type=Project.MAINTENANCE,
+        )
+        .filter(Exists(old))
+        .annotate(
+            oldest=Subquery(old.order_by("rendered_on").values("rendered_on")[:1])
+        )
+        .select_related("owned_by")
+    )
+    deltas = {
+        row["project"].pk: row["delta"]
+        for row in project_budget_statistics(
+            Project.objects.filter(pk__in=[project.pk for project in projects])
+        )["statistics"]
+    }
+    result = []
+    for project in projects:
+        project.not_invoiced = deltas.get(project.pk, Z2)
+        if project.not_invoiced >= MAINTENANCE_INVOICING_THRESHOLD:
+            result.append(project)
+    return sorted(result, key=lambda project: project.oldest)
+
+
+def _maintenance_not_invoiced(project):
+    return item(
+        project,
+        note=_("Not invoiced: %(amount)s, oldest entry %(date)s")
+        % {
+            "amount": currency(project.not_invoiced),
+            "date": local_date_format(project.oldest),
+        },
+        actions=[
+            action(
+                _("Create invoice"),
+                f"{project.urls['createinvoice']}?type={Invoice.SERVICES}",
+                modal=False,
+            )
+        ],
+    )
+
+
 # Projects without hours for this long and nothing left to invoice can be
 # closed (old projects are closed after 60 days by themselves)
 READY_TO_CLOSE_DAYS = 21
@@ -506,6 +565,13 @@ def sections(owner, *, viewer):
                 _without_budget,
             ),
             _section(
+                "maintenance-not-invoiced",
+                _("Maintenance not invoiced"),
+                Project.urls["list"],
+                maintenance_not_invoiced(owner),
+                _maintenance_not_invoiced,
+            ),
+            _section(
                 "work-started",
                 _("Work started, offer not accepted"),
                 Offer.urls["list"],
@@ -576,6 +642,7 @@ def sections(owner, *, viewer):
 KEYS = [
     "down-payments",
     "without-budget",
+    "maintenance-not-invoiced",
     "work-started",
     "projections-overdue",
     "projections-missing",

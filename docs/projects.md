@@ -38,6 +38,10 @@ doesn't allow logging anymore: nobody could log on the work afterwards.
 Services which have
 been invoiced can't be deleted.
 
+Maintenance projects don't need a down payment, but the clean-up page
+lists them when hours older than three months haven't been invoiced (and
+at least 500 of logged work isn't).
+
 The clean-up page lists orders with logged hours but without budgeted
 hours or costs, which are in the red right away: add a service with a
 budget, or make the project internal if it's acquisition.

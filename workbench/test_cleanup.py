@@ -9,6 +9,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.awt.models import Absence
 from workbench.cleanup import (
     down_payment_missing,
+    maintenance_not_invoiced,
     projections_missing,
     projections_overdue,
     ready_to_close,
@@ -636,3 +637,36 @@ class CleanupTest(TestCase):
         project.save()
         budget.delete()
         self.assertEqual(list(without_budget(user)), [])
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_maintenance_not_invoiced(self):
+        """Maintenance with work older than 90 days not invoiced"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(
+            owned_by=user, type=Project.MAINTENANCE
+        )
+        service = factories.ServiceFactory.create(project=project, effort_rate=150)
+        hours = factories.LoggedHoursFactory.create(
+            service=service, hours=4, rendered_on=in_days(-60)
+        )
+        self.assertEqual(maintenance_not_invoiced(user), [])
+
+        hours.rendered_on = in_days(-91)
+        hours.save()
+        self.assertEqual(maintenance_not_invoiced(user), [project])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(response, "Maintenance not invoiced")
+        self.assertContains(response, f"{project.urls['createinvoice']}?type=services")
+
+        # Invoiced with a fixed amount, which doesn't link the entries
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            subtotal=600,
+        )
+        self.assertEqual(maintenance_not_invoiced(user), [])

@@ -1278,6 +1278,15 @@ msgstr "Leistung hinzufügen"
 
 #: workbench/cleanup.py
 #, python-format
+msgid "Not invoiced: %(amount)s, oldest entry %(date)s"
+msgstr "Nicht verrechnet: %(amount)s, ältester Eintrag %(date)s"
+
+#: workbench/cleanup.py workbench/templates/projects/project_detail.html
+msgid "Create invoice"
+msgstr "Rechnung erstellen"
+
+#: workbench/cleanup.py
+#, python-format
 msgid "No hours since %(date)s"
 msgstr "Keine Stunden seit %(date)s"
 
@@ -1312,6 +1321,10 @@ msgstr "Anzahlung fehlt"
 #: workbench/cleanup.py
 msgid "Orders without budget"
 msgstr "Aufträge ohne Budget"
+
+#: workbench/cleanup.py
+msgid "Maintenance not invoiced"
+msgstr "Wartung nicht verrechnet"
 
 #: workbench/cleanup.py
 msgid "Work started, offer not accepted"
@@ -7882,10 +7895,6 @@ msgstr "Alles zuklappen"
 #: workbench/templates/projects/project_detail.html
 msgid "Plan work"
 msgstr "Arbeit planen"
-
-#: workbench/templates/projects/project_detail.html
-msgid "Create invoice"
-msgstr "Rechnung erstellen"
 
 #: workbench/templates/projects/project_detail.html
 msgid "Set status"
