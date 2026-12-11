@@ -1,5 +1,6 @@
 import datetime as dt
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.utils import timezone
@@ -12,6 +13,7 @@ from workbench.services.models import ServiceType
 
 
 class WrappedTest(TestCase):
+    @patch.object(wrapped, "ON_DASHBOARD", new=True)
     def test_years(self):
         """The current year from November on, offered from December 10 to
         January 10"""
@@ -204,7 +206,9 @@ class WrappedTest(TestCase):
         self.assertContains(response, "logged anything in 2025")
 
         with travel("2026-12-11 12:00"):
-            self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")
+            self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")
+            with patch.object(wrapped, "ON_DASHBOARD", new=True):
+                self.assertContains(self.client.get("/"), "/logbook/wrapped/2026/")
             self.assertContains(self.client.get("/logbook/wrapped/"), "data-wrapped")
         with travel("2026-11-11 12:00"):
             self.assertNotContains(self.client.get("/"), "/logbook/wrapped/")

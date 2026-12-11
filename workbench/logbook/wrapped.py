@@ -25,6 +25,10 @@ from workbench.services.models import ServiceType
 from workbench.tools.formats import Z1
 
 
+# The dashboard doesn't link it until the feedback is in, the page works
+# without
+ON_DASHBOARD = False
+
 # Walking from Zurich to Bern takes about 30 hours
 HIKE_HOURS = 30
 
@@ -224,6 +228,8 @@ def default_year(today=None):
 
 def offered_year(today=None):
     """The dashboard offers Workbench Wrapped from December 10 to January 10"""
+    if not ON_DASHBOARD:
+        return None
     today = today or dt.date.today()
     if (today.month, today.day) >= (12, 10) or (today.month, today.day) <= (1, 10):
         return default_year(today)
