@@ -9,6 +9,27 @@ state.
 
 ## Open
 
+Round 33 (2026-12-11, money over time, time and planning, contacts, the
+API and `wb`) fixed its verified bugs (several postal addresses counting
+people without address, deleted people staying in the search texts,
+full names of absences in the external planning, ready to close with
+budget transferred in, null in the API) and decided the rest, below.
+
+To do: rethink the external planning (customers): it's ugly, a common
+Gantt format or an XLSX export (or both) would serve them better.
+
+Untested risks of round 33 (low): unknown API paths and wrong methods
+answer Django's HTML 404 and a plain 405 instead of `{"detail": [...]}`;
+routes which don't validate with `validate_form()` or `patch_with_form()`
+may still accept null for text; merging organizations leaves gaps in the
+positions of details (`renumber()` isn't called, the order holds); the
+planning import prompt has neither employment percentages, holidays nor
+work on other projects; the project cost by month export counts offers in
+preparation as budgeted and leaves out fixed amount invoices, down
+payments and discounts; accepting a deal can accept a ticked service
+group; `average_employment_duration()` loses a day per employment; the
+balance chart labels the first week of 2027 "KW53".
+
 Round 32 (2026-12-11, the clean-up page, Workbench Wrapped, the offer
 status and close project dialogs) fixed its verified bugs (the status
 dialog crashing on offers never sent and on discarding sent offers,
@@ -474,6 +495,9 @@ planned work in the current week as none ahead.
 
 ### Time: logbook, timer, absences, working time
 
+- Paid leave changed by the absent person (dates, days, reason) needs a
+  confirmation again, like changes by anybody without personnel
+  administration (decided 2026-12-11, the help said "by others").
 - Hours rendered on another day are listed at the end of the timer's
   timeline, also when their timestamp is from this day, e.g. logged after
   midnight for the evening before (decided 2026-12-10). A bare STOP after
@@ -595,6 +619,8 @@ planned work in the current week as none ahead.
 
 ### Planning
 
+- The external planning shows who is absent with short names, like the
+  planned work (decided 2026-12-11).
 - "Planned hours per week" of the project planning includes the absences
   of the people, also those planned on other projects: absences are
   important (decided 2026-12-10).
@@ -765,7 +791,9 @@ planned work in the current week as none ahead.
   their amount stay off until they're old projects. Internal projects
   come after six weeks without hours (they're old projects after 60 days).
   The same project may appear in several sections (down payment missing,
-  orders without budget, old projects).
+  orders without budget, old projects). Only accepted offers are compared
+  with invoiced: budget transferred in counts as invoiced in the delta
+  (decided 2026-12-11).
 - A failing clean-up mail doesn't stop the others; the task fails
   afterwards, like the budget alerts (decided 2026-12-11).
 
