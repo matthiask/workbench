@@ -311,6 +311,11 @@ def personal(user, year):
         word_counter.update(words(e["description"]))
         descriptions[e["description"].strip()] += 1
 
+    # Customer names aren't favorite words, the sayings name customers too
+    for name in {e["service__project__customer__name"] for e in entries}:
+        for word in words(name):
+            del word_counter[word]
+
     project_info = Project.objects.select_related("customer").in_bulk(projects)
     top_count = projects.most_common(1)[0][1]
     longest_day, longest_hours = max(

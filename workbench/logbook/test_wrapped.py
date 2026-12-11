@@ -184,6 +184,24 @@ class WrappedTest(TestCase):
         self.assertEqual(stats["calm_weekday"], "Tuesday")
         self.assertEqual(stats["weekend"], 0)
 
+    def test_words_without_customers(self):
+        """Customer names aren't favorite words, the sayings would repeat
+        them"""
+        user = factories.UserFactory.create()
+        service = factories.ServiceFactory.create(
+            project=factories.ProjectFactory.create(
+                customer=factories.OrganizationFactory.create(name="Beispiel AG")
+            )
+        )
+        for description in ["Beispiel Konzept", "Beispiel Konzept", "Beispiel"]:
+            factories.LoggedHoursFactory.create(
+                rendered_by=user,
+                rendered_on=dt.date(2026, 4, 1),
+                service=service,
+                description=description,
+            )
+        self.assertEqual(wrapped.personal(user, 2026)["words"], ["konzept"])
+
     def test_animal(self):
         """People logging late in the evening are owls"""
         user = factories.UserFactory.create()
