@@ -584,8 +584,9 @@ def ready_to_close(owner):
         return (
             # Logged work invoiced
             row["delta"] <= READY_TO_CLOSE_THRESHOLD
-            # Accepted offers invoiced
-            and row["sold"] - row["invoiced"] <= READY_TO_CLOSE_THRESHOLD
+            # Accepted offers invoiced (budget transferred in counts as
+            # invoiced in the delta, it isn't owed by the customer)
+            and row["accepted"] - row["invoiced"] <= READY_TO_CLOSE_THRESHOLD
             # Down payments worked off
             and (
                 project.pk not in down_payments

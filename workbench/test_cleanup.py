@@ -682,6 +682,23 @@ class CleanupTest(TestCase):
         )
         self.assertEqual(ready_to_close(user), [project])
 
+    def test_ready_to_close_with_budget_transferred(self):
+        """Budget transferred in pays for the work like an invoice, only
+        accepted offers have to be invoiced"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=30)
+        )
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project, effort_rate=100),
+            rendered_on=in_days(-22),
+            hours=40,
+        )
+        self.assertEqual(ready_to_close(user), [])
+        transfer_budget(to_project=project, amount=4000)
+        self.assertEqual(ready_to_close(user), [project])
+
     def test_ready_to_close_internal(self):
         """Internal projects are ready to close after six weeks without hours"""
         user = factories.UserFactory.create()

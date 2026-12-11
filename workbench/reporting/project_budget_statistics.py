@@ -104,6 +104,7 @@ def project_budget_statistics(projects, *, cutoff_date=None):
             ],
             "third_party_costs": third_party_costs_per_project[project.id],
             "sold": accepted[project.id]["total"] + budget_adjustments[project.id],
+            "accepted": accepted[project.id]["total"],
             "discount": Z2 - accepted[project.id]["discount"],
             "invoiced": invoiced_per_project[project.id],
             "transferred": transferred[project.id],
