@@ -177,7 +177,10 @@ Mit Zugriff auf die Buchhaltung:
 - **Zahlungseingänge**: «Kontoauszug hochladen» liest den Auszug der Bank
   ein, «Zahlungseingänge zuweisen» weist jede Zahlung der versandten
   Rechnung mit demselben Total zu und markiert sie damit als bezahlt
-  (nicht Gutschriften, die zahlen wir). Eine Zahlung pro Rechnung: Weicht
+  (nicht Gutschriften, die zahlen wir). Eine Zahlung, die (in ihrem
+  Formular) einer von Hand als bezahlt markierten Rechnung zugewiesen
+  wird, setzt deren Zahlungsdatum ebenfalls auf die Valuta und ergänzt
+  den Zahlungsvermerk. Eine Zahlung pro Rechnung: Weicht
   eine Zahlung vom Total der Rechnung ab, warnt Workbench, ebenso beim
   Entfernen der Rechnung von einer Zahlung (die Rechnung bleibt
   bezahlt), und beim Ändern des Status einer bezahlten Rechnung mit

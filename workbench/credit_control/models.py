@@ -98,10 +98,11 @@ class CreditEntry(Model):
         return super().allow_delete(instance, request)
 
     def mark_invoice_as_paid(self):
-        """Marks the invoice as paid and adds the details of the payment to
-        its payment notice, they are useful later"""
+        """Marks the invoice as paid on the value date and adds the details
+        of the payment to its payment notice, they are useful later; also
+        when it has been marked as paid by hand"""
         invoice = self.invoice
-        if not invoice or invoice.status == invoice.PAID:
+        if not invoice:
             return
         details = "\n".join(
             filter(

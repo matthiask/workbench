@@ -173,7 +173,10 @@ With access to bookkeeping:
 - **Credit entries**: "Upload account statement" imports the bank's
   statement, "Assign credit entries" assigns each payment to the sent
   invoice with the same total, which marks it as paid (not to credits,
-  they're paid by us). One payment per invoice: a payment differing from
+  they're paid by us). A payment assigned to an invoice marked as paid
+  by hand (in the payment's form) sets its payment date to the value
+  date and adds its details to the payment notice too. One payment per
+  invoice: a payment differing from
   the invoice's total warns, removing the invoice from a payment warns
   that the invoice stays paid, and so does changing the status of a paid
   invoice with a payment (it would be overdue and get reminders).

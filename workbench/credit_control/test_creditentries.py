@@ -369,6 +369,44 @@ class CreditEntriesTest(TestCase):
             "03.11.2026, bank account, 10.00: ACME AG 2026-0001\nSecond part",
         )
 
+    def test_payment_of_invoice_paid_by_hand(self):
+        """Payments assigned to invoices marked as paid by hand add their
+        details and set the payment date to their value date"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=10,
+            liable_to_vat=False,
+            status=Invoice.PAID,
+            due_on=in_days(30),
+            closed_on=dt.date(2026, 11, 5),
+            payment_notice="Paid by hand",
+        )
+        entry = factories.CreditEntryFactory.create(
+            total=10,
+            value_date=dt.date(2026, 11, 3),
+            payment_notice="ACME AG 2026-0001",
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            entry.urls["update"],
+            {
+                "ledger": entry.ledger_id,
+                "reference_number": entry.reference_number,
+                "value_date": entry.value_date,
+                "total": entry.total,
+                "payment_notice": entry.payment_notice,
+                "invoice": invoice.pk,
+                "notes": "",
+            },
+        )
+        self.assertRedirects(response, entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.PAID)
+        self.assertEqual(invoice.closed_on, dt.date(2026, 11, 3))
+        self.assertEqual(
+            invoice.payment_notice,
+            "Paid by hand\n\n03.11.2026, bank account, 10.00: ACME AG 2026-0001",
+        )
+
     def test_backfill_payment_notice(self):
         """Paid invoices without a payment notice get the details of their
         credit entry or the date of the payment"""
