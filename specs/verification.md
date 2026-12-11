@@ -9,16 +9,25 @@ state.
 
 ## Open
 
-Round 31 (2026-12-10) fixed its six verified bugs (budget statistics after
-transferring a whole offer, assigning service types on GET, planning links
-outside dialogs, weekend-only absences across a month end, the external
-planning's capacity, transfer warnings on title changes), the smaller
-findings, and dialogs opened in their own tab; its decisions are below.
+Round 32 (2026-12-11, the clean-up page, Workbench Wrapped, the offer
+status and close project dialogs) fixed its verified bugs (the status
+dialog crashing on offers never sent and on discarding sent offers,
+customer names among the team's words, Wrapped years out of range, the
+Monday mails' language) and decided the rest, below.
 
 Untested risks (low): expired sessions in dialogs lose `next` (the login
 page loads, the dialog's URL isn't remembered, though it would open as a
 page now); pinning and sorting fail
 without a `csrftoken` cookie (Django sets it on pages with forms).
+
+Untested risks of round 32 (low): Workbench Wrapped reads all of the
+year's entries of the company per view, uncached (December and January
+only); its logging habits take `created_at`, so entries created in
+batches (API, `wb`, agents) make people owls or squirrels; a user with an
+empty full name as buddy, or an internal type on a non-internal project
+with enough hours, would raise. "Ready to close" only counts hours as
+activity (an internal project with costs only is listed) and treats
+planned work in the current week as none ahead.
 
 ## Decided
 
@@ -746,6 +755,16 @@ without a `csrftoken` cookie (Django sets it on pages with forms).
   as revoked.
 
 ### Nightly tasks and mails
+
+- Clean-up "Ready to close" (decided 2026-12-11): accepted offers not
+  invoiced and invoiced down payments not applied and not worked off
+  keep orders off the list (also before any hours); offers invoiced below
+  their amount stay off until they're old projects. Internal projects
+  come after six weeks without hours (they're old projects after 60 days).
+  The same project may appear in several sections (down payment missing,
+  orders without budget, old projects).
+- A failing clean-up mail doesn't stop the others; the task fails
+  afterwards, like the budget alerts (decided 2026-12-11).
 
 - The mail announcing old projects says until when projects paid in
   advance were paid instead of 120 days without activity (decided
