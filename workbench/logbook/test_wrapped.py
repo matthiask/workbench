@@ -156,6 +156,22 @@ class WrappedTest(TestCase):
         # 10 of 40 hours, and 10 of 190 hours of everyone
         self.assertAlmostEqual(float(internal["factor"]), 4.75)
 
+        # Internal types of projects which aren't internal don't count
+        factories.LoggedHoursFactory.create(
+            rendered_by=user,
+            rendered_on=dt.date(2026, 5, 4),
+            service=factories.ServiceFactory.create(
+                project__type=Project.ORDER,
+                project__internal_type=InternalType.objects.create(
+                    name="Weiterbildung", percentage=5
+                ),
+            ),
+            hours=20,
+        )
+        self.assertEqual(
+            wrapped.personal(user, 2026)["internal"]["name"], "Controlling"
+        )
+
     def test_service_type(self):
         """Effort types without service type (flat rates) are left out"""
         titles = {

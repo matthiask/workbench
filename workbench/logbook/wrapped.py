@@ -431,7 +431,10 @@ def internal(entries, year):
     company-wide (the catch-all everybody has) is left out"""
     mine = Counter()
     for e in entries:
-        if name := e["service__project__internal_type__name"]:
+        # Only internal projects, like everyone's below
+        if e["service__project__type"] == Project.INTERNAL and (
+            name := e["service__project__internal_type__name"]
+        ):
             mine[name] += e["hours"]
     company = dict(
         LoggedHours.objects
