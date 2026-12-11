@@ -1240,6 +1240,30 @@ class PlanningTest(TestCase):
         self.assertIsNone(pw.offer)
         self.assertIsNone(pw.milestone)
 
+    def test_batch_update_move_to_same_project(self):
+        """Work already on the project it's moved to keeps its offer and its
+        milestone, the milestone isn't deleted"""
+        milestone = factories.MilestoneFactory.create(date=in_days(10))
+        offer = factories.OfferFactory.create(project=milestone.project)
+        pw = factories.PlannedWorkFactory.create(
+            project=milestone.project,
+            offer=offer,
+            milestone=milestone,
+            weeks=[monday()],
+        )
+        self.client.force_login(pw.user)
+
+        response = self.client.post(
+            pw.project.urls["planning_batch_update"],
+            {"work": [pw.pk], "move_by_weeks": 0, "project": pw.project.pk},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+        pw.refresh_from_db()
+        self.assertEqual(pw.offer, offer)
+        self.assertEqual(pw.milestone, milestone)
+
     def test_weeks_sorted(self):
         """Weeks are stored sorted and once, whatever order they're posted in;
         the ranges depend on it"""

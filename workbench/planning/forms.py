@@ -581,8 +581,9 @@ class PlannedWorkBatchForm(Form):
             return data
 
         work = data.get("work", ())
-        # Moving to another project removes the offer and the milestone
-        moving = bool(data.get("project"))
+        # Moving to another project removes the offer and the milestone, the
+        # checks below concern the work staying on its project
+        staying = [unit for unit in work if not self._moves(unit)]
 
         if move_by_weeks := data.get("move_by_weeks"):
             delta = dt.timedelta(days=7 * move_by_weeks)
@@ -595,9 +596,9 @@ class PlannedWorkBatchForm(Form):
             }):
                 self.add_error("move_by_weeks", too_far_ahead_message(too_late))
 
-        if (move_by_weeks := data.get("move_by_weeks")) and not moving:
+        if (move_by_weeks := data.get("move_by_weeks")) and staying:
             delta = dt.timedelta(days=7 * move_by_weeks)
-            moved = {unit: [week + delta for week in unit.weeks] for unit in work}
+            moved = {unit: [week + delta for week in unit.weeks] for unit in staying}
             if any(
                 future_weeks_on_closed_project(unit.project, unit.weeks, weeks)
                 for unit, weeks in moved.items()
@@ -630,15 +631,20 @@ class PlannedWorkBatchForm(Form):
             if outside:
                 self.add_warning(" ".join(outside), code="weeks-outside-employment")
 
-        if not moving and (
-            declined := [unit for unit in work if unit.offer and unit.offer.is_declined]
-        ):
+        if declined := [
+            unit for unit in staying if unit.offer and unit.offer.is_declined
+        ]:
             self.add_warning(
                 _("The following work belongs to declined offers: %(work)s")
                 % {"work": ", ".join(str(unit) for unit in declined)},
                 code="offer-is-declined",
             )
         return data
+
+    def _moves(self, unit):
+        """Whether the work moves to another project"""
+        project = self.cleaned_data.get("project")
+        return bool(project) and unit.project_id != project.pk
 
     def process(self):
         data = self.cleaned_data
@@ -657,16 +663,18 @@ class PlannedWorkBatchForm(Form):
         if assign_to := data.get("assign_to"):
             for unit in work:
                 unit.user = assign_to
+        moves = {unit.pk for unit in work if self._moves(unit)}
         if project := data.get("project"):
             for unit in work:
-                unit.project = project
-                unit.offer = None
-                unit.milestone = None
+                if unit.pk in moves:
+                    unit.project = project
+                    unit.offer = None
+                    unit.milestone = None
         if (is_provisional := data.get("provisional")) in {True, False}:
             for unit in work:
                 unit.is_provisional = is_provisional
 
         for unit in work:
             unit.save()
-        if project:
+        if moves:
             delete_emptied_milestones(milestone_ids)
