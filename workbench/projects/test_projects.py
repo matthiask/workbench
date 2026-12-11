@@ -2069,6 +2069,43 @@ class ProjectsTest(TestCase):
         self.assertIsNone(service.offer)
         self.assertEqual(move([service.pk], offer.pk), 202)
 
+    def test_close_dialog(self):
+        """The close dialog only asks for the date, with the project form's
+        warnings and the question about planned work"""
+        project = factories.ProjectFactory.create(title="Kept")
+        factories.PlannedWorkFactory.create(project=project, weeks=[in_days(14)])
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=project.owned_by,
+            status=Invoice.IN_PREPARATION,
+        )
+        self.client.force_login(project.owned_by)
+        url = project.urls["close"]
+
+        response = self.client.get(url, headers=MODAL)
+        self.assertContains(response, 'name="closed_on"')
+        self.assertContains(response, 'name="delete_planned_work"')
+        self.assertNotContains(response, 'name="title"')
+
+        data = {"closed_on": in_days(0).isoformat(), "delete_planned_work": "1"}
+        response = self.client.post(url, data, headers=MODAL)
+        self.assertContains(response, "invoices-in-preparation")
+
+        response = self.client.post(
+            url,
+            {**data, WarningsForm.ignore_warnings_id: "invoices-in-preparation"},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers["HX-Refresh"], "true")
+        project.refresh_from_db()
+        self.assertEqual(project.closed_on, in_days(0))
+        self.assertEqual(project.title, "Kept")
+        self.assertEqual(project.planned_work.count(), 0)
+
+        # Closed projects are reopened in the project form
+        self.assertEqual(self.client.get(url, headers=MODAL).status_code, 400)
+
 
 class ProjectedInvoicesTimelineTest(TestCase):
     def setUp(self):

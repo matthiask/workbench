@@ -32,6 +32,7 @@ from workbench.projects.forms import (
     CampaignForm,
     CampaignSearchForm,
     OffersRenumberForm,
+    ProjectCloseForm,
     ProjectedInvoicesProjectForm,
     ProjectForm,
     ProjectSearchForm,
@@ -273,6 +274,16 @@ urlpatterns = [
         "<int:pk>/update/",
         generic.UpdateView.as_view(form_class=ProjectForm, model=Project),
         name="projects_project_update",
+    ),
+    path(
+        "<int:pk>/close/",
+        generic.UpdateView.as_view(
+            form_class=ProjectCloseForm,
+            model=Project,
+            template_name="modalform.html",
+            title=_("Close %(instance)s"),
+        ),
+        name="projects_project_close",
     ),
     path(
         "<int:pk>/projected-gross-margin/",

@@ -4,9 +4,11 @@ from collections import defaultdict
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import BadRequest
 from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.forms.models import inlineformset_factory
+from django.utils.functional import cached_property
 from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
 from django.utils.translation import gettext, gettext_lazy as _, override
@@ -692,6 +694,29 @@ class ProjectForm(ModelForm):
                     % {"deals": ", ".join(str(deal) for deal in deals)},
                 )
         return instance
+
+
+class ProjectCloseForm(ProjectForm):
+    """Closes the project with the project form's warnings and questions,
+    without the other fields"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.closed_on:
+            raise BadRequest
+        for name in list(self.fields):
+            if name not in {"closed_on", "loaded_state", "delete_planned_work"}:
+                self.fields.pop(name)
+        self.customer_and_contact = False
+        self.fields["closed_on"].required = True
+        self.initial["closed_on"] = dt.date.today()
+        if not self.is_bound:
+            add_delete_planned_work_field(self, self.instance)
+
+    @cached_property
+    def changed_data(self):
+        # Defaults to today, but always closes the project
+        return list({*super().changed_data, "closed_on"})
 
 
 def delete_future_planned_work(project):

@@ -45,8 +45,8 @@ Verrechnete Leistungen lassen sich nicht löschen.
 
 ## Ein Projekt schliessen
 
-Setze «Geschlossen am» im Formular des Projekts («heute» füllt es aus).
-Das Schliessen:
+Wähle «Projekt schliessen» im Menü des Projekts, oder setze «Geschlossen
+am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
 
 - verwirft Offerten in Vorbereitung und lehnt schon versandte ab
   (schon akzeptierte, die zum Bearbeiten wieder in Vorbereitung sind,

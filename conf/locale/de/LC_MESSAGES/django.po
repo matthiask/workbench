@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:16+0100\n"
+"POT-Creation-Date: 2026-12-11 09:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5556,6 +5556,11 @@ msgstr "Stunden pro Typ reichen bis %(date)s zurück: Mitarbeiter:innen, die geg
 
 #: workbench/projects/urls.py
 #, python-format
+msgid "Close %(instance)s"
+msgstr "%(instance)s schliessen"
+
+#: workbench/projects/urls.py
+#, python-format
 msgid "Reassign logbook entries of %(instance)s"
 msgstr "Logbucheinträge von %(instance)s neu zuweisen"
 
@@ -7673,6 +7678,10 @@ msgstr "Offerten neu nummerieren"
 #: workbench/templates/projects/project_offer_history.html
 msgid "Offer history"
 msgstr "Geschichte der Offerten"
+
+#: workbench/templates/projects/project_detail.html
+msgid "Close project"
+msgstr "Projekt schliessen"
 
 #: workbench/templates/projects/project_detail.html
 #, python-format

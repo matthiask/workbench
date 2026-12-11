@@ -40,7 +40,8 @@ been invoiced can't be deleted.
 
 ## Closing a project
 
-Set "closed on" in the project's form ("today" fills it in). Closing:
+Choose "Close project" in the project's menu, or set "closed on" in the
+project's form ("today" fills it in). Closing:
 
 - discards offers in preparation and declines those sent before
   (those accepted before and put back into preparation for editing are
