@@ -2438,7 +2438,7 @@ msgid "Offers with the same title in the same project are accepted, maybe an off
 msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
 
 #: workbench/deals/forms.py
-msgid "Attention! The closed on date is more than tree months in the future!"
+msgid "Attention! The closed on date is more than three months in the future!"
 msgstr "Achtung! Das Abschlussdatum liegt mehr als drei Monate in der Zukunft!"
 
 #: workbench/deals/forms.py
