@@ -116,7 +116,8 @@ class WrappedTest(TestCase):
 
         sayings = wrapped.sayings(stats, 2026, seed="x")
         self.assertEqual(sayings, wrapped.sayings(stats, 2026, seed="x"))
-        self.assertTrue(any(buddy.get_full_name() in s for s in sayings))
+        first_name = buddy.get_full_name().split()[0]
+        self.assertTrue(any(first_name in s for s in sayings), sayings)
 
     def test_internal(self):
         """The internal type where someone went furthest beyond the average,

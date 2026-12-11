@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:38+0100\n"
+"POT-Creation-Date: 2026-12-11 09:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4222,43 +4222,63 @@ msgstr "Kaffee"
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "%(year)s: less %(word)s, more %(animal)s."
-msgstr "%(year)s: weniger %(word)s, mehr %(animal)s."
+msgid "%(year)s: less %(word)s, more ice cream."
+msgstr "%(year)s: weniger %(word)s, mehr Glace."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "The stars say: in %(year)s %(word)s will finally explain itself. Until then, keep logging."
-msgstr "Die Sterne sagen: %(year)s erklärt sich %(word)s endlich von selbst. Bis dahin: weiter erfassen."
+msgid "Prophecy for %(year)s: %(word)s will appear to you in a dream. Log it as internal."
+msgstr "Prophezeiung für %(year)s: %(word)s erscheint dir im Traum. Erfasse es als intern."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "A wise %(animal)s never logs on a %(weekday)s what it can log today."
-msgstr "Alte %(animal)s-Weisheit: Was du heute erfassen kannst, verschiebe nicht auf %(weekday)s."
+msgid "Your horoscope for %(year)s: Mercury is retrograde, %(word)s is not."
+msgstr "Dein Horoskop für %(year)s: Merkur ist rückläufig, %(word)s nicht."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "%(weekday)s stays chopped up in %(year)s. Treat it to an extra coffee."
-msgstr "Auch %(year)s bleibt %(weekday)s zerstückelt. Gönn ihm einen Kaffee extra."
+msgid "As %(animal)s always says: whoever logs early has the evening off."
+msgstr "Wie %(animal)s immer sagt: Wer früh erfasst, hat früher Feierabend."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "%(streak)s days in a row! In %(year)s you may take a break in between. The logbook will wait."
-msgstr "%(streak)s Tage am Stück! %(year)s darfst du zwischendurch auch Pause machen. Das Logbuch wartet."
+msgid "In %(year)s, %(word)s finally writes back. Probably with a follow-up question."
+msgstr "%(year)s schreibt %(word)s endlich zurück. Vermutlich mit einer Rückfrage."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "Who says %(word)s must also say %(word)s again. Happy %(year)s!"
-msgstr "Wer %(word)s sagt, muss auch %(word)s sagen. Happy %(year)s!"
+msgid "When %(weekday)s gets too chopped up, simply pretend it's Saturday. Then log it anyway."
+msgstr "Wenn der %(weekday)s zu zerstückelt wird: einfach so tun, als wäre Samstag. Dann trotzdem erfassen."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "%(customer)s thinks of you more often than you think. Maybe."
-msgstr "%(customer)s denkt öfter an dich, als du denkst. Vielleicht."
+msgid "Your lucky number for %(year)s: 0.1h. Your lucky word: %(word)s. Your lucky animal, obviously: %(animal)s."
+msgstr "Deine Glückszahl für %(year)s: 0.1h. Dein Glückswort: %(word)s. Dein Glückstier, logisch: %(animal)s."
 
 #: workbench/logbook/wrapped.py
 #, python-format
-msgid "In %(year)s, %(buddy)s buys the first coffee. It says so in the logbook."
-msgstr "%(year)s zahlt %(buddy)s den ersten Kaffee. Steht so im Logbuch."
+msgid "The stars say: in %(year)s you'll finally find the service you should have logged that on."
+msgstr "Die Sterne sagen: %(year)s findest du endlich die Leistung, auf der du das hättest erfassen sollen."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "New year's resolution: %(streak)s days off in a row. The logbook can take it."
+msgstr "Vorsatz fürs neue Jahr: %(streak)s Tage am Stück frei. Das Logbuch verkraftet das."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "In %(year)s, %(weekday)s will be renamed %(word)sday. Nobody will notice."
+msgstr "%(year)s wird der %(weekday)s in %(word)s-Tag umbenannt. Niemand wird es merken."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(customer)s calls. It's about %(word)s. Of course it's about %(word)s."
+msgstr "%(customer)s ruft an. Es geht um %(word)s. Natürlich geht es um %(word)s."
+
+#: workbench/logbook/wrapped.py
+#, python-format
+msgid "%(buddy)s owes you a coffee. Or you owe %(buddy)s one. The logbook won't say."
+msgstr "%(buddy)s schuldet dir einen Kaffee. Oder du %(buddy)s. Das Logbuch schweigt."
 
 #: workbench/management/commands/employment_percentages.py
 msgid "employment percentages"
@@ -8754,6 +8774,30 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#, python-format
+#~ msgid "A wise %(animal)s never logs on a %(weekday)s what it can log today."
+#~ msgstr "Alte %(animal)s-Weisheit: Was du heute erfassen kannst, verschiebe nicht auf %(weekday)s."
+
+#, python-format
+#~ msgid "%(weekday)s stays chopped up in %(year)s. Treat it to an extra coffee."
+#~ msgstr "Auch %(year)s bleibt %(weekday)s zerstückelt. Gönn ihm einen Kaffee extra."
+
+#, python-format
+#~ msgid "%(streak)s days in a row! In %(year)s you may take a break in between. The logbook will wait."
+#~ msgstr "%(streak)s Tage am Stück! %(year)s darfst du zwischendurch auch Pause machen. Das Logbuch wartet."
+
+#, python-format
+#~ msgid "Who says %(word)s must also say %(word)s again. Happy %(year)s!"
+#~ msgstr "Wer %(word)s sagt, muss auch %(word)s sagen. Happy %(year)s!"
+
+#, python-format
+#~ msgid "%(customer)s thinks of you more often than you think. Maybe."
+#~ msgstr "%(customer)s denkt öfter an dich, als du denkst. Vielleicht."
+
+#, python-format
+#~ msgid "In %(year)s, %(buddy)s buys the first coffee. It says so in the logbook."
+#~ msgstr "%(year)s zahlt %(buddy)s den ersten Kaffee. Steht so im Logbuch."
 
 #~ msgid "Your favorite internal topic."
 #~ msgstr "Dein liebstes internes Thema."

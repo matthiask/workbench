@@ -500,36 +500,53 @@ def sayings(stats, year, seed):
     """Silly advice for the year to come, built from the person's year"""
     facts = {
         "year": year + 1,
-        "word": stats["words"][0] if stats["words"] else _("coffee"),
+        "word": "«{}»".format(stats["words"][0] if stats["words"] else _("coffee")),
         "animal": stats["animal"]["name"],
         "weekday": stats["chopped_weekday"],
         "customer": stats["customers"][0] if stats["customers"] else "",
-        "buddy": stats["buddy"].get_full_name() if stats["buddy"] else "",
+        # The first name
+        "buddy": stats["buddy"].get_full_name().split()[0] if stats["buddy"] else "",
         "streak": stats["streak"],
     }
     templates = [
-        _("%(year)s: less %(word)s, more %(animal)s."),
+        _("%(year)s: less %(word)s, more ice cream."),
         _(
-            "The stars say: in %(year)s %(word)s will finally explain itself."
-            " Until then, keep logging."
+            "Prophecy for %(year)s: %(word)s will appear to you in a dream."
+            " Log it as internal."
         ),
-        _("A wise %(animal)s never logs on a %(weekday)s what it can log today."),
-        _("%(weekday)s stays chopped up in %(year)s. Treat it to an extra coffee."),
+        _("Your horoscope for %(year)s: Mercury is retrograde, %(word)s is not."),
+        _("As %(animal)s always says: whoever logs early has the evening off."),
         _(
-            "%(streak)s days in a row! In %(year)s you may take a break in"
-            " between. The logbook will wait."
+            "In %(year)s, %(word)s finally writes back. Probably with a"
+            " follow-up question."
         ),
-        _("Who says %(word)s must also say %(word)s again. Happy %(year)s!"),
+        _(
+            "When %(weekday)s gets too chopped up, simply pretend it's"
+            " Saturday. Then log it anyway."
+        ),
+        _(
+            "Your lucky number for %(year)s: 0.1h. Your lucky word: %(word)s."
+            " Your lucky animal, obviously: %(animal)s."
+        ),
+        _(
+            "The stars say: in %(year)s you'll finally find the service you"
+            " should have logged that on."
+        ),
+        _(
+            "New year's resolution: %(streak)s days off in a row. The"
+            " logbook can take it."
+        ),
+        _("In %(year)s, %(weekday)s will be renamed %(word)sday. Nobody will notice."),
     ]
     if facts["customer"]:
         templates.append(
-            _("%(customer)s thinks of you more often than you think. Maybe.")
+            _("%(customer)s calls. It's about %(word)s. Of course it's about %(word)s.")
         )
     if facts["buddy"]:
         templates.append(
             _(
-                "In %(year)s, %(buddy)s buys the first coffee. It says so in"
-                " the logbook."
+                "%(buddy)s owes you a coffee. Or you owe %(buddy)s one. The"
+                " logbook won't say."
             )
         )
     texts = [t % facts for t in templates]
