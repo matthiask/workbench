@@ -656,7 +656,7 @@ def update_invoice_service(
     if clear_effort:
         if {"effort_type", "effort_hours", "effort_rate"} & set(data):
             terminate("--clear-effort and the effort options contradict each other.")
-        data |= {"effort_type": None, "effort_hours": None, "effort_rate": None}
+        data |= {"effort_type": "", "effort_hours": None, "effort_rate": None}
     if clear_cost:
         if "cost" in data:
             terminate("--clear-cost and --cost contradict each other.")

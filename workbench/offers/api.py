@@ -57,6 +57,7 @@ from workbench.tools.api import (
     filter_date_range,
     form_data,
     full_clean,
+    null_error,
     object_pk,
     patch_with_form,
     user_by_short_name,
@@ -842,6 +843,8 @@ def _update_external_reference(request, offer_id, value, *, dry_run):
         ),
         pk=offer_id,
     )
+    if value is None:
+        raise ValidationError([null_error(["body", "data", "external_reference"])])
     try:
         validate_external_reference(value or "")
     except DjangoValidationError as exc:

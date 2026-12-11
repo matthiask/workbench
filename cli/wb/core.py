@@ -457,7 +457,8 @@ def format_error(error):
     of the web interface tell how to ignore them"""
     message = error["msg"]
     code = error.get("code")
-    if code and not code.startswith("idempotency-key-"):
+    # Errors with a code which can't be ignored
+    if code and code != "null" and not code.startswith("idempotency-key-"):
         message = f"{message} (warning, ignore with --ignore-warning {code})"
     # Located in the body ("body", "data", ...), or at a query parameter
     # (also of filters: "query", "filters", ...)

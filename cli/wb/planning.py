@@ -575,14 +575,18 @@ def _changes(**values):
     return changes
 
 
+# Text is emptied with "", the API refuses null
+TEXT_FIELDS = {"color"}
+
+
 def _clear(changes, flags):
-    """``--clear-FIELD`` flags set the field to null"""
+    """``--clear-FIELD`` flags set the field to null (text to "")"""
     for field, flag in flags.items():
         option = field.replace("_", "-")
         if flag and changes.get(field) is not None:
             terminate(f"--clear-{option} and --{option} contradict each other.")
         if flag:
-            changes[field] = None
+            changes[field] = "" if field in TEXT_FIELDS else None
     if not changes:
         terminate("Nothing to change.")
     return changes

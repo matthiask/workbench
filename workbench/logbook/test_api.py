@@ -938,7 +938,7 @@ class BreaksAPITest(TestCase):
         self.assertEqual(brk.ends_at, _at(dt.date.today(), "13:00"))
 
         # Moving to another day keeps the times
-        response = patch({"day": in_days(-1).isoformat(), "description": None})
+        response = patch({"day": in_days(-1).isoformat(), "description": ""})
         self.assertEqual(response.status_code, 200, response.content)
         brk.refresh_from_db()
         self.assertEqual(brk.starts_at, _at(in_days(-1), "12:00"))

@@ -712,7 +712,10 @@ planned work in the current week as none ahead.
 
 - Yes/no fields of request bodies refuse null, which isn't yes or no
   (decided 2026-12-09); unanswered questions (`delete_planned_work`) may
-  be null. Other fields: null empties them.
+  be null. Other fields: null empties fields which can be null (dates,
+  numbers, related objects) and is refused for text, which `""` empties
+  (decided 2026-12-11: the contacts routes ignored it silently, other
+  routes turned it into `""`).
 - Creating timestamps (`wb timestamps start/stop`) has no `dry_run`
   (decided 2026-12-09): there's nothing to validate, deleting and undoing
   have one.

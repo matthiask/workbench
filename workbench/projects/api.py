@@ -811,7 +811,7 @@ def budget_transfer_create(
     return patch_with_form(
         BUDGET_TRANSFER_FORM,
         BudgetTransfer(from_project=project),
-        data.model_dump(),
+        data,
         request,
         out=lambda transfer: _budget_transfer_saved(transfer, request, dry_run=dry_run),
         ignore_warnings=ignore_warnings,
@@ -1633,7 +1633,8 @@ def _service_values(values, fields):
         elif isinstance(value, str):
             values[form_field] = value if field == "description" else value.strip()
         else:
-            values[form_field] = "" if value is None else value
+            # validate_form() refuses null where it isn't valid
+            values[form_field] = value
     return values
 
 

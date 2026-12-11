@@ -76,7 +76,11 @@ DESCRIPTION = """Workbench's API, used by the command line interface `wb`.
 Requests changing data accept an `Idempotency-Key` header: send a fresh
 unique value (e.g. a UUID) with each request and the same value when
 sending it again, e.g. after a timeout. The request is then done only
-once, repetitions within 24 hours get the stored response."""
+once, repetitions within 24 hours get the stored response.
+
+Changes leave out the fields which aren't given. `""` empties text, null
+empties only fields which can be null (dates, numbers, related objects);
+null for text and yes/no fields is an error with the code `null`."""
 
 
 class WorkbenchAPI(NinjaAPI):

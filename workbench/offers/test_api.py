@@ -861,6 +861,8 @@ class OfferServicesAPITest(TestCase):
         self.assertEqual(ids("https://example.com/issues"), set())
 
         response = self.send("patch", data={"external_reference": None})
+        self.assertEqual(response.json()["detail"][0]["code"], "null")
+        response = self.send("patch", data={"external_reference": ""})
         self.assertEqual(response.json()["external_reference"], "")
 
     def test_external_reference_validation(self):

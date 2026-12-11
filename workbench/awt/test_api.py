@@ -510,7 +510,7 @@ class AbsenceChangeAPITest(TestCase):
         self.assertEqual(error["loc"], ["body", "data", "reason"])
         self.assertIn("would become visible to everyone", error["msg"])
         self.assertNotIn("<a", error["msg"])
-        response = self.patch(sick, {"reason": "paid", "description": None})
+        response = self.patch(sick, {"reason": "paid", "description": ""})
         self.assertEqual(response.status_code, 200, response.content)
         sick.refresh_from_db()
         self.assertEqual((sick.reason, sick.description), ("paid", ""))

@@ -373,7 +373,7 @@ def _lookups(project):
 
 
 # Fields of planned work which can be left out but not set to null
-NOT_NULL = {"title", "user", "weeks", "planned_hours", "is_provisional"}
+NOT_NULL = {"title", "user", "weeks", "planned_hours", "is_provisional", "notes"}
 
 
 def _apply_planned_work(  # noqa: C901
@@ -388,8 +388,6 @@ def _apply_planned_work(  # noqa: C901
     old_user_id, old_weeks, old_milestone_id = (
         (pw.user_id, list(pw.weeks), pw.milestone_id) if pw.pk else (None, None, None)
     )
-    if "notes" in values and values["notes"] is None:
-        values = {**values, "notes": ""}
     if (
         "user" in values
         and values["user"] is None
@@ -404,6 +402,7 @@ def _apply_planned_work(  # noqa: C901
             errors.append({
                 "loc": [*loc, field],
                 "msg": _("This field cannot be null."),
+                "code": "null",
             })
             values = {key: value for key, value in values.items() if key != field}
     for field in ["title", "notes", "is_provisional"]:

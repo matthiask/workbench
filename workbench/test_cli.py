@@ -3167,6 +3167,23 @@ planned_work:
         self.assertIn("150.00", result.output)
         service.refresh_from_db()
         self.assertEqual(service.cost, 150)
+        result = self.wb(
+            "invoices",
+            "services",
+            "update",
+            service.pk,
+            "--effort-type",
+            "Hosting",
+            "--effort-hours",
+            "1",
+            "--effort-rate",
+            "100",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        result = self.wb("invoices", "services", "update", service.pk, "--clear-effort")
+        self.assertEqual(result.exit_code, 0, result.output)
+        service.refresh_from_db()
+        self.assertEqual(service.effort_type, "")
         result = self.wb("invoices", "services", "update", service.pk)
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Nothing to change.", result.output)

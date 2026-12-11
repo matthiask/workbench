@@ -47,13 +47,7 @@ def full_clean(instance, loc, errors, *, exclude=()):
         )
 
 
-def form_errors(form, *, fields=None, ignore_warnings=()):
-    """Errors of the invalid form; warnings of the web interface are errors
-    too unless their code is in ``ignore_warnings``, they carry their code
-
-    ``fields`` maps form fields to their location in the request body, or
-    to query parameters (locations starting with ``"query"``, e.g. the
-    questions of delete forms)."""
+def _form_loc(fields):
     fields = fields or {}
 
     def loc(field):
@@ -62,6 +56,17 @@ def form_errors(form, *, fields=None, ignore_warnings=()):
         loc = fields.get(field, [field])
         return loc if loc[0] == "query" else ["body", "data", *loc]
 
+    return loc
+
+
+def form_errors(form, *, fields=None, ignore_warnings=()):
+    """Errors of the invalid form; warnings of the web interface are errors
+    too unless their code is in ``ignore_warnings``, they carry their code
+
+    ``fields`` maps form fields to their location in the request body, or
+    to query parameters (locations starting with ``"query"``, e.g. the
+    questions of delete forms)."""
+    loc = _form_loc(fields)
     return [
         {"loc": loc(field), "msg": message}
         for field, messages in form.errors.items()
@@ -75,7 +80,14 @@ def form_errors(form, *, fields=None, ignore_warnings=()):
 
 def validate_form(form, *, fields=None, ignore_warnings=()):
     """Raise the errors of the form and its warnings which haven't been
-    ignored explicitly, like the web interface does"""
+    ignored explicitly, like the web interface does; null in the form's data
+    is refused where it isn't valid (``null_errors()``)"""
+    loc = _form_loc(fields)
+    if errors := [
+        error | {"loc": loc(error["loc"][-1])}
+        for error in null_errors(form, dict(_unprefixed(form)))
+    ]:
+        raise NinjaValidationError(errors)
     if not form.is_valid(ignore_warnings=True) or (
         set(form.warnings) - set(ignore_warnings)
     ):
@@ -175,10 +187,60 @@ def delete_with_form(
             transaction.set_rollback(True)
 
 
+def null_allowed(field):
+    """Whether null is a valid value of the form field: of fields whose empty
+    value is ``None`` (dates, numbers, related objects), not of text, choices
+    or yes/no fields, which are emptied with ``""`` or answered with
+    ``false``"""
+    if hasattr(field, "empty_value"):
+        return field.empty_value is None
+    try:
+        return field.to_python("") is None
+    except ValidationError:
+        return False
+
+
+def null_error(loc):
+    """Null given for text, which is emptied with ``""``"""
+    return {
+        "loc": loc,
+        "msg": _('This field cannot be null, "" empties it.'),
+        "code": "null",
+    }
+
+
+def _unprefixed(form):
+    """The form's data by field name (without prefix)"""
+    for name in form.fields:
+        if (key := form.add_prefix(name)) in form.data:
+            yield name, form.data[key]
+
+
+def null_errors(form, values, *, names=None, loc=("body", "data")):
+    """Errors for null values of optional form fields which can't be null:
+    null doesn't mean empty everywhere, refuse it instead of guessing
+    (required fields are refused by the form, fields which the form doesn't
+    have by ``unchangeable_errors()``)
+
+    ``values`` are the API's values by API field, ``names`` maps API fields
+    to form fields (if they differ)."""
+    names = names or {}
+    return [
+        null_error([*loc, api_field])
+        for api_field, value in values.items()
+        if value is None
+        and api_field not in SOMETIMES_ASKED
+        and (field := form.fields.get(names.get(api_field, api_field)))
+        and not field.required
+        and not null_allowed(field)
+    ]
+
+
 def _converted(patch, convert):
     """The patched values for the form, converted with
     ``convert[name](value)``; converters raise Django's ``ValidationError``
-    for invalid values, null empties the field"""
+    for invalid values, null empties the field (``null_errors()`` refuses
+    it where it isn't valid)"""
     values, errors = {}, []
     for name, value in patch.items():
         if value is None:
@@ -220,8 +282,9 @@ def patch_with_form(
     rollback).
 
     ``patch`` is the request body (fields which haven't been set are left
-    alone) or a dict of the fields to change. ``null`` empties a field, the
-    form decides whether that's allowed. ``field_map`` maps API fields to
+    alone) or a dict of the fields to change. ``null`` empties fields which
+    can be null (``null_errors()``), the form decides whether that's
+    allowed. ``field_map`` maps API fields to
     form fields: a name (the field is called differently in the form), a
     converter (``active_user``, ``api_key("offer_status")``,
     ``object_pk(queryset)``, raising Django's ``ValidationError`` for
@@ -259,7 +322,7 @@ def patch_with_form(
         if api_field not in SOMETIMES_ASKED
         or names.get(api_field, api_field) in form.fields
     }
-    if errors := unchangeable_errors(
+    if errors := null_errors(form, patch, names=names) + unchangeable_errors(
         form, converted, names=names, current=current, instance=instance
     ):
         raise NinjaValidationError(errors)
@@ -439,7 +502,8 @@ ProjectID = Annotated[int | None, Field(description="ID of the project.")]
 class InputSchema(Schema):
     """Request bodies reject unknown fields: data under a wrong key (often
     from LLMs) would be lost silently. Yes/no fields reject null, which is
-    neither (it would empty the field, i.e. mean no)"""
+    neither (it would empty the field, i.e. mean no); null for text is
+    refused by ``null_errors()``"""
 
     model_config = ConfigDict(extra="forbid")
 

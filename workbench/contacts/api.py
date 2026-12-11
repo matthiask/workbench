@@ -65,6 +65,8 @@ from workbench.tools.api import (
     active_user,
     form_data,
     full_clean,
+    null_error,
+    null_errors,
     patch_with_form,
     raise_form_errors,
     validate_form,
@@ -670,14 +672,8 @@ def organization_update(
     add, remove = _groups_to_change(current, data, error)
     if errors:
         raise ValidationError(errors)
-    # Fields which are null are left alone
-    patch = {
-        field: value
-        for field, value in data.model_dump(
-            exclude_unset=True, exclude={"add_groups", "remove_groups"}
-        ).items()
-        if value is not None
-    }
+    # patch_with_form() refuses null where it isn't valid
+    patch = data.model_dump(exclude_unset=True, exclude={"add_groups", "remove_groups"})
     if add or remove:
         # The form takes the groups as a whole
         patch["groups"] = sorted(
@@ -879,7 +875,8 @@ def organization_change_postal_address(
     organization = get_object_or_404(Organization, pk=organization_id)
     kwargs = {"instance": organization, "request": request, "address": data.address}
     values = form_data(OrganizationPostalAddressForm(**kwargs))
-    values.update(data.dict(exclude={"address"}, exclude_none=True))
+    # validate_form() refuses null where it isn't valid
+    values.update(data.dict(exclude={"address"}, exclude_unset=True))
     form = OrganizationPostalAddressForm(values, **kwargs)
     validate_form(form)
     with transaction.atomic():
@@ -1615,8 +1612,12 @@ PERSON_FIELDS = [
 
 
 def _change_person_fields(person, data, error):
-    """Sets the given fields, validated with the model's rules"""
-    changed = [field for field in PERSON_FIELDS if getattr(data, field) is not None]
+    """Sets the given fields, validated with the model's rules; text is
+    emptied with "", null is refused (none of the fields can be null)"""
+    changed = [field for field in PERSON_FIELDS if field in data.model_fields_set]
+    for field in [field for field in changed if getattr(data, field) is None]:
+        changed.remove(field)
+        error([field], null_error([])["msg"], code="null")
     for field in changed:
         value = getattr(data, field)
         setattr(person, field, value.strip() if isinstance(value, str) else value)
@@ -1725,14 +1726,16 @@ def person_update(
     )
     errors = []
 
-    def error(loc, msg):
-        errors.append({"loc": ["body", "data", *loc], "msg": msg})
+    def error(loc, msg, **extra):
+        errors.append({"loc": ["body", "data", *loc], "msg": msg, **extra})
 
     name = (person.given_name, person.family_name)
     groups = person.all_groups()
     add, remove = _groups_to_change({group.pk for group in groups}, data, error)
     _change_person_fields(person, data, error)
-    if data.primary_contact is not None:
+    if "primary_contact" in data.model_fields_set and data.primary_contact is None:
+        error(["primary_contact"], _("This field cannot be null."), code="null")
+    elif data.primary_contact is not None:
         user = (
             User.objects
             .by_short_name(data.primary_contact)
@@ -1912,10 +1915,11 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
     form of the person form's formset, so that the rules are the same as in
     the web interface (e.g. phone numbers are normalized); ``check(form)``
     raises the warnings of the person form about the valid form"""
-    values = form_data(form_class(instance=detail)) | data.dict(
-        exclude_none=True, exclude={"position"}
-    )
+    patch = data.dict(exclude_unset=True, exclude={"position"})
+    values = form_data(form_class(instance=detail)) | patch
     form = form_class(values, instance=detail)
+    if errors := null_errors(form, patch):
+        raise ValidationError(errors)
     if not form.is_valid():
         raise ValidationError([
             {
@@ -2268,9 +2272,7 @@ def group_create(request, data: GroupIn, *, dry_run: DryRun = False):
 def group_update(request, group_id: int, data: GroupPatch, *, dry_run: DryRun = False):
     """Rename, pin or archive a group, or let it apply to organizations"""
     group = get_object_or_404(Group, pk=group_id)
-    values = _group_values(group, request) | data.dict(
-        exclude_unset=True, exclude_none=True
-    )
+    values = _group_values(group, request) | data.dict(exclude_unset=True)
     return _save_group(request, group, values, dry_run=dry_run)
 
 

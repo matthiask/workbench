@@ -263,10 +263,11 @@ def _values(values, fields):
     for field, value in fields.items():
         if field == "rendered_by":
             values[field] = _rendered_by(value)
-        elif field == "description":
+        elif field == "description" and value is not None:
             values[field] = value.strip()
         else:
-            values[field] = "" if value is None else value
+            # validate_form() refuses null where it isn't valid
+            values[field] = value
     return values
 
 
@@ -798,10 +799,10 @@ def break_create(
 
     The ID and the URL are null with ``dry_run``."""
     request = without_query(request)
-    values = {"day": dt.date.today(), "description": ""} | {
-        field: "" if value is None else value
-        for field, value in data.model_dump(exclude_unset=True).items()
-    }
+    # validate_form() refuses null where it isn't valid
+    values = {"day": dt.date.today(), "description": ""} | data.model_dump(
+        exclude_unset=True
+    )
     form = BreakForm.__wrapped__(values, request=request)
     validate_form(form, ignore_warnings=ignore_warnings)
     with transaction.atomic():

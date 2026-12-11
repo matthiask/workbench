@@ -1340,7 +1340,8 @@ def recurring_invoice_create(
                     "msg": _("This field cannot be changed."),
                 })
             continue
-        values[name] = "" if value is None else value
+        # validate_form() refuses null where it isn't valid
+        values[name] = value
         if name == "owned_by" and value:
             try:
                 values[name] = active_user(value)

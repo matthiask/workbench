@@ -205,6 +205,19 @@ class PatchWithFormTest(TestCase):
             [error["loc"] for error in _errors(cm)], [["body", "data", "name"]]
         )
 
+        # null only empties fields which can be null, text is emptied with ""
+        project.description = "Text"
+        project.save()
+        with self.assertRaises(NinjaValidationError) as cm:
+            patch({"description": None})
+        self.assertEqual(
+            [(e["loc"], e["code"]) for e in _errors(cm)],
+            [(["body", "data", "description"], "null")],
+        )
+        patch({"description": "", "campaign": None})
+        project.refresh_from_db()
+        self.assertEqual((project.description, project.campaign), ("", None))
+
         user = factories.UserFactory.create()
         self.assertEqual(
             patch({"name": "After", "owner": user.get_short_name()}, dry_run=True),

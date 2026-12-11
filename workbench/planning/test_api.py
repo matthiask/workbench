@@ -1259,9 +1259,17 @@ class PlanningAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"][0]["code"], "work-after-milestone")
+        # Text is emptied with "", null isn't empty text
         response = self.client.patch(
             url + "?ignore_warnings=work-after-milestone",
             {"date": in_days(14).isoformat(), "color": None},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "null")
+        response = self.client.patch(
+            url + "?ignore_warnings=work-after-milestone",
+            {"date": in_days(14).isoformat(), "color": ""},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
@@ -1364,7 +1372,7 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.json()["detail"][0]["code"], "weeks-after-milestone")
         response = self.client.patch(
             url + "?ignore_warnings=weeks-after-milestone",
-            {"weeks": [late.isoformat()], "notes": None},
+            {"weeks": [late.isoformat()], "notes": ""},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)

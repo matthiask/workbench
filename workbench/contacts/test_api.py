@@ -14,6 +14,48 @@ class ContactsAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
 
+    def test_null(self):
+        """null isn't empty text (that's ""), it's refused instead of being
+        ignored silently"""
+        organization = factories.OrganizationFactory.create(notes="Alte Notiz")
+        person = factories.PersonFactory.create(
+            organization=organization, job_title="CEO"
+        )
+        address = person.postaladdresses.create(
+            type="Work", street="Musterweg", postal_code="8000", city="Zürich"
+        )
+        group = Group.objects.create(title="Weihnachtskarten")
+        self.client.force_login(factories.UserFactory.create())
+
+        def patch(url, data):
+            return self.client.patch(
+                f"/api/contacts/{url}", data, content_type="application/json"
+            )
+
+        for url, field in [
+            (f"organizations/{organization.pk}/", "notes"),
+            (f"people/{person.pk}/", "job_title"),
+            (f"people/{person.pk}/", "primary_contact"),
+            (f"people/{person.pk}/postal-addresses/{address.pk}/", "address_suffix"),
+            (f"groups/{group.pk}/", "title"),
+        ]:
+            with self.subTest(url=url, field=field):
+                response = patch(url, {field: None})
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    response.json()["detail"][0]["loc"], ["body", "data", field]
+                )
+
+        self.assertEqual(
+            patch(f"organizations/{organization.pk}/", {"notes": ""}).status_code, 200
+        )
+        self.assertEqual(
+            patch(f"people/{person.pk}/", {"job_title": ""}).status_code, 200
+        )
+        organization.refresh_from_db()
+        person.refresh_from_db()
+        self.assertEqual((organization.notes, person.job_title), ("", ""))
+
     def test_search(self):
         """Organizations and people can be searched"""
         organization = factories.OrganizationFactory.create(name="Beispiel")

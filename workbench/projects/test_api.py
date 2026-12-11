@@ -1050,7 +1050,10 @@ class ProjectsAPITest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.external_reference, "https://example.com/issues/1")
 
+        # Text is emptied with "", null isn't empty text
         response = patch({"external_reference": None})
+        self.assertEqual(response.json()["detail"][0]["code"], "null")
+        response = patch({"external_reference": ""})
         self.assertEqual(response.json()["external_reference"], "")
 
         response = patch({"external_reference": "x" * 501})

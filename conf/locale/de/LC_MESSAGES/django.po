@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:38+0100\n"
+"POT-Creation-Date: 2026-12-11 12:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1476,6 +1476,10 @@ msgstr "Positionen beginnen bei 1."
 #, python-format
 msgid "Unknown organization %r."
 msgstr "Unbekannte Organisation %r."
+
+#: workbench/contacts/api.py workbench/planning/api.py workbench/tools/api.py
+msgid "This field cannot be null."
+msgstr "Dieses Feld darf nicht leer sein."
 
 #: workbench/contacts/api.py workbench/invoices/api.py
 #, python-format
@@ -4790,10 +4794,6 @@ msgstr "Status setzen: %(status)s"
 #: workbench/planning/api.py
 msgid "The period may cover at most ten years."
 msgstr "Der Zeitraum darf höchstens zehn Jahre umfassen."
-
-#: workbench/planning/api.py workbench/tools/api.py
-msgid "This field cannot be null."
-msgstr "Dieses Feld darf nicht leer sein."
 
 #: workbench/planning/api.py workbench/planning/forms.py
 msgid "The selected offer is declined."
@@ -8685,6 +8685,10 @@ msgstr "Die Zeitmarke wurde erfolgreich geteilt."
 #: workbench/timer/views.py
 msgid "Split timestamp"
 msgstr "Zeitmarke teilen"
+
+#: workbench/tools/api.py
+msgid "This field cannot be null, \"\" empties it."
+msgstr "Dieses Feld darf nicht null sein, \"\" leert es."
 
 #: workbench/tools/api.py
 #, python-format
