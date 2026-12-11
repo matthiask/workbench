@@ -48,7 +48,8 @@ computed: which records count, which fields and dates.
 - **Projected gross margin**: the planned invoicing of open projects
   which hasn't been invoiced yet, per month, as gross margin. Invoicing
   uses up the oldest projections first; those not invoiced in time stay
-  in their month as overdue.
+  in their month as overdue. The clean-up page lists overdue projections
+  and accepted offers neither invoiced nor projected (from 500).
 - **Playing bank**: per project the third party costs offered, logged
   and invoiced; a positive difference is money advanced and not passed
   on yet.

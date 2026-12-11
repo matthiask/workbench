@@ -6,7 +6,12 @@ from django.test.utils import override_settings
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.awt.models import Absence
-from workbench.cleanup import down_payment_missing, work_started
+from workbench.cleanup import (
+    down_payment_missing,
+    projections_missing,
+    projections_overdue,
+    work_started,
+)
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -465,3 +470,62 @@ class CleanupTest(TestCase):
         offer.closed_on = in_days(0)
         offer.save()
         self.assertEqual(list(work_started(user)), [])
+
+    @override_settings(
+        FEATURES={
+            FEATURES.CONTROLLING: F.ALWAYS,
+            FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
+        }
+    )
+    def test_projected_invoices(self):
+        """Accepted offers' gross margin neither invoiced nor projected, and
+        projections of past months not invoiced; small differences don't
+        count"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        offer = factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, offered_on=in_days(-60)
+        )
+        factories.ServiceFactory.create(
+            project=project, offer=offer, effort_rate=100, effort_hours=50
+        )
+        offer.save()
+        self.assertEqual(offer.total_excl_tax, 5000)
+
+        self.assertEqual(
+            [(p, p.missing) for p in projections_missing(user)], [(project, 5000)]
+        )
+        self.assertEqual(projections_overdue(user), [])
+
+        last_month = in_days(-40)
+        project.projected_invoices.create(invoiced_on=last_month, gross_margin=3000)
+        self.assertEqual(
+            [(p, p.missing) for p in projections_missing(user)], [(project, 2000)]
+        )
+        self.assertEqual(
+            [(p, p.overdue) for p in projections_overdue(user)], [(project, 3000)]
+        )
+
+        # Invoicing uses up the projection
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            subtotal=2700,
+        )
+        self.assertEqual(projections_overdue(user), [])
+        project.projected_invoices.create(invoiced_on=in_days(30), gross_margin=1700)
+        self.assertEqual(projections_missing(user), [])
+
+        self.client.force_login(user)
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertNotContains(response, "Projected invoices")
+        project.projected_invoices.filter(invoiced_on=last_month).update(
+            gross_margin=3500
+        )
+        response = self.client.get("/cleanup/?user=-1")
+        self.assertContains(response, "Projected invoices overdue")
+        self.assertContains(response, project.urls["projected_invoices"])

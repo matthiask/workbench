@@ -6,6 +6,9 @@ what people who left leave behind; the viewer only sees what their features
 allow. Each item has its object, an optional note and its actions (dialogs
 where possible, else links)."""
 
+import datetime as dt
+from decimal import Decimal
+
 from django.db.models import Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils.translation import gettext as _
@@ -19,6 +22,9 @@ from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.projects.models import Project
+from workbench.reporting.cash_data_api import not_in_planned_invoicing
+from workbench.reporting.key_data import projected_gross_margin
+from workbench.reporting.utils import accepted_offers_by_project
 from workbench.tools.formats import Z1, Z2, currency, hours
 
 
@@ -187,6 +193,90 @@ def _down_payment(project):
     )
 
 
+# Smaller differences in projected invoices aren't worth the trouble
+PROJECTION_THRESHOLD = Decimal(500)
+
+
+def _owned_projects(owner):
+    return (
+        Project.objects
+        .open()
+        .external()
+        .filter(Q(owned_by=owner) if owner else Q(owned_by__is_active=False))
+    )
+
+
+def _with(projects, values, attribute):
+    """The projects with their value as ``attribute``, largest first"""
+    result = list(Project.objects.filter(pk__in=values).select_related("owned_by"))
+    for project in result:
+        setattr(project, attribute, values[project.pk])
+    return sorted(result, key=lambda project: -getattr(project, attribute))
+
+
+def projections_missing(owner):
+    """Projects whose accepted offers' gross margin hasn't been invoiced nor
+    projected (the cash data's "not in planned invoicing")"""
+    projects = _owned_projects(owner)
+    missing = not_in_planned_invoicing(
+        list(accepted_offers_by_project(projects)),
+        projected_gross_margin(projects),
+        invoiced_until=dt.date.today(),
+    )
+    return _with(
+        projects,
+        {
+            pk: amount
+            for pk, amount in missing.items()
+            if amount >= PROJECTION_THRESHOLD
+        },
+        "missing",
+    )
+
+
+def projections_overdue(owner):
+    """Projections of past months which haven't been invoiced yet"""
+    today = dt.date.today()
+    this = (today.year, today.month)
+    overdue = {}
+    for row in projected_gross_margin(_owned_projects(owner))["projects"]:
+        amount = sum(
+            (total for month, total in row["monthly"].items() if month < this), Z2
+        )
+        if amount >= PROJECTION_THRESHOLD:
+            overdue[row["project"].pk] = amount
+    return _with(_owned_projects(owner), overdue, "overdue")
+
+
+def _projections_missing(project):
+    return item(
+        project,
+        note=_("Not projected: %(amount)s") % {"amount": currency(project.missing)},
+        actions=[
+            action(
+                _("projected gross margin").capitalize(),
+                project.urls["projected_invoices"],
+                modal=False,
+            )
+        ],
+    )
+
+
+def _projections_overdue(project):
+    return item(
+        project,
+        note=_("Projected in past months, not invoiced: %(amount)s")
+        % {"amount": currency(project.overdue)},
+        actions=[
+            action(
+                _("projected gross margin").capitalize(),
+                project.urls["projected_invoices"],
+                modal=False,
+            )
+        ],
+    )
+
+
 def _project(project):
     return item(project, actions=[action(_("Close project"), project.urls["close"])])
 
@@ -235,6 +325,23 @@ def sections(owner, *, viewer):
                 Deal.urls["list"],
                 Deal.objects.projects_closed(user=owner, shared=shared),
                 _deal,
+            ),
+        ))
+    if has(FEATURES.PROJECTED_GROSS_MARGIN):
+        rows.extend((
+            _section(
+                "projections-overdue",
+                _("Projected invoices overdue"),
+                Project.urls["list"],
+                projections_overdue(owner),
+                _projections_overdue,
+            ),
+            _section(
+                "projections-missing",
+                _("Projected invoices missing"),
+                Project.urls["list"],
+                projections_missing(owner),
+                _projections_missing,
             ),
         ))
     if has(FEATURES.CONTROLLING):
@@ -310,6 +417,8 @@ def sections(owner, *, viewer):
 KEYS = [
     "down-payments",
     "work-started",
+    "projections-overdue",
+    "projections-missing",
     "planned-work",
     "deals",
     "deals-closed-projects",

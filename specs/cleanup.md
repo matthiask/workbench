@@ -47,7 +47,10 @@ New:
   (or than the logged services' value without accepted offers), or which
   have none. Action: add a projected invoice.
 - **Projected invoices overdue**: projections of past months not reached by
-  invoices. Action: create the invoice, or edit the projection.
+  invoices. Action: create the invoice, or edit the projection. (Done, both from
+  500, the missing part is the cash data's "not in planned invoicing" per
+  project. Projects without accepted offers aren't checked: the down
+  payment check covers those without invoices.)
 - **Down payment missing**: open orders with an accepted offer or logged
   hours and no invoice yet. Without written agreements a paid down payment
   invoice is often the order, so this comes right at the start. Action:

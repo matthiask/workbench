@@ -86,6 +86,21 @@ def planned_invoicing_overdue(cutoff_date, pgm):
     )
 
 
+def not_in_planned_invoicing(projects, pgm, *, invoiced_until):
+    """The offered gross margin of accepted offers neither invoiced nor
+    projected per project (``pgm``: ``projected_gross_margin()``)"""
+    gross_margins = gross_margin_components(
+        list(projects), invoiced_until=invoiced_until
+    )
+    planned = {row["project"].id: row["delta"] for row in pgm["projects"]}
+    result = {}
+    for project in projects:
+        gm = gross_margins[project]
+        remaining_gross_margin = max(gm["offered"] - gm["invoiced"], Z2)
+        result[project] = max(remaining_gross_margin - planned.get(project, Z2), Z2)
+    return result
+
+
 def accepted_offers_not_invoiced(pgm, *, invoiced_until):
     """
     Accepted offers of open projects minus everything invoiced on those
@@ -104,19 +119,11 @@ def accepted_offers_not_invoiced(pgm, *, invoiced_until):
         ),
         key="project",
     )
-    gross_margins = gross_margin_components(
-        list(offered), invoiced_until=invoiced_until
-    )
-    planned = {row["project"].id: row["delta"] for row in pgm["projects"]}
-
+    not_planned = not_in_planned_invoicing(offered, pgm, invoiced_until=invoiced_until)
     totals = {"total_excl_tax": Z2, "not_in_planned_invoicing_excl_tax": Z2}
     for project, total in offered.items():
         totals["total_excl_tax"] += max(total - invoiced[project], Z2)
-        gm = gross_margins[project]
-        remaining_gross_margin = max(gm["offered"] - gm["invoiced"], Z2)
-        totals["not_in_planned_invoicing_excl_tax"] += max(
-            remaining_gross_margin - planned.get(project, Z2), Z2
-        )
+        totals["not_in_planned_invoicing_excl_tax"] += not_planned[project]
     return totals
 
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:56+0100\n"
+"POT-Creation-Date: 2026-12-11 09:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -203,8 +203,9 @@ msgstr "Produktivität"
 msgid "Access to productivity reports."
 msgstr "Zugriff auf Produktivitätsberichte."
 
-#: workbench/accounts/features.py workbench/invoices/models.py
-#: workbench/reporting/views.py workbench/templates/base.html
+#: workbench/accounts/features.py workbench/cleanup.py
+#: workbench/invoices/models.py workbench/reporting/views.py
+#: workbench/templates/base.html
 #: workbench/templates/projects/project_detail.html
 #: workbench/templates/projects/project_projected_invoices_form.html
 #: workbench/templates/projects/project_projected_invoices_list.html
@@ -1251,6 +1252,16 @@ msgstr "Akzeptierte Offerten: %(amount)s, erfasst: %(hours)s"
 msgid "Create down payment invoice"
 msgstr "Anzahlungsrechnung erstellen"
 
+#: workbench/cleanup.py
+#, python-format
+msgid "Not projected: %(amount)s"
+msgstr "Nicht geplant: %(amount)s"
+
+#: workbench/cleanup.py
+#, python-format
+msgid "Projected in past months, not invoiced: %(amount)s"
+msgstr "In vergangenen Monaten geplant, nicht verrechnet: %(amount)s"
+
 #: workbench/cleanup.py workbench/templates/projects/project_detail.html
 msgid "Close project"
 msgstr "Projekt schliessen"
@@ -1262,6 +1273,14 @@ msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 #: workbench/cleanup.py
 msgid "Deals of closed projects"
 msgstr "Geschäfte geschlossener Projekte"
+
+#: workbench/cleanup.py
+msgid "Projected invoices overdue"
+msgstr "Geplanter Umsatz überfällig"
+
+#: workbench/cleanup.py
+msgid "Projected invoices missing"
+msgstr "Geplanter Umsatz fehlt"
 
 #: workbench/cleanup.py
 msgid "Down payment missing"

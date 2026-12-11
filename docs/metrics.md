@@ -19,7 +19,8 @@ Contents:
    green hours, hours per customer and type, logging, planning vs. logbook,
    planning capacity, workload report
 6. [Deals](#deals): accepted and declined deals, deal history
-7. [Known inconsistencies](#known-inconsistencies)
+7. [Clean-up](#clean-up): the recommendations of the clean-up page
+8. [Known inconsistencies](#known-inconsistencies)
 
 ## Shared definitions
 
@@ -1024,6 +1025,21 @@ Web: `/report/deal-history/` (`report_deal_history`), DEALS. API: `GET /api/deal
 Answers: what changed on deals in the period, and who changed it.
 
 Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 00:00 and Date until 23:59:59.999 (local time; default this week). Tracked fields: title, value, probability, decision_expected_on, status, closing_type, closing_notice (plus id). Team/user filter filters by the **user who made the change**; changes without a user are always included. No computed figures.
+
+## Clean-up
+
+Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (each object once). The start page counts the recommendations of the current user. `workbench/cleanup.py`
+Answers: what to settle next, with the action settling it.
+
+Sections need the feature of the viewer and of the user (CONTROLLING unless noted); projects of people who left go to "inactive users". In this order:
+
+| Section | Computation |
+|---|---|
+| Down payment missing | Open orders (`ORDER`) of the user without invoice (cancelled ones don't count) with Σ accepted offers' `total_excl_tax` > 0 or Σ logged hours > 0. Sorted by accepted total, then hours. |
+| Work started, offer not accepted | The user's offers of the offers section (sent or in preparation, open project, work not completed; also those of listed deals) with Σ logged hours on their services > 0; left out of the offers section. |
+| Projected invoices overdue | PROJECTED_GROSS_MARGIN. Open external projects of the user: Σ of the [projected gross margin](#projected-gross-margin) months before the current month ≥ 500. |
+| Projected invoices missing | PROJECTED_GROSS_MARGIN. Open external projects of the user with accepted offers: max(max(offered GM − invoiced GM, 0) − projected-not-invoiced delta, 0) ≥ 500, the per-project `not_in_planned_invoicing_excl_tax` of the [cash data API](#cash-data-api-no-web-ui-label). |
+| Provisional planned work, deals, deals of closed projects, offers, invoices, recurring invoices, paid leave, old projects | `maybe_actionable()` of each model (planned work: of the planned person, its creator and the project owner, next four weeks; old projects: `Project.objects.old_projects()`). |
 
 ## Known inconsistencies
 
