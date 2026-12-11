@@ -171,7 +171,7 @@ With access to bookkeeping:
   payments of a statement come back with the next upload containing them.
 - **Reminders** lists invoices overdue by 15 days or more, by customer,
   and creates or mails the reminder. "Postpone reminders" on an invoice
-  holds them off for up to 60 days; the start page doesn't list the
+  holds them off for up to 60 days; the clean-up page doesn't list the
   invoice as overdue meanwhile either. Credits and invoices whose down
   payments cover the total get no reminders.
 

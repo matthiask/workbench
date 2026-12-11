@@ -71,8 +71,8 @@ Leere das Datum, um das Projekt wieder zu öffnen; seine noch nicht
 verrechneten geplanten Rechnungen zählen dann wieder, auch die für
 vergangene Monate (mit einer Warnung). Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
-Aktivität seit 60 Tagen auf, deren Schliessen auch die Startseite
-vorschlägt.
+Aktivität seit 60 Tagen auf, deren Schliessen auch die Seite
+«Aufräumen» vorschlägt.
 
 Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
 ohne Aktivität (Stunden, Kosten, nicht stornierte Rechnungen, Offerten) seit 120 Tagen

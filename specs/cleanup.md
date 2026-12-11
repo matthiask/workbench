@@ -1,0 +1,73 @@
+# Clean-up
+
+Recommendations for keeping Workbench's data in order, each with the action
+which settles it, on one page per person instead of an ever longer "needs
+action" card. Replaces the to-dos which controlling writes by hand
+(«Geplante Umsätze eintragen», «Könnten diese Projekte geschlossen werden?»,
+«Planung und Offertstatus nachführen?»).
+
+## Page
+
+- `/cleanup/?owner=<id>|left`, owner defaults to the current user; the
+  selector lists the active users with recommendations and "People who
+  left" (what nobody else takes care of: their deals, offers, overdue
+  invoices, recurring invoices and old projects).
+- Recommendations are grouped by kind, each with its object, a short reason
+  with the figures behind it and its actions: buttons opening the dialog
+  which settles it (set an offer's or deal's status, add a projected
+  invoice, close the project, …) or a link where no dialog exists.
+- Everyone may look at everyone's recommendations; kinds are filtered by
+  the features of the viewer and of the owner, as before.
+- The dashboard shows a badge "N clean-up actions" linking to the page
+  instead of the needs action card; `/needs-action/` (everyone's needs
+  action) goes away and redirects to the page.
+
+## Kinds
+
+Moved from needs action (unchanged rules):
+
+- Provisional planned work in the next four weeks: for the planned person,
+  the creator and the project owner (people affected see it, not only
+  project managers).
+- Deals to decide, deals of closed projects: set the status.
+- Offers to decide (sent or in preparation): set the status.
+- Invoices in preparation (send) and overdue invoices (paid, postpone
+  reminders).
+- Recurring invoices of people who left, unconfirmed paid leave
+  (personnel administration).
+- Old projects (120 days without activity, `closing.py`): close.
+
+New:
+
+- **Work started, offer not accepted**: hours logged on services of an
+  offer which is still sent or in preparation. Action: accept the offer.
+- **Projected invoices missing or too low**: open orders with logged hours
+  whose projected invoices are lower than the accepted offers' gross margin
+  (or than the logged services' value without accepted offers), or which
+  have none. Action: add a projected invoice.
+- **Projected invoices overdue**: projections of past months not reached by
+  invoices. Action: create the invoice, or edit the projection.
+- **Down payment missing**: open orders with an accepted offer or logged
+  hours and no invoice yet. Without written agreements a paid down payment
+  invoice is often the order, so this comes right at the start. Action:
+  create a down payment invoice.
+- **Ready to close**: open projects without hours for three weeks (or never
+  logged on and older than three weeks), no planned work ahead, all
+  projected invoices and all accepted, logged work invoiced (not for
+  internal projects), no invoices in preparation. Action: close the
+  project. Faster than the old projects rule, which stays.
+- **Order without hours budget**: orders with hours on services without
+  service hours and outside of offers: they count as overdrawn hours in
+  the key figures. Action: edit the service (add hours) or make the project
+  a maintenance project.
+- **Reminder without address**: overdue invoices whose contact has no email
+  address, so reminders can't be sent. Action: edit the contact.
+
+Not here: payments which don't match (bookkeeping's job).
+
+## Offer status
+
+Offers get a status dialog like deals and invoices (accept, decline,
+discard, back to preparation) without opening the offer form: the offer
+form's rules and warnings apply (planned work of declined offers, deals,
+closing dates), services and texts stay untouched.

@@ -1,8 +1,7 @@
 import datetime as dt
 
-from django.db import connection
 from django.test import TestCase
-from django.test.utils import CaptureQueriesContext, override_settings
+from django.test.utils import override_settings
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
@@ -12,31 +11,55 @@ from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.tools.validation import in_days, monday
-from workbench.views import NEEDS_ACTION_SHOWN
 
 
-class NeedsActionTest(TestCase):
-    @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
-    def test_long_categories(self):
-        """Long categories show their first entries, the others on request"""
+class CleanupTest(TestCase):
+    @override_settings(
+        FEATURES={FEATURES.DEALS: F.ALWAYS, FEATURES.CONTROLLING: F.ALWAYS}
+    )
+    def test_page(self):
+        """The dashboard counts the recommendations, the page lists them with
+        their actions, also those of others and of people who left"""
         user = factories.UserFactory.create()
-        deals = [
-            factories.DealFactory.create(owned_by=user, title=f"Deal {i}")
-            for i in range(NEEDS_ACTION_SHOWN + 2)
-        ]
+        deal = factories.DealFactory.create(owned_by=user)
+        offer = factories.OfferFactory.create(
+            owned_by=user,
+            status=Offer.OFFERED,
+            offered_on=in_days(-10),
+            valid_until=in_days(20),
+        )
         self.client.force_login(user)
 
         response = self.client.get("/")
-        self.assertContains(response, "Show 2 more")
-        self.assertContains(response, "wb-more", count=2)
-        for deal in deals:
-            self.assertContains(response, deal.get_absolute_url())
+        self.assertContains(response, ">2</span>")
+        self.assertContains(response, "clean-up actions")
 
-        # "Show 1 more" would take as much space as the entry itself
-        deals[0].delete()
+        response = self.client.get("/cleanup/")
+        self.assertContains(response, f"{deal.urls['set_status']}?status=20")
+        self.assertContains(response, f"{offer.urls['set_status']}?status=30")
+        self.assertContains(response, f"{offer.urls['set_status']}?status=40")
+
+        other = factories.UserFactory.create()
+        response = self.client.get(f"/cleanup/?owner={other.pk}")
+        self.assertContains(response, "Nothing to clean up.")
+        self.client.force_login(other)
         response = self.client.get("/")
-        self.assertNotContains(response, "wb-more")
-        self.assertContains(response, deals[-1].get_absolute_url())
+        self.assertNotContains(response, "clean-up action")
+        self.assertContains(response, "Clean-up")
+        response = self.client.get(f"/cleanup/?owner={user.pk}")
+        self.assertContains(response, offer.get_absolute_url())
+
+        user.is_active = False
+        user.save()
+        response = self.client.get("/cleanup/?owner=left")
+        self.assertContains(response, deal.get_absolute_url())
+        # Offers go to the owner of their project
+        self.assertNotContains(response, offer.get_absolute_url())
+        response = self.client.get(f"/cleanup/?owner={offer.project.owned_by.pk}")
+        self.assertContains(response, offer.get_absolute_url())
+        self.assertEqual(self.client.get(f"/cleanup/?owner={user.pk}").status_code, 404)
+        self.assertEqual(self.client.get("/cleanup/?owner=x").status_code, 404)
+        self.assertRedirects(self.client.get("/needs-action/"), "/cleanup/")
 
     def test_provisional_planned_work(self):
         """Provisional work of closed projects isn't actionable anymore, work
@@ -56,13 +79,13 @@ class NeedsActionTest(TestCase):
         )
         work.offer = offer
         work.save()
-        response = self.client.get("/")
+        response = self.client.get("/cleanup/")
         self.assertContains(response, work.get_absolute_url())
         self.assertContains(response, '<span class="badge text-bg-danger">Declined')
 
         work.project.closed_on = dt.date.today()
         work.project.save()
-        response = self.client.get("/")
+        response = self.client.get("/cleanup/")
         self.assertNotContains(response, work.get_absolute_url())
 
     def test_offers(self):
@@ -191,10 +214,10 @@ class NeedsActionTest(TestCase):
         self.assertEqual(set(Deal.objects.projects_closed()), {stale, maintenance})
         self.client.force_login(user)
         rows = {
-            row["verbose_name_plural"]: set(row["objects"])
-            for row in self.client.get("/").context["needs_action"]
+            section["key"]: {item["object"] for item in section["items"]}
+            for section in self.client.get("/cleanup/").context["sections"]
         }
-        self.assertEqual(rows["Deals of closed projects"], {stale, maintenance})
+        self.assertEqual(rows["deals-closed-projects"], {stale, maintenance})
         self.assertEqual(rows["deals"], {running, empty})
 
         # wb me and wb deals list them too
@@ -304,8 +327,8 @@ class NeedsActionTest(TestCase):
             FEATURES.DEALS: F.USER,
         }
     )
-    def test_everyone_respects_the_viewers_features(self):
-        """The list of everyone only shows what the viewer may see"""
+    def test_others_respect_the_viewers_features(self):
+        """The recommendations of others only show what the viewer may see"""
         boss = factories.UserFactory.create(
             _features=[
                 FEATURES.CONTROLLING,
@@ -314,44 +337,34 @@ class NeedsActionTest(TestCase):
             ]
         )
         factories.OfferFactory.create(owned_by=boss, title="Secret offer title")
+        absence = factories.AbsenceFactory.create(reason=Absence.PAID)
         self.client.force_login(factories.UserFactory.create())
-        response = self.client.get("/needs-action/")
+        response = self.client.get(f"/cleanup/?owner={boss.pk}")
         self.assertNotContains(response, "Secret offer title")
+        self.assertNotContains(response, absence.get_absolute_url())
 
         self.client.force_login(boss)
-        response = self.client.get("/needs-action/")
+        response = self.client.get("/cleanup/")
         self.assertContains(response, "Secret offer title")
+        # Paid leave is confirmed by personnel administration
+        self.assertContains(response, absence.get_absolute_url())
 
     @override_settings(
         FEATURES={
             FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.DEALS: F.ALWAYS,
-            FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS,
-            FEATURES.PLANNING: F.ALWAYS,
         }
     )
-    def test_everyone_lists_shared_items_once(self):
-        """What everyone with a feature sees is listed and computed once, not
-        for every user"""
+    def test_people_who_left(self):
+        """What people who left leave behind is listed on its own, not for
+        everyone"""
         inactive = factories.UserFactory.create(is_active=False)
         deal = factories.DealFactory.create(owned_by=inactive)
         recurring = factories.RecurringInvoiceFactory.create(owned_by=inactive)
-        absence = factories.AbsenceFactory.create(reason=Absence.PAID)
-        factories.UserFactory.create_batch(2)
-        self.client.force_login(absence.user)
+        self.client.force_login(factories.UserFactory.create())
 
-        response = self.client.get("/needs-action/")
-        self.assertContains(response, "Deals of people who left", count=1)
-        for obj in [deal, recurring, absence]:
-            self.assertContains(response, obj.get_absolute_url(), count=1)
-
-        def queries():
-            with CaptureQueriesContext(connection) as context:
-                self.client.get("/needs-action/")
-            return len(context)
-
-        before = queries()
-        factories.UserFactory.create_batch(4)
-        # Planned work, deals, deals of closed projects, offers, invoices
-        # and old projects per user
-        self.assertEqual(queries() - before, 4 * 6)
+        response = self.client.get("/cleanup/")
+        self.assertNotContains(response, deal.get_absolute_url())
+        response = self.client.get("/cleanup/?owner=left")
+        for obj in [deal, recurring]:
+            self.assertContains(response, f'href="{obj.get_absolute_url()}"', count=1)

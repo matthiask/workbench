@@ -28,6 +28,16 @@ wer wen einplant), steht in ihrem Handbuch.
 - [Metrics](metrics.md): wie jeder Bericht und jede Kennzahl berechnet
   wird, auf Englisch, für Fortgeschrittene
 
+## Aufräumen
+
+Die Startseite zählt, was du aufräumen könntest: Offerten und Geschäfte,
+die auf einen Entscheid warten, provisorische geplante Arbeit, Rechnungen
+in Vorbereitung oder überfällige, alte Projekte und mehr. Die Seite
+«Aufräumen» führt sie mit den Aktionen auf, die sie erledigen, meist als
+Dialoge (eine Offerte akzeptieren, ein Projekt schliessen). Wähle eine
+andere Person, um ihr auszuhelfen, oder «Ausgetretene Mitarbeiter:innen»
+für das, worum sich sonst niemand kümmert.
+
 ## Was Workbench nicht macht
 
 - **Aufgaben und Issues** bleiben im Aufgabenmanagement-Tool. Projekte und

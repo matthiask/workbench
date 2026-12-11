@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% load i18n workbench %}
+
+{% block title %}
+  {% translate 'Clean-up' %} - {{ block.super }}
+{% endblock title %}
+
+{% block content %}
+  <div class="wb-report-narrow">
+    <div class="wb-page-header mb-3">
+      <h1 class="mb-0 min-w-0">{% translate 'Clean-up' %}</h1>
+    </div>
+    <form method="get" class="form-search" data-autosubmit>
+      <select name="owner" class="form-select" aria-label="{% translate 'Responsible' %}">
+        {% for user in users %}
+          <option
+            value="{% if user != request.user %}{{ user.pk }}{% endif %}"
+            {% if user == owner %}selected{% endif %}
+          >
+            {{ user }}
+          </option>
+        {% endfor %}
+        <option value="left" {% if not owner %}selected{% endif %}>{% translate 'People who left' %}</option>
+      </select>
+    </form>
+
+    {% for section in sections %}
+      <section class="card mb-4 wb-cleanup">
+        <div class="card-header">
+          <a href="{{ section.url }}" class="text-reset">{{ section.title|capfirst }}</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in section.items %}
+            <div class="list-group-item wb-cleanup-row">
+              <div class="wb-cleanup-main">
+                <a
+                  href="{{ item.object.get_absolute_url }}"
+                  {% if item.object.open_in_modal %}data-modal{% endif %}
+                  title="{{ item.object }}"
+                >{% firstof item.label item.object %}</a>
+                {{ item.badge }}
+                {% if item.note %}<div class="wb-cleanup-note">{{ item.note }}</div>{% endif %}
+              </div>
+              {% if item.actions %}
+                <div class="wb-cleanup-actions">
+                  {% for action in item.actions %}
+                    <a
+                      href="{{ action.url }}"
+                      class="btn btn-quiet btn-sm"
+                      {% if action.modal %}data-modal{% endif %}
+                    >{{ action.label }}</a>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      <p class="text-secondary">{% translate 'Nothing to clean up.' %}</p>
+    {% endfor %}
+  </div>
+{% endblock content %}

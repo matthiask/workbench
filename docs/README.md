@@ -25,6 +25,15 @@ whom) is in its handbook.
 - [Metrics](metrics.md): how every report and key figure is computed,
   for advanced users
 
+## Clean-up
+
+The start page counts what you could clean up: offers and deals waiting
+for a decision, provisional planned work, invoices in preparation or
+overdue, old projects and more. The clean-up page lists them with the
+actions settling them, mostly as dialogs (accept an offer, close a
+project). Choose another person to help them out, or "People who left"
+for what nobody else takes care of.
+
 ## What Workbench doesn't do
 
 - **Tasks and issues** stay in the task management tool. Projects and

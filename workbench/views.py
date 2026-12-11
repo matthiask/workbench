@@ -6,32 +6,24 @@ from urllib.parse import urlencode
 from django.apps import apps
 from django.contrib import messages
 from django.db import connections
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
-from workbench.accounts.features import FEATURES
+from workbench import cleanup
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
-from workbench.awt.models import Absence
-from workbench.deals.models import Deal
-from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook import wrapped
 from workbench.logbook.models import LoggedHours
-from workbench.offers.models import Offer
-from workbench.planning.models import PlannedWork
-from workbench.projects.models import Project
 from workbench.search import list_url, search_sources
 from workbench.tools.formats import local_date_format
 from workbench.tools.history import HISTORY, changes, generic_related
 from workbench.tools.validation import in_days
 
 
-# Long categories show their first entries, the others on request
-NEEDS_ACTION_SHOWN = 3
+# Long lists show their first entries, the others on request
 OTHERS_HOURS_SHOWN = 10
 OTHERS_HOURS_LIMIT = 30
 SEARCH_SHOWN = 5
@@ -46,135 +38,6 @@ def split_more(objects, shown):
     if len(objects) > shown + 1:
         return objects[:shown], objects[shown:]
     return objects, []
-
-
-def _needs_action(user, *, viewer=None, shared=True):
-    """What the user should act on, of what the viewer may see too. Without
-    ``shared`` the lists everyone with the feature sees (``_shared_needs_action()``)
-    are left out"""
-
-    def has(feature):
-        return user.features[feature] and (viewer is None or viewer.features[feature])
-
-    rows = []
-    if has(FEATURES.PLANNING):
-        rows.append({
-            "verbose_name_plural": _("Provisional planned work in the near future"),
-            "url": user.urls["planning"],
-            "objects": PlannedWork.objects.maybe_actionable(user=user),
-        })
-    if has(FEATURES.DEALS):
-        rows.extend((
-            {
-                "verbose_name_plural": Deal._meta.verbose_name_plural,
-                "url": Deal.urls["list"],
-                "objects": Deal.objects.maybe_actionable(user=user, shared=shared),
-            },
-            {
-                "verbose_name_plural": _("Deals of closed projects"),
-                "url": Deal.urls["list"],
-                "objects": Deal.objects.projects_closed(user=user, shared=shared),
-            },
-        ))
-    if has(FEATURES.CONTROLLING):
-        rows.extend((
-            {
-                "verbose_name_plural": Offer._meta.verbose_name_plural,
-                "url": Offer.urls["list"],
-                "objects": Offer.objects.maybe_actionable(user=user, shared=shared),
-            },
-            {
-                "verbose_name_plural": Invoice._meta.verbose_name_plural,
-                "url": Invoice.urls["list"],
-                "objects": Invoice.objects.maybe_actionable(user=user, shared=shared),
-            },
-        ))
-        if shared:
-            rows.append(_recurring_invoices_row())
-    if shared and has(FEATURES.PERSONNEL_ADMINISTRATION):
-        rows.append(_unconfirmed_absences_row())
-    rows.append({
-        "verbose_name_plural": _("Old projects"),
-        "url": Project.urls["list"] + "?s=old-projects",
-        "objects": Project.objects
-        .old_projects()
-        .filter(
-            Q(owned_by=user) | Q(owned_by__is_active=False)
-            if shared
-            else Q(owned_by=user)
-        )
-        .select_related("owned_by"),
-    })
-    return _split_rows(rows)
-
-
-def _shared_needs_action(viewer):
-    """The lists of ``_needs_action()`` which are the same for everyone with
-    the feature: what people who left leave behind, and paid leave to
-    confirm"""
-    rows = []
-    if viewer.features[FEATURES.DEALS]:
-        rows.extend((
-            {
-                "verbose_name_plural": _("Deals of people who left"),
-                "url": Deal.urls["list"],
-                "objects": Deal.objects.maybe_actionable(),
-            },
-            {
-                "verbose_name_plural": _("Deals of closed projects of people who left"),
-                "url": Deal.urls["list"],
-                "objects": Deal.objects.projects_closed(shared=True),
-            },
-        ))
-    if viewer.features[FEATURES.CONTROLLING]:
-        rows.extend((
-            {
-                "verbose_name_plural": _("Offers of people who left"),
-                "url": Offer.urls["list"],
-                "objects": Offer.objects.maybe_actionable(
-                    deals=viewer.features[FEATURES.DEALS]
-                ),
-            },
-            {
-                "verbose_name_plural": _("Overdue invoices of people who left"),
-                "url": Invoice.urls["list"],
-                "objects": Invoice.objects.maybe_actionable(),
-            },
-            _recurring_invoices_row(),
-        ))
-    if viewer.features[FEATURES.PERSONNEL_ADMINISTRATION]:
-        rows.append(_unconfirmed_absences_row())
-    rows.append({
-        "verbose_name_plural": _("Old projects of people who left"),
-        "url": Project.urls["list"] + "?s=old-projects",
-        "objects": Project.objects
-        .old_projects()
-        .filter(owned_by__is_active=False)
-        .select_related("owned_by"),
-    })
-    return _split_rows(rows)
-
-
-def _recurring_invoices_row():
-    return {
-        "verbose_name_plural": RecurringInvoice._meta.verbose_name_plural,
-        "url": RecurringInvoice.urls["list"],
-        "objects": RecurringInvoice.objects.maybe_actionable(),
-    }
-
-
-def _unconfirmed_absences_row():
-    return {
-        "verbose_name_plural": _("Unconfirmed paid leave"),
-        "url": Absence.urls["list"] + "?s=unconfirmed",
-        "objects": Absence.objects.unconfirmed().select_related("user"),
-    }
-
-
-def _split_rows(rows):
-    for row in rows:
-        row["objects"], row["more"] = split_more(row["objects"], NEEDS_ACTION_SHOWN)
-    return [row for row in rows if row["objects"]]
 
 
 def _todays_hours(user):
@@ -251,7 +114,9 @@ def start(request):
         request,
         "start.html",
         {
-            "needs_action": _needs_action(request.user),
+            "cleanup_count": cleanup.count(
+                cleanup.sections(request.user, viewer=request.user)
+            ),
             "todays_hours": _todays_hours(request.user),
             "others_hours": others_hours,
             "more_others_hours": more_others_hours,
@@ -261,21 +126,22 @@ def start(request):
     )
 
 
-def needs_action(request):
+def cleanup_page(request):
+    owner = request.user
+    if (value := request.GET.get("owner")) == "left":
+        owner = None
+    elif value:
+        try:
+            owner = User.objects.active().get(pk=value)
+        except User.DoesNotExist, ValueError:
+            raise Http404 from None
     return render(
         request,
-        "needs_action.html",
+        "cleanup.html",
         {
-            "shared_needs_action": _shared_needs_action(request.user),
-            "needs_action_list": [
-                {
-                    "user": user,
-                    "needs_action": _needs_action(
-                        user, viewer=request.user, shared=False
-                    ),
-                }
-                for user in User.objects.active()
-            ],
+            "owner": owner,
+            "sections": cleanup.sections(owner, viewer=request.user),
+            "users": User.objects.active(),
         },
     )
 

@@ -72,8 +72,8 @@ Die Teamplanung führt auch Mitglieder auf, die gegangen sind, solange sie
 in den gezeigten Wochen geplante Arbeit haben, damit diese übergeben
 wird. Wer eine Anstellung beendet oder eine:n Mitarbeiter:in deaktiviert,
 wird auf geplante Arbeit nach dem letzten Arbeitstag hingewiesen; sie
-bleibt, bis jemand sie verschiebt. Die Startseite führt provisorische Arbeit der nächsten Wochen
-auf, damit sie entschieden wird, nicht aber auf geschlossenen Projekten;
+bleibt, bis jemand sie verschiebt. Die Seite «Aufräumen» führt provisorische Arbeit der nächsten Wochen
+auf (der geplanten Person, wer sie geplant hat und der Projektleitung), damit sie entschieden wird, nicht aber auf geschlossenen Projekten;
 Arbeit abgelehnter Offerten ist als solche markiert.
 
 ## Eine Planung importieren

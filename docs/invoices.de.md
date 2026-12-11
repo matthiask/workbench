@@ -178,7 +178,7 @@ Mit Zugriff auf die Buchhaltung:
 - **Zahlungserinnerungen** führt Rechnungen auf, die seit 15 Tagen oder
   länger fällig sind, nach Kundschaft, und erstellt oder verschickt die
   Erinnerung. «Zahlungserinnerungen aufschieben» bei einer Rechnung
-  schiebt sie bis zu 60 Tage auf; so lange führt auch die Startseite die
+  schiebt sie bis zu 60 Tage auf; so lange führt auch die Seite «Aufräumen» die
   Rechnung nicht als überfällig auf. Gutschriften und Rechnungen, deren
   Total durch Anzahlungen gedeckt ist, erhalten keine Erinnerungen.
 

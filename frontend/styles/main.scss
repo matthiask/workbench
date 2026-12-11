@@ -2394,42 +2394,29 @@ kbd {
   }
 }
 
-// Needs action: compact rows, there may be many
-.wb-needs-action {
-  .list-group-item:not(.wb-list-heading) {
-    padding-block: 0.3rem;
-    font-size: 0.875rem;
-  }
+// Clean-up: the object and why on the left, the actions on the right
+.wb-cleanup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
 
-  .wb-needs-action-row {
-    display: flex;
-    align-items: center;
-    gap: 0 0.5rem;
+.wb-cleanup-main {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
 
-    // The note goes on a line of its own instead of cutting the title short
-    @media (max-width: 767.98px) {
-      flex-wrap: wrap;
-    }
-  }
+.wb-cleanup-note {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
 
-  .wb-needs-action-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .wb-needs-action-row .badge,
-  .wb-needs-action-note {
-    flex-shrink: 0;
-    margin-left: auto;
-  }
-
-  .wb-needs-action-note {
-    color: var(--bs-secondary-color);
-    font-size: 0.8rem;
-    white-space: nowrap;
-  }
+.wb-cleanup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-left: auto;
 }
 
 // Background chatter on the dashboard, one line per entry

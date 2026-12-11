@@ -1650,7 +1650,7 @@ class AWTTest(TestCase):
         self.assertTrue(absence.needs_confirmation)
 
         self.client.force_login(hr)
-        response = self.client.get("/")
+        response = self.client.get("/cleanup/")
         self.assertContains(response, "Unconfirmed paid leave")
         # Confirmed in the modal, the page behind it reloads
         response = self.client.post(absence.urls["confirm"], headers=MODAL)

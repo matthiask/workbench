@@ -8,6 +8,15 @@
   <div class="wb-page-header">
     <h1 class="mb-0 min-w-0">{% translate 'dashboard'|capfirst %}</h1>
     <div class="wb-page-actions">
+      <a href="{% url 'cleanup' %}" class="btn btn-quiet d-inline-flex align-items-center gap-2">
+        {% if cleanup_count %}
+          <span class="badge rounded-pill text-bg-secondary align-self-center">{{ cleanup_count }}</span>
+          {% blocktranslate count count=cleanup_count trimmed %}clean-up action{% plural %}clean-up
+            actions{% endblocktranslate %}
+        {% else %}
+          {% translate 'Clean-up' %}
+        {% endif %}
+      </a>
       {% if wrapped_year %}
         <a href="{% url 'logbook_wrapped' wrapped_year %}" class="btn btn-quiet">
           <span aria-hidden="true">🎁</span>
@@ -70,8 +79,6 @@
       </section>
     </div>
     <div class="col-lg-6">
-      {% if needs_action %}{% include '_needs_action.html' %}{% endif %}
-
       {% if others_hours %}
         <section class="card mb-4 wb-feed">
           <div class="card-header">

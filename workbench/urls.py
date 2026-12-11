@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.decorators.cache import cache_control
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
 from workbench import views
@@ -16,7 +17,8 @@ admin.site.enable_nav_sidebar = False
 
 urlpatterns = [
     path("", views.start),
-    path("needs-action/", views.needs_action, name="needs_action"),
+    path("cleanup/", views.cleanup_page, name="cleanup"),
+    path("needs-action/", RedirectView.as_view(pattern_name="cleanup")),
     path("help/", help_page, name="help"),
     path("help/<slug:page>/", help_page, name="help"),
     re_path(r"^admin/", admin.site.urls),
