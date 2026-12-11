@@ -823,11 +823,12 @@ def send_cleanup_mails(*, today=None):
     responsible = User.objects.bookkeeping_or_admins()
     via_admins = not User.objects.with_feature(FEATURES.BOOKKEEPING)
     for user in User.objects.active():
-        rows = _mailed(sections(user, viewer=user))
-        left = _mailed(sections(None, viewer=user)) if user in responsible else []
-        if not rows and not left:
-            continue
+        # The sections' titles and notes too
         with override(user.language):
+            rows = _mailed(sections(user, viewer=user))
+            left = _mailed(sections(None, viewer=user)) if user in responsible else []
+            if not rows and not left:
+                continue
             render_mail(
                 "cleanup_mail",
                 {

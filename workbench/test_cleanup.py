@@ -4,6 +4,7 @@ from django.core import mail
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
+from django.utils.translation import override
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
@@ -819,3 +820,17 @@ class CleanupTest(TestCase):
         send_cleanup_mails(today=monday())
         self.assertEqual([message.to for message in mail.outbox], [[bookkeeping.email]])
         self.assertNotIn("nobody has the feature", mail.outbox[0].body)
+
+    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    def test_mails_in_the_recipients_language(self):
+        """The sections are in the recipient's language, not the task's"""
+        user = factories.UserFactory.create(language="en")
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(
+                project=factories.ProjectFactory.create(owned_by=user)
+            ),
+            rendered_on=in_days(-1),
+        )
+        with override("de"):
+            send_cleanup_mails(today=monday())
+        self.assertIn("Down payment missing", mail.outbox[0].body)
