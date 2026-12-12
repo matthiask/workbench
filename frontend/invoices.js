@@ -5,7 +5,7 @@ import {
   lineThirdPartyCosts,
 } from "./amounts.js"
 import { showPercentages } from "./percentages.js"
-import { daysLater, follow, on, onLoad } from "./utils.js"
+import { daysLater, follow, on, onLoad, setValue } from "./utils.js"
 
 // Services without anything to invoice are hidden until they are wanted, the
 // form keeps what has been entered already
@@ -157,4 +157,28 @@ onLoad((root) => {
     }
     update()
   }
+})
+
+// Proposes the mail of recurring invoices again for the values in the form,
+// see recurring_invoice_mail_proposal()
+on("click", "[data-mail-proposal]", async (e, el) => {
+  e.preventDefault()
+  const form = el.closest("form")
+  const value = (name) => form.querySelector(`[name='${name}']`)?.value || ""
+  const params = new URLSearchParams(
+    ["customer", "contact", "owned_by", "title", "send_to"].map((name) => [
+      name,
+      value(name),
+    ]),
+  )
+  const response = await fetch(`${el.dataset.mailProposal}?${params}`)
+  if (!response.ok) return
+  const data = await response.json()
+  const field = (name) => form.querySelector(`[name='${name}']`)
+  // The first suggestion if there was no recipient
+  if (!value("send_to")) setValue(field("send_to"), data.send_to)
+  setValue(field("mail_subject"), data.subject)
+  setValue(field("mail_body"), data.body)
+  // Lets the textarea grow, see forms.js
+  field("mail_body")?.dispatchEvent(new Event("input", { bubbles: true }))
 })

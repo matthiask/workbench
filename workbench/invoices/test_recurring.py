@@ -1068,6 +1068,47 @@ class RecurringTest(TestCase):
         response = self.client.post(r.urls["update"], data | {"send_to": ""})
         self.assertContains(response, "No email address.")
 
+    def test_mail_proposal(self):
+        """The form proposes the mail again, e.g. after the contact's mode of
+        address changed, for the recipient, contact and title in the form"""
+        r = factories.RecurringInvoiceFactory.create(
+            subtotal=100,
+            new_invoices="send",
+            mail_subject="Rechnung {code}",
+            mail_body="Sehr geehrte Frau Muster\nIm Anhang finden Sie",
+        )
+        r.contact.salutation = "Liebe Anna"
+        r.contact.address_on_first_name_terms = True
+        r.contact.save()
+        r.contact.emailaddresses.create(email="anna@example.com")
+        self.client.force_login(r.owned_by)
+
+        response = self.client.get(r.urls["update"])
+        self.assertContains(response, "data-mail-proposal=")
+
+        params = {
+            "customer": r.customer_id,
+            "contact": r.contact_id,
+            "owned_by": r.owned_by_id,
+            "title": "Hosting",
+            "send_to": "anna@example.com",
+        }
+        url = "/recurring-invoices/mail-proposal/"
+        data = self.client.get(url, params).json()
+        self.assertIn("Rechnung {code} von", data["subject"])
+        self.assertIn("Liebe Anna", data["body"])
+        self.assertIn("Im Anhang findest du", data["body"])
+        self.assertIn("«Hosting»", data["body"])
+        self.assertIn("{total}, zahlbar bis {due_on}", data["body"])
+
+        # Other addresses aren't personal, the first suggestion without one
+        data = self.client.get(url, params | {"send_to": "info@example.com"}).json()
+        self.assertIn("Sehr geehrte Damen und Herren", data["body"])
+        data = self.client.get(url, params | {"send_to": ""}).json()
+        self.assertIn("Liebe Anna", data["body"])
+
+        self.assertEqual(self.client.get(url, {"customer": "x"}).status_code, 400)
+
     def test_send_automatically_manually(self):
         """Creating the invoices by hand shows what has been sent"""
         r = factories.RecurringInvoiceFactory.create(

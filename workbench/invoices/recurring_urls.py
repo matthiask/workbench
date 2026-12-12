@@ -7,6 +7,7 @@ from workbench.invoices.models import RecurringInvoice
 from workbench.invoices.views import (
     RecurringInvoiceDetailView,
     create_recurring_invoices,
+    recurring_invoice_mail_proposal,
 )
 
 
@@ -29,6 +30,11 @@ urlpatterns = [
         "<int:pk>/create-invoices/",
         controlling_only(create_recurring_invoices),
         name="invoices_recurringinvoice_create_invoices",
+    ),
+    path(
+        "mail-proposal/",
+        controlling_only(recurring_invoice_mail_proposal),
+        name="invoices_recurringinvoice_mail_proposal",
     ),
     path(
         "create/",

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:42+0100\n"
+"POT-Creation-Date: 2026-12-12 09:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3503,8 +3503,12 @@ msgstr "Alle Versandarten"
 msgid "Cannot be changed anymore once invoices have been created. End this recurring invoice and create a new one instead."
 msgstr "Lässt sich nicht mehr ändern, sobald Rechnungen erstellt wurden. Beende diese Stapelrechnung und erstelle stattdessen eine neue."
 
+#: workbench/invoices/forms.py
+msgid "Propose again"
+msgstr "Neu vorschlagen"
+
 #: workbench/invoices/forms.py workbench/invoices/sending.py
-#: workbench/templates/hosting/server_detail.html
+#: workbench/invoices/views.py workbench/templates/hosting/server_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 msgid "No email address."
 msgstr "Keine Emailadresse."

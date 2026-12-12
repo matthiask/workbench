@@ -161,7 +161,9 @@ of several periods for those of past periods.
 Invoices get the tax rate of their invoice date, also when they're created
 before a rate change.
 The recurring invoice shows the mail it sends, with
-placeholders for the values of each invoice. With
+placeholders for the values of each invoice. It keeps the mail when the contact's salutation or
+mode of address changes: "Propose again" below the text proposes it anew
+for the recipient and contact in the form. With
 "Create project?" each invoice gets its own maintenance project and is a
 down payment on it, deducted when the work logged there is invoiced.
 The invoices link to their recurring invoice, which lists them.

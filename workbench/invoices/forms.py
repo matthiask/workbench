@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.http import HttpResponseRedirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join, mark_safe
 from django.utils.text import capfirst
@@ -2221,6 +2222,34 @@ class RecurringInvoiceSearchForm(Form):
         return queryset.select_related("customer", "contact__organization", "owned_by")
 
 
+def recurring_mail_proposal(data, *, user):
+    """The recipient (the first suggestion if ``data`` has none) and the
+    proposed subject and text for a recurring invoice with the customer,
+    contact, title and owner in ``data``; ``None`` without any address"""
+    recurring_invoice = RecurringInvoice(
+        customer=data["customer"],
+        contact=data.get("contact"),
+        title=data.get("title") or "",
+        owned_by=data.get("owned_by") or user,
+    )
+    if not (send_to := data.get("send_to")):
+        emails = sending.suggested_emails(recurring_invoice)
+        if not emails:
+            return None
+        send_to = emails[0]
+    return send_to, *sending.recurring_proposal(recurring_invoice, send_to)
+
+
+class RecurringMailProposalForm(Form):
+    """The values of RecurringInvoiceForm its "Propose again" link sends"""
+
+    customer = forms.ModelChoiceField(Organization.objects.all())
+    contact = forms.ModelChoiceField(Person.objects.all(), required=False)
+    owned_by = forms.ModelChoiceField(User.objects.all(), required=False)
+    title = forms.CharField(required=False)
+    send_to = forms.EmailField(required=False)
+
+
 class RecurringInvoiceForm(PostalAddressSelectionForm):
     user_fields = default_to_current_user = ("owned_by",)
 
@@ -2394,6 +2423,14 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             return
         emails = sending.suggested_emails(self.instance)
         self.fields["send_to"].widget = SuggestionsInput(emails)
+        # The saved mail stays when the contact's salutation or mode of
+        # address changes, see recurring_invoice_mail_proposal()
+        self.fields["mail_body"].help_text = format_html(
+            '{} <a href="#" data-mail-proposal="{}">{}</a>',
+            self.fields["mail_body"].help_text,
+            reverse("invoices_recurringinvoice_mail_proposal"),
+            _("Propose again"),
+        )
         if emails and not self.instance.send_to:
             self.initial["send_to"] = emails[0]
         if not (self.instance.mail_subject and self.instance.mail_body):
@@ -2407,30 +2444,15 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         """Fills in the recipient and the proposal for sending by email,
         e.g. for new recurring invoices"""
         if data.get("new_invoices") != RecurringInvoice.SEND or not (
-            customer := data.get("customer")
+            data.get("customer")
         ):
             return
-        recurring_invoice = RecurringInvoice(
-            customer=customer,
-            contact=data.get("contact"),
-            title=data.get("title", ""),
-            owned_by=data.get("owned_by") or self.request.user,
-            subtotal=data.get("subtotal") or 0,
-            discount=data.get("discount") or 0,
-            liable_to_vat=data.get("liable_to_vat", True),
-        )
-        if not data.get("send_to"):
-            emails = sending.suggested_emails(recurring_invoice)
-            if not emails:
-                self.add_error("send_to", _("No email address."))
-                return
-            data["send_to"] = emails[0]
-        if not (data.get("mail_subject") and data.get("mail_body")):
-            subject, body = sending.recurring_proposal(
-                recurring_invoice, data["send_to"]
-            )
-            data["mail_subject"] = data.get("mail_subject") or subject
-            data["mail_body"] = data.get("mail_body") or body
+        if not (proposal := recurring_mail_proposal(data, user=self.request.user)):
+            self.add_error("send_to", _("No email address."))
+            return
+        data["send_to"], subject, body = proposal
+        data["mail_subject"] = data.get("mail_subject") or subject
+        data["mail_body"] = data.get("mail_body") or body
 
     def clean(self):
         data = super().clean()

@@ -4,7 +4,7 @@ from collections import defaultdict
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import F
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -13,7 +13,11 @@ from django.views.decorators.http import require_POST
 from workbench import generic
 from workbench.contacts.models import Organization, Person
 from workbench.invoices import sending
-from workbench.invoices.forms import SendReminderForm
+from workbench.invoices.forms import (
+    RecurringMailProposalForm,
+    SendReminderForm,
+    recurring_mail_proposal,
+)
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
 from workbench.tools.modals import modal_saved
@@ -244,3 +248,18 @@ class SendInvoiceView(generic.UpdateView):
             ),
         )
         return modal_saved()
+
+
+def recurring_invoice_mail_proposal(request):
+    """The proposed mail of RecurringInvoiceForm for the values in the form,
+    e.g. after the contact's salutation or mode of address changed"""
+    form = RecurringMailProposalForm(request.GET, request=request)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors}, status=400)
+    proposal = recurring_mail_proposal(form.cleaned_data, user=request.user)
+    if not proposal:
+        return JsonResponse(
+            {"errors": {"send_to": [gettext("No email address.")]}}, status=400
+        )
+    send_to, subject, body = proposal
+    return JsonResponse({"send_to": send_to, "subject": subject, "body": body})
