@@ -3,6 +3,7 @@ import json
 import os
 from unittest import mock
 
+import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -415,7 +416,7 @@ class ExchangeRatesTest(TestCase):
         """exchange_rates() without arguments fetches today's exchange rates"""
         exchange_rates()
         self.assertEqual(
-            mock_get.call_args[0],
+            mock_get.call_args_list[0][0],
             (
                 "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/chf.json",
             ),
@@ -425,7 +426,7 @@ class ExchangeRatesTest(TestCase):
         """Exchange rates of a specific day hits the expected URL"""
         exchange_rates(dt.date(2019, 10, 12))
         self.assertEqual(
-            mock_get.call_args[0],
+            mock_get.call_args_list[0][0],
             (
                 "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2019-10-12/v1/currencies/chf.json",
             ),
@@ -436,3 +437,23 @@ class ExchangeRatesTest(TestCase):
         with self.assertRaises(ValueError):
             ExchangeRates.objects.for_day(dt.date(2019, 12, 11))
         self.assertFalse(ExchangeRates.objects.exists())
+
+
+class ExchangeRatesFallbackTest(TestCase):
+    @mock.patch("workbench.expenses.rates.requests.get")
+    def test_second_host_when_first_fails(self, mock_get):
+        """A failing first host falls back to the second one"""
+
+        class MockResponse:
+            def json(self):
+                return {"date": "2019-10-11", "chf": {"eur": 0.91, "usd": 1.01}}
+
+        mock_get.side_effect = [requests.ConnectionError(), MockResponse()]
+        rates = exchange_rates(dt.date(2019, 10, 12))
+        self.assertEqual(rates["rates"], {"EUR": 0.91, "USD": 1.01})
+        self.assertEqual(
+            mock_get.call_args_list[1][0],
+            (
+                "https://allratestoday.com/api/compat/currency-api/2019-10-12/v1/currencies/chf.json",
+            ),
+        )
