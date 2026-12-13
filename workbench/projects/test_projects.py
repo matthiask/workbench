@@ -1916,6 +1916,32 @@ class ProjectsTest(TestCase):
             Service(project=project, offer=offer, title="Test").full_clean()
         self.assertEqual(list(cm.exception), msg)
 
+    @override_settings(FEATURES={"INTERNAL_TYPES": F.NEVER})
+    def test_projects_of_deals_cannot_become_internal(self):
+        """Projects of deals can't become internal, like deals can't be
+        linked to internal projects"""
+        project = factories.ProjectFactory.create()
+        factories.DealFactory.create(
+            project=project,
+            customer=project.customer,
+            status=Deal.ACCEPTED,
+            closed_on=dt.date.today(),
+        )
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": project.customer_id,
+                "contact": project.contact_id,
+                "title": project.title,
+                "owned_by": project.owned_by_id,
+                "type": Project.INTERNAL,
+            },
+        )
+        self.assertContains(response, "Projects of deals can&#x27;t be internal.")
+        project.refresh_from_db()
+        self.assertEqual(project.type, Project.ORDER)
+
     @override_settings(FEATURES={"INTERNAL_TYPES": F.ALWAYS})
     def test_internal_type_selecting(self):
         project = factories.ProjectFactory.create()

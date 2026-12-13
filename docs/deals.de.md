@@ -15,7 +15,7 @@ Organisation, einer Person oder einem Projekt.
 - **Projekt**: das Projekt, für das das Geschäft Arbeit verkauft, falls
   es eines gibt. Ein Projekt kann mehrere Geschäfte haben, ein Geschäft
   gehört zu höchstens einem Projekt. Interne Projekte haben keine
-  Geschäfte; ein Projekt einer anderen Kundschaft braucht eine
+  Geschäfte (und Projekte von Geschäften werden nicht intern); ein Projekt einer anderen Kundschaft braucht eine
   Bestätigung (z.B. eine Agentur und ihre Kundschaft).
 - **Wahrscheinlichkeit**: tief, normal oder hoch. Hoch braucht das
   erwartete Entscheidungsdatum.

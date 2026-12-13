@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 16:33+0100\n"
+"POT-Creation-Date: 2026-12-13 18:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5224,6 +5224,10 @@ msgstr "Bei internen Projekten muss ein interner Typ ausgewählt werden."
 #: workbench/projects/forms.py
 msgid "The internal type must not be set when project is not internal."
 msgstr "Der interne Typ darf nicht gesetzt sein, wenn ein Projekt nicht intern ist."
+
+#: workbench/projects/forms.py
+msgid "Projects of deals can't be internal."
+msgstr "Projekte von Geschäften können nicht intern sein."
 
 #: workbench/projects/forms.py
 msgid "This project already has invoices. The invoices' customer record will be changed too."

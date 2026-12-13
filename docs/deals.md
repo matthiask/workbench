@@ -12,7 +12,8 @@ project.
   who's responsible for the deal, you by default.
 - **Project**: the project the deal sells work on, if there is one. A
   project can have several deals, a deal belongs to one project at most.
-  Internal projects can't have deals; a project of another customer
+  Internal projects can't have deals (nor can projects of deals become
+  internal); a project of another customer
   needs a confirmation (e.g. an agency and its client).
 - **Probability**: low, normal or high. High needs the expected
   decision date.

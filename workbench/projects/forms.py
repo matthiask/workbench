@@ -434,6 +434,15 @@ class ProjectForm(ModelForm):
                 _("The internal type must not be set when project is not internal."),
             )
 
+        # Like the deal form, which doesn't link deals to internal projects
+        if (
+            data.get("type") == Project.INTERNAL
+            and self.instance.pk
+            and self.instance.type != Project.INTERNAL
+            and self.instance.deals.exists()
+        ):
+            self.add_error("type", _("Projects of deals can't be internal."))
+
         if (
             set(self.changed_data) & {"customer"}
             and self.instance.pk
