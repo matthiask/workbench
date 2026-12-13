@@ -74,6 +74,38 @@ class CreditEntriesTest(TestCase):
         self.assertEqual(pdfs, [])
 
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
+    def test_assign_payment_again(self):
+        """Assigning a payment again to the invoice it was assigned to
+        doesn't repeat its details in the payment notice"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-10),
+            due_on=in_days(20),
+        )
+        entry = factories.CreditEntryFactory.create(total=100)
+        self.client.force_login(factories.UserFactory.create())
+        data = {
+            "ledger": entry.ledger_id,
+            "reference_number": entry.reference_number,
+            "value_date": entry.value_date,
+            "total": entry.total,
+            "payment_notice": entry.payment_notice,
+            "invoice": invoice.pk,
+            "notes": "",
+        }
+        self.client.post(entry.urls["update"], data)
+        self.client.post(
+            entry.urls["update"],
+            data
+            | {"invoice": "", WarningsForm.ignore_warnings_id: "invoice-stays-paid"},
+        )
+        self.client.post(entry.urls["update"], data)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.PAID)
+        self.assertEqual(invoice.payment_notice.count(entry.payment_notice), 1)
+
     def test_export_debtors_archive_not_after_today(self):
         """Archiving freezes exported periods, not the future"""
         self.client.force_login(factories.UserFactory.create())

@@ -119,9 +119,11 @@ class CreditEntry(Model):
         )
         invoice.status = invoice.PAID
         invoice.closed_on = self.value_date
-        invoice.payment_notice = "\n\n".join(
-            filter(None, [invoice.payment_notice, details])
-        )
+        # Assigned again (e.g. after unassigning it), the details are there
+        if details not in invoice.payment_notice:
+            invoice.payment_notice = "\n\n".join(
+                filter(None, [invoice.payment_notice, details])
+            )
         invoice.save()
 
     def save(self, *args, **kwargs):
