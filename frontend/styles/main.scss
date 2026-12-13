@@ -1948,6 +1948,17 @@ a.wb-row-title:hover {
   margin-inline: auto;
 }
 
+// Hours per customer: names on few lines, the repeated people like the head
+.wb-hours-per-customer-name {
+  min-width: 16rem;
+}
+
+.wb-table-card .wb-repeated-head td {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
 // Detail pages with little content (e.g. deals), centered
 .wb-detail-narrow {
   max-width: 64rem;
