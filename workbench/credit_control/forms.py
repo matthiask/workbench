@@ -78,6 +78,9 @@ def payable_invoices():
     return Invoice.objects.filter(status=Invoice.SENT).exclude(type=Invoice.CREDIT)
 
 
+FUTURE_PAYMENT = _("Payments can't be dated after today.")
+
+
 class CreditEntryForm(ModelForm):
     class Meta:
         model = CreditEntry
@@ -95,6 +98,13 @@ class CreditEntryForm(ModelForm):
     def clean(self):
         data = super().clean()
         invoice = data.get("invoice")
+        # Invoices paid later would stay open until then (Invoice.clean_fields())
+        if (
+            invoice
+            and (value_date := data.get("value_date"))
+            and value_date > dt.date.today()
+        ):
+            self.add_error("value_date", FUTURE_PAYMENT)
         if (
             "invoice" in self.changed_data
             and (previous := self.instance.invoice)
@@ -344,8 +354,10 @@ class AssignCreditEntriesForm(forms.Form):
     def clean(self):
         data = super().clean()
         seen_ids = set()
-        for _entry, invoice_field, _notes_field in self.entries:
+        for entry, invoice_field, _notes_field in self.entries:
             if invoice_id := data.get(invoice_field):
+                if entry.value_date > dt.date.today():
+                    self.add_error(invoice_field, FUTURE_PAYMENT)
                 if invoice_id in seen_ids:
                     self.add_error(
                         invoice_field,

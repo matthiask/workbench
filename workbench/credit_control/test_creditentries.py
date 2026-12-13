@@ -120,6 +120,38 @@ class CreditEntriesTest(TestCase):
             invoice.refresh_from_db()
             self.assertIsNone(invoice.archived_at)
 
+    def test_payments_not_after_today(self):
+        """Payments dated after today don't mark invoices as paid, the
+        invoice would stay open until then"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=10,
+            liable_to_vat=False,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-40),
+            due_on=in_days(-20),
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/credit-control/create/",
+            {
+                "ledger": factories.LedgerFactory.create().pk,
+                "reference_number": "unique",
+                "value_date": in_days(20).isoformat(),
+                "total": "10.00",
+                "payment_notice": "nothing",
+                "invoice": invoice.pk,
+            },
+        )
+        self.assertContains(response, "Payments can&#x27;t be dated after today.")
+
+        entry = factories.CreditEntryFactory.create(total=10, value_date=in_days(20))
+        response = self.client.post(
+            "/credit-control/assign/", {f"entry_{entry.pk}_invoice": invoice.pk}
+        )
+        self.assertContains(response, "Payments can&#x27;t be dated after today.")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+
     def test_assignment(self):
         """Batch assignment of credit entries to invoices"""
         for i in range(10):

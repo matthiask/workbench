@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 10:58+0100\n"
+"POT-Creation-Date: 2026-12-13 12:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1241,6 +1241,11 @@ msgstr "Abgelehnt"
 msgid "%(hours)s logged"
 msgstr "%(hours)s erfasst"
 
+#: workbench/cleanup.py workbench/deals/forms.py workbench/offers/forms.py
+#, python-format
+msgid "Last accepted on %s."
+msgstr "Zuletzt akzeptiert am %s."
+
 #: workbench/cleanup.py
 #, python-format
 msgid "%(person)s has no email address"
@@ -1660,7 +1665,8 @@ msgstr "%(user)s ist jetzt auch Hauptkontakt von %(organization)s."
 msgid "%(organization)s has been archived with its last person."
 msgstr "%(organization)s wurde mit der letzten Person archiviert."
 
-#: workbench/contacts/forms.py workbench/tools/forms.py
+#: workbench/contacts/forms.py workbench/hosting/forms.py
+#: workbench/tools/forms.py
 #, python-format
 msgid "%(organization)s has been unarchived."
 msgstr "%(organization)s ist nicht mehr archiviert."
@@ -1779,7 +1785,7 @@ msgstr "Organisation"
 msgid "organizations"
 msgstr "Organisationen"
 
-#: workbench/contacts/models.py
+#: workbench/contacts/models.py workbench/hosting/models.py
 msgid "(archived)"
 msgstr "(archiviert)"
 
@@ -1987,6 +1993,10 @@ msgstr "Alle Konten"
 #: workbench/credit_control/forms.py
 msgid "Credit entries of an account statement come back with the next upload containing them."
 msgstr "Zahlungseingänge eines Kontoauszugs kommen mit dem nächsten Upload, der sie enthält, zurück."
+
+#: workbench/credit_control/forms.py
+msgid "Payments can't be dated after today."
+msgstr "Zahlungen dürfen nicht nach heute datiert sein."
 
 #: workbench/credit_control/forms.py
 #, python-format
@@ -2378,11 +2388,6 @@ msgstr "Projektvergabe"
 #: workbench/deals/forms.py workbench/templates/reporting/declined_deals.html
 msgid "Reason for losing"
 msgstr "Verlustgrund"
-
-#: workbench/deals/forms.py workbench/offers/forms.py
-#, python-format
-msgid "Last accepted on %s."
-msgstr "Zuletzt akzeptiert am %s."
 
 #: workbench/deals/forms.py workbench/offers/forms.py
 #, python-format
