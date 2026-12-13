@@ -16,6 +16,19 @@ from workbench.tools.urls import model_urls
 from workbench.tools.validation import in_days
 
 
+def offers_beyond(offers, covered):
+    """Set ``won`` on the accepted offers of one project (ordered by
+    ``closed_on``): the part of their cumulative gross margin beyond
+    ``covered`` (the deals) and the offers before them. Offers with a
+    negative gross margin count nothing, the highest total so far keeps the
+    next ones from counting the same amount again"""
+    cumulative = highest = Z2
+    for offer in offers:
+        cumulative += offer.gross_margin
+        offer.won = max(cumulative - max(covered, highest), Z2)
+        highest = max(highest, cumulative)
+
+
 class NotArchivedQuerySet(models.QuerySet):
     def active(self, include=None):
         return self.filter(Q(is_archived=False) | Q(id=include))
@@ -262,7 +275,8 @@ class Deal(Model):
     def project_comparison(self):
         """The accepted offers of the project and the deals selling it (the
         accepted ones and this one unless declined): the accepted deals
-        report counts the offers beyond the accepted deals"""
+        report counts the offers beyond the accepted deals, the same way
+        (``offers_beyond()``)"""
         if not self.project:
             return None
         offers = list(
@@ -276,13 +290,13 @@ class Deal(Model):
             Q(status=self.ACCEPTED)
             | Q(pk=self.pk, status__in=[self.OPEN, self.ACCEPTED])
         )
-        offered = sum((offer.gross_margin for offer in offers), Z2)
         sold = sum((deal.value for deal in deals), Z2)
+        offers_beyond(offers, sold)
         return {
             "offers": offers,
-            "offered": offered,
+            "offered": sum((offer.gross_margin for offer in offers), Z2),
             "deals": sold,
-            "beyond": max(offered - sold, Z2),
+            "beyond": sum((offer.won for offer in offers), Z2),
         }
 
     def fts_text(self):

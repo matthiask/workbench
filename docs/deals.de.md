@@ -48,8 +48,11 @@ Projekts lehnt seine offenen Geschäfte ab.
 Die Seite eines Geschäfts vergleicht die akzeptierten Offerten seines
 Projekts (Bruttomarge, ohne Fremdkosten) mit den Geschäften, die es
 verkaufen: den akzeptierten und dem Geschäft selbst. Der Bericht der
-gewonnenen Geschäfte zählt die akzeptierten Offerten eines Projekts, soweit sie seine akzeptierten Geschäfte übersteigen; ein zu
-tiefer Geschäftswert zeigt sich also dort. Solange ein Projekt ein
+gewonnenen Geschäfte zählt die akzeptierten Offerten eines Projekts,
+soweit sie seine akzeptierten Geschäfte übersteigen; ein zu tiefer
+Geschäftswert zeigt sich also dort, die Seite des Geschäfts zählt sie
+gleich. Offerten mit negativer Bruttomarge (z.B. Gutschriften) zählen
+nichts: Sie nehmen nicht zurück, was frühere Offerten gezählt haben. Solange ein Projekt ein
 offenes Geschäft hat, warten seine akzeptierten Offerten darauf;
 Workbench warnt beim Akzeptieren einer solchen Offerte. Das Projekt
 zeigt seine Geschäfte im Kopf der Seite.

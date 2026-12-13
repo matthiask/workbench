@@ -1046,6 +1046,30 @@ class DealsTest(TestCase):
         # 1600 - 500 + 500 offered, 1000 of it covered by the deal
         self.assertEqual(stats["offers_sum"], Decimal(600))
 
+    def test_deal_page_follows_the_report(self):
+        """The deal page counts the offers beyond the deals like the report:
+        offers with a negative gross margin count nothing"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create(
+            project=project, status=Deal.ACCEPTED, closed_on=dt.date(2026, 1, 1)
+        )
+        deal.values.create(type=factories.ValueTypeFactory.create(), value=10)
+        deal.save()
+        for cost, day in [(100, 2), (-50, 3)]:
+            offer = factories.OfferFactory.create(project=project)
+            factories.ServiceFactory.create(project=project, offer=offer, cost=cost)
+            offer.status = Offer.ACCEPTED
+            offer.closed_on = dt.date(2026, 2, day)
+            offer.save()
+
+        stats = accepted_deals([dt.date(2026, 1, 1), dt.date(2026, 12, 31)])
+        comparison = deal.project_comparison()
+        self.assertEqual(stats["offers_sum"], Decimal(90))
+        self.assertEqual(
+            (comparison["offered"], comparison["deals"], comparison["beyond"]),
+            (Decimal(50), Decimal(10), Decimal(90)),
+        )
+
     def test_accepted_offers_of_open_and_declined_deals(self):
         """Offers of a project with an open deal wait for it, declined deals
         don't cover anything"""

@@ -6823,8 +6823,8 @@ msgid "Offers beyond the deals"
 msgstr "Offerten über die Geschäfte hinaus"
 
 #: workbench/templates/deals/deal_detail.html
-msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): the accepted deals report counts the offers beyond the deals."
-msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Der Bericht der gewonnenen Geschäfte zählt die Offerten über die Geschäfte hinaus."
+msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): the accepted deals report counts the offers beyond the deals, offers with a negative gross margin count nothing."
+msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Der Bericht der gewonnenen Geschäfte zählt die Offerten über die Geschäfte hinaus, Offerten mit negativer Bruttomarge zählen nichts."
 
 #: workbench/templates/deals/deal_detail.html
 msgid "No project. Choose the project the deal sells work on when updating the deal."

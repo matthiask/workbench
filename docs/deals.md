@@ -42,7 +42,9 @@ The deal page compares the accepted offers of its project (gross margin,
 without third party costs) with the deals selling it: the accepted ones
 and the deal itself. The accepted deals report counts a project's
 accepted offers where they exceed its accepted deals, so a deal
-value which is too low shows up there. While a project has an open deal,
+value which is too low shows up there; the deal page counts them the same
+way. Offers with a negative gross margin (e.g. credits) count nothing:
+they don't take back what earlier offers counted. While a project has an open deal,
 its accepted offers wait for it; accepting such an offer warns. The
 project shows its deals in its header.
 

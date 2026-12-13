@@ -10,6 +10,7 @@ from workbench.deals.models import (
     Deal,
     Value,
     ValueType,
+    offers_beyond,
 )
 from workbench.invoices.models import Invoice
 from workbench.logbook.models import LoggedCost
@@ -47,19 +48,14 @@ def offers_beyond_deals(date_range):
         .prefetch_related("services")
         .order_by("closed_on", "pk")
     )
-    won = []
-    # Offers with a negative gross margin count nothing, the highest total so
-    # far keeps the next ones from counting the same amount again
-    cumulative = defaultdict(lambda: Z2)
-    highest = defaultdict(lambda: Z2)
+    by_project = defaultdict(list)
     for offer in offers:
-        project = offer.project_id
-        cumulative[project] += offer.gross_margin
-        offer.won = max(
-            cumulative[project] - max(covered[project], highest[project]), Z2
-        )
-        highest[project] = max(highest[project], cumulative[project])
-        offer.beyond_deals = project in with_deals
+        by_project[offer.project_id].append(offer)
+    for project, project_offers in by_project.items():
+        offers_beyond(project_offers, covered[project])
+    won = []
+    for offer in offers:
+        offer.beyond_deals = offer.project_id in with_deals
         # Offers covered by the deals count nothing, all others are listed
         if (offer.won or not offer.beyond_deals) and date_range[0] <= offer.closed_on:
             won.append(offer)
