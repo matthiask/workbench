@@ -74,9 +74,19 @@ class DeactivationTest(TestCase):
         """Reactivated users don't get their old tokens back"""
         user = factories.UserFactory.create()
         APIToken.create_for(user=user, title="wb", access=APIToken.Access.READ)
+        timer_token = user.token
         user.is_active = False
-        user.save()
+        user.save(update_fields=["is_active"])
         self.assertFalse(APIToken.objects.filter(user=user).exists())
+
+        user.is_active = True
+        user.save()
+        user.refresh_from_db()
+        self.assertNotEqual(user.token, timer_token)
+        response = self.client.post(
+            "/create-timestamp/", {"type": "start", "token": timer_token}
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_deactivating_ends_employments(self):
         """Inactive users can't have an employment without end, in the user

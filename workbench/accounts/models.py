@@ -260,6 +260,10 @@ class User(Model, AbstractBaseUser):
         changed = []
         if update_fields is None or "is_active" in update_fields:
             if changed := self._track_deactivation():
+                if not self.is_active and "deactivated_on" in changed:
+                    # Reactivated users don't get their old timer token back
+                    self.cycle_token(save=False)
+                    changed = [*changed, "token"]
                 if update_fields is not None:
                     kwargs["update_fields"] = {*update_fields, *changed}
         result = super().save(*args, **kwargs)
