@@ -126,6 +126,12 @@
                 <dt>
                   {{ address.type|capfirst }}{% if forloop.first and addresses|length > 1 %}
                     <span class="badge text-bg-secondary wb-primary-badge">{% translate 'primary' %}</span>{% endif %}
+                  {% if address.is_private %}
+                    <span
+                      class="badge text-bg-secondary wb-primary-badge wb-private-badge"
+                      title="{% translate 'Leaves out the organization and is not one of its addresses.' %}"
+                    >{% translate 'private' %}</span>
+                  {% endif %}
                 </dt>
                 <dd>
                   {{ address.postal_address|linebreaksbr }}

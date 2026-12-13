@@ -2002,6 +2002,23 @@ class ContactsTest(TestCase):
         response = self.client.post(organization.urls["update"], data)
         self.assertRedirects(response, organization.urls["detail"])
 
+    def test_private_postal_addresses(self):
+        """Types like Home or Privat make addresses private: they leave out
+        the organization, which the person page shows with a badge"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(name="Beispiel AG")
+        )
+        address = {"street": "Musterweg", "postal_code": "8000", "city": "Zürich"}
+        work = person.postaladdresses.create(**address, type="Work")
+        home = person.postaladdresses.create(**address, type="Zuhause")
+        self.assertEqual((work.is_private, home.is_private), (False, True))
+        self.assertIn("Beispiel AG", work.postal_address)
+        self.assertNotIn("Beispiel AG", home.postal_address)
+
+        self.client.force_login(person.primary_contact)
+        response = self.client.get(person.urls["detail"])
+        self.assertContains(response, "wb-private-badge", count=1)
+
     def test_copy_postal_address_from_colleague(self):
         """The person form offers the distinct addresses of active colleagues
         which the person doesn't have yet, not their private addresses"""

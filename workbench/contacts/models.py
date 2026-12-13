@@ -920,6 +920,12 @@ class PostalAddress(PersonDetail):
         )
 
     @property
+    def is_private(self):
+        """Private addresses (by their type, e.g. Home, Privat or Zuhause)
+        leave out the organization and aren't the organization's addresses"""
+        return bool(HOME_TYPE.search(self.type))
+
+    @property
     def postal_address(self):
         if self.postal_address_override:
             return self.postal_address_override
@@ -927,7 +933,7 @@ class PostalAddress(PersonDetail):
             self.person.organization.name
             if self.person.organization
             and not self.person.organization.is_private_person
-            and not HOME_TYPE.search(self.type)
+            and not self.is_private
             else "",
             self.person.full_name,
             *self.address_lines(),

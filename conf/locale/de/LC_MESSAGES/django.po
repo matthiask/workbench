@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 10:28+0100\n"
+"POT-Creation-Date: 2026-12-13 10:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6919,6 +6919,14 @@ msgstr "Organisationen mit demselben Namen oder derselben E-Mail-Adresse, auch a
 #: workbench/templates/contacts/person_detail.html
 msgid "Merge into another person"
 msgstr "Mit anderer Person zusammenführen"
+
+#: workbench/templates/contacts/person_detail.html
+msgid "Leaves out the organization and is not one of its addresses."
+msgstr "Lässt die Organisation weg und ist keine ihrer Adressen."
+
+#: workbench/templates/contacts/person_detail.html
+msgid "private"
+msgstr "privat"
 
 #: workbench/templates/contacts/person_detail.html
 msgid "Maps"

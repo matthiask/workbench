@@ -14,8 +14,9 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   Personen erfassen.
 - Telefonnummern, Emailadressen und Postadressen einer Person lassen sich
   hinzufügen, sobald die Person gespeichert ist. «Von Kolleg:in
-  übernehmen» übernimmt die Adresse einer Kolleg:in. Eine Adresse vom Typ
-  «Privat» lässt die Organisation weg und ist keine Adresse der
+  übernehmen» übernimmt die Adresse einer Kolleg:in. Adressen eines Typs wie
+  «Privat», «Zuhause» oder «Home» sind privat (auf der Seite der Person
+  markiert): Sie lassen die Organisation weg und sind keine Adressen der
   Organisation (übernehmen, eine Adresse für ihre Personen ändern). Eine Emailadresse, die schon eine
   andere Person oder eine andere Organisation (als zentrale Adresse)
   verwendet, gibt eine Warnung; eine Person hat jede Emailadresse und
