@@ -26,7 +26,7 @@ organizations; for a private person create an organization and tick
   handle); new ones go at the end.
 - The search finds people by their organization, job title and details
   too, organizations by their central phone number and email addresses
-  (also the "accounts payable email address"). Phone numbers are found
+  (also the "accounts payable email address") and their notes. Phone numbers are found
   however they're written (+41 79 555 12 34, 079 555 12 34) and by their
   first digits. Umlauts can also be typed as ae, oe and ue (Mueller
   finds Müller), ß as ss. Short words like "Die" or "An" (of Andreas)

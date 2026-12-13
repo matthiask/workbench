@@ -169,7 +169,8 @@ class Organization(Model):
         return pretty_phone_number(self.phone_number)
 
     def fts_text(self):
-        """The central phone number and email addresses are searchable"""
+        """The central phone number, email addresses and the notes are
+        searchable"""
         return " ".join(
             filter(
                 None,
@@ -179,6 +180,7 @@ class Organization(Model):
                     else "",
                     self.email,
                     self.accounts_payable_email,
+                    self.notes,
                 ],
             )
         )

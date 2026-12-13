@@ -117,12 +117,13 @@ class ContactsTest(TestCase):
 
     def test_search_organization_details(self):
         """Organizations are found by their central phone number and email
-        addresses, also after changing them"""
+        addresses and their notes, also after changing them"""
         organization = factories.OrganizationFactory.create(
             name="Beispiel AG",
             phone_number="+41445551234",
             email="zentrale@beispiel.ch",
             accounts_payable_email="kreditoren@beispiel.ch",
+            notes="Früher Muster Holding",
         )
         factories.OrganizationFactory.create(phone_number="+41795551234")
 
@@ -134,6 +135,7 @@ class ContactsTest(TestCase):
             "4455",
             "zentrale@beispiel.ch",
             "kreditoren",
+            "Muster Holding",
         ]:
             with self.subTest(term=term):
                 self.assertEqual(
