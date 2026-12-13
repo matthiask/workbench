@@ -270,14 +270,21 @@ def changes_by_others_mails(*, today=None):
 
     end = timezone.make_aware(dt.datetime.combine(today, dt.time.min))
     start = end - dt.timedelta(days=7)
+    error = None
     for user in recipients:
         # The changes contain translated texts
         with override(user.language):
             changes = changes_by_others(start, end)
             if not changes["hours"] and not changes["absences"]:
                 return
-            render_mail(
-                "awt/changes_by_others_mail",
-                changes | {"week_start": start.date()},
-                to=[user.email],
-            ).send()
+            try:
+                render_mail(
+                    "awt/changes_by_others_mail",
+                    changes | {"week_start": start.date()},
+                    to=[user.email],
+                ).send()
+            except Exception as exc:  # noqa: BLE001
+                # Mail the others, fail afterwards
+                error = error or exc
+    if error:
+        raise error

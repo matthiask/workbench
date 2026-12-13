@@ -1,7 +1,9 @@
 import datetime as dt
+from unittest import mock
 
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -276,6 +278,28 @@ class NotesTest(TestCase):
         self.assertEqual(len(mail.outbox), 0)
         send_notes_digest(day=dt.date.today())
         self.assertIn("Debriefing (edited)", mail.outbox[0].body)
+
+    def test_notes_digest_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent"""
+        failed, sent = (factories.ProjectFactory.create() for _i in range(2))
+        colleague = factories.UserFactory.create()
+        set_user_name(colleague)
+        for project in [failed, sent]:
+            Note.objects.create(content_object=project, created_by=colleague, title="A")
+        failed, sent = failed.owned_by, sent.owned_by
+        send = EmailMessage.send
+
+        def fail_for_failed(message, *args, **kwargs):
+            if message.to == [failed.email]:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            send_notes_digest(day=dt.date.today())
+        self.assertEqual([message.to for message in mail.outbox], [[sent.email]])
 
     def test_notes_digest_inactive_owner(self):
         """Inactive owners and deleted notes are left out"""

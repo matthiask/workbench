@@ -53,16 +53,23 @@ def send_notes_digest(*, day=None):
             continue
         by_owner[owner].append((note, sorted(authors - {owner})))
 
+    error = None
     for owner, notes in by_owner.items():
         with override(owner.language):
-            render_mail(
-                "notes/notes_digest",
-                {
-                    "owner": owner,
-                    "user": owner,
-                    "notes": notes,
-                    "day": day,
-                },
-                to=[owner.email],
-                reply_to=[owner.email],
-            ).send()
+            try:
+                render_mail(
+                    "notes/notes_digest",
+                    {
+                        "owner": owner,
+                        "user": owner,
+                        "notes": notes,
+                        "day": day,
+                    },
+                    to=[owner.email],
+                    reply_to=[owner.email],
+                ).send()
+            except Exception as exc:  # noqa: BLE001
+                # Mail the others, fail afterwards
+                error = error or exc
+    if error:
+        raise error

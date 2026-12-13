@@ -1,8 +1,10 @@
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
 from django.core.exceptions import ValidationError
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -1862,6 +1864,32 @@ class AbsenceChangesByOthersTest(TestCase):
         html = html_mail(message)
         self.assertIn("1.00d → 2.00d", html)
         self.assertNotIn("Secret", html)
+
+    def test_changes_by_others_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent"""
+        for _i in range(2):
+            factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        colleague = factories.UserFactory.create()
+        set_user_name(colleague)
+        factories.AbsenceFactory.create(
+            user=factories.UserFactory.create(), starts_on=dt.date(2026, 3, 2)
+        )
+        send = EmailMessage.send
+        failed = []
+
+        def fail_for_failed(message, *args, **kwargs):
+            if not failed:
+                failed.append(message.to)
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            changes_by_others_mails(today=in_days(7 - dt.date.today().weekday()))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotEqual(mail.outbox[0].to, failed[0])
 
     def test_no_absences_of_anonymized_users(self):
         """Anonymized users can't get absences, the annual working time
