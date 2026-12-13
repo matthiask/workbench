@@ -56,9 +56,10 @@ Workbench warnt beim Akzeptieren einer solchen Offerte. Das Projekt
 zeigt seine Geschäfte im Kopf der Seite.
 
 Bis Ende 2026 wurden Geschäfte stattdessen mit Offerten und Projekten
-verbunden. Die Seite des Geschäfts führt diese alten Verbindungen auf,
-sie lassen sich nicht mehr ändern; der Bericht der gewonnenen Geschäfte
-verwendet sie weiterhin für die Monate vor 2027.
+verbunden. Die Seite des Geschäfts führt diese alten Verbindungen
+abgeschlossener Geschäfte auf, sie lassen sich nicht mehr ändern; der
+Bericht der gewonnenen Geschäfte verwendet sie weiterhin für die Monate
+vor 2027. Offene Geschäfte gehören nur noch zu ihrem Projekt.
 
 ## Ein Geschäft abschliessen
 

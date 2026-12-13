@@ -19,7 +19,6 @@ from workbench.deals.models import (
     Value,
     ValueType,
 )
-from workbench.deals.reporting import offers_without_deal
 from workbench.projects.models import Project
 from workbench.tools.formats import Z2, local_date_format
 from workbench.tools.forms import (
@@ -600,16 +599,6 @@ class SetStatusForm(ModelForm):
         return instance
 
 
-def count_on_own_warning(offers):
-    """Offers linked to open deals count nowhere, without the deal they
-    count on their own"""
-    return _(
-        "The accepted deals report counts the accepted offers %(offers)s on"
-        " their own afterwards, in the month they were accepted, also a past"
-        " one."
-    ) % {"offers": ", ".join(offer.code for offer in offers)}
-
-
 class DealDeleteForm(ModelForm):
     class Meta:
         model = Deal
@@ -617,15 +606,6 @@ class DealDeleteForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.status == Deal.OPEN and (
-            offers := offers_without_deal(ignore=self.instance)
-            .filter(
-                Q(linked_deals=self.instance) | Q(project__linked_deals=self.instance)
-            )
-            .distinct()
-            .order_by("_code")
-        ):
-            self.add_warning(count_on_own_warning(offers), code="offers-count-on-own")
         if self.instance.status == Deal.ACCEPTED:
             self.add_warning(
                 _(

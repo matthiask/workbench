@@ -20,7 +20,7 @@ from workbench.tools.formats import Z2
 from workbench.tools.history import EVERYTHING, changes
 
 
-def offers_without_deal(*, ignore=None):
+def offers_without_deal():
     """Accepted offers without deal, e.g. follow-up orders, count as won too,
     so do those whose deals have all been declined (else they'd count
     nowhere); deals linking the offer's project directly cover it, so do
@@ -29,12 +29,9 @@ def offers_without_deal(*, ignore=None):
     links leave past months alone
 
     The rule of the months before ``SWITCH_TO_PROJECTS`` with the old links,
-    ``offers_beyond_deals()`` replaces it from then on. ``ignore`` leaves out
-    a deal, e.g. one being deleted: the offers which would count on their
-    own without it"""
+    ``offers_beyond_deals()`` replaces it from then on. Open deals have no old
+    links anymore (``0016_open_deals_without_old_links``)"""
     deals = Deal.objects.filter(status__in=[Deal.OPEN, Deal.ACCEPTED])
-    if ignore:
-        deals = deals.exclude(pk=ignore.pk)
     return (
         Offer.objects
         .accepted()

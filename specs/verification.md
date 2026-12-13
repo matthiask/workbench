@@ -545,10 +545,8 @@ the next spec).
   catches projections on top of a transfer); `exceeds_accepted_offer`
   ignores transfers (decided 2026-12-08).
 
-- Deleting an open deal or unlinking an accepted offer from it warns when
-  the offer then counts on its own (`offers-count-on-own`); the deal's
-  page unlinks accepted offers in a modal. Sent offers still valid keep
-  projects from being closed automatically (decided 2026-12-09).
+- Sent offers still valid keep projects from being closed automatically
+  (decided 2026-12-09).
 - Offer codes with a letter from before Workbench (2008-0001a) can't be
   looked up by code in the deals API, only by ID: negligible (2026-12-09).
 

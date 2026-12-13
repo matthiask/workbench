@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 13:50+0100\n"
+"POT-Creation-Date: 2026-12-13 14:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2419,11 +2419,6 @@ msgstr "Dieses Feld wird benötigt wenn Du ein Geschäft schliesst."
 #: workbench/deals/forms.py workbench/offers/forms.py
 msgid "Attention! The closed on date is more than three months in the future!"
 msgstr "Achtung! Das Abschlussdatum liegt mehr als drei Monate in der Zukunft!"
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "The accepted deals report counts the accepted offers %(offers)s on their own afterwards, in the month they were accepted, also a past one."
-msgstr "Die Auswertung der gewonnenen Geschäfte zählt die akzeptierten Offerten %(offers)s danach separat, im Monat, in dem sie akzeptiert wurden, auch einem vergangenen."
 
 #: workbench/deals/forms.py
 msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Its accepted offers count as accepted offers without deal afterwards. Delete it only if it's a duplicate."
@@ -8809,6 +8804,10 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#, python-format
+#~ msgid "The accepted deals report counts the accepted offers %(offers)s on their own afterwards, in the month they were accepted, also a past one."
+#~ msgstr "Die Auswertung der gewonnenen Geschäfte zählt die akzeptierten Offerten %(offers)s danach separat, im Monat, in dem sie akzeptiert wurden, auch einem vergangenen."
 
 #, python-format
 #~ msgid "Unknown offer %r, expected an ID or a code like %s."

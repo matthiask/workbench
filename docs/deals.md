@@ -47,8 +47,9 @@ its accepted offers wait for it; accepting such an offer warns. The
 project shows its deals in its header.
 
 Until the end of 2026, deals were linked to offers and projects instead.
-The deal page lists these old links, they can't be changed anymore; the
-accepted deals report still uses them for the months before 2027.
+The deal page lists these old links of closed deals, they can't be
+changed anymore; the accepted deals report still uses them for the months
+before 2027. Open deals belong to their project only.
 
 ## Closing a deal
 
