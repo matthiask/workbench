@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q, Value
 from django.db.models.functions import Concat, Lower, Trim
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _, ngettext
 
 from workbench.contacts.models import (
@@ -99,7 +100,7 @@ def merge_organizations(*, duplicate, keep):
     deals, invoices, ...) to the organization to keep and delete it; the
     primary contact stays unless it's an inactive user and the duplicate's
     is active, missing email addresses, the phone number and the billing
-    address are taken over"""
+    address are taken over, differing ones go into the notes"""
     if duplicate.pk == keep.pk:
         raise ValidationError(_("An organization cannot be merged with itself."))
     with transaction.atomic():
@@ -107,19 +108,30 @@ def merge_organizations(*, duplicate, keep):
         keep.groups.add(*duplicate.groups.all())
         changed = _take_primary_contact(duplicate=duplicate, keep=keep)
         central = False
+        notes = [duplicate.notes.strip()]
         for field in [
             "email",
             "accounts_payable_email",
             "phone_number",
             "default_billing_address",
         ]:
-            if not getattr(keep, field) and getattr(duplicate, field):
-                setattr(keep, field, getattr(duplicate, field))
+            value = getattr(duplicate, field)
+            if not getattr(keep, field) and value:
+                setattr(keep, field, value)
                 changed = True
                 central = central or field != "default_billing_address"
-        if duplicate.notes.strip() and duplicate.notes.strip() not in keep.notes:
-            keep.notes = "\n\n".join(filter(None, (keep.notes, duplicate.notes)))
-            changed = True
+            elif (
+                value
+                and value != getattr(keep, field)
+                and field != ("default_billing_address")
+            ):
+                # Differing central details aren't lost
+                label = capfirst(Organization._meta.get_field(field).verbose_name)
+                notes.append(f"{label}: {value}")
+        for note in filter(None, notes):
+            if note not in keep.notes:
+                keep.notes = "\n\n".join(filter(None, (keep.notes, note)))
+                changed = True
         # Active people and open projects etc. unarchive their organization,
         # also merged ones
         if keep.is_archived and (

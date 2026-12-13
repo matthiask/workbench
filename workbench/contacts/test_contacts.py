@@ -2158,6 +2158,26 @@ class ContactsTest(TestCase):
         keep.refresh_from_db()
         self.assertEqual(keep.notes, "Keep\n\nPays late")
 
+        # Differing central details aren't lost
+        keep = factories.OrganizationFactory.create(
+            email="info@example.com", phone_number="+41441111111"
+        )
+        duplicate = factories.OrganizationFactory.create(
+            email="kontakt@example.com",
+            accounts_payable_email="kreditoren@example.com",
+            phone_number="+41441111111",
+        )
+        merge_organizations(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertEqual(
+            (keep.email, keep.accounts_payable_email, keep.notes),
+            (
+                "info@example.com",
+                "kreditoren@example.com",
+                "Email address: kontakt@example.com",
+            ),
+        )
+
     def test_merge_into_archived_organization(self):
         """Merging active people or open projects into an archived organization
         unarchives it"""
