@@ -536,6 +536,20 @@ class PlanningTest(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn(str(ew), form.warnings["work-after-milestone"])
 
+    def test_planned_work_list_user_filter(self):
+        """The planned work list filters by people who left (0) and by
+        oneself (-1)"""
+        left = factories.PlannedWorkFactory.create(
+            user=factories.UserFactory.create(is_active=False), weeks=[monday()]
+        )
+        mine = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.client.force_login(mine.user)
+        for query, listed, missing in [("0", left, mine), ("-1", mine, left)]:
+            with self.subTest(query=query):
+                response = self.client.get(f"/planning/work/?user={query}")
+                self.assertContains(response, listed.get_absolute_url())
+                self.assertNotContains(response, missing.get_absolute_url())
+
     def test_planning_search_forms(self):
         """Planning request search form branch test"""
 

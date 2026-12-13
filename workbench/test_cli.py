@@ -1302,6 +1302,30 @@ planned_work:
         self.assertIn(f"Deleted milestones: {milestone.pk}", result.output)
         self.assertFalse(project.milestones.exists())
 
+    def test_planned_work_batch_overlapping(self):
+        """Work overlapping the start of the period changes as a whole, the
+        command says so"""
+        leaving = factories.UserFactory.create(_short_name="ub")
+        next_week = monday() + dt.timedelta(days=7)
+        work = factories.PlannedWorkFactory.create(
+            user=leaving, weeks=[monday(), next_week]
+        )
+        result = self.wb(
+            "planning",
+            "work",
+            "batch",
+            "--user",
+            "ub",
+            "--since",
+            next_week.isoformat(),
+            "--assign-to",
+            self.user._short_name,
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("1 of them also have weeks before", result.output)
+        work.refresh_from_db()
+        self.assertEqual((work.user, work.weeks), (self.user, [monday(), next_week]))
+
     def test_planning_external_work(self):
         """External work is added, changed and deleted one by one"""
         factories.service_types()

@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
 from django.utils.translation import deactivate_all
+from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
@@ -1915,6 +1916,17 @@ class ProjectsTest(TestCase):
         with self.assertRaises(ValidationError) as cm:
             Service(project=project, offer=offer, title="Test").full_clean()
         self.assertEqual(list(cm.exception), msg)
+
+    @travel(dt.datetime(2026, 12, 31, 23, 30, tzinfo=dt.UTC))
+    def test_code_year_is_utc(self):
+        """The code's year is the year of created_at in UTC (1 January 00:30
+        local time is still 2026), codes are found nevertheless"""
+        project = factories.ProjectFactory.create()
+        project.refresh_from_db()
+        self.assertEqual(project.code, "2026-0001")
+        self.client.force_login(project.owned_by)
+        response = self.client.get(f"/api/projects/{project.code}/")
+        self.assertEqual(response.json()["id"], project.id)
 
     @override_settings(FEATURES={"INTERNAL_TYPES": F.NEVER})
     def test_projects_of_deals_cannot_become_internal(self):

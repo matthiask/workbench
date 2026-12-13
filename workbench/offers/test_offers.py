@@ -16,6 +16,7 @@ from workbench.offers.models import Offer, OfferHeading, reorder_services
 from workbench.projects.models import Project, Service
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
+from workbench.tools.models import default_tax_rate
 from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days, monday
 
@@ -1387,6 +1388,12 @@ class OffersTest(TestCase):
             [str(item) for item in copy.items()], ["Concept", str(service)]
         )
         self.assertEqual(copy.headings.get().description, "Ideas")
+
+    def test_copied_offer_tax_rate(self):
+        """Copies of offers are new offers with today's tax rate"""
+        offer = factories.OfferFactory.create(tax_rate=Decimal("7.70"))
+        copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
+        self.assertEqual(copy.tax_rate, default_tax_rate())
 
     def test_pricing_redirects_to_the_offer_form(self):
         """The pricing has been merged into the offer form"""
