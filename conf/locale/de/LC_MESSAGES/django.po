@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 10:54+0100\n"
+"POT-Creation-Date: 2026-12-13 10:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5423,6 +5423,11 @@ msgstr "Geplante Rechnungen von %(amount)s wurden nicht verrechnet, das Wiederer
 #, python-format
 msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you want to close the project?"
 msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: %(invoices)s. Willst Du das Projekt wirklich schliessen?"
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Offers have been sent or deals created after %(closed_on)s, closing declines them on that date: %(objects)s. Are you sure?"
+msgstr "Offerten wurden nach dem %(closed_on)s versandt oder Geschäfte erstellt, das Schliessen lehnt sie an diesem Datum ab: %(objects)s. Bist Du sicher?"
 
 #: workbench/projects/forms.py
 #, python-format

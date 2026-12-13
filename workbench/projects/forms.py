@@ -8,6 +8,7 @@ from django.core.exceptions import BadRequest
 from django.core.validators import MinValueValidator
 from django.db.models import Q
 from django.forms.models import inlineformset_factory
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.html import format_html, format_html_join
 from django.utils.text import capfirst
@@ -600,9 +601,35 @@ class ProjectForm(ModelForm):
             )
         from workbench.projects.closing import deals_settled_by
 
-        if deals := deals_settled_by(
-            offers_settled_by_closing(self.instance), projects=[self.instance]
-        ):
+        settled = offers_settled_by_closing(self.instance)
+        deals = deals_settled_by(settled, projects=[self.instance])
+        # Settled offers and declined deals get the closing date
+        closed_on = data["closed_on"]
+        if later := [
+            *(
+                f"{offer.code} {offer.title}"
+                for offer in settled
+                if offer.offered_on and offer.offered_on > closed_on
+            ),
+            *(
+                f"{deal.code} {deal.title}"
+                for deal in deals
+                if timezone.localdate(deal.created_at) > closed_on
+            ),
+        ]:
+            self.add_warning(
+                _(
+                    "Offers have been sent or deals created after %(closed_on)s,"
+                    " closing declines them on that date: %(objects)s. Are you"
+                    " sure?"
+                )
+                % {
+                    "closed_on": local_date_format(closed_on),
+                    "objects": ", ".join(later),
+                },
+                code="closed-before-offered",
+            )
+        if deals:
             self.add_warning(
                 _(
                     "Closing the project declines these deals, none of their"

@@ -1556,6 +1556,7 @@ class ProjectsTest(TestCase):
         pursued.related_projects.add(project)
         linked = factories.DealFactory.create(title="Linked")
         linked.related_projects.add(project)
+        Deal.objects.update(created_at=timezone.now() - dt.timedelta(days=30))
         self.client.force_login(project.owned_by)
         data = {
             "customer": project.customer_id,
@@ -1586,11 +1587,37 @@ class ProjectsTest(TestCase):
         linked.refresh_from_db()
         self.assertEqual(linked.status, Deal.DECLINED)
 
+    def test_closing_before_offers_were_sent(self):
+        """Closing a project before its offers it settles were sent or the
+        deals it declines were created warns, like closing deals"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, offered_on=in_days(-10))
+        deal = factories.DealFactory.create()
+        deal.related_offers.add(offer)
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": project.customer_id,
+                "contact": project.contact_id,
+                "title": project.title,
+                "owned_by": project.owned_by_id,
+                "type": project.type,
+                "closed_on": in_days(-60).isoformat(),
+                WarningsForm.ignore_warnings_id: "deals-declined",
+            },
+        )
+        self.assertIn("closed-before-offered", response.context["form"].warnings)
+        self.assertContains(response, offer.code)
+        self.assertContains(response, deal.code)
+
     def test_reopening_points_to_declined_deals(self):
         """Reopening a project says which deals closing it declined, they
         stay declined"""
         project = factories.ProjectFactory.create()
-        deal = factories.DealFactory.create()
+        deal = factories.DealFactory.create(
+            created_at=timezone.now() - dt.timedelta(days=30)
+        )
         deal.related_projects.add(project)
         self.client.force_login(project.owned_by)
         data = {
