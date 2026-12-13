@@ -25,6 +25,7 @@ from workbench.contacts.models import (
     Organization,
     Person,
     archive_organization_without_people,
+    person_in_use,
 )
 from workbench.logbook.models import Break
 from workbench.projects.models import InternalTypeUser
@@ -122,8 +123,9 @@ def anonymize_users():
 
 def _archive_contacts(user):
     """Nobody reassigned them in ten years: archived, using them unarchives
-    them. The last contacts for outages of active sites stay, so do
-    organizations with active people of others or in use (open projects or
+    them. The last contacts for outages of active sites stay, so do people
+    in use (``person_in_use()``: open projects or deals, running recurring
+    invoices) and organizations with active people of others or in use (open projects or
     deals, active sites, running recurring invoices), like when archiving
     contacts by hand; organizations left without active people are archived
     too"""
@@ -135,7 +137,7 @@ def _archive_contacts(user):
     for person in Person.objects.filter(
         primary_contact=user, is_archived=False
     ).select_related("organization"):
-        if last_outage_contact_warning(person):
+        if last_outage_contact_warning(person) or person_in_use(person):
             continue
         person.is_archived = True
         person.save()

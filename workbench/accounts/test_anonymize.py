@@ -487,6 +487,34 @@ class AnonymizeTest(TestCase):
         self.assertTrue(last.is_archived)
         self.assertTrue(left.is_archived)
 
+    def test_keeps_people_in_use(self):
+        """People who are the contact of open projects or deals or of running
+        recurring invoices stay, like archiving them by hand"""
+        user = deactivated()
+        other = factories.UserFactory.create()
+        customer = factories.OrganizationFactory.create(primary_contact=other)
+        project = factories.PersonFactory.create(
+            primary_contact=user, organization=customer
+        )
+        factories.ProjectFactory.create(
+            customer=customer, contact=project, owned_by=other
+        )
+        deal = factories.PersonFactory.create(
+            primary_contact=user, organization=customer
+        )
+        factories.DealFactory.create(customer=customer, contact=deal, owned_by=other)
+        recurring = factories.PersonFactory.create(
+            primary_contact=user, organization=customer
+        )
+        factories.RecurringInvoiceFactory.create(
+            customer=customer, contact=recurring, owned_by=other
+        )
+
+        anonymize(user)
+        for person in [project, deal, recurring]:
+            person.refresh_from_db()
+            self.assertFalse(person.is_archived, person)
+
     def test_failing_part_way(self):
         """Users anonymized before a failure lose their initials in the audit
         log too"""
