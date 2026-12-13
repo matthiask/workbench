@@ -990,6 +990,9 @@ class AWTTest(TestCase):
         """The calendar of a year shows the absences of that year, also those
         of its last days"""
         user = factories.UserFactory.create()
+        user.employments.create(
+            date_from=dt.date(2025, 1, 1), percentage=100, vacation_weeks=5
+        )
         factories.YearFactory.create(
             year=2026, working_time_model=user.working_time_model
         )
@@ -1013,6 +1016,31 @@ class AWTTest(TestCase):
         self.assertEqual(
             {absence["id"] for absence in person["absences"]},
             {absences[1].id, absences[2].id},
+        )
+
+    @travel("2026-12-13 12:00")
+    def test_absence_calendar_past_year(self):
+        """The calendar of a year lists the people employed that year, also
+        those who left since"""
+        left = factories.UserFactory.create(is_active=False)
+        left.employments.create(
+            date_from=dt.date(2025, 1, 1),
+            date_until=dt.date(2025, 6, 30),
+            percentage=100,
+            vacation_weeks=5,
+        )
+        factories.YearFactory.create(
+            year=2025, working_time_model=left.working_time_model
+        )
+        Absence.objects.create(
+            user=left, starts_on=dt.date(2025, 3, 2), days=1, reason=Absence.VACATION
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/report/absence-calendar/?year=2025")
+        self.assertEqual(response.status_code, 200, messages(response))
+        self.assertIn(
+            left.id,
+            [p["id"] for p in response.context["absences_data"]["absencesByPerson"]],
         )
 
     def test_absence_validation(self):

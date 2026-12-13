@@ -349,8 +349,16 @@ class CalendarFilterForm(Form):
         )
 
     def users(self):
+        """Active users, or those employed in the year, also people who left
+        since"""
+        from workbench.awt.reporting import active_users
+
         data = self.cleaned_data
-        queryset = User.objects.active()
+        queryset = (
+            active_users(int(data["year"]))
+            if data.get("year")
+            else User.objects.active()
+        )
         if data.get("team"):
             queryset = queryset.filter(teams=data.get("team"))
         return queryset
