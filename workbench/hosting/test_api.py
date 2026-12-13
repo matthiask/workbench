@@ -66,6 +66,22 @@ class HostingAPITest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["is_archived"])
 
+    def test_site_null(self):
+        """Null is refused where it isn't valid instead of emptying text or
+        failing"""
+        site = factories.SiteFactory.create(notes="Important", domains="a.example.com")
+        for field in ["notes", "domains", "password_manager_url", "no_invoice_reason"]:
+            with self.subTest(field=field):
+                response = self.client.patch(
+                    f"/api/hosting/sites/{site.pk}/",
+                    {field: None},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()["detail"][0]["code"], "null")
+        site.refresh_from_db()
+        self.assertEqual((site.notes, site.domains), ("Important", "a.example.com"))
+
     def test_sites(self):
         server = factories.ServerFactory.create(title="cluster")
         organization = factories.OrganizationFactory.create()

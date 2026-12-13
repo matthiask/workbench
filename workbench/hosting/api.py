@@ -433,14 +433,17 @@ def _active_user(short_name, loc):
 def _save_site(request, site, data, *, dry_run, ignore_warnings):
     values = form_data(SiteForm(instance=site, request=request))
     for field, value in data.items():
-        if field == "domains":
+        if value is None:
+            # Refused where it isn't valid (validate_form())
+            values[field] = None
+        elif field == "domains":
             values[field] = "\n".join(value)
         elif field == "server":
             values[field] = _server(value, loc=["body", "data", "server"]).pk
         elif field == "owned_by":
             values[field] = _active_user(value, ["body", "data", "owned_by"]).pk
         else:
-            values[field] = "" if value is None else value
+            values[field] = value
     form = SiteForm(values, instance=site, request=request)
     validate_form(form, ignore_warnings=ignore_warnings)
     with transaction.atomic():
