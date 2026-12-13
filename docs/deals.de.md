@@ -40,6 +40,12 @@ schliesst dabei aber nichts; entscheide, ob es gewonnen oder verloren ist.
 
 ## Offerten
 
+Geschäfte gehören bald zu höchstens einem Projekt, statt mit Offerten
+verbunden zu sein. Das Aufräumen führt offene und akzeptierte Geschäfte
+mehrerer Projekte auf («Geschäfte mehrerer Projekte»): Löse die Offerten
+und Projekte aller Projekte bis auf eines, oder erstelle ein zweites
+Geschäft für das andere Projekt.
+
 «Offerte verbinden» verbindet Offerten in Vorbereitung oder offerierte
 mit einem offenen Geschäft; eine Offerte eines Projekts einer anderen
 Kundschaft braucht eine Bestätigung (z.B. eine Agentur und ihre

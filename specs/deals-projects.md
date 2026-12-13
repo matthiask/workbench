@@ -1,7 +1,6 @@
 # Deals linked to projects only
 
-Status: proposal (2026-12-13), not implemented. Decided points are marked
-as such; the rest are recommendations to decide before building.
+Status: decided (2026-12-13), being built step by step (below).
 
 ## Why
 
@@ -33,7 +32,7 @@ offers. Linking deals to projects only removes all of them.
   deals keep their values. Checked against a data copy before switching
   (below).
 
-## Recommendations to decide
+## Also decided (2026-12-13)
 
 1. **Open deals make their project's offers wait.** While a project has an
    open deal, its accepted offers don't count yet (like offers of open
@@ -73,8 +72,8 @@ offers. Linking deals to projects only removes all of them.
 offers, 45 directly to projects. 1,005 accepted deals have no project at
 all; they keep counting as they do.
 
-24 deals are linked to more than one project (through their offers or
-directly): 22 accepted, 2 declined. Resolving them is the manual step of
+23 deals are linked to more than one project (through their offers or
+directly): 21 accepted, 2 declined. Resolving them is the manual step of
 recommendation 4.
 
 Simulated accepted deals report (deals on several projects split by their
@@ -118,8 +117,9 @@ formset and API routes, the offers part of the clean-up's deal logic.
 
 ## Steps
 
-1. Clean-up section "Deals on several projects" (and `wb` can resolve
-   them: set the project, split). Deploy, resolve by hand.
+1. Clean-up section "Deals on several projects" (done: open and accepted
+   deals, resolved in the deal form by unlinking offers and projects, or
+   by creating a second deal). Deploy, resolve by hand.
 2. `Deal.project` (nullable FK, audited, `HISTORY`), filled by a data
    migration from the links; the reports switch to the surplus rule
    (`docs/metrics.md`, help in both languages). Old links stay one

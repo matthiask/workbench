@@ -1,4 +1,5 @@
 import datetime as dt
+from collections import defaultdict
 from functools import total_ordering
 
 from django.conf import settings
@@ -159,6 +160,26 @@ class DealQuerySet(SearchQuerySet):
                 Exists(offers.filter(offer__project__closed_on__isnull=True))
                 | Exists(projects.filter(project__closed_on__isnull=True))
             )
+        )
+        if not everyone and (user or shared is not None):
+            queryset = queryset._of(user=user, shared=bool(shared))
+        return queryset.select_related("owned_by").order_by("created_at", "pk")
+
+    def on_several_projects(self, *, user=None, shared=None, everyone=False):
+        """Open and accepted deals linked to more than one project, directly
+        or through their offers: deals will belong to one project
+        (``specs/deals-projects.md``), these need someone to choose it or to
+        split the deal first. Of the user and people who left like
+        ``maybe_actionable()`` if ``user`` or ``shared`` are given"""
+        projects = defaultdict(set)
+        for deal, project in [
+            *Deal.related_projects.through.objects.values_list("deal", "project"),
+            *Deal.related_offers.through.objects.values_list("deal", "offer__project"),
+        ]:
+            projects[deal].add(project)
+        queryset = self.filter(
+            status__in=[Deal.OPEN, Deal.ACCEPTED],
+            pk__in=[deal for deal, ids in projects.items() if len(ids) > 1],
         )
         if not everyone and (user or shared is not None):
             queryset = queryset._of(user=user, shared=bool(shared))
