@@ -2522,6 +2522,27 @@ Other street 42
 
 
 class ArchiveContactsTest(TestCase):
+    def test_merged_recent_duplicate_keeps_contacts(self):
+        """Details and people merged in from recent duplicates are recent
+        changes of the contacts kept"""
+        keep = factories.PersonFactory.create()
+        organization = factories.OrganizationFactory.create()
+        LoggedAction.objects.update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 365)
+        )
+        duplicate = factories.PersonFactory.create()
+        duplicate.emailaddresses.create(email="new@example.com")
+        merge_people(duplicate=duplicate, keep=keep)
+        cutoff = timezone.now() - dt.timedelta(days=5 * 365)
+        self.assertNotIn(keep, set(tasks.unused_people(cutoff)))
+
+        # The person merged in is archived later, the organization kept
+        # still has been used recently
+        duplicate = factories.OrganizationFactory.create()
+        factories.PersonFactory.create(organization=duplicate, is_archived=True)
+        merge_organizations(duplicate=duplicate, keep=organization)
+        self.assertNotIn(organization, set(tasks.unused_organizations(cutoff)))
+
     def test_unused_contacts(self):
         """People unused for five years and only in archived groups are
         archived"""

@@ -91,13 +91,15 @@ def upload_contacts_to_brevo():
 
 def _changed_since(cutoff, model, *, key="id"):
     """IDs of the instances changed since the cutoff according to the audit
-    log (which keeps contact changes for five years)"""
+    log (which keeps contact changes for five years); rows moved to another
+    instance (e.g. by merging) count for both"""
     return {
-        int(row_data[key])
-        for row_data in LoggedAction.objects.filter(
+        int(data[key])
+        for row_data, changed_fields in LoggedAction.objects.filter(
             table_name=model._meta.db_table, created_at__gte=cutoff
-        ).values_list("row_data", flat=True)
-        if row_data.get(key)
+        ).values_list("row_data", "changed_fields")
+        for data in (row_data, changed_fields or {})
+        if data.get(key)
     }
 
 
@@ -184,8 +186,18 @@ def unused_people(cutoff):
 
 
 def unused_organizations(cutoff):
-    """Organizations with active people are kept"""
-    return _unused(Organization, cutoff, changed=_changed_since(cutoff, Organization))
+    """Organizations with active people are kept, also those which people
+    moved to recently (e.g. by merging)"""
+    changed = _changed_since(cutoff, Organization) | {
+        int(organization_id)
+        for organization_id in LoggedAction.objects.filter(
+            table_name=Person._meta.db_table,
+            action="U",
+            created_at__gte=cutoff,
+            changed_fields__organization_id__isnull=False,
+        ).values_list("changed_fields__organization_id", flat=True)
+    }
+    return _unused(Organization, cutoff, changed=changed)
 
 
 def archive_unused_contacts():
