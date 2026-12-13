@@ -81,7 +81,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   Kontakt, Kontakt einer Site oder für Kundenarbeit («Erbracht von») verwendet (auch
   über die API), sind sie nicht mehr archiviert, ebenso Kunde und Kontakt
   eines wieder geöffneten Projekts oder Geschäfts, einer nicht mehr
-  archivierten Site oder einer Stapelrechnung, die wieder läuft.
+  archivierten Site (ihre Kontakte für Störungen) oder einer
+  Stapelrechnung, die wieder läuft.
   Beim Archivieren einer
   Organisation bietet Workbench an, ihre Personen mitzuarchivieren, und
   warnt vor ihren offenen Projekten und Geschäften, ihrer Kundenarbeit auf

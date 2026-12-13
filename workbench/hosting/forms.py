@@ -1,7 +1,8 @@
 from django import forms
+from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 
-from workbench.contacts.models import Organization, Person
+from workbench.contacts.models import Organization, Person, unarchive_organization
 from workbench.hosting.models import Server, Site, SiteContact
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
 
@@ -151,6 +152,27 @@ class SiteForm(ModelForm):
             not self.instance.is_archived
             and Site.objects.filter(pk=self.instance.pk, is_archived=True).exists()
         )
+
+    def save(self, commit=True):  # noqa: FBT002
+        reactivated = self.instance.pk and self._in_use_again()
+        instance = super().save(commit=commit)
+        if reactivated:
+            # Their contacts for outages are needed again too
+            for contact in instance.contacts.filter(
+                role=SiteContact.OUTAGE, person__is_archived=True
+            ).select_related("person"):
+                contact.person.is_archived = False
+                contact.person.save()
+                unarchived = [contact.person]
+                if organization := unarchive_organization(contact.person):
+                    unarchived.append(organization)
+                for value in unarchived:
+                    messages.info(
+                        self.request,
+                        _("%(organization)s has been unarchived.")
+                        % {"organization": value},
+                    )
+        return instance
 
     def clean_title(self):
         return self.cleaned_data["title"].strip().lower()

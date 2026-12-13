@@ -75,7 +75,8 @@ fields follow for sorting and filtering.
   them again as customer or contact, site contact or provider of external
   work (also through the API) unarchives them. Reopening a project or
   deal, unarchiving a site or letting a recurring invoice run again
-  unarchives its customer and contact too.
+  unarchives its customer and contact too (a site's contacts for
+  outages).
   Archiving an organization offers to archive its people and warns about
   its open projects and deals, its external work on open projects, its
   active sites and running recurring invoices; archiving its

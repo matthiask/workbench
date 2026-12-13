@@ -447,6 +447,31 @@ class ViewsTest(TestCase):
         response = self.client.post(site.urls["update"], data | {"is_archived": "1"})
         self.assertEqual(response.status_code, 302)
 
+    def test_reactivating_unarchives_outage_contacts(self):
+        """Sites active again use their contacts for outages again, like
+        their customer"""
+        site = factories.SiteFactory.create(is_archived=True)
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(is_archived=True),
+            is_archived=True,
+        )
+        SiteContact.objects.create(site=site, person=person, role=SiteContact.OUTAGE)
+        self.client.force_login(site.owned_by)
+        response = self.client.post(
+            site.urls["update"],
+            {
+                "title": site.title,
+                "server": site.server.pk,
+                "customer": site.customer.pk,
+                "owned_by": site.owned_by.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        person.refresh_from_db()
+        person.organization.refresh_from_db()
+        self.assertFalse(person.is_archived)
+        self.assertFalse(person.organization.is_archived)
+
     def test_archiving_servers_with_active_sites_warns(self):
         """Archiving a server with active sites warns"""
         site = factories.SiteFactory.create()
