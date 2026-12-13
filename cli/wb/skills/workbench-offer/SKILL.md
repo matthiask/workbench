@@ -169,21 +169,20 @@ Only after the user explicitly approves:
 Report the offer code and its URL. Remind the user that the offer is in
 preparation and still has to be checked and sent in Workbench.
 
-Then suggest linking the offer to the deal it belongs to, so that closing the
-deal accepts or declines it. Look for the open deals of the project's
-customer (`wb deals search --customer <organization_id>`, step 2 may already
-have found them) and ask the user which one it is, even if there is only one;
-never pick a deal on your own. If there is none, mention that and leave it.
-After the user confirmed the deal:
+Then look for the open deals of the project's customer (`wb deals search
+--customer <organization_id>`, step 2 may already have found them). A deal
+which sells this work but has no project yet gets the offer's project; ask
+the user which deal it is, even if there is only one, and never pick one on
+your own. After the user confirmed it:
 
-    wb deals offers add <deal_id> <offer_code> --dry-run
-    wb deals offers add <deal_id> <offer_code>
+    wb deals update <deal_id> --project <project_code> --dry-run
+    wb deals update <deal_id> --project <project_code>
 
-Only open deals accept offers in preparation (an accepted deal takes every
-offer which hasn't been declined or discarded, and keeps its status). Link the offer now: once it's accepted without deal, the
-accepted deals report counts it on its own, next to its deal. An offer of
-another customer's project (e.g. the deal is with an agency, the project
-with its client) is rejected; only add `--ignore-warning other-customer` if the user confirms the link is right.
+From 2027 the accepted deals report counts the project's accepted offers
+where they exceed its accepted deals, and waits for its open deals. A
+project of another customer (e.g. the deal is with an agency, the project
+with its client) warns; only add `--ignore-warning other-customer` if the
+user confirms it's right.
 
 ## Revising an offer
 

@@ -57,10 +57,11 @@ project's form ("today" fills it in). Closing:
   (those accepted before and put back into preparation for editing are
   accepted again; offers of accepted deals keep their status, the deal
   counts),
-- declines open deals whose offers aren't pursued anymore then, also
-  deals linking the project directly without offers (with a warning
-  first; deals linking another open project stay open; service
-  groups stay as they are and don't keep deals open),
+- declines the open deals of the project and old deals whose offers
+  aren't pursued anymore then, also those linking the project directly
+  without offers (with a warning first; deals linking another open
+  project stay open; service groups stay as they are and don't keep
+  deals open),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
 - warns about down payments which haven't been applied to an invoice

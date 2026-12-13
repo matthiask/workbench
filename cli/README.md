@@ -607,29 +607,23 @@ Create deals like projects; you are their main driving force. Values are given
 by value type and attributes by their group, unknown ones are rejected with a
 list of the choices:
 
-    wb deals create --title "Relaunch" --contact 345 --probability normal \
-        --value Design=5000 --attribute Source=Referral --dry-run
+    wb deals create --title "Relaunch" --contact 345 --project 2026-0179 \
+        --probability normal --value Design=5000 --attribute Source=Referral --dry-run
 
-Change deals field by field, values by their type (`TYPE=` removes one; an
-empty `--contact` or `--decision-expected-on` removes those), and
-close them like in Workbench: accepting or declining a deal also accepts or
-declines its related offers which haven't been accepted yet, unless you pick
-them with `--offer` or pass `--keep-offers`:
+A deal belongs to one project at most (`--project`, ID or code): from 2027 the
+accepted deals report counts the project's accepted offers where they exceed
+its accepted deals. Change deals field by field, values by their type (`TYPE=`
+removes one; an empty `--contact`, `--project` or `--decision-expected-on`
+removes those), and close them like in Workbench; offers keep their status:
 
     wb deals update 1234 --probability high --decision-expected-on 2026-12-15
     wb deals update 1234 --value Design=6000 --value Hosting= --dry-run
     wb deals close 1234 accepted --closing-type "Direct award"
-    wb deals close 1234 declined --closing-type "Too expensive" --notice "Chose a cheaper agency" --keep-planned-work
+    wb deals close 1234 declined --closing-type "Too expensive" --notice "Chose a cheaper agency"
     wb deals reopen 1234
 
-Link offers to open deals and unlink them, by ID or code. Only offers which
-are in preparation, service groups or offered can be linked; offers of other
-customers' projects are a warning which has to be ignored explicitly (e.g.
-when the deal is with an agency):
-
-    wb deals offers add 1234 2026-0179-o02 2026-0179-o03 --dry-run
-    wb deals offers add 1234 5678 --ignore-warning other-customer
-    wb deals offers remove 1234 2026-0179-o02
+Deals of old were linked to offers and projects instead: `wb deals show` lists
+these links, they can't be changed anymore.
 
 Deals accepted and declined in a period (this week by default), and who
 changed which deals:

@@ -62,8 +62,9 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
   (schon akzeptierte, die zum Bearbeiten wieder in Vorbereitung sind,
   sind wieder akzeptiert; Offerten akzeptierter Geschäfte behalten ihren
   Status, das Geschäft zählt),
-- lehnt offene Geschäfte ab, deren Offerten dann nicht mehr verfolgt
-  werden, auch solche, die das Projekt ohne Offerten direkt verknüpfen
+- lehnt die offenen Geschäfte des Projekts ab und alte Geschäfte, deren
+  Offerten dann nicht mehr verfolgt werden, auch solche, die das Projekt
+  ohne Offerten direkt verknüpfen
   (mit einer Warnung vorher; Geschäfte, die mit einem anderen
   offenen Projekt verknüpft sind, bleiben offen; Leistungsgruppen bleiben,
   wie sie sind, und halten Geschäfte nicht offen),

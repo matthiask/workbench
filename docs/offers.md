@@ -115,9 +115,7 @@ accepted again.
 - "Copy" in the offer's menu copies it with its services and headings
   into an open project, in preparation and without dates; logging is
   allowed on the copied services. Budget retainers warn like in the offer
-  form. A copy in the same project, e.g. a revision of a sent offer, is
-  linked to the open deals of the original, so that accepting it doesn't
-  count it a second time next to the deal.
+  form.
 - "PDF" shows the offer, its menu downloads it, also with a signature
   line. Offers which haven't been offered or accepted carry their status
   as a watermark. "Project offers" in the project's menu combines the
@@ -131,10 +129,9 @@ accepted again.
   wasn't recorded, so the order of services in older versions can differ
   from back then; services deleted since are ordered by the list of
   service types.
-- Offers are linked to deals on the deal ("Link offer"). Closing the deal
-  accepts or declines its offers. Accepting an offer without deal warns
-  when other offers of the project are linked to an open or accepted
-  deal: it would count next to the deal. Link it to the deal, unless it's
-  a separate sale.
+- Deals belong to projects, not to offers (see [Deals](deals.md)).
+  Closing a deal leaves the offers alone. Accepting an offer while its
+  project has an open deal warns: the accepted deals report counts the
+  offer once the deal is closed.
 
 How offers become invoices: see [Invoices](invoices.md).

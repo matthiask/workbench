@@ -130,10 +130,7 @@ Offerte.
 - «Kopieren» im Menü der Offerte kopiert sie mit ihren Leistungen und
   Zwischentiteln in ein offenes Projekt, in Vorbereitung und ohne Daten;
   auf den kopierten Leistungen kann erfasst werden. Offerten, die Budget
-  zurückbehalten, warnen wie im Formular der Offerte. Eine Kopie im
-  selben Projekt, etwa die Überarbeitung einer verschickten Offerte, wird
-  mit den offenen Geschäften des Originals verbunden, damit sie nach dem
-  Akzeptieren nicht ein zweites Mal neben dem Geschäft zählt.
+  zurückbehalten, warnen wie im Formular der Offerte.
 - «PDF» zeigt die Offerte, ihr Menü lädt sie herunter, auch mit
   Unterschriftszeile. Offerten, die nicht offeriert oder akzeptiert sind,
   tragen ihren Status als Wasserzeichen. «Projektofferten» im Menü des
@@ -149,12 +146,10 @@ Offerte.
   der Leistungen kann in älteren Ständen also von damals abweichen;
   inzwischen gelöschte Leistungen sind nach der Liste der Leistungstypen
   geordnet.
-- Offerten werden auf dem Geschäft verbunden («Offerte verbinden»). Beim
-  Abschliessen des Geschäfts werden seine Offerten akzeptiert oder
-  abgelehnt. Beim Akzeptieren einer Offerte ohne Geschäft warnt
-  Workbench, wenn andere Offerten des Projekts mit einem offenen oder
-  akzeptierten Geschäft verbunden sind: sie würde neben dem Geschäft
-  zählen. Verbinde sie mit dem Geschäft, ausser sie ist ein eigener
-  Verkauf.
+- Geschäfte gehören zu Projekten, nicht zu Offerten (siehe
+  [Geschäfte](deals.de.md)). Das Abschliessen eines Geschäfts lässt die
+  Offerten, wie sie sind. Beim Akzeptieren einer Offerte warnt Workbench,
+  wenn ihr Projekt ein offenes Geschäft hat: Der Bericht der gewonnenen
+  Geschäfte zählt die Offerte, sobald das Geschäft abgeschlossen ist.
 
 Wie aus Offerten Rechnungen werden: siehe [Rechnungen](invoices.de.md).

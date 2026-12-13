@@ -5,10 +5,15 @@ when it's decided. They need access to deals.
 
 ## Creating a deal
 
-"Deals" → "+ Deal", or "New" → "Deal" on an organization or a person.
+"Deals" → "+ Deal", or "New" → "Deal" on an organization, a person or a
+project.
 
 - **Customer** and **contact** (the customer's person); the **owner** is
   who's responsible for the deal, you by default.
+- **Project**: the project the deal sells work on, if there is one. A
+  project can have several deals, a deal belongs to one project at most.
+  Internal projects can't have deals; a project of another customer
+  needs a confirmation (e.g. an agency and its client).
 - **Probability**: low, normal or high. High needs the expected
   decision date.
 - **Decision expected on**, with shortcuts for one week to three months.
@@ -27,71 +32,39 @@ Filter by contributor to see your deals. A deal's badge turns orange
 when its decision is overdue or when it has been open for long. The start
 page lists open deals you contribute to, their offers aren't listed
 again. Deals whose decision is expected in more than four weeks only
-appear there once it's closer. Open deals whose projects are all closed are listed on their own:
-closing a project declines its offers which aren't accepted yet, but
-nothing closes the deal then; decide whether it was won or lost.
+appear there once it's closer. Open deals whose project is closed are listed on their own:
+nothing closes the deal then; decide whether it was won or lost. Closing
+a project declines its open deals.
 
-## Offers
+## Deals and offers
 
-"Link offer" links offers in preparation or offered to an open deal; an
-offer of another customer's project needs a confirmation (e.g. an
-agency and its client), so does an offer linked to another open deal
-already (closing one of them settles the offer). The project shows the
-deals next to its offers. Copies of an offer in the same project (e.g. a
-revision) are linked to the original's open deals.
+The deal page compares the accepted offers of its project (gross margin,
+without third party costs) with the deals selling it: the accepted ones
+and the deal itself. From 2027 on, the accepted deals report counts a
+project's accepted offers where they exceed its accepted deals, so a deal
+value which is too low shows up there. While a project has an open deal,
+its accepted offers wait for it; accepting such an offer warns. The
+project shows its deals in its header.
 
-Offers can also be linked to an accepted deal later, unless they have
-been declined (service groups are never sent, they aren't linked), e.g. the detailed offer of a contract the deal sums up;
-nothing changes, the offer keeps its status. The accepted deals report
-counts accepted offers without deal on their own, so a missing link
-counts the work twice. Linking an offer which counts on its own warns:
-it counts with the deal from then on and leaves its month, also a past
-one. Unlinking an accepted offer or its project from an open deal,
-deleting the deal or declining a deal linking the project warns the other
-way round: the offer then counts on its
-own in the month it was accepted. Accepted offers whose deals have all been declined
-count like offers without deal; accepting such an offer warns, reopen and
-accept the deal instead if it has been won after all. Accepting an offer
-of an open deal warns too: it counts once the deal is accepted. Accepting an offer
-without deal also warns when other offers of its project are linked to an
-open or accepted deal: link it to the deal, unless it's a separate sale.
-
-"Link project" links projects to open or accepted deals, for work sold
-without offer such as a maintenance contract or a mandate. The accepted
-deals report counts the invoices of maintenance projects without deal
-on their own; a linked project is covered by its deal, unless the deal
-has been declined. So are offers accepted on a linked project: they don't
-count as offers without deal, also years after the deal was accepted.
-Accepting one warns: link a separate sale to a deal of its own. Linking
-a project whose accepted offers or invoiced maintenance count on their
-own warns too: they count with the deal from then on, also in past
-months.
+Until the end of 2026, deals were linked to offers and projects instead.
+The deal page lists these old links, they can't be changed anymore; the
+accepted deals report still uses them for the months before 2027.
 
 ## Closing a deal
 
 The status buttons show the deal's status. **Accepted** closes the deal
 with the award of contract, **Declined** with the reason for losing, both
-on a date and with an optional notice. The linked offers are accepted or declined
-with it; untick those which should stay as they are. Accepting offers
-with the same title in the same project warns: a revised copy keeps the
-title of its original and joins its open deals, accept only the offer
-which has been sold. When declining,
-Workbench asks whether to delete the planned work of the offers after
-the current week, and warns about accepted offers staying accepted: they
-count as accepted offers without deal afterwards.
+on a date and with an optional notice. Offers keep their status: accept
+or decline them on their own.
 
 On closed deals, the button of their status changes the date, type and
 notice without reopening, **Open** reopens them. Changing a deal from
 accepted to declined or back is dated today unless you enter another
 date; declining an accepted deal warns, it leaves the accepted deals of
-its month, also in past months. Reopening a deal clears its closing date, type and notice, but leaves the
-offers as they are; closing it again offers its last closing date. Offers
-can only be unlinked from open deals. Deleting an accepted deal warns:
-the reports count it, also in past months, and its accepted offers count
-as accepted offers without deal afterwards. Delete only duplicates.
-Reopening an accepted deal warns too: until it's closed again, neither
-it nor its accepted offers count, also in past months. Changing the
-values, the contributions or the owner of an accepted deal warns as well,
-the reports' past months change, and so does unlinking a project from an
-accepted deal: its accepted offers or invoiced maintenance count on their
-own again.
+its month, also in past months. Reopening a deal clears its closing date,
+type and notice; closing it again offers its last closing date. Deleting
+an accepted deal warns: the reports count it, also in past months. Delete
+only duplicates. Reopening an accepted deal warns too: until it's closed
+again, it doesn't count, also in past months. Changing the values, the
+contributions, the owner or the project of an accepted deal warns as
+well, the reports' past months change.

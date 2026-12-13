@@ -1,6 +1,16 @@
 # Deals linked to projects only
 
-Status: decided (2026-12-13), not built yet.
+Status: built (2026-12-13). Deviations from the plan below:
+
+- `open-deal` on offers stays, for the open deals of the offer's project
+  (and old links): their accepted offers wait for the deal.
+- Before the switch, `Deal.project` only covers the project's offers for
+  deals created before 2027 without old links (deals of December 2026), so
+  that later deals and the projects the migration chose for open deals
+  with old links leave past months alone.
+- Choosing a closed project for an open deal warns (`project-closed`).
+- The deal page compares all accepted offers of the project with its
+  accepted deals (and the deal itself), over all time.
 
 ## Why
 
