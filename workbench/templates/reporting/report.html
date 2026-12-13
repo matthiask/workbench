@@ -11,6 +11,30 @@
       <h1 class="mb-0 min-w-0">{% block heading %}{% endblock %}</h1>
       <div class="wb-page-actions">
         {% block actions %}{% endblock %}
+        {% if form.hours_choices %}
+          {# Low-key: worked hours are the default, the alternative stands out #}
+          <span class="dropdown">
+            <button
+              class="btn btn-sm btn-link dropdown-toggle text-decoration-none{% if form.for_invoicing %} text-primary{% else %} text-body-secondary{% endif %}"
+              type="button"
+              data-bs-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              {% for value, label, active in form.hours_choices %}
+                {% if active %}{{ label }}{% endif %}
+              {% endfor %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end">
+              {% for value, label, active in form.hours_choices %}
+                <a
+                  class="dropdown-item{% if active %} active{% endif %}"
+                  href="{% querystring hours=value %}"
+                >{{ label }}</a>
+              {% endfor %}
+            </div>
+          </span>
+        {% endif %}
       </div>
     </div>
     {% block filters %}
@@ -40,30 +64,6 @@
                 {% endfor %}
                 <div class="dropdown-divider"></div>
                 <a class="dropdown-item" href="#" data-set-period=":{{ form.today }}">{% translate 'Until today' %}</a>
-              </div>
-            </span>
-          {% endif %}
-          {% if form.hours_choices %}
-            {# Quiet: worked hours are the default, the alternative stands out #}
-            <span class="dropdown">
-              <button
-                class="btn btn-quiet dropdown-toggle{% if form.for_invoicing %} text-primary{% endif %}"
-                type="button"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-              >
-                {% for value, label, active in form.hours_choices %}
-                  {% if active %}{{ label }}{% endif %}
-                {% endfor %}
-              </button>
-              <div class="dropdown-menu">
-                {% for value, label, active in form.hours_choices %}
-                  <a
-                    class="dropdown-item{% if active %} active{% endif %}"
-                    href="{% querystring hours=value %}"
-                  >{{ label }}</a>
-                {% endfor %}
               </div>
             </span>
           {% endif %}

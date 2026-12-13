@@ -840,7 +840,7 @@ class HoursFilterForm(DateRangeAndTeamFilterForm):
     """Worked hours by default, or the hours for invoicing (chosen in a
     quiet dropdown of ``reporting/report.html``, kept in a hidden field)"""
 
-    HOURS = [("", _("Worked hours")), ("invoicing", _("Hours for invoicing"))]
+    HOURS = [("", _("Hours")), ("invoicing", _("Hours for invoicing"))]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

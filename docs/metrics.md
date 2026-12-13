@@ -848,7 +848,7 @@ Code: `workbench/reporting/green_hours.py:green_hours`, `green_hours_by_month`.
 
 - Where: `/report/hours-per-customer/` (`report_hours_per_customer`), `GET /api/reports/hours-per-customer/`. No feature, any logged-in user.
 - Answers: who logged how many hours for which customer in the period.
-- `Σ hours` (`?hours=invoicing`, `wb --for-invoicing`: `Σ HOURS_FOR_INVOICING`, chosen in a quiet dropdown) grouped by `service.project.customer` and `rendered_by`, with `rendered_on` in the period and optional user filter. Internal projects count under their customer (usually the own organization). Customers are sorted by total, descending. The users columns are those with hours in the period. Totals: per customer, per user and overall.
+- `Σ hours` (`?hours=invoicing`, `wb --for-invoicing`: `Σ HOURS_FOR_INVOICING`, chosen in a low-key menu in the page header) grouped by `service.project.customer` and `rendered_by`, with `rendered_on` in the period and optional user filter. Internal projects count under their customer (usually the own organization). Customers are sorted by total, descending. The users columns are those with hours in the period. Totals: per customer, per user and overall.
 - Code: `workbench/projects/reporting.py:hours_per_customer`.
 
 ---
