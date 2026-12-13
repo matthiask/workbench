@@ -330,12 +330,14 @@ def _with(projects, values, attribute):
 
 def projections_missing(owner):
     """Projects whose accepted offers' gross margin hasn't been invoiced nor
-    projected (the cash data's "not in planned invoicing")"""
+    projected (the cash data's "not in planned invoicing"); invoices dated
+    later this month count, like in the other sections"""
     projects = _owned_projects(owner)
+    until = month_range()[1]
     missing = not_in_planned_invoicing(
         list(accepted_offers_by_project(projects)),
-        projected_gross_margin(projects),
-        invoiced_until=dt.date.today(),
+        projected_gross_margin(projects, invoiced_until=until),
+        invoiced_until=until,
     )
     return _with(
         projects,

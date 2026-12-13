@@ -598,6 +598,9 @@ class CleanupTest(TestCase):
             subtotal=2700,
         )
         self.assertEqual(projections_overdue(user), [])
+        later.subtotal = 5000
+        later.save()
+        self.assertEqual(projections_missing(user), [])
         Invoice.objects.filter(pk=later.pk).delete()
 
         # Invoicing uses up the projection
