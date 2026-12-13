@@ -1586,6 +1586,29 @@ class ProjectsTest(TestCase):
         linked.refresh_from_db()
         self.assertEqual(linked.status, Deal.DECLINED)
 
+    def test_changing_closing_date_settles_nothing(self):
+        """Correcting the closing date of a closed project isn't closing it
+        again: deals linking it since stay open"""
+        project = factories.ProjectFactory.create(closed_on=in_days(-30))
+        deal = factories.DealFactory.create()
+        deal.related_projects.add(project)
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": project.customer_id,
+                "contact": project.contact_id,
+                "title": project.title,
+                "owned_by": project.owned_by_id,
+                "type": project.type,
+                "closed_on": in_days(-20).isoformat(),
+            },
+        )
+        self.assertRedirects(response, project.urls["detail"])
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.OPEN)
+
     def test_closing_restores_accepted_offers(self):
         """Closing a project accepts offers again which have been accepted
         before and put back into preparation for editing"""

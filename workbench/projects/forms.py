@@ -649,7 +649,17 @@ class ProjectForm(ModelForm):
 
     def save(self):
         instance = super().save(commit=False)
-        closing = "closed_on" in self.changed_data and instance.closed_on
+        # Correcting the closing date of a closed project settles nothing again
+        closing = (
+            "closed_on" in self.changed_data
+            and instance.closed_on
+            and not (
+                self.instance.pk
+                and Project.objects.filter(
+                    pk=self.instance.pk, closed_on__isnull=False
+                ).exists()
+            )
+        )
         if self.instance.pk and self.instance.flat_rate is not None:
             with override(settings.WORKBENCH.PDF_LANGUAGE):
                 # Invoiced services keep their rate
