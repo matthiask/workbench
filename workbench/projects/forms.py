@@ -660,6 +660,17 @@ class ProjectForm(ModelForm):
                 ).exists()
             )
         )
+        # Deals closing declined stay declined, reopening points to them
+        reopened_from = (
+            Project.objects
+            .filter(pk=self.instance.pk)
+            .values_list("closed_on", flat=True)
+            .first()
+            if self.instance.pk
+            and "closed_on" in self.changed_data
+            and not instance.closed_on
+            else None
+        )
         if self.instance.pk and self.instance.flat_rate is not None:
             with override(settings.WORKBENCH.PDF_LANGUAGE):
                 # Invoiced services keep their rate
@@ -703,6 +714,27 @@ class ProjectForm(ModelForm):
                     )
                     % {"deals": ", ".join(str(deal) for deal in deals)},
                 )
+        from workbench.deals.models import ClosingType, Deal
+
+        if reopened_from and (
+            deals := Deal.objects
+            .filter(
+                Q(related_projects=instance) | Q(related_offers__project=instance),
+                status=Deal.DECLINED,
+                closing_type__key=ClosingType.PROJECT_CLOSED,
+                closed_on=reopened_from,
+            )
+            .distinct()
+            .order_by("pk")
+        ):
+            messages.info(
+                self.request,
+                _(
+                    "Closing the project has declined deals, they stay declined"
+                    " (reopen them if they're pursued again): %(deals)s."
+                )
+                % {"deals": ", ".join(str(deal) for deal in deals)},
+            )
         return instance
 
 

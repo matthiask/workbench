@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 10:29+0100\n"
+"POT-Creation-Date: 2026-12-13 10:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5443,6 +5443,11 @@ msgstr "Rechnungen dieses Projekts sind noch in Vorbereitung: %(invoices)s. Will
 #, python-format
 msgid "Deals whose offers aren't pursued anymore have been declined: %(deals)s."
 msgstr "Geschäfte, deren Offerten nicht mehr verfolgt werden, wurden abgelehnt: %(deals)s."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Closing the project has declined deals, they stay declined (reopen them if they're pursued again): %(deals)s."
+msgstr "Das Schliessen des Projekts hat Geschäfte abgelehnt, sie bleiben abgelehnt (öffne sie wieder, wenn sie wieder verfolgt werden): %(deals)s."
 
 #: workbench/projects/forms.py
 msgid "This project has planning entries after the current week. Delete them?"

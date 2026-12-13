@@ -1586,6 +1586,39 @@ class ProjectsTest(TestCase):
         linked.refresh_from_db()
         self.assertEqual(linked.status, Deal.DECLINED)
 
+    def test_reopening_points_to_declined_deals(self):
+        """Reopening a project says which deals closing it declined, they
+        stay declined"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create()
+        deal.related_projects.add(project)
+        self.client.force_login(project.owned_by)
+        data = {
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "type": project.type,
+            "closed_on": in_days(-1).isoformat(),
+        }
+        self.client.post(
+            project.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "deals-declined"},
+        )
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
+
+        response = self.client.post(
+            project.urls["update"], data | {"closed_on": ""}, follow=True
+        )
+        self.assertIn(
+            "Closing the project has declined deals, they stay declined (reopen"
+            f" them if they're pursued again): {deal}.",
+            messages(response),
+        )
+        deal.refresh_from_db()
+        self.assertEqual(deal.status, Deal.DECLINED)
+
     def test_changing_closing_date_settles_nothing(self):
         """Correcting the closing date of a closed project isn't closing it
         again: deals linking it since stay open"""
