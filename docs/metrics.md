@@ -279,7 +279,7 @@ Sorting (web): by the list of monthly values descending (i.e. by the earliest mo
 
 Chart (web, `_projected_gross_margin_chart`): `monthly_overall` per month; months before the current month (projections not invoiced in time) as "overdue".
 
-Projected vs. invoiced chart of a project (projected invoices modal, `workbench/projects/charts.py:projected_vs_invoiced_chart`): cumulative Σ ProjectedInvoice.gross_margin by `invoiced_on`, and the cumulative invoiced gross margin at each invoice date and each day with logged third party costs which change it (`gross_margin_components(invoiced_until=date)["invoiced"]`, so third party costs are deducted once, also those of down payments repeated on the final invoice; its end matches the profitability's "Invoiced"); invoices and costs dated after today aren't drawn yet.
+Projected vs. invoiced chart of a project (projected invoices modal, `workbench/projects/charts.py:projected_vs_invoiced_chart`): cumulative Σ ProjectedInvoice.gross_margin by `invoiced_on`, and the cumulative invoiced gross margin at each invoice date and each day with logged third party costs which change it (`gross_margin_components(invoiced_until=date)["invoiced"]`, so third party costs are deducted once, also those of down payments repeated on the final invoice; its end matches the profitability's "Invoiced" unless invoices are dated after today); invoices and costs dated after today aren't drawn yet, the profitability counts them already.
 
 ---
 
@@ -536,7 +536,7 @@ Anna: `4'000 / 7'000 × 6'000 = 3'428.57` (171.43/h); Ben: `3'000 / 7'000 ×
 | Project | project |
 | Offered | `offered` (accepted offers per project − the larger of their service third party costs and the logged ones, see `accepted_offers_by_project()`); 0 for closed projects |
 | Projected *open* | `projected` = Σ `ProjectedInvoice.gross_margin`, open projects only |
-| Invoiced | `invoiced` = SENT/PAID invoices `total_excl_tax` − the larger of invoiced and logged third party costs (`gross_margin_components()`) |
+| Invoiced | `invoiced` = SENT/PAID invoices `total_excl_tax` − the larger of invoiced and logged third party costs (`gross_margin_components()`), also invoices dated after today (unlike the budget statistics, key data and the projected vs. invoiced chart, which stop at today) |
 | Gross margin *estimated* | `gross_margin` (formula above; incl. budget transfers, floored at 0) |
 | Relevant hours | `hours` = `relevant_hours(...)` (offered hours only for open projects) |
 | Rate | `gross_margin / hours`; red if < 150 |
@@ -663,7 +663,7 @@ and counting accepted offers only.
 | **Gross margin** section | |
 | Accepted offers | `offered` (accepted offers − the larger of their service third party costs and the logged ones); shown also for closed projects with "(not used for closed projects)" |
 | Projected invoices | `projected` (0 for closed projects) |
-| Invoiced | `invoiced` (SENT/PAID − the larger of invoiced and logged third party costs) |
+| Invoiced | `invoiced` (SENT/PAID − the larger of invoiced and logged third party costs), invoices dated after today included |
 | Budget transfers | `budget_adjustment` (only shown if ≠ 0) |
 | Gross margin | `max(max(offered if open else 0, projected, invoiced) + budget_adjustment, 0)` |
 | **Hours** section | |
