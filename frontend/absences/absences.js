@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 const { gettext, interpolate } = window
 
-import { formatDate, readableDate, scaleValues } from "./utils"
+import { dayColumnOffset, formatDate, readableDate, scaleValues } from "./utils"
 
 const getColumnName = (t) => `date-${formatDate(new Date(t))}`
 const getRowName = (id) => `person-${id}`
@@ -44,8 +44,7 @@ export const Absences = ({ absencesByPerson, dateList, reasonList }) => {
         {`
           .absences {
             --day-column-width: .5rem;
-            --day-column-offset:
-              ${dateList.indexOf(scale[1].date) - 7};
+            --day-column-offset: ${dayColumnOffset(dateList, scale)};
             --person-row-height: 2rem;
             --person-count: ${absencesByPerson.length};
             --day-count: ${dateList.length};

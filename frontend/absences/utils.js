@@ -81,3 +81,9 @@ export function scaleValues(dateList) {
     return acc
   }, [])
 }
+
+// Days of the partial week before the second tick of the scale, none if
+// there's only one week (e.g. a team without absences)
+export function dayColumnOffset(dateList, scale) {
+  return scale.length > 1 ? dateList.indexOf(scale[1].date) - 7 : 0
+}

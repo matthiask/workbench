@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { scaleValues } from "./utils.js"
+import { dayColumnOffset, scaleValues } from "./utils.js"
 
 const days = (from, until) => {
   const list = []
@@ -30,4 +30,12 @@ test("The scale has a tick per week, also when months and weeks repeat a year la
   assert.equal(at(2027, 11, 6).week, 49)
   assert.equal(at(2026, 11, 7).month, 11)
   assert.equal(at(2026, 11, 14).month, "")
+})
+
+test("The day column offset works with a single week, e.g. a team without absences", () => {
+  const week = days(new Date(2026, 11, 7), new Date(2026, 11, 10))
+  assert.equal(dayColumnOffset(week, scaleValues(week)), 0)
+
+  const weeks = days(new Date(2026, 11, 9), new Date(2026, 11, 20))
+  assert.equal(dayColumnOffset(weeks, scaleValues(weeks)), -2)
 })
