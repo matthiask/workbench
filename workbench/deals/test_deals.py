@@ -1000,6 +1000,26 @@ class DealsTest(TestCase):
             [(without.code, "200.00"), (beyond.code, "300.00")],
         )
 
+    def test_offers_with_negative_gross_margin(self):
+        """Offers with a negative gross margin count nothing, they don't
+        make later offers count twice"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create(
+            project=project, status=Deal.ACCEPTED, closed_on=dt.date(2026, 1, 1)
+        )
+        deal.values.create(type=factories.ValueTypeFactory.create(), value=1000)
+        deal.save()
+        for cost, day in [(800, 2), (800, 3), (-500, 4), (500, 5)]:
+            offer = factories.OfferFactory.create(project=project)
+            factories.ServiceFactory.create(project=project, offer=offer, cost=cost)
+            offer.status = Offer.ACCEPTED
+            offer.closed_on = dt.date(2026, 2, day)
+            offer.save()
+
+        stats = accepted_deals([dt.date(2026, 2, 1), dt.date(2026, 2, 28)])
+        # 1600 - 500 + 500 offered, 1000 of it covered by the deal
+        self.assertEqual(stats["offers_sum"], Decimal(600))
+
     def test_accepted_offers_of_open_and_declined_deals(self):
         """Offers of a project with an open deal wait for it, declined deals
         don't cover anything"""

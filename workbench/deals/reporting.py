@@ -45,14 +45,17 @@ def offers_beyond_deals(date_range):
         .order_by("closed_on", "pk")
     )
     won = []
+    # Offers with a negative gross margin count nothing, the highest total so
+    # far keeps the next ones from counting the same amount again
     cumulative = defaultdict(lambda: Z2)
+    highest = defaultdict(lambda: Z2)
     for offer in offers:
-        before = cumulative[offer.project_id]
-        cumulative[offer.project_id] += offer.gross_margin
+        project = offer.project_id
+        cumulative[project] += offer.gross_margin
         offer.won = max(
-            cumulative[offer.project_id] - max(covered[offer.project_id], before),
-            Z2,
+            cumulative[project] - max(covered[project], highest[project]), Z2
         )
+        highest[project] = max(highest[project], cumulative[project])
         offer.beyond_deals = bool(covered[offer.project_id])
         # Offers covered by the deals count nothing, all others are listed
         if (offer.won or not offer.beyond_deals) and date_range[0] <= offer.closed_on:
