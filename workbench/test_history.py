@@ -238,8 +238,8 @@ class HistoryTest(TestCase):
         offer = factories.OfferFactory.create()
         deal = factories.DealFactory.create(customer=offer.project.customer)
         self.client.force_login(deal.owned_by)
-        self.client.post(deal.urls["add_offer"], {"modal-offer": offer.pk})
-        self.client.post(deal.urls["add_project"], {"modal-project": offer.project.pk})
+        deal.related_offers.add(offer)
+        deal.related_projects.add(offer.project)
         self.assertEqual(deal.related_offers.get(), offer)
         self.assertEqual(deal.related_projects.get(), offer.project)
 
@@ -268,7 +268,7 @@ class HistoryTest(TestCase):
         self.assertContains(response, "INSERT deals_deal_related_offers")
         self.assertContains(response, f'href="/history/deals_deal/id/{deal.pk}/"')
 
-        self.client.post(deal.urls["remove_offer"], {"modal-offer": offer.pk})
+        deal.related_offers.remove(offer)
         self.assertEqual(deal.related_offers.count(), 0)
         response = self.client.get(
             f"/history/deals_deal_related_offers/deal_id/{deal.pk}/"

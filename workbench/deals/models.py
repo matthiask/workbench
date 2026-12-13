@@ -293,6 +293,32 @@ class Deal(Model):
     def __str__(self):
         return f"{self.title} - {self.owned_by.get_short_name()}"
 
+    def project_comparison(self):
+        """The accepted offers of the project and the deals selling it (the
+        accepted ones and this one unless declined): from the switch, the
+        accepted deals report counts the offers beyond the accepted deals"""
+        if not self.project:
+            return None
+        offers = list(
+            self.project.offers
+            .accepted()
+            .select_related("owned_by")
+            .prefetch_related("services")
+            .order_by("closed_on", "pk")
+        )
+        deals = self.project.deals.filter(
+            Q(status=self.ACCEPTED)
+            | Q(pk=self.pk, status__in=[self.OPEN, self.ACCEPTED])
+        )
+        offered = sum((offer.gross_margin for offer in offers), Z2)
+        sold = sum((deal.value for deal in deals), Z2)
+        return {
+            "offers": offers,
+            "offered": offered,
+            "deals": sold,
+            "beyond": max(offered - sold, Z2),
+        }
+
     def get_related_offers(self):
         return self.related_offers.select_related("owned_by", "project")
 

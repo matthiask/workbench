@@ -29,8 +29,6 @@ from workbench.contacts.models import Person
 from workbench.deals.forms import (
     DealDeleteForm,
     DealForm,
-    RelatedOfferForm,
-    RelatedProjectForm,
     SetStatusForm,
 )
 from workbench.deals.models import (
@@ -714,6 +712,35 @@ def _values_and_attributes(data, form_data, error, *, deal=None):
     return fields
 
 
+def _offer(value):
+    """The offer with this ID or code, or ``None``"""
+    try:
+        return by_id_or_code(Offer.objects.select_related("project"), value)
+    except Http404:
+        return None
+
+
+def _project(value):
+    """The project with this ID or code, or ``None``"""
+    try:
+        return by_id_or_code(Project.objects.all(), str(value).strip().casefold())
+    except Http404:
+        return None
+
+
+def _project_pk(value, error):
+    """The form value of the project given by ID or code, ``""`` for none"""
+    if value is None:
+        return ""
+    if project := _project(value):
+        return project.pk
+    error(
+        ["project"],
+        _("Unknown project %r, expected an ID or a code like 2026-0179.") % value,
+    )
+    return ""
+
+
 @router.post("/deals/", response=DealCreated)
 def deal_create(
     request,
@@ -992,247 +1019,3 @@ def deal_status(
         form, fields={"related_offers": ["offers"]}, ignore_warnings=ignore_warnings
     )
     return _save_deal(form, request, dry_run=dry_run)
-
-
-class RelatedOffers(InputSchema):
-    offers: list[int | str] = Field(
-        min_length=1,
-        description="IDs or codes of offers, e.g. 2026-0179-o02.",
-    )
-
-
-def _offer(value):
-    """The offer with this ID or code, or ``None``"""
-    try:
-        return by_id_or_code(Offer.objects.select_related("project"), value)
-    except Http404:
-        return None
-
-
-def _project(value):
-    """The project with this ID or code, or ``None``"""
-    try:
-        return by_id_or_code(Project.objects.all(), str(value).strip().casefold())
-    except Http404:
-        return None
-
-
-def _project_pk(value, error):
-    """The form value of the project given by ID or code, ``""`` for none"""
-    if value is None:
-        return ""
-    if project := _project(value):
-        return project.pk
-    error(
-        ["project"],
-        _("Unknown project %r, expected an ID or a code like 2026-0179.") % value,
-    )
-    return ""
-
-
-def _change_related_offers(request, deal_id, data, *, remove, ignore_warnings, dry_run):
-    return _change_related(
-        request,
-        deal_id,
-        data.offers,
-        field="offer",
-        lookup=_offer,
-        form_class=RelatedOfferForm,
-        unknown=_("Unknown offer %r, expected an ID or a code like %s."),
-        example="2026-0179-o02",
-        remove=remove,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )
-
-
-def _change_related(
-    request,
-    deal_id,
-    values,
-    *,
-    field,
-    lookup,
-    form_class,
-    unknown,
-    example,
-    remove,
-    ignore_warnings,
-    dry_run,
-):
-    """Link offers or projects to the deal or unlink them, all or nothing"""
-    deal = get_object_or_404(Deal, pk=deal_id)
-    errors = []
-    forms = []
-    seen = set()
-    for index, value in enumerate(values):
-        loc = ["body", "data", f"{field}s", index]
-        obj = lookup(str(value).strip().casefold())
-        if not obj:
-            errors.append({"loc": loc, "msg": unknown % (value, example)})
-            continue
-        if obj.pk in seen:
-            continue
-        seen.add(obj.pk)
-        form = form_class(
-            {f"modal-{field}": obj.pk}, deal=deal, remove=remove, request=request
-        )
-        if form.is_valid(ignore_warnings=True) and not (
-            set(form.warnings) - set(ignore_warnings)
-        ):
-            forms.append(form)
-            continue
-        for name, messages in form.errors.items():
-            for message in messages:
-                error = {
-                    "loc": loc if name == field else ["body", "data"],
-                    "msg": message,
-                }
-                if error not in errors:
-                    errors.append(error)
-        errors.extend(
-            {"loc": loc, "msg": str(warning), "code": code}
-            for code, warning in form.warnings.items()
-            if code not in ignore_warnings
-        )
-    if errors:
-        raise ValidationError(errors)
-
-    with transaction.atomic():
-        for form in forms:
-            form.save()
-        result = deal_out(with_related(Deal.objects.all()).get(pk=deal.pk), request)
-        if dry_run:
-            transaction.set_rollback(True)
-    return result
-
-
-@router.post("/deals/{deal_id}/offers/", response=DealOut)
-def deal_offers_add(
-    request,
-    deal_id: int,
-    data: RelatedOffers,
-    *,
-    dry_run: DryRun = False,
-    ignore_warnings: list[str] = IGNORE_WARNINGS,
-):
-    """Link offers to an open or accepted deal like in the web interface
-
-    Only offers which are in preparation, service groups or offered can be
-    linked to open deals. Accepted deals take all offers which haven't been
-    declined, e.g. the detailed offer of the contract the deal sums up;
-    nothing changes but the accepted deals report doesn't count them
-    twice. Offers of other customers' projects are a warning in the web
-    interface (``other-customer``, e.g. of the end client when the deal is
-    with an agency). Linking accepted offers the accepted deals report
-    counts on their own warns (``counted-on-own``), they leave their month.
-    Nothing is saved if anything is invalid or with ``dry_run``."""
-    return _change_related_offers(
-        request,
-        deal_id,
-        data,
-        remove=False,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )
-
-
-@router.post("/deals/{deal_id}/offers/remove/", response=DealOut)
-def deal_offers_remove(
-    request,
-    deal_id: int,
-    data: RelatedOffers,
-    *,
-    dry_run: DryRun = False,
-    ignore_warnings: list[str] = IGNORE_WARNINGS,
-):
-    """Unlink offers from an open deal like in the web interface
-
-    Offers which aren't linked are rejected. Unlinking accepted offers warns
-    that the accepted deals report counts them on their own again
-    (``offers-count-on-own``). Nothing is saved if anything is invalid or
-    with ``dry_run``."""
-    return _change_related_offers(
-        request,
-        deal_id,
-        data,
-        remove=True,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )
-
-
-class RelatedProjects(InputSchema):
-    projects: list[int | str] = Field(
-        min_length=1, description="IDs or codes of projects, e.g. 2026-0179."
-    )
-
-
-def _change_related_projects(
-    request, deal_id, data, *, remove, ignore_warnings, dry_run
-):
-    return _change_related(
-        request,
-        deal_id,
-        data.projects,
-        field="project",
-        lookup=_project,
-        form_class=RelatedProjectForm,
-        unknown=_("Unknown project %r, expected an ID or a code like %s."),
-        example="2026-0179",
-        remove=remove,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )
-
-
-@router.post("/deals/{deal_id}/projects/", response=DealOut)
-def deal_projects_add(
-    request,
-    deal_id: int,
-    data: RelatedProjects,
-    *,
-    dry_run: DryRun = False,
-    ignore_warnings: list[str] = IGNORE_WARNINGS,
-):
-    """Link projects to an open or accepted deal like in the web interface
-
-    For work sold without offer, e.g. maintenance: the accepted deals report
-    counts the invoices of maintenance projects without deal on their own,
-    linked projects are covered by their deal. Nothing else changes. Internal
-    projects are rejected, projects of other customers are a warning
-    (``other-customer``). Nothing is saved if anything is invalid or with
-    ``dry_run``."""
-    return _change_related_projects(
-        request,
-        deal_id,
-        data,
-        remove=False,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )
-
-
-@router.post("/deals/{deal_id}/projects/remove/", response=DealOut)
-def deal_projects_remove(
-    request,
-    deal_id: int,
-    data: RelatedProjects,
-    *,
-    dry_run: DryRun = False,
-    ignore_warnings: list[str] = IGNORE_WARNINGS,
-):
-    """Unlink projects from an open or accepted deal
-
-    Projects which aren't linked are rejected. Unlinking from accepted deals
-    warns (``deal-accepted``): the project's accepted offers or invoiced
-    maintenance count on their own again, also in past months. Nothing is
-    saved if anything is invalid or with ``dry_run``."""
-    return _change_related_projects(
-        request,
-        deal_id,
-        data,
-        remove=True,
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-    )

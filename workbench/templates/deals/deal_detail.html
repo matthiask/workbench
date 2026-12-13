@@ -47,14 +47,6 @@
           >{% translate 'Declined' %}</a>
         </div>
         <a href="{{ object.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
-        {% if object.status == object.OPEN or object.status == object.ACCEPTED %}
-          <a href="{{ object.urls.add_offer }}" class="btn btn-quiet" data-modal>{% translate 'Link offer' %}</a>
-          <a
-            href="{{ object.urls.add_project }}"
-            class="btn btn-quiet"
-            data-modal
-          >{% translate 'Link project' %}</a>
-        {% endif %}
         <span class="dropdown">
           <button
             type="button"
@@ -129,58 +121,52 @@
         </section>
       </div>
       <div class="col-lg-6">
-        <section class="card h-100">
-          <div class="card-header">{{ object|label:'related_offers' }}</div>
-          <div class="list-group list-group-flush">
-            {% for offer in object.get_related_offers %}
-              <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                <div class="min-w-0">{% link_or_none offer with_badge=True %}</div>
-                {% if object.status == object.OPEN and offer.status == offer.ACCEPTED %}
-                  <a
-                    href="{{ object.urls.remove_offer }}?modal-offer={{ offer.pk }}"
-                    title="{% translate 'Unlink offer' %}"
-                    class="btn btn-quiet btn-sm btn-icon"
-                    data-modal
-                  >
-                    {% include 'svg/x.svg' %}
-                  </a>
-                {% elif object.status == object.OPEN %}
-                  <form method="post" action="{{ object.urls.remove_offer }}">
-                    {% csrf_token %}
-                    <input type="hidden" name="modal-offer" value="{{ offer.pk }}">
-                    <button type="submit" title="{% translate 'Unlink offer' %}" class="btn btn-quiet btn-sm btn-icon">
-                      {% include 'svg/x.svg' %}
-                    </button>
-                  </form>
-                {% endif %}
+        {% with comparison=object.project_comparison %}
+          <section class="card h-100">
+            <div class="card-header">{{ object|label:'project' }}</div>
+            {% if comparison %}
+              <div class="card-body">
+                {% link_or_none object.project with_badge=True %}
+                <dl class="wb-fields mt-3 mb-0">
+                  <dt>{% translate 'Accepted offers' %}</dt>
+                  <dd>{{ comparison.offered|currency }}</dd>
+                  <dt>{% translate 'Deals' %}</dt>
+                  <dd>{{ comparison.deals|currency }}</dd>
+                  <dt>{% translate 'Offers beyond the deals' %}</dt>
+                  <dd>{{ comparison.beyond|currency }}</dd>
+                </dl>
+                <p class="text-secondary small mt-2 mb-0">
+                  {% translate 'Gross margin of the accepted offers compared with the accepted deals of the project (and this one): from 2027, the accepted deals report counts the offers beyond the deals.' %}
+                </p>
               </div>
-            {% empty %}
-              <div class="list-group-item text-secondary">{% translate 'No related offers' %}</div>
-            {% endfor %}
-          </div>
-          {% with projects=object.get_related_projects %}
-            {% if projects %}
-              <div class="card-header border-top">{{ object|label:'related_projects' }}</div>
               <div class="list-group list-group-flush">
-                {% for project in projects %}
-                  <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                    <div class="min-w-0">{% link_or_none project with_badge=True %}</div>
-                    {% if object.status == object.OPEN or object.status == object.ACCEPTED %}
-                      <a
-                        href="{{ object.urls.remove_project }}?modal-project={{ project.pk }}"
-                        title="{% translate 'Unlink project' %}"
-                        class="btn btn-quiet btn-sm btn-icon"
-                        data-modal
-                      >
-                        {% include 'svg/x.svg' %}
-                      </a>
-                    {% endif %}
+                {% for offer in comparison.offers %}
+                  <div class="list-group-item d-flex justify-content-between gap-2">
+                    <div class="min-w-0">{% link_or_none offer with_badge=True %}</div>
+                    <div class="text-end text-nowrap">{{ offer.gross_margin|currency }}</div>
                   </div>
                 {% endfor %}
               </div>
+            {% else %}
+              <div class="card-body text-secondary">
+                {% translate 'No project. Choose the project the deal sells work on when updating the deal.' %}
+              </div>
             {% endif %}
-          {% endwith %}
-        </section>
+            {% with offers=object.get_related_offers projects=object.get_related_projects %}
+              {% if offers or projects %}
+                <div class="card-header border-top">{% translate 'Old links' %}</div>
+                <div class="list-group list-group-flush">
+                  {% for offer in offers %}
+                    <div class="list-group-item">{% link_or_none offer with_badge=True %}</div>
+                  {% endfor %}
+                  {% for project in projects %}
+                    <div class="list-group-item">{% link_or_none project with_badge=True %}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+          </section>
+        {% endwith %}
       </div>
     </div>
 
