@@ -1279,6 +1279,41 @@ class PlanningTest(TestCase):
         past.refresh_from_db()
         self.assertEqual(past.user, taking_over)
 
+    def test_reassign_single_work_past_weeks(self):
+        """Reassigning single work with weeks before this week warns like
+        the batch, in the dialog and the API"""
+        service_types = factories.service_types()
+        pw = factories.PlannedWorkFactory.create(
+            weeks=[monday() - dt.timedelta(days=7), monday()],
+            service_type=service_types.consulting,
+        )
+        other = factories.UserFactory.create(_short_name="zz")
+        self.client.force_login(pw.project.owned_by)
+        data = {
+            "modal-user": other.pk,
+            "modal-title": pw.title,
+            "modal-planned_hours": pw.planned_hours,
+            "modal-weeks": [week.isoformat() for week in pw.weeks],
+            "modal-service_type": service_types.consulting.pk,
+        }
+        response = self.client.post(pw.urls["update"], data, headers=MODAL)
+        self.assertContains(response, 'value="past-weeks"')
+
+        url = f"/api/planning/work/{pw.pk}/"
+        response = self.client.patch(
+            url, {"user": "zz"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "past-weeks")
+        response = self.client.patch(
+            url + "?ignore_warnings=past-weeks",
+            {"user": "zz"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        pw.refresh_from_db()
+        self.assertEqual(pw.user, other)
+
     def test_batch_update_move_to_other_project(self):
         """Moving planned work to another project resets its offer and its
         milestone, both belong to the old project"""

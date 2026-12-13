@@ -49,9 +49,9 @@ Planning is available where your installation has enabled it.
   `wb planning work batch`.
 
 Workbench warns when work is planned after its milestone or belongs to
-a declined offer, also in the batch update, which also warns when
-reassigned work has weeks before this week (they go to the new person
-too). Closed projects don't get
+a declined offer, also in the batch update, and when work with weeks
+before this week is reassigned to someone else (they go to the new
+person too). Closed projects don't get
 new planned work. Closing a project or declining an
 offer asks whether to delete the planned work after the
 current week; past work stays. Winning or losing a deal doesn't change

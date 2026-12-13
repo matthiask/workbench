@@ -20,6 +20,7 @@ from workbench.planning.forms import (
     ExternalWorkForm,
     MilestoneForm,
     PlannedWorkBatchForm,
+    past_weeks_message,
 )
 from workbench.planning.models import (
     ExternalWork,
@@ -472,6 +473,19 @@ def _apply_planned_work(  # noqa: C901
                 "loc": [*loc, "user"],
                 "msg": _("Unknown or inactive user %r.") % values["user"],
             })
+
+    if (
+        pw.pk
+        and pw.user_id != old_user_id
+        and pw.weeks
+        and min(pw.weeks) < monday()
+        and "past-weeks" not in ignore_warnings
+    ):
+        errors.append({
+            "loc": [*loc, "user"],
+            "msg": past_weeks_message([pw]),
+            "code": "past-weeks",
+        })
 
     if (
         (pw.user_id != old_user_id or pw.weeks != old_weeks)

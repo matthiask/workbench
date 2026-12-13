@@ -151,7 +151,7 @@ again without `--dry-run` after the user approves):
 
 Work overlapping the start of the period changes as a whole (the command
 says how many entries have earlier weeks, assigning it warns
-`past-weeks`); split it with `wb planning work update` first if its past
+`past-weeks`, also `wb planning work update --user`); split it with `wb planning work update` first if its past
 weeks have to stay. Closed projects get no new
 weeks, `--move-to-project` removes the offer and the milestone.
 

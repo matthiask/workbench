@@ -158,6 +158,14 @@ class PlannedWorkSearchForm(Form):
         )
 
 
+def past_weeks_message(work):
+    """Work can't be split: its past weeks go to the new person too"""
+    return _(
+        "The following work has weeks before this week, they are"
+        " reassigned too: %(work)s"
+    ) % {"work": ", ".join(str(unit) for unit in work)}
+
+
 @add_prefix("modal")
 class PlannedWorkForm(ModelForm):
     user_fields = default_to_current_user = ("user",)
@@ -337,6 +345,16 @@ class PlannedWorkForm(ModelForm):
             self.add_warning(
                 _("The selected offer is declined."), code="offer-is-declined"
             )
+
+        # Like the batch: the past of planning vs. logbook changes
+        if (
+            self.instance.pk
+            and (user := data.get("user"))
+            and user.pk != self.instance.user_id
+            and (weeks := data.get("weeks"))
+            and min(weeks) < monday()
+        ):
+            self.add_warning(past_weeks_message([self.instance]), code="past-weeks")
 
         if (
             (user := data.get("user"))
@@ -642,14 +660,7 @@ class PlannedWorkBatchForm(Form):
                 if unit.user_id != assign_to.pk and unit.weeks[0] < monday()
             ]
         ):
-            self.add_warning(
-                _(
-                    "The following work has weeks before this week, they are"
-                    " reassigned too: %(work)s"
-                )
-                % {"work": ", ".join(str(unit) for unit in past)},
-                code="past-weeks",
-            )
+            self.add_warning(past_weeks_message(past), code="past-weeks")
 
         if declined := [
             unit for unit in staying if unit.offer and unit.offer.is_declined
