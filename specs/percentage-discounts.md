@@ -109,8 +109,8 @@ as today.
   invoices" from it, as today. Counting the down payments in "invoiced
   so far" would deduct them twice. Down payment invoices get no such
   link: a down payment of the whole rest isn't wanted.
-- Shown when creating and when editing invoices in preparation (today
-  the 50% and 100% links only appear when creating).
+- Shown when creating and when editing invoices which aren't frozen yet,
+  also sent ones (decided 2026-12-13).
 - No automatic text in the description.
 - API and CLI: unchanged, they take amounts.
 
@@ -161,7 +161,7 @@ amount stays editable; the facts below show what's left.
 
 Invoices created on the project start without discount. Below the
 discount, on services invoices of a project with discounted offers, when
-creating them and when editing them in preparation:
+creating them and when editing them while they aren't frozen yet:
 
 - Per offer (accepted or offered, not declined) with a discount:
   "Offer 2027-0012-01 Konzept: discount 2,000.00 (10.0% of the services

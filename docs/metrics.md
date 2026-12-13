@@ -982,7 +982,9 @@ when it's logged or sold:
 - It counts with its gross margin: the total excl. tax after the discount,
   without the invoice's third party costs. Hours logged but not invoiced
   yet don't count. Third party costs logged beyond those invoiced are
-  deducted in the month they're logged, also in a period without invoice.
+  deducted once something has been invoiced: the gross margin is never
+  below zero (`gross_margin_components()`), so costs logged before the
+  first invoice are deducted from it, the totals agree.
 - The whole amount is credited to the project's owner, not to the people
   who logged the hours.
 - The project drops out as soon as it has an accepted offer (the offer
