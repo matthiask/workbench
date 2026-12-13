@@ -171,23 +171,33 @@ user filter, servers named only with digits, `wb people context` and
 an invalidation), `site_contact_remove` (nothing to check), open-ended
 employments of deactivated users.
 
-Still open from these rounds: offers of open deals decided more than
-four weeks ahead stay in the clean-up; the open items chart on sent
-invoices without due date (validation prevents them); replacing an
-offer through the API doesn't refuse closed projects; down payments and
-credits created before a tax rate change don't warn; cash data for a
-later day of the current week counts invoices dated until then;
-changing a recurring invoice's periodicity after its first invoice
-doesn't warn; cancelling a services invoice on a project with a locked
-logbook releases its entries; the batch reassignment of planned work
-moves past weeks too; `service_delete` repeats `allow_delete()` by hand
-(cleanup); the deal history leaves out the customer; site contacts
-don't count for `person_in_use()`.
+The items still open afterwards (2026-12-13): fixed were the deal
+history without the customer and `service_delete` repeating
+`allow_delete()` (which now names logged hours in the web too);
+reassigning planned work with past weeks warns (`past-weeks`); docs say
+cancelling releases entries on locked logbooks. Can't happen: offers in
+preparation on closed projects (closing settles them, creating is
+refused), sent invoices without due date (validation; none on the data
+copy), cash data for a later day (future dates are refused), changing
+the periodicity of started recurring invoices (locked in the form and
+the API, pinned by a test). Decided, left alone: offers of deals decided
+more than four weeks ahead in the clean-up, the tax rate warning of down
+payments and credits, site contacts in `person_in_use()`.
 
 ## Decided
 
 ### Untested risks of rounds 36 to 39 (2026-12-13)
 
+- Offers of projects whose open deal is decided more than four weeks
+  ahead stay in the clean-up (left alone).
+- Down payments and credits don't get the tax rate warning: the
+  service period decides the VAT rate, not the invoice date, and they
+  have none (left alone).
+- Cancelling an invoice releases its entries also on closed projects
+  with a locked logbook (documented).
+- Reassigning planned work with weeks before this week warns
+  (`past-weeks`).
+- The deal history lists customer changes too.
 - Cancelling an invoice with an assigned payment warns (`has-payment`),
   in the settle dialog and the invoice form, not only when leaving
   "paid".
