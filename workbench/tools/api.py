@@ -400,14 +400,20 @@ def active_user_or(current):
     the forms' choices of users"""
 
     def convert(short_name):
-        if current and short_name.casefold() in {
-            current._short_name.casefold(),
-            current.get_short_name().casefold(),
-        }:
+        if is_user(current, short_name):
             return current.pk
         return active_user(short_name)
 
     return convert
+
+
+def is_user(user, short_name):
+    """Whether the short name names this user, as stored or as output (also
+    anonymized users, ``#17``)"""
+    return bool(user) and short_name.casefold() in {
+        user._short_name.casefold(),
+        user.get_short_name().casefold(),
+    }
 
 
 def any_user(short_name):

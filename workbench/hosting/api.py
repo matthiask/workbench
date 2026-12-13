@@ -38,6 +38,7 @@ from workbench.tools.api import (
     Serialized,
     delete_with_form,
     form_data,
+    is_user,
     patch_with_form,
     raise_form_errors,
     validate_form,
@@ -424,10 +425,7 @@ def _active_user(short_name, loc, *, current=None):
     """Active users, or the stored user unchanged (also when they left)"""
     from workbench.accounts.models import User
 
-    if current and short_name.casefold() in {
-        current._short_name.casefold(),
-        current.get_short_name().casefold(),
-    }:
+    if is_user(current, short_name):
         return current
     if user := User.objects.by_short_name(short_name).filter(is_active=True).first():
         return user

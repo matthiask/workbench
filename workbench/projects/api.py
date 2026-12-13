@@ -78,7 +78,7 @@ from workbench.tools.api import (
     SearchQuery,
     Serialized,
     ShortName,
-    active_user,
+    active_user_or,
     delete_with_form,
     form_data,
     object_pk,
@@ -368,7 +368,7 @@ def campaign_update(
         out=lambda campaign: campaign_out(campaign, request),
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
-        field_map={"owned_by": active_user},
+        field_map={"owned_by": active_user_or(campaign.owned_by)},
     )
 
 
@@ -1186,7 +1186,7 @@ def project_update(
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
         field_map={
-            "owned_by": active_user,
+            "owned_by": active_user_or(project.owned_by),
             "internal_type": _internal_type,
             "campaign": object_pk(Campaign.objects.all()),
             "cost_center": _cost_center,

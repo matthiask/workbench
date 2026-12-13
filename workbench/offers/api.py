@@ -51,7 +51,7 @@ from workbench.tools.api import (
     SearchQuery,
     Serialized,
     ShortName,
-    active_user,
+    active_user_or,
     api_key,
     delete_with_form,
     filter_date_range,
@@ -822,7 +822,7 @@ def offer_update(
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
         field_map={
-            "owned_by": active_user,
+            "owned_by": active_user_or(offer.owned_by),
             "status": api_key("offer_status"),
             "discount": lambda value: _decimal(value, "0.00"),
             "tax_rate": lambda value: _decimal(value, "0.00"),

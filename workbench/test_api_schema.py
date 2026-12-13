@@ -408,6 +408,65 @@ class UnknownShortNamesTest(TestCase):
                 )
 
 
+class OwnersWhoLeftTest(TestCase):
+    def test_owners_who_left_sent_back_unchanged(self):
+        """Owners who left can be sent back unchanged, like the forms keep
+        them; they can't become the owner of something else"""
+        former = factories.UserFactory.create(_short_name="old", is_active=False)
+        self.client.force_login(factories.UserFactory.create())
+        project = factories.ProjectFactory.create(owned_by=former)
+        objects = [
+            ("projects", project, factories.ProjectFactory.create()),
+            (
+                "offers",
+                factories.OfferFactory.create(
+                    project=project,
+                    owned_by=former,
+                    title="Offer",
+                    postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+                ),
+                factories.OfferFactory.create(),
+            ),
+            (
+                "invoices",
+                factories.InvoiceFactory.create(
+                    project=project,
+                    customer=project.customer,
+                    owned_by=former,
+                    postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+                ),
+                factories.InvoiceFactory.create(),
+            ),
+            (
+                "recurring-invoices",
+                factories.RecurringInvoiceFactory.create(
+                    owned_by=former,
+                    postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+                ),
+                factories.RecurringInvoiceFactory.create(),
+            ),
+            (
+                "campaigns",
+                factories.CampaignFactory.create(owned_by=former),
+                factories.CampaignFactory.create(),
+            ),
+            (
+                "deals",
+                factories.DealFactory.create(owned_by=former),
+                factories.DealFactory.create(),
+            ),
+        ]
+        for path, unchanged, other in objects:
+            for obj, status in [(unchanged, 200), (other, 422)]:
+                with self.subTest(path=path, status=status):
+                    response = self.client.patch(
+                        f"/api/{path}/{obj.pk}/",
+                        {"owned_by": "old"},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(response.status_code, status, response.content)
+
+
 class CodesTest(TestCase):
     def test_detail_by_code(self):
         """Projects, offers, invoices and deals are found by their ID or code"""

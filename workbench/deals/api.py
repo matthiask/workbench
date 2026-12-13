@@ -58,6 +58,7 @@ from workbench.tools.api import (
     filter_date_range,
     filter_users,
     form_data,
+    is_user,
     user_by_short_name,
     validate_form,
 )
@@ -766,7 +767,10 @@ def deal_create(
     return result
 
 
-def _user_by_short_name(short_name, loc, error):
+def _user_by_short_name(short_name, loc, error, *, current=None):
+    """Active users, or the stored user unchanged (also when they left)"""
+    if is_user(current, short_name):
+        return current
     user = User.objects.by_short_name(short_name).filter(is_active=True).first()
     if not user:
         error(loc, _("Unknown or inactive user %r.") % short_name)
@@ -860,7 +864,9 @@ def deal_update(
     if "owned_by" in patch:
         if not patch["owned_by"]:
             values["owned_by"] = ""
-        elif user := _user_by_short_name(patch["owned_by"], ["owned_by"], error):
+        elif user := _user_by_short_name(
+            patch["owned_by"], ["owned_by"], error, current=deal.owned_by
+        ):
             values["owned_by"] = user.pk
     # The owner contributes to the deal, also when the deal is older than
     # this rule. A new owner takes over the old owner's contribution in the

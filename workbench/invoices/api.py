@@ -62,6 +62,7 @@ from workbench.tools.api import (
     Serialized,
     ShortName,
     active_user,
+    active_user_or,
     api_key,
     delete_with_form,
     filter_date_range,
@@ -836,7 +837,7 @@ def invoice_update(
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
         field_map={
-            "owned_by": active_user,
+            "owned_by": active_user_or(invoice.owned_by),
             "status": api_key("invoice_status"),
             "tax_rate": lambda value: Decimal(value).quantize(Z2),
             "down_payments": "apply_down_payment",
@@ -1408,7 +1409,7 @@ def recurring_invoice_update(
         out=lambda invoice: recurring_invoice_out(invoice, request),
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
-        field_map={"owned_by": active_user},
+        field_map={"owned_by": active_user_or(invoice.owned_by)},
         form_kwargs={"request": without_query(request)},
     )
 
