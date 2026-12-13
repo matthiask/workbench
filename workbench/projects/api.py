@@ -921,7 +921,9 @@ def project_detail_out(project, request):
             "deals": deal_refs(
                 Deal.objects
                 .filter(
-                    Q(related_projects=project) | Q(related_offers__project=project)
+                    Q(project=project)
+                    | Q(related_projects=project)
+                    | Q(related_offers__project=project)
                 )
                 .distinct()
                 .order_by("-pk"),

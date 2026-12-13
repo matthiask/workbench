@@ -1684,6 +1684,7 @@ class ProjectsAPITest(TestCase):
         direct.related_projects.add(project)
         through = factories.DealFactory.create(title="Relaunch")
         through.related_offers.add(offer)
+        factories.DealFactory.create(title="Own", project=project)
         factories.DealFactory.create()
         self.client.force_login(project.owned_by)
 
@@ -1692,7 +1693,7 @@ class ProjectsAPITest(TestCase):
             return None if deals is None else [deal["title"] for deal in deals]
 
         self.assertEqual(
-            titles(f"/api/projects/{project.pk}/"), ["Relaunch", "Maintenance"]
+            titles(f"/api/projects/{project.pk}/"), ["Own", "Relaunch", "Maintenance"]
         )
         self.assertEqual(titles(f"/api/offers/{offer.pk}/"), ["Relaunch"])
         self.assertEqual(titles(f"/api/offers/{other.pk}/"), [])
