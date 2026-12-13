@@ -123,8 +123,10 @@ def _recent(cutoff):
         Deal: Q(closed_on__isnull=True)
         | Q(closed_on__gte=cutoff)
         | Q(created_at__gte=cutoff),
-        # Open invoices however old they are, they may still be dunned
-        Invoice: Q(created_at__gte=cutoff) | Q(status=Invoice.SENT),
+        # Open invoices however old they are, they may still be dunned or
+        # sent
+        Invoice: Q(created_at__gte=cutoff)
+        | Q(status__in=[Invoice.IN_PREPARATION, Invoice.SENT]),
         RecurringInvoice: Q(ends_on__isnull=True) | Q(ends_on__gte=cutoff),
         ExternalWork: Q(created_at__gte=cutoff),
         Site: Q(is_archived=False),

@@ -2624,8 +2624,8 @@ class ArchiveContactsTest(TestCase):
         self.assertIn(deal.contact, set(tasks.unused_people(cutoff)))
 
     def test_open_invoices_keep_contacts(self):
-        """Sent invoices which haven't been paid keep their contacts, however
-        old they are"""
+        """Sent invoices which haven't been paid and invoices in preparation
+        keep their contacts, however old they are"""
         cutoff = timezone.now() - dt.timedelta(days=5 * 365)
         long_ago = dt.date.today() - dt.timedelta(days=6 * 365)
         project = factories.ProjectFactory.create(closed_on=long_ago)
@@ -2646,6 +2646,9 @@ class ArchiveContactsTest(TestCase):
         LoggedAction.objects.update(
             created_at=timezone.now() - dt.timedelta(days=6 * 365)
         )
+        self.assertNotIn(invoice.contact, set(tasks.unused_people(cutoff)))
+
+        Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.IN_PREPARATION)
         self.assertNotIn(invoice.contact, set(tasks.unused_people(cutoff)))
 
         Invoice.objects.filter(pk=invoice.pk).update(

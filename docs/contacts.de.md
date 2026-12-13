@@ -96,7 +96,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   Organisation, und wenn die Kontaktperson laufender Stapelrechnungen
   archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
-  archiviert (offene Rechnungen behalten sie, egal wie alt sie sind).
+  archiviert (offene Rechnungen und solche in Vorbereitung behalten sie, egal wie alt
+  sie sind).
   Ebenso jene, deren Hauptkontakt vor zehn Jahren gegangen ist und
   anonymisiert wird (ausser Organisationen mit aktiven Personen anderer).
 - Organisationen mit verknüpften Einträgen (Personen, Projekte, Rechnungen
