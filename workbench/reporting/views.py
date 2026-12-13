@@ -844,13 +844,18 @@ class HoursFilterForm(DateRangeAndTeamFilterForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # "worked" is the API's name for the default
         self.fields["hours"] = forms.ChoiceField(
-            choices=self.HOURS, required=False, widget=forms.HiddenInput
+            choices=[*self.HOURS, ("worked", _("Hours"))],
+            required=False,
+            widget=forms.HiddenInput,
         )
 
     def hours_choices(self):
         """The choices with whether they're active, for the dropdown"""
-        current = self.data.get("hours") or ""
+        current = (
+            "" if self.data.get("hours") == "worked" else self.data.get("hours") or ""
+        )
         return [(value, label, value == current) for value, label in self.HOURS]
 
     def for_invoicing(self):

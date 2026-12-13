@@ -198,6 +198,8 @@ class ReportsAPITest(TestCase):
                 response = self.client.get(url + "?hours=invoicing")
                 self.assertContains(response, "3.0h")
                 self.assertContains(response, 'name="hours" value="invoicing"')
+                # The API's name for the default works too
+                self.assertContains(self.client.get(url + "?hours=worked"), "5.0h")
 
     def test_controlling(self):
         """Budget statistics, third party costs, open items and planned
