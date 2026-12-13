@@ -610,8 +610,8 @@ list of the choices:
     wb deals create --title "Relaunch" --contact 345 --project 2026-0179 \
         --probability normal --value Design=5000 --attribute Source=Referral --dry-run
 
-A deal belongs to one project at most (`--project`, ID or code): from 2027 the
-accepted deals report counts the project's accepted offers where they exceed
+A deal belongs to one project at most (`--project`, ID or code): the accepted
+deals report counts the project's accepted offers where they exceed
 its accepted deals. Change deals field by field, values by their type (`TYPE=`
 removes one; an empty `--contact`, `--project` or `--decision-expected-on`
 removes those), and close them like in Workbench; offers keep their status:
@@ -621,9 +621,6 @@ removes those), and close them like in Workbench; offers keep their status:
     wb deals close 1234 accepted --closing-type "Direct award"
     wb deals close 1234 declined --closing-type "Too expensive" --notice "Chose a cheaper agency"
     wb deals reopen 1234
-
-Deals of old were linked to offers and projects instead: `wb deals show` lists
-these links, they can't be changed anymore.
 
 Deals accepted and declined in a period (this week by default), and who
 changed which deals:

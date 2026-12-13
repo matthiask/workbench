@@ -47,19 +47,17 @@ Projekts lehnt seine offenen Geschäfte ab.
 
 Die Seite eines Geschäfts vergleicht die akzeptierten Offerten seines
 Projekts (Bruttomarge, ohne Fremdkosten) mit den Geschäften, die es
-verkaufen: den akzeptierten und dem Geschäft selbst. Ab 2027 zählt der
-Bericht der gewonnenen Geschäfte die akzeptierten Offerten eines
-Projekts, soweit sie seine akzeptierten Geschäfte übersteigen; ein zu
+verkaufen: den akzeptierten und dem Geschäft selbst. Der Bericht der
+gewonnenen Geschäfte zählt die akzeptierten Offerten eines Projekts, soweit sie seine akzeptierten Geschäfte übersteigen; ein zu
 tiefer Geschäftswert zeigt sich also dort. Solange ein Projekt ein
 offenes Geschäft hat, warten seine akzeptierten Offerten darauf;
 Workbench warnt beim Akzeptieren einer solchen Offerte. Das Projekt
 zeigt seine Geschäfte im Kopf der Seite.
 
-Bis Ende 2026 wurden Geschäfte stattdessen mit Offerten und Projekten
-verbunden. Die Seite des Geschäfts führt diese alten Verbindungen
-abgeschlossener Geschäfte auf, sie lassen sich nicht mehr ändern; der
-Bericht der gewonnenen Geschäfte verwendet sie weiterhin für die Monate
-vor 2027. Offene Geschäfte gehören nur noch zu ihrem Projekt.
+Bis Dezember 2026 wurden Geschäfte stattdessen mit Offerten und Projekten
+verbunden. Aus diesen Verbindungen wurde das Projekt des Geschäfts;
+Geschäfte mit mehreren Projekten wurden in ein Geschäft pro Projekt
+aufgeteilt, ihre Werte nach den akzeptierten Offerten.
 
 ## Ein Geschäft abschliessen
 

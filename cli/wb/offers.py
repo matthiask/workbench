@@ -122,9 +122,8 @@ def guidelines(path, clear):
 @click.option(
     "--without-deal",
     is_flag=True,
-    help="Only offers not linked to an open or accepted deal, also not"
-    " through their project, and not internal; accepted ones count on their"
-    " own in `wb deals stats`.",
+    help="Only offers whose project has no open or accepted deal, not"
+    " internal; accepted ones count in full in `wb deals stats`.",
 )
 @period_options("filters the offer date")
 @page_options
@@ -391,8 +390,7 @@ def copy_offer(offer_id, project, ignore_warnings, dry_run, as_json):
     """Copy an offer (by ID or code) with its services to a project
 
     The copy is in preparation and belongs to you. Copying it to its own
-    project is a warning (same-project); such copies (e.g. revisions) are
-    linked to the original's open deals."""
+    project is a warning (same-project)."""
     data = request(
         "POST",
         f"offers/{offer_id}/copy/",

@@ -3,7 +3,7 @@ from functools import total_ordering
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _, override
@@ -145,21 +145,10 @@ class DealQuerySet(SearchQuerySet):
         )
 
     def projects_closed(self, *, user=None, shared=None, everyone=False):
-        """Open deals whose project is closed, or without project whose old
-        links (projects linked directly or through their offers) are all
-        closed: nothing settles the deal then. Of the user and people who
-        left like ``maybe_actionable()`` if ``user`` or ``shared`` are given"""
-        offers = Deal.related_offers.through.objects.filter(deal=OuterRef("pk"))
-        projects = Deal.related_projects.through.objects.filter(deal=OuterRef("pk"))
-        old_links_closed = (
-            Q(project__isnull=True)
-            & (Exists(offers) | Exists(projects))
-            & ~Exists(offers.filter(offer__project__closed_on__isnull=True))
-            & ~Exists(projects.filter(project__closed_on__isnull=True))
-        )
-        queryset = self.filter(status=Deal.OPEN).filter(
-            Q(project__closed_on__isnull=False) | old_links_closed
-        )
+        """Open deals whose project is closed: nothing settles the deal then.
+        Of the user and people who left like ``maybe_actionable()`` if
+        ``user`` or ``shared`` are given"""
+        queryset = self.filter(status=Deal.OPEN, project__closed_on__isnull=False)
         if not everyone and (user or shared is not None):
             queryset = queryset._of(user=user, shared=bool(shared))
         return queryset.select_related("owned_by").order_by("created_at", "pk")
@@ -168,11 +157,6 @@ class DealQuerySet(SearchQuerySet):
         return self.filter(
             id__in=Value.objects.filter(type__is_archived=True).values("deal")
         )
-
-
-# Deals belong to one project from here on (specs/deals-projects.md), the
-# accepted deals report computes the months before with the old links
-SWITCH_TO_PROJECTS = dt.date(2027, 1, 1)
 
 
 @model_urls
@@ -258,23 +242,6 @@ class Deal(Model):
         verbose_name=_("project"),
     )
 
-    # The links of old deals, read-only: the accepted deals report uses them
-    # for the months before SWITCH_TO_PROJECTS
-    related_offers = models.ManyToManyField(
-        "offers.Offer",
-        blank=True,
-        related_name="linked_deals",
-        verbose_name=_("related offers"),
-    )
-    # Work sold without offer, e.g. maintenance: the accepted deals report
-    # counts invoices of maintenance projects without deal on their own
-    related_projects = models.ManyToManyField(
-        "projects.Project",
-        blank=True,
-        related_name="linked_deals",
-        verbose_name=_("related projects"),
-    )
-
     contributors = models.ManyToManyField(
         User,
         verbose_name=_("driving force"),
@@ -318,12 +285,6 @@ class Deal(Model):
             "deals": sold,
             "beyond": max(offered - sold, Z2),
         }
-
-    def get_related_offers(self):
-        return self.related_offers.select_related("owned_by", "project")
-
-    def get_related_projects(self):
-        return self.related_projects.select_related("owned_by")
 
     def fts_text(self):
         return " ".join(
@@ -429,15 +390,6 @@ class Deal(Model):
             key=lambda row: row["value"],
             reverse=True,
         )
-
-
-# Names of the links in their history (workbench/tools/history.py)
-Deal.related_offers.through._meta.verbose_name = _("link of a deal and an offer")
-Deal.related_offers.through._meta.verbose_name_plural = _("links of deals and offers")
-Deal.related_projects.through._meta.verbose_name = _("link of a deal and a project")
-Deal.related_projects.through._meta.verbose_name_plural = _(
-    "links of deals and projects"
-)
 
 
 class DealAttribute(models.Model):

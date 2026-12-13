@@ -8,7 +8,7 @@ from admin_ordering.models import OrderableModel
 from django.contrib import messages
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import ExtractYear
 from django.utils import timezone
@@ -579,7 +579,6 @@ class Project(Model):
     @cached_property
     def grouped_services(self):
         # Avoid circular imports
-        from workbench.deals.models import Deal
         from workbench.logbook.models import (
             HOURS_FOR_INVOICING,
             LoggedCost,
@@ -606,10 +605,7 @@ class Project(Model):
         total_service_hours_rate_undefined = Z1
         total_logged_hours_rate_undefined = Z1
 
-        offers = self.offers.select_related("owned_by").prefetch_related(
-            Prefetch("linked_deals", Deal.objects.select_related("owned_by")),
-            "headings",
-        )
+        offers = self.offers.select_related("owned_by").prefetch_related("headings")
         offers_map = {offer.id: offer for offer in offers}
         services_by_offer = defaultdict(
             lambda: {"services": []}, ((offer, {"services": []}) for offer in offers)

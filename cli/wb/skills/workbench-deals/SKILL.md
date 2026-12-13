@@ -80,7 +80,7 @@ project exists, by ID or code:
 
 ### What the accepted deals report counts
 
-From 2027 on, the report (`wb deals stats`) counts a project's accepted
+The report (`wb deals stats`) counts a project's accepted
 offers where their gross margin (`total_excl_tax` less the third party costs
 of their non-optional services) exceeds the values of the project's accepted
 deals, all of them, in the month of the offer which goes over. Offers of
@@ -97,11 +97,6 @@ them, `wb offers search --project <project_id> --status accepted --json` lists
 the offers. Point out the large differences in reviews, but
 change deal values only when the user says so: the difference may well be a
 follow-up order, which is won business of its own.
-
-Until the end of 2026, deals were linked to offers and projects instead.
-`wb deals show` still lists these old links (`related_offers`,
-`related_projects`); they can't be changed anymore, and the report uses
-them for the months before 2027, which stay as they were.
 
 ### Maintenance without deal
 

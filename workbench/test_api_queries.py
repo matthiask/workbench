@@ -59,10 +59,11 @@ class APIQueriesTest(TestCase):
             )
 
         def deal():
-            deal = factories.DealFactory.create(owned_by=self.user)
+            deal = factories.DealFactory.create(
+                owned_by=self.user, project=offer().project
+            )
             deal.values.create(type=self.value_type, value=100)
             deal.contributions.create(user=self.user)
-            deal.related_offers.add(offer())
             return deal
 
         def note():
@@ -204,9 +205,6 @@ class APIQueriesTest(TestCase):
         def deal_related():
             deal.values.create(type=factories.ValueTypeFactory.create(), value=100)
             deal.contributions.create(user=factories.UserFactory.create())
-            deal.related_offers.add(
-                factories.OfferFactory.create(project=factories.ProjectFactory())
-            )
 
         def person_related():
             factories.PersonFactory.create(organization=organization)
@@ -268,10 +266,9 @@ class APIQueriesTest(TestCase):
                 contact=project.contact,
                 owned_by=self.user,
             )
-            deal = factories.DealFactory.create(owned_by=self.user)
+            deal = factories.DealFactory.create(owned_by=self.user, project=project)
             deal.values.create(type=self.value_type, value=100)
             deal.contributions.create(user=factories.UserFactory.create())
-            deal.related_offers.add(factories.OfferFactory.create(project=project))
             factories.PlannedWorkFactory.create(
                 project=project, user=self.user, weeks=[monday()]
             )

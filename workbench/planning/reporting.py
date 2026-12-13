@@ -346,43 +346,21 @@ order by ph.date
 
     @cached_property
     def _decisions(self):
-        """When the open deals of projects (``Deal.project``) and of offers
-        (old links) are expected to be decided, so that provisional work can
-        be weighed against it"""
-        decisions = defaultdict(dict)
-        deals = Deal.objects.filter(
-            status=Deal.OPEN, decision_expected_on__isnull=False
-        )
-        for kind, rows in [
-            (
-                "project",
-                deals.filter(project__isnull=False).values_list(
-                    "project", "decision_expected_on"
-                ),
-            ),
-            (
-                "offer",
-                deals.filter(related_offers__isnull=False).values_list(
-                    "related_offers", "decision_expected_on"
-                ),
-            ),
-        ]:
-            for pk, date in rows:
-                decisions[kind][pk] = min(date, decisions[kind].get(pk, date))
+        """When the open deals of projects are expected to be decided, so that
+        provisional work can be weighed against it"""
+        decisions = {}
+        for pk, date in Deal.objects.filter(
+            status=Deal.OPEN,
+            project__isnull=False,
+            decision_expected_on__isnull=False,
+        ).values_list("project", "decision_expected_on"):
+            decisions[pk] = min(date, decisions.get(pk, date))
         return decisions
 
     def _decision(self, offer):
-        dates = [
-            date
-            for date in [
-                self._decisions["offer"].get(offer.id),
-                self._decisions["project"].get(offer.project_id),
-            ]
-            if date
-        ]
-        if offer.is_accepted or offer.is_declined or not dates:
+        date = self._decisions.get(offer.project_id)
+        if offer.is_accepted or offer.is_declined or not date:
             return {}
-        date = min(dates)
         return {
             "decision_expected_on": local_date_format(date, fmt="d.m."),
             "decision_overdue": date < dt.date.today(),

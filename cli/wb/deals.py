@@ -690,20 +690,6 @@ def _echo_deal(data):
                     for group, attribute in data.get("attributes", {}).items()
                 ),
             ),
-            (
-                "Related offers",
-                ", ".join(
-                    f"{offer['code']} (ID {offer['id']}, {offer['status']})"
-                    for offer in data["related_offers"]
-                ),
-            ),
-            (
-                "Related projects",
-                ", ".join(
-                    f"{project['code']} {project['title']}"
-                    for project in data.get("related_projects", [])
-                ),
-            ),
             ("URL", data["url"]),
         ],
         url=data["url"],

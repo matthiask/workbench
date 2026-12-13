@@ -284,20 +284,20 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   instead of deleting: projects, deals and invoices `SET_NULL` their
   contact. Central email addresses and phone numbers of organizations
   aren't copied to their people. Group titles are unique (case-insensitive).
-- Offers are only linked to open deals and only while not closed; closing a
-  deal settles its offers. Exception: accepted deals take all offers which
-  haven't been declined (nothing changes, the offer keeps its status; e.g.
-  the detailed offer of the contract the deal sums up, and the accepted
-  deals report doesn't count them twice). Unlinking needs an open deal. The deal owner
-  always contributes (`DealForm.clean()`).
-- Accepted deals also count accepted offers without deal (deals come first,
-  offers later in the funnel), in their own column without value type:
+- Deals belong to at most one project (`Deal.project`), a project may
+  have several; deals aren't linked to offers (the old links became data,
+  `specs/deals-projects.md`). Closing a deal changes no offer, closing a
+  project declines its open deals. The deal owner always contributes
+  (`DealForm.clean()`).
+- Accepted deals also count a project's accepted offers where they exceed
+  its accepted deals (deals come first, offers later in the funnel; open
+  deals make them wait), in their own column without value type:
   services only keep their effort type as free text, not their service
   type, so mapping offers to value types would be guesswork. Likewise the
   invoiced work on maintenance projects without accepted offer and without
-  deal (directly via `Deal.related_projects` or through an offer), credited
-  to the project owner: it replaces the catch-all deals created only for the
-  statistics. Deals selling maintenance or mandates link their projects.
+  deal, credited to the project owner: it replaces the catch-all deals
+  created only for the statistics. Deals selling maintenance or mandates
+  belong to their projects.
   Both count their gross margin (`Offer.gross_margin`,
   `Invoice.gross_margin`: after discounts, without third party costs), like
   deal values.

@@ -1153,8 +1153,9 @@ class PlanningTest(TestCase):
         factories.PlannedWorkFactory.create(
             project=offer.project, offer=offer, weeks=[monday()]
         )
-        deal = factories.DealFactory.create(decision_expected_on=in_days(-3))
-        deal.related_offers.add(offer)
+        deal = factories.DealFactory.create(
+            project=offer.project, decision_expected_on=in_days(-3)
+        )
 
         def decision():
             report = reporting.project_planning(pw.project)
@@ -1169,12 +1170,6 @@ class PlanningTest(TestCase):
         deal.closed_on = dt.date.today()
         deal.save()
         self.assertIsNone(decision())
-
-        # Open deals of the project likewise
-        factories.DealFactory.create(
-            project=offer.project, decision_expected_on=in_days(-1)
-        )
-        self.assertTrue(decision())
 
     def test_batch_update_warnings(self):
         """The batch update warns about work moved into or after the week of

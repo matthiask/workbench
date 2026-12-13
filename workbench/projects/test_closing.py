@@ -21,7 +21,6 @@ from workbench.projects.closing import (
     old_project_ids,
     old_projects,
 )
-from workbench.projects.forms import offers_settled_by_closing
 from workbench.projects.models import Project
 from workbench.tools.testing import html_mail
 
@@ -157,39 +156,6 @@ class OldProjectsTest(TestCase):
         (row,) = old_projects()["to_close"]
         self.assertEqual(row["work"]["value"], Decimal("50.00"))
 
-    def test_offers_of_pursued_deals(self):
-        """Sent offers of an open deal with offers still pursued on other
-        projects keep the project open; the deal decides"""
-        project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-        )
-        other = factories.OfferFactory.create(
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 10, 1),
-            valid_until=dt.date(2026, 11, 30),
-        )
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(sent, other)
-
-        rows = old_projects()
-        self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [
-            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
-        ]
-        self.assertIn(str(deal), reason)
-
-        # Not when the deal's other offers aren't pursued anymore
-        other.status = Offer.DECLINED
-        other.closed_on = dt.date(2026, 11, 1)
-        other.save()
-        self.assertEqual(
-            [row["project"] for row in old_projects()["to_close"]], [project]
-        )
-
     def test_offers_still_valid(self):
         """Sent offers still valid keep the project open, closing would decline
         them"""
@@ -272,31 +238,6 @@ class OldProjectsTest(TestCase):
         hours.save()
         self.assertEqual(old_projects()["to_close"], [])
 
-    def test_deals_decided_later(self):
-        """An open deal of the project's offers with its decision ahead keeps
-        the project open"""
-        project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-        )
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
-        deal.related_offers.add(sent)
-        rows = old_projects()
-        self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [
-            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
-        ]
-        self.assertIn(str(deal), reason)
-
-        deal.decision_expected_on = dt.date(2026, 10, 1)
-        deal.save()
-        self.assertEqual(
-            [row["project"] for row in old_projects()["to_close"]], [project]
-        )
-
     def test_deals_of_project_decided_later(self):
         """An open deal of the project with its decision ahead keeps the
         project open, the cache is cleared"""
@@ -307,13 +248,13 @@ class OldProjectsTest(TestCase):
         deal.save()
         self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
 
-    def test_related_projects_of_deals_decided_later(self):
-        """An open deal linking the project directly (e.g. maintenance) with
-        its decision ahead keeps the project open, the cache is cleared"""
+    def test_maintenance_deals_decided_later(self):
+        """An open deal of the project (e.g. maintenance) with its decision
+        ahead keeps the project open until then, declined deals don't"""
         project = old_project(type=Project.MAINTENANCE)
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
-        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
-        deal.related_projects.add(project)
+        deal = factories.DealFactory.create(
+            project=project, decision_expected_on=dt.date(2026, 12, 15)
+        )
         self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
         ((reason,),) = [
             [str(reason) for reason in row["reasons"]]
@@ -334,20 +275,6 @@ class OldProjectsTest(TestCase):
         self.assertEqual(
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
-
-    def test_service_groups_of_deals_decided_later(self):
-        """Service groups linked to an open deal with its decision ahead keep
-        the project open too"""
-        project = old_project()
-        group = offer(project, status=Offer.SERVICE_GROUP)
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
-        deal.related_offers.add(group)
-        rows = old_projects()
-        self.assertEqual(rows["to_close"], [])
-        ((reason,),) = [
-            [str(reason) for reason in row["reasons"]] for row in rows["stale"]
-        ]
-        self.assertIn(str(deal), reason)
 
     def test_accepted_offer_back_in_preparation(self):
         """An accepted offer put back into preparation keeps the project
@@ -398,8 +325,7 @@ class OldProjectsTest(TestCase):
             postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
         )
         draft = offer(project)
-        deal = factories.DealFactory.create(created_at=LONG_AGO)
-        deal.related_offers.add(sent, draft)
+        deal = factories.DealFactory.create(created_at=LONG_AGO, project=project)
         manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
 
         with override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER}):
@@ -443,96 +369,16 @@ class OldProjectsTest(TestCase):
                 self.assertIn(str(sent), message.body)
                 self.assertIn("200.00", html_mail(message))
 
-    def test_deals_linking_other_open_projects_stay_open(self):
-        """Closing doesn't decline a deal which still links another open
-        project directly (e.g. its maintenance)"""
+    def test_deals_of_the_project_are_declined(self):
+        """Closing declines the project's open deals, also without offers
+        (e.g. maintenance)"""
         project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
-        )
-        deal = factories.DealFactory.create(created_at=LONG_AGO)
-        deal.related_offers.add(sent)
-        maintenance = factories.ProjectFactory.create(type=Project.MAINTENANCE)
-        deal.related_projects.add(maintenance, project)
-
-        settled = close(project, MONDAY)
-        deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.OPEN)
-        self.assertEqual(settled["deals"], [])
-
-        # Not once the other project is closed too
-        maintenance.closed_on = MONDAY
-        maintenance.save()
-        project.closed_on = None
-        project.save()
-        sent.status = Offer.OFFERED
-        sent.save()
-        close(project, MONDAY)
-        deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.DECLINED)
-
-    def test_deals_linking_only_the_project_are_declined(self):
-        """Deals linking the closed project directly without offers (e.g.
-        maintenance) are declined like those of its offers"""
-        project = old_project()
-        deal = factories.DealFactory.create(created_at=LONG_AGO)
-        deal.related_projects.add(project)
+        deal = factories.DealFactory.create(created_at=LONG_AGO, project=project)
 
         settled = close(project, MONDAY)
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.DECLINED)
         self.assertEqual(settled["deals"], [deal])
-
-    def test_service_groups_dont_keep_deals_open(self):
-        """Service groups of the closed project stay service groups, but
-        they don't keep its deals open; those of other open projects do"""
-        project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-        )
-        group = offer(project, status=Offer.SERVICE_GROUP)
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
-        deal.related_offers.add(sent, group)
-        other = factories.OfferFactory.create(status=Offer.SERVICE_GROUP)
-        kept = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
-        kept.related_offers.add(sent, other)
-
-        settled = close(project, MONDAY)
-        self.assertEqual(settled["deals"], [deal])
-        deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.DECLINED)
-        group.refresh_from_db()
-        self.assertEqual(group.status, Offer.SERVICE_GROUP)
-        kept.refresh_from_db()
-        self.assertEqual(kept.status, Deal.OPEN)
-
-    def test_reaccepted_offers_keep_deals_open(self):
-        """Offers accepted again (put back into preparation for editing) are
-        still pursued, their deals aren't declined"""
-        project = old_project()
-        accepted = offer(
-            project,
-            status=Offer.ACCEPTED,
-            offered_on=dt.date(2026, 5, 1),
-            closed_on=dt.date(2026, 5, 10),
-        )
-        accepted.status = Offer.IN_PREPARATION
-        accepted.save()
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 6, 1))
-        deal.related_offers.add(accepted)
-
-        settled = close(project, MONDAY)
-        self.assertEqual(settled["accepted"], [accepted])
-        self.assertEqual(settled["deals"], [])
-        deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.OPEN)
 
     def test_activity(self):
         """Activity after the announcement stops the closing, the project is
@@ -614,13 +460,11 @@ class ClosingMailsTest(TestCase):
         self.assertIn(url, html_mail(message))
 
     def test_announcement_lists_deals(self):
-        """The announcement lists the deals closing will decline too, also
-        those linking the project directly"""
+        """The announcement lists the deals closing will decline too"""
         project = old_project()
-        deal = factories.DealFactory.create(
-            created_at=LONG_AGO, title="Wartung Beispiel AG"
+        factories.DealFactory.create(
+            created_at=LONG_AGO, title="Wartung Beispiel AG", project=project
         )
-        deal.related_projects.add(project)
         close_old_projects(today=MONDAY)
         (message,) = mail.outbox
         self.assertIn("Deals which will be declined: ", message.body)
@@ -734,32 +578,6 @@ class ClosingMailsTest(TestCase):
         revised.refresh_from_db()
         self.assertEqual(revised.status, Offer.DECLINED)
 
-    def test_offers_of_accepted_deals_stay(self):
-        """Offers of accepted deals keep their status when the project is
-        closed, the deal counts (e.g. the detailed offer behind a contract)"""
-        project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
-        )
-        draft = offer(project)
-        deal = factories.DealFactory.create(
-            status=Deal.ACCEPTED, closed_on=dt.date(2026, 5, 15)
-        )
-        deal.related_offers.add(sent, draft)
-
-        self.assertEqual(offers_settled_by_closing(project), [])
-        settled = close(project, TWO_WEEKS_LATER)
-        self.assertEqual(settled["declined"], [])
-        self.assertEqual(settled["discarded"], [])
-        sent.refresh_from_db()
-        draft.refresh_from_db()
-        self.assertEqual(sent.status, Offer.OFFERED)
-        self.assertEqual(draft.status, Offer.IN_PREPARATION)
-
     @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
     def test_digest_only_lists_closed_projects(self):
         """The digest lists what has been closed, not the stale projects"""
@@ -817,23 +635,6 @@ class ProjectPageTest(TestCase):
         self.assertContains(self.client.get(url), project.get_absolute_url())
         factories.LoggedHoursFactory.create(service=project.services.get())
         self.assertNotContains(self.client.get(url), project.get_absolute_url())
-
-    def test_cache_cleared_by_deal_offers(self):
-        """Linking offers to deals and unlinking them clears the cached old
-        projects"""
-        project = old_project()
-        sent = offer(
-            project,
-            status=Offer.OFFERED,
-            offered_on=dt.date(2026, 5, 1),
-            valid_until=dt.date(2026, 5, 31),
-        )
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
-        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
-        deal.related_offers.add(sent)
-        self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
-        deal.related_offers.remove(sent)
-        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
 
     def test_project_page(self):
         """The project page shows the announced closing, the project list

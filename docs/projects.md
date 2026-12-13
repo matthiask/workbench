@@ -55,13 +55,8 @@ project's form ("today" fills it in). Closing:
 
 - discards offers in preparation and declines those sent before
   (those accepted before and put back into preparation for editing are
-  accepted again; offers of accepted deals keep their status, the deal
-  counts),
-- declines the open deals of the project and old deals whose offers
-  aren't pursued anymore then, also those linking the project directly
-  without offers (with a warning first; deals linking another open
-  project stay open; service groups stay as they are and don't keep
-  deals open),
+  accepted again; service groups stay as they are),
+- declines the open deals of the project (with a warning first),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
 - warns about down payments which haven't been applied to an invoice
@@ -85,15 +80,13 @@ paid in advance with down payments for a service period are announced as
 soon as the period has ended without activity since; the mail says
 until when they were paid. The mail
 lists what closing does: offers in preparation are settled like above,
-sent offers nobody answered are declined (except those of accepted
-deals), and deals whose offers are all
-declined then or which only link the project too (unless they link another open project, e.g. its
-maintenance). Work not invoiced of CHF 500 or more stands out:
+sent offers nobody answered are declined and the project's open deals
+too. Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the
 closing: log the time you spend on the project (also a short follow-up
 mail or a call), invoice what's left or check the open to-dos.
-Projects with an invoice in preparation, open deals with their decision
-ahead (linked through offers or directly, e.g. maintenance), sent offers
+Projects with an invoice in preparation, open deals of the project with
+their decision ahead, sent offers
 still valid (also those being revised), planned work in the future,
 projected invoices not invoiced yet (also overdue ones), or accepted offers not fully invoiced are never
 closed automatically; the mail lists them with the reason. "To be closed"

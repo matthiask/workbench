@@ -38,7 +38,6 @@ from workbench.contacts.api import (
     organization_out,
     person_summary,
 )
-from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import (
@@ -918,17 +917,7 @@ def project_detail_out(project, request):
             "cost_center": project.cost_center.title
             if project.cost_center and request.user.features[FEATURES.LABOR_COSTS]
             else None,
-            "deals": deal_refs(
-                Deal.objects
-                .filter(
-                    Q(project=project)
-                    | Q(related_projects=project)
-                    | Q(related_offers__project=project)
-                )
-                .distinct()
-                .order_by("-pk"),
-                request,
-            ),
+            "deals": deal_refs(project.deals.order_by("-pk"), request),
         }
         | project_budget_transfers(project, request)
     )

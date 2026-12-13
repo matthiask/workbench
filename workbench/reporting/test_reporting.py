@@ -117,17 +117,6 @@ class ReportingTest(TestCase):
         self.assertEqual(months[2026, 9], (5000, 10000))
         self.assertEqual(months[2026, 10], (5000, 5000))
 
-    def test_open_offers_total_without_accepted_deals(self):
-        """Offers of accepted deals have been won already, even while they're
-        still offered"""
-        offered = factories.OfferFactory.create()
-        won = factories.OfferFactory.create()
-        Offer.objects.update(status=Offer.OFFERED, total_excl_tax=1000)
-        factories.DealFactory.create(status=Deal.OPEN).related_offers.add(offered)
-        factories.DealFactory.create(status=Deal.ACCEPTED).related_offers.add(won)
-
-        self.assertEqual(key_data.open_offers_total(), 1000)
-
     def test_open_offers_total_without_projects_of_deals(self):
         """Offers of projects with open or accepted deals are in the funnel
         with their deal, the pipeline doesn't count them again; declined

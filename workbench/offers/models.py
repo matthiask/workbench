@@ -99,9 +99,7 @@ class OfferQuerySet(SearchQuerySet):
             # Deals of people who left are listed too, also with shared=False
             # (where they're listed once for everyone)
             listed = Deal.objects.maybe_actionable(user=user, everyone=everyone)
-            queryset = queryset.exclude(linked_deals__in=listed.values("pk")).exclude(
-                project__deals__in=listed.values("pk")
-            )
+            queryset = queryset.exclude(project__deals__in=listed.values("pk"))
         return (
             queryset
             .filter(
@@ -486,8 +484,7 @@ class Offer(ModelWithTotal):
         return None
 
     def copy_to(self, *, project, owned_by):
-        """Copy the offer with its services and headings, in preparation;
-        copies in the same project are linked to the original's open deals"""
+        """Copy the offer with its services and headings, in preparation"""
         if project.customer_id == self.project.customer_id:
             postal_address = self.postal_address
         elif choices := postal_address_choices(

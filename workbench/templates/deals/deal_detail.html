@@ -152,19 +152,6 @@
                 {% translate 'No project. Choose the project the deal sells work on when updating the deal.' %}
               </div>
             {% endif %}
-            {% with offers=object.get_related_offers projects=object.get_related_projects %}
-              {% if offers or projects %}
-                <div class="card-header border-top">{% translate 'Old links' %}</div>
-                <div class="list-group list-group-flush">
-                  {% for offer in offers %}
-                    <div class="list-group-item">{% link_or_none offer with_badge=True %}</div>
-                  {% endfor %}
-                  {% for project in projects %}
-                    <div class="list-group-item">{% link_or_none project with_badge=True %}</div>
-                  {% endfor %}
-                </div>
-              {% endif %}
-            {% endwith %}
           </section>
         {% endwith %}
       </div>

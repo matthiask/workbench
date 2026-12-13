@@ -11,8 +11,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import F, Max, Q
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models import Max, Q
+from django.db.models.signals import post_delete, post_save
 from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_noop, override
 
@@ -159,48 +159,14 @@ class Reason:
 
 
 def _deal_blockers(ids, today, reasons):
-    """Open deals keeping projects open, added to ``reasons``"""
-    # Offers (also service groups) of open deals with their decision ahead,
-    # sent offers of open deals still pursued with offers elsewhere: the
-    # deal decides, not closing the project
-    for offer in Offer.objects.filter(
-        project__in=ids,
-        status__in=[Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP],
-    ).prefetch_related("linked_deals"):
-        for deal in offer.linked_deals.all():
-            if deal.status != Deal.OPEN:
-                continue
-            if deal.decision_expected_on and deal.decision_expected_on >= today:
-                reasons[offer.project_id].append(
-                    Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
-                )
-            elif (
-                offer.status == Offer.OFFERED
-                and deal.related_offers
-                .exclude(project=offer.project_id)
-                .exclude(status__in=Offer.NOT_PURSUED)
-                .exists()
-            ):
-                reasons[offer.project_id].append(
-                    Reason(
-                        gettext_noop(
-                            "The offer %(offer)s belongs to the open deal %(deal)s."
-                        ),
-                        offer=offer,
-                        deal=deal,
-                    )
-                )
-    # Deals of the project or linking it directly (maintenance, mandates)
-    # likewise
+    """Open deals of the projects with their decision ahead keep them open,
+    added to ``reasons``: the deal decides, not closing the project"""
     for deal in Deal.objects.filter(
-        Q(project__in=ids) | Q(related_projects__in=ids),
-        status=Deal.OPEN,
-        decision_expected_on__gte=today,
-    ).annotate(linked_project_id=F("related_projects")):
-        reason = Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
-        for project_id in {deal.project_id, deal.linked_project_id} & set(ids):
-            if reason not in reasons[project_id]:  # Also linked by offers
-                reasons[project_id].append(reason)
+        project__in=ids, status=Deal.OPEN, decision_expected_on__gte=today
+    ).order_by("pk"):
+        reasons[deal.project_id].append(
+            Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
+        )
 
 
 def _blockers(projects, today):
@@ -251,18 +217,13 @@ def _blockers(projects, today):
                 )
             )
     # Closing would decline sent offers which are still valid, also those
-    # being revised (offers of accepted deals keep their status)
-    for offer in (
-        Offer.objects
-        .filter(
-            Q(status=Offer.OFFERED)
-            | Q(status=Offer.IN_PREPARATION, offered_on__isnull=False),
-            project__in=ids,
-            valid_until__gte=today,
-        )
-        .exclude(linked_deals__status=Deal.ACCEPTED)
-        .order_by("pk")
-    ):
+    # being revised
+    for offer in Offer.objects.filter(
+        Q(status=Offer.OFFERED)
+        | Q(status=Offer.IN_PREPARATION, offered_on__isnull=False),
+        project__in=ids,
+        valid_until__gte=today,
+    ).order_by("pk"):
         reasons[offer.project_id].append(
             Reason(
                 gettext_noop("The offer %(offer)s is valid until %(date)s."),
@@ -330,12 +291,9 @@ def old_projects(today=None, *, projects=None):
     blockers = _blockers(projects, today)
     work = work_not_invoiced(projects)
     offers = defaultdict(list)
-    for offer in (
-        Offer.objects
-        .filter(project__in=projects, status__in=[Offer.IN_PREPARATION, Offer.OFFERED])
-        .exclude(linked_deals__status=Deal.ACCEPTED)
-        .select_related("owned_by")
-    ):
+    for offer in Offer.objects.filter(
+        project__in=projects, status__in=[Offer.IN_PREPARATION, Offer.OFFERED]
+    ).select_related("owned_by"):
         offers[offer.project_id].append(offer)
 
     result = {"to_close": [], "stale": []}
@@ -414,8 +372,6 @@ def connect_signals():
     ]:
         post_save.connect(forget_old_projects, sender=model)
         post_delete.connect(forget_old_projects, sender=model)
-    m2m_changed.connect(forget_old_projects, sender=Deal.related_offers.through)
-    m2m_changed.connect(forget_old_projects, sender=Deal.related_projects.through)
 
 
 def is_announced(row):
@@ -435,20 +391,12 @@ def close(project, today):
             project, request=None, delete_planned_work=False
         )
         # After 120 days the chance has passed, unlike when closing by hand
-        for offer in project.offers.filter(status=Offer.OFFERED).exclude(
-            linked_deals__status=Deal.ACCEPTED
-        ):
+        for offer in project.offers.filter(status=Offer.OFFERED):
             offer.status = Offer.DECLINED
             offer.closed_on = today
             offer.save()
             settled["declined"].append(offer)
-        # Offers accepted again are still pursued, like when closing by hand
-        settled["deals"] = decline_deals(
-            deals_settled_by(
-                settled["discarded"] + settled["declined"], projects=[project]
-            ),
-            today,
-        )
+        settled["deals"] = decline_deals(deals_settled_by([project]), today)
     return settled
 
 
@@ -462,38 +410,11 @@ def decline_deals(deals, day):
     return deals
 
 
-def deals_settled_by(offers, *, projects=()):
-    """Open deals which aren't pursued anymore once the offers are settled
-    and the projects closed (also before they are): deals of the projects
-    (``Deal.project``), of the offers or linking the projects directly, none
-    of their other offers is pursued
-    and they link no other open project directly. Service groups of the
-    offers' projects or of closed projects stay service groups, they can't
-    lead anywhere"""
-    project_ids = {offer.project_id for offer in offers} | {
-        project.pk for project in projects
-    }
-    return [
-        deal
-        for deal in Deal.objects
-        .filter(
-            Q(project__in=projects)
-            | Q(related_offers__in=offers)
-            | Q(related_projects__in=projects),
-            status=Deal.OPEN,
-        )
-        .distinct()
-        .order_by("pk")
-        if not deal.related_offers
-        .exclude(status__in=Offer.NOT_PURSUED)
-        .exclude(pk__in=[offer.pk for offer in offers])
-        .exclude(
-            Q(project__in=project_ids) | Q(project__closed_on__isnull=False),
-            status=Offer.SERVICE_GROUP,
-        )
-        .exists()
-        and not deal.related_projects.open().exclude(id__in=project_ids).exists()
-    ]
+def deals_settled_by(projects):
+    """Open deals which closing the projects declines: their deals"""
+    return list(
+        Deal.objects.filter(project__in=projects, status=Deal.OPEN).order_by("pk")
+    )
 
 
 def close_old_projects(*, today=None):
@@ -526,7 +447,7 @@ def close_old_projects(*, today=None):
             days=WAIT_DAYS
         )
         # What closing will decline, like close()
-        row["deals"] = deals_settled_by(row["offers"], projects=[row["project"]])
+        row["deals"] = deals_settled_by([row["project"]])
     cache.set(_cache_key(today), _summary(rows), CACHE_TIMEOUT)
 
     _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"])

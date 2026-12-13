@@ -40,16 +40,16 @@ a project declines its open deals.
 
 The deal page compares the accepted offers of its project (gross margin,
 without third party costs) with the deals selling it: the accepted ones
-and the deal itself. From 2027 on, the accepted deals report counts a
-project's accepted offers where they exceed its accepted deals, so a deal
+and the deal itself. The accepted deals report counts a project's
+accepted offers where they exceed its accepted deals, so a deal
 value which is too low shows up there. While a project has an open deal,
 its accepted offers wait for it; accepting such an offer warns. The
 project shows its deals in its header.
 
-Until the end of 2026, deals were linked to offers and projects instead.
-The deal page lists these old links of closed deals, they can't be
-changed anymore; the accepted deals report still uses them for the months
-before 2027. Open deals belong to their project only.
+Until December 2026, deals were linked to offers and projects instead.
+These links were turned into the deal's project; deals linked to several
+projects were split into one deal per project, their values divided by
+the accepted offers.
 
 ## Closing a deal
 

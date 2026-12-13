@@ -31,8 +31,6 @@ class DealAdmin(admin.ModelAdmin):
         "contact",
         "owned_by",
         "project",
-        "related_offers",
-        "related_projects",
     ]
     search_fields = ["title", "description"]
 

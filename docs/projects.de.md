@@ -60,14 +60,8 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
 
 - verwirft Offerten in Vorbereitung und lehnt schon versandte ab
   (schon akzeptierte, die zum Bearbeiten wieder in Vorbereitung sind,
-  sind wieder akzeptiert; Offerten akzeptierter Geschäfte behalten ihren
-  Status, das Geschäft zählt),
-- lehnt die offenen Geschäfte des Projekts ab und alte Geschäfte, deren
-  Offerten dann nicht mehr verfolgt werden, auch solche, die das Projekt
-  ohne Offerten direkt verknüpfen
-  (mit einer Warnung vorher; Geschäfte, die mit einem anderen
-  offenen Projekt verknüpft sind, bleiben offen; Leistungsgruppen bleiben,
-  wie sie sind, und halten Geschäfte nicht offen),
+  sind wieder akzeptiert; Leistungsgruppen bleiben, wie sie sind),
+- lehnt die offenen Geschäfte des Projekts ab (mit einer Warnung vorher),
 - fragt, ob die geplante Arbeit nach der laufenden Woche gelöscht werden
   soll,
 - lässt das Erfassen noch 14 Tage mit einer Warnung zu und sperrt es
@@ -97,15 +91,13 @@ Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
 Aktivität seither abgelaufen ist; das Mail sagt, bis wann sie bezahlt
 sind. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
 Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
-abgelehnt (ausser die akzeptierter Geschäfte) und Geschäfte, deren Offerten dann alle abgelehnt sind oder die nur das
-Projekt verknüpfen, auch (ausser sie sind mit einem anderen offenen Projekt verknüpft, z.B. der
-Wartung).
+abgelehnt und die offenen Geschäfte des Projekts auch.
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
 rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
 Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch
 ein kurzes Nachfass-Mail oder einen Anruf), verrechne, was noch offen ist,
-oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, offenen Geschäften mit
-anstehendem Entscheid (über Offerten oder direkt verknüpft, z.B. Wartung),
+oder prüfe die offenen Todos. Projekte mit einer Rechnung in Vorbereitung, offenen Geschäften des
+Projekts mit anstehendem Entscheid,
 versandten, noch gültigen Offerten (auch solchen in Überarbeitung), geplanter Arbeit
 in der Zukunft, noch nicht verrechneten geplanten Rechnungen (auch
 überfälligen) oder nicht ganz

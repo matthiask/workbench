@@ -1537,25 +1537,11 @@ class ProjectsTest(TestCase):
             messages(response),
         )
 
-    def test_closing_declines_deals_of_settled_offers(self):
-        """Closing by hand declines open deals whose offers it settles, like
-        closing old projects; it warns first, also deals linking the project
-        directly. Deals with offers still pursued stay open."""
+    def test_closing_declines_deals_of_the_project(self):
+        """Closing by hand declines the project's open deals, like closing old
+        projects; it warns first"""
         project = factories.ProjectFactory.create()
-        preparing = factories.OfferFactory.create(project=project)
-        offered = factories.OfferFactory.create(
-            project=project,
-            status=Offer.OFFERED,
-            offered_on=in_days(-10),
-            valid_until=in_days(20),
-        )
-        settled = factories.DealFactory.create(title="Settled")
-        settled.related_offers.add(preparing)
-        pursued = factories.DealFactory.create(title="Pursued")
-        pursued.related_offers.add(preparing, offered)
-        pursued.related_projects.add(project)
-        linked = factories.DealFactory.create(title="Linked")
-        linked.related_projects.add(project)
+        other = factories.DealFactory.create(title="Other")
         own = factories.DealFactory.create(title="Own", project=project)
         Deal.objects.update(created_at=timezone.now() - dt.timedelta(days=30))
         self.client.force_login(project.owned_by)
@@ -1570,34 +1556,27 @@ class ProjectsTest(TestCase):
 
         response = self.client.post(project.urls["update"], data)
         self.assertContains(response, 'value="deals-declined"')
-        self.assertContains(response, settled.code)
-        self.assertContains(response, linked.code)
         self.assertContains(response, own.code)
-        self.assertNotContains(response, pursued.code)
+        self.assertNotContains(response, other.code)
 
         response = self.client.post(
             project.urls["update"],
             data | {WarningsForm.ignore_warnings_id: "deals-declined"},
         )
         self.assertRedirects(response, project.urls["detail"])
-        settled.refresh_from_db()
-        pursued.refresh_from_db()
-        self.assertEqual(settled.status, Deal.DECLINED)
-        self.assertEqual(settled.closed_on, in_days(-1))
-        self.assertEqual(settled.closing_type.key, ClosingType.PROJECT_CLOSED)
-        self.assertEqual(pursued.status, Deal.OPEN)
-        linked.refresh_from_db()
-        self.assertEqual(linked.status, Deal.DECLINED)
         own.refresh_from_db()
         self.assertEqual(own.status, Deal.DECLINED)
+        self.assertEqual(own.closed_on, in_days(-1))
+        self.assertEqual(own.closing_type.key, ClosingType.PROJECT_CLOSED)
+        other.refresh_from_db()
+        self.assertEqual(other.status, Deal.OPEN)
 
     def test_closing_before_offers_were_sent(self):
         """Closing a project before its offers it settles were sent or the
         deals it declines were created warns, like closing deals"""
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project, offered_on=in_days(-10))
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(offer)
+        deal = factories.DealFactory.create(project=project)
         self.client.force_login(project.owned_by)
         response = self.client.post(
             project.urls["update"],
@@ -1619,12 +1598,8 @@ class ProjectsTest(TestCase):
         """Reopening a project says which deals closing it declined, they
         stay declined"""
         project = factories.ProjectFactory.create()
-        deal = factories.DealFactory.create(
-            created_at=timezone.now() - dt.timedelta(days=30)
-        )
-        deal.related_projects.add(project)
-        own = factories.DealFactory.create(
-            project=project, created_at=timezone.now() - dt.timedelta(days=30)
+        deal, own = factories.DealFactory.create_batch(
+            2, project=project, created_at=timezone.now() - dt.timedelta(days=30)
         )
         self.client.force_login(project.owned_by)
         data = {
@@ -1659,10 +1634,9 @@ class ProjectsTest(TestCase):
 
     def test_changing_closing_date_settles_nothing(self):
         """Correcting the closing date of a closed project isn't closing it
-        again: deals linking it since stay open"""
+        again: deals of it since stay open"""
         project = factories.ProjectFactory.create(closed_on=in_days(-30))
-        deal = factories.DealFactory.create()
-        deal.related_projects.add(project)
+        deal = factories.DealFactory.create(project=project)
         self.client.force_login(project.owned_by)
 
         response = self.client.post(

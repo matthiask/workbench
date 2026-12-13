@@ -414,14 +414,6 @@
               {% if offer.is_budget_retainer %}
                 <span class="badge text-bg-info">{% translate 'is budget retainer' %}</span>
               {% endif %}
-              {% with deals=offer.linked_deals.all %}
-                {% if deals %}
-                  <span class="wb-meta-label ms-1">{% translate 'Related deals' %}:</span>
-                  {% for deal in deals %}
-                    {% link_or_none deal %}{% if not forloop.last %},{% endif %}
-                  {% endfor %}
-                {% endif %}
-              {% endwith %}
             </div>
           {% else %}
             <h2 class="wb-offer-title">{% translate 'Not offered yet' %}</h2>

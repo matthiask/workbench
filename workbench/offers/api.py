@@ -214,7 +214,7 @@ class OfferOut(Schema):
     services: list[OfferServiceOut]
     headings: list[OfferHeadingOut]
     deals: list[DealRef] | None = Field(
-        description="Deals the offer is linked to; null without the deals feature."
+        description="Deals of the offer's project; null without the deals feature."
     )
     warnings: list[OfferWarning] = Field(
         default=[],
@@ -270,7 +270,10 @@ def offer_out(offer, services, request):
         "total": offer.total,
         "services": services,
         "headings": list(offer.headings.all()) if offer.pk else [],
-        "deals": deal_refs(offer.linked_deals.all() if offer.pk else [], request),
+        "deals": deal_refs(
+            offer.project.deals.all() if offer.pk and offer.project_id else [],
+            request,
+        ),
     }
 
 
@@ -280,7 +283,7 @@ def _project_offers(project, request, *, order_by=("-pk",)):
         for offer in project.offers
         .order_by(*order_by)
         .select_related("project__customer", "owned_by")
-        .prefetch_related("services", "headings", "linked_deals")
+        .prefetch_related("services", "headings", "project__deals")
     ]
 
 
@@ -317,9 +320,8 @@ class OfferFilter(DateRangeFilter):
     )
     without_deal: bool = Field(
         default=False,
-        description="Only offers which aren't linked to an open or accepted"
-        " deal, neither directly nor through their project, whose project has"
-        " no open or accepted deal and isn't internal; accepted ones count on their own in the accepted"
+        description="Only offers whose project has no open or accepted deal"
+        " and isn't internal; accepted ones count in full in the accepted"
         " deals report."
         " Requires the deals feature.",
     )
@@ -332,7 +334,7 @@ def offer_list_search(request, filters: Query[OfferFilter]):
     offers = (
         Offer.objects
         .select_related("project__customer", "owned_by")
-        .prefetch_related("services", "headings", "linked_deals")
+        .prefetch_related("services", "headings", "project__deals")
         .order_by("-pk")
     )
     if filters.project:
@@ -360,16 +362,11 @@ def offer_list_search(request, filters: Query[OfferFilter]):
                     "msg": _("Requires the deals feature."),
                 }
             ])
-        # Like offers_without_deal() of the accepted deals report: declined
-        # deals don't count, deals of the project or linking it directly
-        # cover its offers, internal projects have no deals
-        offers = (
-            offers
-            .exclude(linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-            .exclude(project__linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-            .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-            .exclude(project__type=Project.INTERNAL)
-        )
+        # Like the accepted deals report: declined deals don't count, internal
+        # projects have no deals
+        offers = offers.exclude(
+            project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED]
+        ).exclude(project__type=Project.INTERNAL)
     if filters.q:
         offers = offers.search(filters.q)
     offers = filter_date_range(offers, filters, "offered_on")

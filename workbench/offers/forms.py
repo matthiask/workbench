@@ -323,14 +323,9 @@ class OfferForm(PostalAddressSelectionForm):
             and "status" in self.changed_data
             and (
                 open_deals := list(
-                    Deal.objects
-                    .filter(
-                        Q(project=self.project)
-                        | Q(related_offers=self.instance.pk or 0),
-                        status=Deal.OPEN,
-                    )
-                    .distinct()
-                    .order_by("pk")
+                    Deal.objects.filter(
+                        project=self.project, status=Deal.OPEN
+                    ).order_by("pk")
                 )
             )
         ):

@@ -265,11 +265,7 @@ class CleanupTest(TestCase):
         """Offers of deals listed already don't need to be listed again"""
         user = factories.UserFactory.create()
         offer = factories.OfferFactory.create(owned_by=user)
-        deal = factories.DealFactory.create(owned_by=user)
-        deal.related_offers.add(offer)
-        # Deals of the offer's project likewise
-        of_project = factories.OfferFactory.create(owned_by=user)
-        factories.DealFactory.create(owned_by=user, project=of_project.project)
+        deal = factories.DealFactory.create(owned_by=user, project=offer.project)
         self.assertEqual(list(Offer.objects.maybe_actionable(user=user)), [])
 
         # The deal of somebody else isn't listed
@@ -279,49 +275,38 @@ class CleanupTest(TestCase):
 
     @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
     def test_deals_of_closed_projects(self):
-        """Open deals whose projects are all closed (e.g. after closing
-        declined their other offers) need a decision, also when they
+        """Open deals whose project is closed need a decision, also when they
         wouldn't be listed otherwise; they're listed once"""
         user = factories.UserFactory.create()
         closed = factories.ProjectFactory.create(closed_on=in_days(-1))
-        accepted = factories.OfferFactory.create(project=closed, status=Offer.ACCEPTED)
         stale = factories.DealFactory.create(
             owned_by=user,
             probability=Deal.LOW,
             decision_expected_on=in_days(-200),
+            project=closed,
         )
-        stale.related_offers.add(accepted)
-        # Projects linked directly count too
-        maintenance = factories.DealFactory.create(owned_by=user)
-        maintenance.related_projects.add(closed)
-        # Still something to win
-        running = factories.DealFactory.create(owned_by=user)
-        running.related_offers.add(factories.OfferFactory.create(status=Offer.OFFERED))
-        running.related_projects.add(closed)
-        # No projects at all
-        empty = factories.DealFactory.create(owned_by=user)
-        # The deal's project
         own = factories.DealFactory.create(owned_by=user, project=closed)
-        # The deal's open project decides, not its old links
-        decides = factories.DealFactory.create(
+        # Still something to win
+        running = factories.DealFactory.create(
             owned_by=user, project=factories.ProjectFactory.create()
         )
-        decides.related_projects.add(closed)
+        # No project at all
+        empty = factories.DealFactory.create(owned_by=user)
 
-        self.assertEqual(set(Deal.objects.projects_closed()), {stale, maintenance, own})
+        self.assertEqual(set(Deal.objects.projects_closed()), {stale, own})
         self.client.force_login(user)
         rows = {
             section["key"]: {item["object"] for item in section["items"]}
             for section in self.client.get("/cleanup/?user=-1").context["sections"]
         }
-        self.assertEqual(rows["deals-closed-projects"], {stale, maintenance, own})
-        self.assertEqual(rows["deals"], {running, empty, decides})
+        self.assertEqual(rows["deals-closed-projects"], {stale, own})
+        self.assertEqual(rows["deals"], {running, empty})
 
         # wb me and wb deals list them too
         deals = self.client.get("/api/me/overview/").json()["deals"]
         self.assertEqual(
             {deal["id"] for deal in deals},
-            {stale.pk, maintenance.pk, running.pk, empty.pk, own.pk, decides.pk},
+            {stale.pk, running.pk, empty.pk, own.pk},
         )
 
     def test_invoices_of_inactive_users(self):
@@ -558,7 +543,7 @@ class CleanupTest(TestCase):
         )
         service = factories.ServiceFactory.create(project=offer.project, offer=offer)
         other = factories.OfferFactory.create(owned_by=user)
-        factories.DealFactory.create(owned_by=user).related_offers.add(offer)
+        factories.DealFactory.create(owned_by=user, project=offer.project)
         self.assertEqual(list(work_started(user)), [])
 
         factories.LoggedHoursFactory.create(service=service, hours=2)
@@ -709,20 +694,14 @@ class CleanupTest(TestCase):
         offer.delete()
 
         # Open deals with their decision ahead too (closing them would decline
-        # the deal), like the task closing old projects, also when linking a
-        # service group
+        # the deal), like the task closing old projects
         deal = factories.DealFactory.create(
-            customer=project.customer, decision_expected_on=in_days(14)
+            customer=project.customer,
+            decision_expected_on=in_days(14),
+            project=project,
         )
-        deal.related_projects.add(project)
         self.assertEqual(ready_to_close(user), [])
-        deal.related_projects.clear()
-        group = factories.OfferFactory.create(
-            project=project, status=Offer.SERVICE_GROUP
-        )
-        deal.related_offers.add(group)
-        self.assertEqual(ready_to_close(user), [])
-        group.delete()
+        deal.delete()
         self.assertEqual(ready_to_close(user), [project])
 
         self.client.force_login(user)

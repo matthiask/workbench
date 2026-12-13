@@ -1675,16 +1675,12 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
 
     def test_deals(self):
-        """Projects and offers list their deals, projects also those linked
-        through an offer; null without the deals feature"""
+        """Projects and offers list the deals of the project; null without the
+        deals feature"""
         offer = factories.OfferFactory.create()
         project = offer.project
-        other = factories.OfferFactory.create(project=project)
-        direct = factories.DealFactory.create(title="Maintenance")
-        direct.related_projects.add(project)
-        through = factories.DealFactory.create(title="Relaunch")
-        through.related_offers.add(offer)
-        factories.DealFactory.create(title="Own", project=project)
+        factories.DealFactory.create(title="Maintenance", project=project)
+        own = factories.DealFactory.create(title="Own", project=project)
         factories.DealFactory.create()
         self.client.force_login(project.owned_by)
 
@@ -1692,14 +1688,12 @@ class ProjectsAPITest(TestCase):
             deals = self.client.get(url).json()["deals"]
             return None if deals is None else [deal["title"] for deal in deals]
 
+        self.assertEqual(titles(f"/api/projects/{project.pk}/"), ["Own", "Maintenance"])
         self.assertEqual(
-            titles(f"/api/projects/{project.pk}/"), ["Own", "Relaunch", "Maintenance"]
+            sorted(titles(f"/api/offers/{offer.pk}/")), ["Maintenance", "Own"]
         )
-        self.assertEqual(titles(f"/api/offers/{offer.pk}/"), ["Relaunch"])
-        self.assertEqual(titles(f"/api/offers/{other.pk}/"), [])
-        deal = self.client.get(f"/api/offers/{offer.pk}/").json()["deals"][0]
-        self.assertEqual(deal["status"], "open")
-        self.assertEqual(deal["code"], through.code)
+        deal = self.client.get(f"/api/offers/{offer.pk}/").json()["deals"]
+        self.assertEqual({row["code"]: row["status"] for row in deal}[own.code], "open")
 
         with override_settings(
             FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.DEALS: F.NEVER}

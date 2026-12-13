@@ -178,7 +178,7 @@ your own. After the user confirmed it:
     wb deals update <deal_id> --project <project_code> --dry-run
     wb deals update <deal_id> --project <project_code>
 
-From 2027 the accepted deals report counts the project's accepted offers
+The accepted deals report counts the project's accepted offers
 where they exceed its accepted deals, and waits for its open deals. A
 project of another customer (e.g. the deal is with an agency, the project
 with its client) warns; only add `--ignore-warning other-customer` if the

@@ -115,10 +115,9 @@ class DealsAPITest(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_delete(self):
-        """Deals are deleted like in the web interface, their offers stay"""
-        deal = factories.DealFactory.create(status=Deal.ACCEPTED)
+        """Deals are deleted like in the web interface, their project stays"""
         offer = factories.OfferFactory.create(status=Offer.ACCEPTED)
-        deal.related_offers.add(offer)
+        deal = factories.DealFactory.create(status=Deal.ACCEPTED, project=offer.project)
         self.client.force_login(deal.owned_by)
 
         # Accepted deals count in the reports, deleting them warns
@@ -128,7 +127,7 @@ class DealsAPITest(TestCase):
 
         ignore = "ignore_warnings=deal-accepted"
         response = self.client.delete(f"/api/deals/{deal.code}/?dry_run=true&{ignore}")
-        self.assertEqual(response.json()["related_offers"][0]["id"], offer.pk)
+        self.assertEqual(response.json()["project"]["id"], offer.project_id)
         self.assertTrue(Deal.objects.filter(pk=deal.pk).exists())
 
         response = self.client.delete(f"/api/deals/{deal.pk}/?{ignore}")
@@ -537,7 +536,6 @@ class DealsAPITest(TestCase):
     def test_status(self):
         """Deals are closed and reopened, their offers keep their status"""
         user = factories.UserFactory.create()
-        deal = factories.DealFactory.create(owned_by=user, probability=Deal.NORMAL)
         offer = factories.OfferFactory.create(
             title="Relaunch",
             postal_address="Customer\nStreet\nCity",
@@ -545,7 +543,9 @@ class DealsAPITest(TestCase):
             offered_on=dt.date.today(),
             valid_until=in_days(30),
         )
-        deal.related_offers.add(offer)
+        deal = factories.DealFactory.create(
+            owned_by=user, probability=Deal.NORMAL, project=offer.project
+        )
         factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
         factories.ClosingTypeFactory.create(title="Too expensive")
         self.client.force_login(user)

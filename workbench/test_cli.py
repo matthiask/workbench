@@ -3235,8 +3235,9 @@ planned_work:
     def test_show_deals(self):
         """Projects and offers show their deals"""
         offer = factories.OfferFactory.create(title="Phase 1")
-        deal = factories.DealFactory.create(title="Website relaunch")
-        deal.related_offers.add(offer)
+        deal = factories.DealFactory.create(
+            title="Website relaunch", project=offer.project
+        )
         for command in [
             ("projects", "show", offer.project.code),
             ("offers", "show", offer.code),

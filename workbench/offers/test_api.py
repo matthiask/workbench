@@ -634,17 +634,16 @@ class OffersAPITest(TestCase):
             ids(f"?customer={relaunch.project.customer_id}"), [relaunch.pk]
         )
         self.assertEqual(self.client.get("/api/offers/?status=nope").status_code, 422)
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(other)
+        deal = factories.DealFactory.create(project=other.project)
         self.assertEqual(ids("?without_deal=true"), [relaunch.pk])
         # Declined deals don't count, like in the accepted deals report
         deal.status = Deal.DECLINED
         deal.closed_on = dt.date.today()
         deal.save()
         self.assertEqual(ids("?without_deal=true"), [other.pk, relaunch.pk])
-        # Deals linking the project directly cover its offers, internal
-        # projects have no deals, like in the accepted deals report
-        factories.DealFactory.create().related_projects.add(relaunch.project)
+        # Deals of the project cover its offers, internal projects have no
+        # deals, like in the accepted deals report
+        factories.DealFactory.create(project=relaunch.project)
         self.assertEqual(ids("?without_deal=true"), [other.pk])
         other.project.type = Project.INTERNAL
         other.project.save()
@@ -962,22 +961,15 @@ class OfferServicesAPITest(TestCase):
         self.assertEqual(response.json()["total_excl_tax"], "2900.00")
 
     def test_accept_offer_of_open_deal(self):
-        """Accepting an offer whose deal (old link) or whose project's deal is
-        still open warns: the offer counts nowhere until the deal is closed"""
+        """Accepting an offer whose project's deal is still open warns: the
+        offer counts nowhere until the deal is closed"""
         today = dt.date.today()
         self.offer.status = Offer.OFFERED
         self.offer.offered_on = self.offer.valid_until = today
         self.offer.save()
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(self.offer)
-
-        response = self.patch({"status": "accepted"})
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertEqual([e["code"] for e in response.json()["detail"]], ["open-deal"])
-        self.assertIn(deal.code, response.content.decode())
-        deal.related_offers.clear()
         other = factories.DealFactory.create(project=self.offer.project)
         response = self.patch({"status": "accepted"})
+        self.assertEqual(response.status_code, 422, response.content)
         self.assertEqual([e["code"] for e in response.json()["detail"]], ["open-deal"])
         self.assertIn(other.code, response.content.decode())
         response = self.patch({"status": "accepted"}, ignore_warnings=["open-deal"])

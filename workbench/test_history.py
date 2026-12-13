@@ -232,48 +232,18 @@ class HistoryTest(TestCase):
         )
         self.assertContains(response, f"INSERT planning_externalwork {work.pk}")
 
-    def test_deal_links_history(self):
-        """Linking offers and projects to deals is logged, the history is
-        linked from both sides"""
-        offer = factories.OfferFactory.create()
-        deal = factories.DealFactory.create(customer=offer.project.customer)
+    def test_project_related_deals(self):
+        """The project's history links the history of its deals"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create(project=project)
         self.client.force_login(deal.owned_by)
-        deal.related_offers.add(offer)
-        deal.related_projects.add(offer.project)
-        self.assertEqual(deal.related_offers.get(), offer)
-        self.assertEqual(deal.related_projects.get(), offer.project)
 
-        response = self.client.get(f"/history/deals_deal/id/{deal.pk}/")
+        response = self.client.get(f"/history/projects_project/id/{project.pk}/")
         self.assertContains(
-            response, f'href="/history/deals_deal_related_offers/deal_id/{deal.pk}/"'
+            response, f'href="/history/deals_deal/project_id/{project.pk}/"'
         )
-        self.assertContains(
-            response,
-            f'href="/history/deals_deal_related_projects/deal_id/{deal.pk}/"',
-        )
-        response = self.client.get(f"/history/offers_offer/id/{offer.pk}/")
-        self.assertContains(
-            response,
-            f'href="/history/deals_deal_related_offers/offer_id/{offer.pk}/"',
-        )
-        response = self.client.get(f"/history/projects_project/id/{offer.project.pk}/")
-        self.assertContains(
-            response,
-            f'/history/deals_deal_related_projects/project_id/{offer.project.pk}/"',
-        )
-
-        response = self.client.get(
-            f"/history/deals_deal_related_offers/offer_id/{offer.pk}/"
-        )
-        self.assertContains(response, "INSERT deals_deal_related_offers")
-        self.assertContains(response, f'href="/history/deals_deal/id/{deal.pk}/"')
-
-        deal.related_offers.remove(offer)
-        self.assertEqual(deal.related_offers.count(), 0)
-        response = self.client.get(
-            f"/history/deals_deal_related_offers/deal_id/{deal.pk}/"
-        )
-        self.assertContains(response, "DELETE deals_deal_related_offers")
+        response = self.client.get(f"/history/deals_deal/project_id/{project.pk}/")
+        self.assertContains(response, f"INSERT deals_deal {deal.pk}")
 
     def test_nothing(self):
         """History modal of a PK without any history entries"""

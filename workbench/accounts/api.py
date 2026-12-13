@@ -189,7 +189,7 @@ def overview(request):
             for offer in Offer.objects
             .maybe_actionable(user=user)
             .select_related("project__customer")
-            .prefetch_related("services", "headings", "linked_deals")
+            .prefetch_related("services", "headings", "project__deals")
         ]
         if features[FEATURES.CONTROLLING]
         else None,

@@ -602,7 +602,7 @@ class ProjectForm(ModelForm):
         from workbench.projects.closing import deals_settled_by
 
         settled = offers_settled_by_closing(self.instance)
-        deals = deals_settled_by(settled, projects=[self.instance])
+        deals = deals_settled_by([self.instance])
         # Settled offers and declined deals get the closing date
         closed_on = data["closed_on"]
         if later := [
@@ -721,38 +721,26 @@ class ProjectForm(ModelForm):
         if closing:
             from workbench.projects.closing import deals_settled_by, decline_deals
 
-            settled = discard_offers_in_preparation(
+            discard_offers_in_preparation(
                 instance,
                 request=self.request,
                 delete_planned_work=self.cleaned_data.get("delete_planned_work"),
             )
-            if deals := decline_deals(
-                deals_settled_by(
-                    settled["discarded"] + settled["declined"], projects=[instance]
-                ),
-                instance.closed_on,
-            ):
+            if deals := decline_deals(deals_settled_by([instance]), instance.closed_on):
                 messages.info(
                     self.request,
-                    _(
-                        "Deals whose offers aren't pursued anymore have been declined: %(deals)s."
-                    )
+                    _("The project's open deals have been declined: %(deals)s.")
                     % {"deals": ", ".join(str(deal) for deal in deals)},
                 )
         from workbench.deals.models import ClosingType, Deal
 
         # Not by the closing date: correcting it doesn't move theirs
         if reopening and (
-            deals := Deal.objects
-            .filter(
-                Q(project=instance)
-                | Q(related_projects=instance)
-                | Q(related_offers__project=instance),
+            deals := Deal.objects.filter(
+                project=instance,
                 status=Deal.DECLINED,
                 closing_type__key=ClosingType.PROJECT_CLOSED,
-            )
-            .distinct()
-            .order_by("pk")
+            ).order_by("pk")
         ):
             messages.info(
                 self.request,
@@ -809,14 +797,11 @@ def add_delete_planned_work_field(form, project):
 
 def offers_settled_by_closing(project):
     """The offers ``discard_offers_in_preparation()`` discards or declines"""
-    from workbench.deals.models import Deal
     from workbench.offers.models import Offer
 
     return [
         offer
-        for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
-            linked_deals__status=Deal.ACCEPTED
-        )
+        for offer in project.offers.filter(status=Offer.IN_PREPARATION)
         if not ((last := offer.last_closed()) and last[0] == Offer.ACCEPTED)
     ]
 
@@ -828,16 +813,12 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
     are accepted again, other ones which have been sent before are
     declined. Returns them; the web interface (``request``) gets messages
     too."""
-    from workbench.deals.models import Deal
     from workbench.offers.models import Offer
 
     if delete_planned_work:
         delete_future_planned_work(project)
     discarded, declined, accepted = [], [], []
-    # Accepted deals take offers which keep their status, the deal counts
-    for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
-        linked_deals__status=Deal.ACCEPTED
-    ):
+    for offer in project.offers.filter(status=Offer.IN_PREPARATION):
         if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
             offer.status = Offer.ACCEPTED
             offer.closed_on = last[1]

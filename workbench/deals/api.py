@@ -18,7 +18,7 @@ from workbench.accounts.api_auth import user_auth
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.api_codes import by_id_or_code
-from workbench.api_keys import KEYS, DealProbability, DealStatus, OfferStatus, key
+from workbench.api_keys import KEYS, DealProbability, DealStatus, key
 from workbench.contacts.api import (
     OrganizationOut,
     PersonSummary,
@@ -79,13 +79,6 @@ class ValueOut(Schema):
     value: Decimal
 
 
-class RelatedOfferOut(Schema):
-    id: int
-    code: str
-    title: str
-    status: OfferStatus
-
-
 class ContributionOut(Schema):
     user: str
     weight: int
@@ -113,14 +106,8 @@ class DealOut(Schema):
     contributors: list[str]
     contributions: list[ContributionOut]
     project: ProjectSummary | None = Field(
-        description="The project the deal sells work on: from 2027 its accepted"
-        " offers count where they exceed its accepted deals."
-    )
-    related_offers: list[RelatedOfferOut] = Field(
-        description="Offers linked to old deals, read-only."
-    )
-    related_projects: list[ProjectSummary] = Field(
-        description="Projects linked to old deals, read-only."
+        description="The project the deal sells work on: its accepted offers"
+        " count where they exceed its accepted deals."
     )
     attributes: dict[str, str] = Field(
         description="Attribute by attribute group, like the input."
@@ -162,18 +149,6 @@ def deal_out(deal, request):
             key=lambda row: row["user"],
         ),
         "project": project_summary(deal.project, request) if deal.project else None,
-        "related_offers": [
-            {
-                "id": offer.id,
-                "code": offer.code,
-                "title": offer.title,
-                "status": key("offer_status", offer.status),
-            }
-            for offer in deal.related_offers.all()
-        ],
-        "related_projects": [
-            project_summary(project, request) for project in deal.related_projects.all()
-        ],
         "attributes": {
             attribute.group.title: attribute.title
             for attribute in sorted(
@@ -191,8 +166,6 @@ def with_related(deals):
         "values__type",
         "contributors",
         "contributions__user",
-        "related_offers__project",
-        "related_projects__customer",
         "attributes__group",
     )
 
