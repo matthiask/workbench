@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 18:47+0100\n"
+"POT-Creation-Date: 2026-12-13 20:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3030,6 +3030,10 @@ msgstr "Achtung! Das Rechnungsdatum liegt mehr als drei Monate in der Zukunft!"
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "Due date has to be after invoice date."
 msgstr "Fälligkeitsdatum muss später als Rechnungsdatum sein."
+
+#: workbench/invoices/forms.py
+msgid "A payment has been assigned to this invoice, it stays assigned to the cancelled invoice unless it's removed. Are you sure?"
+msgstr "Dieser Rechnung wurde eine Zahlung zugewiesen. Wenn die Zuweisung nicht entfernt wird, bleibt sie bei der stornierten Rechnung. Bist Du sicher?"
 
 #: workbench/invoices/forms.py
 msgid "Only sent invoices can be settled here."

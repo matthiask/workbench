@@ -2125,6 +2125,30 @@ class InvoicesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.SENT)
 
+        # Cancelling it warns too, the payment stays assigned
+        response = self.client.post(
+            invoice.urls["settle"],
+            {
+                "modal-status": Invoice.CANCELED,
+                "modal-closed_on": "",
+                "modal-payment_notice": "Duplicate",
+            },
+            headers=MODAL,
+        )
+        self.assertContains(response, 'value="has-payment"')
+        response = self.client.post(
+            invoice.urls["update"],
+            invoice_to_dict(
+                invoice,
+                status=Invoice.CANCELED,
+                payment_notice="Duplicate",
+                **{WarningsForm.ignore_warnings_id: ignore.replace(" has-payment", "")},
+            ),
+        )
+        self.assertContains(response, 'value="has-payment"')
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+
     def test_hand_over_sent_invoice(self):
         """Changing the owner of a sent invoice doesn't warn, other changes
         in the same submit still do"""

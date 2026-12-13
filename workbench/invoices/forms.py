@@ -376,6 +376,19 @@ def budget_transferred_error(invoice, *, status=None, down_payment_total=None):
     return None
 
 
+def cancel_with_payment_warning(form, invoice):
+    """Warning (``has-payment``) when cancelling an invoice with an assigned
+    payment"""
+    if CreditEntry.objects.filter(invoice=invoice).exists():
+        form.add_warning(
+            _(
+                "A payment has been assigned to this invoice, it stays assigned"
+                " to the cancelled invoice unless it's removed. Are you sure?"
+            ),
+            code="has-payment",
+        )
+
+
 @add_prefix("modal")
 class SettleInvoiceForm(ModelForm):
     """Marks a sent invoice as paid or cancelled with only the fields which
@@ -408,6 +421,8 @@ class SettleInvoiceForm(ModelForm):
             raise forms.ValidationError(_("Only sent invoices can be settled here."))
         if not data.get("closed_on"):
             data["closed_on"] = dt.date.today()
+        if data.get("status") == Invoice.CANCELED:
+            cancel_with_payment_warning(self, self.instance)
         if (status := data.get("status")) and (
             error := budget_transferred_error(self.instance, status=status)
         ):
@@ -1120,6 +1135,12 @@ class InvoiceForm(PostalAddressSelectionForm):
                 ),
                 code="has-payment",
             )
+        elif (
+            has_status
+            and data["status"] == Invoice.CANCELED
+            and self.instance._orig_status != Invoice.CANCELED
+        ):
+            cancel_with_payment_warning(self, self.instance)
 
         if (
             data.get("liable_to_vat")
