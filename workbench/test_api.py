@@ -12,7 +12,7 @@ from workbench.accounts.idempotency import request_hash
 from workbench.accounts.models import APIToken, IdempotencyKey
 from workbench.accounts.tasks import prune_idempotency_keys
 from workbench.api import api
-from workbench.logbook.models import Break
+from workbench.logbook.models import Break, LoggedHours
 from workbench.tools.validation import in_days
 
 
@@ -26,6 +26,39 @@ class APITest(TestCase):
         response = self.client.get("/api/openapi.json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["info"]["title"], "Workbench")
+
+    def test_unknown_query_parameters(self):
+        """Unknown query parameters are refused like unknown fields in bodies:
+        a misspelled dry_run would save, a misspelled filter return all"""
+        service = factories.ServiceFactory.create()
+        self.client.force_login(service.project.owned_by)
+        response = self.client.post(
+            "/api/logbook/hours/?dry-run=true",
+            {"service": service.pk, "hours": 1, "description": "Test"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"],
+            [
+                {
+                    "loc": ["query", "dry-run"],
+                    "msg": "Unknown query parameter.",
+                    "code": "unknown_parameter",
+                }
+            ],
+        )
+        self.assertFalse(LoggedHours.objects.exists())
+
+        response = self.client.get("/api/logbook/hours/?user=xy")
+        self.assertEqual(response.status_code, 422)
+
+        # Known ones, also of filters and pagination
+        user = service.project.owned_by.get_short_name()
+        response = self.client.get(
+            f"/api/logbook/hours/?rendered_by={user}&period=this-month&limit=5&offset=0"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
 
 
 class IdempotencyTest(TestCase):

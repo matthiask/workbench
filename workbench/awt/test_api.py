@@ -330,8 +330,9 @@ class AbsenceCreateAPITest(TestCase):
                     response.json()["detail"][0]["loc"], ["body", "data", "user"]
                 )
 
-    def test_create_ignores_web_parameters(self):
-        """The web form's ?replaces= doesn't delete absences through the API"""
+    def test_create_refuses_web_parameters(self):
+        """The web form's ?replaces= doesn't delete absences through the API,
+        it's refused"""
         user = factories.UserFactory.create()
         old = factories.AbsenceFactory.create(user=user, starts_on=weekday(), days=1)
         self.client.force_login(user)
@@ -345,7 +346,7 @@ class AbsenceCreateAPITest(TestCase):
             },
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.status_code, 422)
         self.assertTrue(Absence.objects.filter(pk=old.pk).exists())
 
     def test_long_absences(self):

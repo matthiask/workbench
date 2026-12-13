@@ -1,3 +1,4 @@
+from functools import wraps
 from itertools import islice
 
 from django.contrib.auth.decorators import login_required
@@ -6,7 +7,7 @@ from django.db.models import ProtectedError
 from django.http import Http404
 from django.utils.translation import gettext
 from ninja import NinjaAPI
-from ninja.errors import HttpError
+from ninja.errors import HttpError, ValidationError
 
 from workbench.accounts.api import router as accounts_router
 from workbench.accounts.api_auth import user_auth
@@ -80,7 +81,11 @@ once, repetitions within 24 hours get the stored response.
 
 Changes leave out the fields which aren't given. `""` empties text, null
 empties only fields which can be null (dates, numbers, related objects);
-null for text and yes/no fields is an error with the code `null`."""
+null for text and yes/no fields is an error with the code `null`.
+
+Unknown fields in bodies and unknown query parameters are errors (the
+latter with the code `unknown_parameter`), data under a wrong key isn't
+lost silently and a misspelled `dry_run` doesn't save."""
 
 
 class WorkbenchAPI(NinjaAPI):
@@ -121,6 +126,37 @@ def _error(request, message, status):
     return api.create_response(
         request, {"detail": [{"loc": [], "msg": message}]}, status=status
     )
+
+
+def reject_unknown_query_parameters(view_func):
+    """Unknown query parameters are refused like unknown fields in bodies
+    (``InputSchema``): a misspelled ``dry_run`` would save, a misspelled
+    filter return everything"""
+    operation = view_func._ninja_operation
+    known = {
+        name
+        for model in operation.models
+        if model.__ninja_param_source__ == "query"
+        for name in model.__ninja_flatten_map__
+    }
+
+    @wraps(view_func)
+    def view(request, *args, **kwargs):
+        if unknown := sorted(set(request.GET) - known):
+            raise ValidationError([
+                {
+                    "loc": ["query", name],
+                    "msg": gettext("Unknown query parameter."),
+                    "code": "unknown_parameter",
+                }
+                for name in unknown
+            ])
+        return view_func(request, *args, **kwargs)
+
+    return view
+
+
+api.add_decorator(reject_unknown_query_parameters)
 
 
 @api.exception_handler(HttpError)

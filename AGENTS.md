@@ -158,7 +158,10 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   grants key data and cash data. The test client skips CSRF checks, use
   `Client(enforce_csrf_checks=True)` to test them.
 - Request bodies derive from `InputSchema` (`workbench/tools/api.py`) and
-  reject unknown fields, so data under a wrong key isn't lost silently.
+  reject unknown fields, so data under a wrong key isn't lost silently;
+  unknown query parameters are refused too (`unknown_parameter`,
+  `reject_unknown_query_parameters()` in `workbench/api.py`), also the
+  web interface's (`?copy=`, `?replaces=`).
   `""` empties text; null only empties fields whose empty value is null
   (dates, numbers, related objects) and is refused elsewhere with the code
   `null` (`null_errors()`, also in `validate_form()`), not ignored or

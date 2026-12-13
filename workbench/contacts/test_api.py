@@ -688,13 +688,16 @@ class ContactsAPITest(TestCase):
             return [error.get("code") for error in response.json()["detail"]]
 
         for path, data in [
-            (f"phone-numbers/{phone.pk}", {"phone_number": "044 111 11 11"}),
-            (f"phone-numbers/{phone.pk}", {"phone_number": "079 123 45 67"}),
-            (f"email-addresses/{email.pk}", {"email": "Info@example.com"}),
+            (f"phone-numbers/{phone.pk}/", {"phone_number": "044 111 11 11"}),
+            (f"phone-numbers/{phone.pk}/", {"phone_number": "079 123 45 67"}),
+            (
+                f"email-addresses/{email.pk}/?ignore_warnings=email-in-use",
+                {"email": "Info@example.com"},
+            ),
         ]:
             with self.subTest(path=path, data=data):
                 response = self.client.patch(
-                    f"{base}/{path}/?ignore_warnings=email-in-use",
+                    f"{base}/{path}",
                     data,
                     content_type="application/json",
                 )

@@ -65,7 +65,7 @@ class APIKeysTest(TestCase):
         absence = factories.AbsenceFactory.create(user=user)
         [data] = self.client.get(
             "/api/absences/",
-            {"user": user.get_short_name(), "year": absence.starts_on.year},
+            {"user": user.get_short_name(), "period": absence.starts_on.year},
         ).json()["items"]
         self.assertEqual(data["reason"], absence.reason)
 

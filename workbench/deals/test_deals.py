@@ -814,8 +814,9 @@ class DealsTest(TestCase):
                 response = self.client.get(deal.urls["update"] + f"?{param}={pk}")
                 self.assertEqual(response.status_code, 200)
 
-    def test_status_api_ignores_the_query_string(self):
-        """The API takes the status from the body only"""
+    def test_status_api_refuses_the_query_string(self):
+        """The API takes the status from the body only, the web interface's
+        query parameter is refused"""
         deal = factories.DealFactory.create()
         factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
         self.client.force_login(deal.owned_by)
@@ -824,9 +825,10 @@ class DealsTest(TestCase):
             {"status": "accepted", "closing_type": "Won"},
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "unknown_parameter")
         deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.ACCEPTED)
+        self.assertEqual(deal.status, Deal.OPEN)
 
     def test_closed_deals_keep_their_closing_date(self):
         """Editing the closing of a closed deal keeps its date"""

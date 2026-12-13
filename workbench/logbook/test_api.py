@@ -317,7 +317,7 @@ class LogbookChangesAPITest(TestCase):
 
     def test_query_parameters_of_the_web_interface(self):
         """Query parameters only meant for the web interface's form (copying
-        entries, timestamps of the timer) are ignored"""
+        entries, timestamps of the timer) are refused"""
         entry = factories.LoggedHoursFactory.create(description="Original")
         service = factories.ServiceFactory.create()
         self.client.force_login(service.project.owned_by)
@@ -326,8 +326,11 @@ class LogbookChangesAPITest(TestCase):
             f"/api/logbook/hours/?copy={entry.pk}&detected_ends_at=2026-11-20T12:00:00",
             {"service": service.pk, "hours": 1, "description": "Test"},
         )
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["description"], "Test")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            {tuple(error["loc"]) for error in response.json()["detail"]},
+            {("query", "copy"), ("query", "detected_ends_at")},
+        )
         self.assertEqual(Timestamp.objects.count(), 0)
 
     def test_update_hours(self):
@@ -876,13 +879,12 @@ class BreaksAPITest(TestCase):
         response = post(data, "?dry_run=1&ignore_warnings=maybe-duplicate")
         self.assertEqual(response.status_code, 200, response.content)
 
-        # Query parameters of the timer are ignored, no timestamps
+        # Query parameters of the timer are refused, no timestamps
         response = post(
             {"day": in_days(-1).isoformat(), "starts_at": "15:00", "ends_at": "15:10"},
             "?detected_ends_at=2026-11-20T12:00:00",
         )
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["day"], in_days(-1).isoformat())
+        self.assertEqual(response.status_code, 422)
         self.assertEqual(Timestamp.objects.count(), 0)
 
         response = post({"day": "2010-01-01", "starts_at": "12:00", "ends_at": "13:00"})
