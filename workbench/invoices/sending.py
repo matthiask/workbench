@@ -61,10 +61,12 @@ def address(invoice, email):
 
 
 def fill(text, invoice):
-    """Replaces the placeholders with the values of the invoice"""
+    """Replaces the placeholders with the values of the invoice; the total of
+    credits is the amount credited, like in the proposal"""
+    is_credit = invoice.type == Invoice.CREDIT
     for placeholder, value in [
         ("{code}", invoice.code),
-        ("{total}", currency(invoice.total)),
+        ("{total}", currency(-invoice.total if is_credit else invoice.total)),
         ("{due_on}", local_date_format(invoice.due_on)),
         ("{service_period}", invoice.service_period or ""),
     ]:

@@ -19,6 +19,7 @@ from workbench import factories
 from workbench.accounts.features import F
 from workbench.contacts.models import Person
 from workbench.credit_control.models import CreditEntry
+from workbench.invoices import sending
 from workbench.invoices.models import Invoice
 from workbench.invoices.tasks import autodunning
 from workbench.logbook.models import LoggedHours
@@ -3793,6 +3794,11 @@ class InvoicesTest(TestCase):
         response = self.client.get(invoice.urls["send"], headers=headers)
         self.assertContains(response, f"unsere Rechnung {invoice.code}")
         self.assertNotContains(response, "zahlbar bis")
+
+    def test_fill_credit_total(self):
+        """{total} of credits is the amount credited, like in the proposal"""
+        credit = factories.InvoiceFactory.create(type=Invoice.CREDIT, subtotal=-100)
+        self.assertEqual(sending.fill("{total}", credit), currency(-credit.total))
 
     def test_send_salutation_and_failure(self):
         """The proposal uses the contact's salutation and Du or Sie only for
