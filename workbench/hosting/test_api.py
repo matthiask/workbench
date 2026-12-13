@@ -43,6 +43,13 @@ class HostingAPITest(TestCase):
         response = self.client.get("/api/hosting/servers/unknown/")
         self.assertEqual(response.status_code, 404)
 
+    def test_digit_titles(self):
+        """Servers are looked up by ID if the value is all digits (IDs win)"""
+        server = factories.ServerFactory.create(title="2024")
+        self.assertEqual(self.client.get("/api/hosting/servers/2024/").status_code, 404)
+        response = self.client.get(f"/api/hosting/servers/{server.pk}/")
+        self.assertEqual(response.json()["title"], "2024")
+
     def test_archive_server_with_active_sites(self):
         """Archiving a server with active sites warns like the web form"""
         site = factories.SiteFactory.create()

@@ -1258,6 +1258,13 @@ planned_work:
                 result = self.wb("planning", "work", "batch", *args)
                 self.assertEqual(result.exit_code, 1, result.output)
 
+    def test_planning_context(self):
+        """Everything needed to plan a project"""
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        result = self.wb("planning", "context", project.pk)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(json.loads(result.output)["project"]["code"], project.code)
+
     def test_planning_milestones(self):
         """Milestones are added, changed and deleted one by one"""
         project = factories.ProjectFactory.create(owned_by=self.user)
@@ -1941,6 +1948,14 @@ planned_work:
             "absences", "delete", absence.pk, "--ignore-warning", "absence-of-others"
         )
         self.assertEqual(result.exit_code, 0, result.output)
+
+    def test_people_context(self):
+        """The schema of people to create"""
+        result = self.wb("people", "context")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(
+            "salutation", json.loads(result.output)["import_schema"]["properties"]
+        )
 
     def test_people_duplicates(self):
         """Possible duplicates are listed in groups"""
