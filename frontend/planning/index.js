@@ -304,6 +304,15 @@ function Planning({ data: initialData }) {
             role="status"
           >
             {status.text}
+            {status.action ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-quiet ms-3"
+                onClick={status.action.onClick}
+              >
+                {status.action.label}
+              </button>
+            ) : null}
             {status.level === "info" ? null : (
               <button
                 type="button"

@@ -79,6 +79,10 @@ msgstr "%s Wochen"
 msgid "%sh per week"
 msgstr "%sh pro Woche"
 
+#: conf/strings.js planning/drag.js
+msgid "Ignore warnings"
+msgstr "Warnungen ignorieren"
+
 #: conf/strings.js planning/index.js
 msgid "(closed)"
 msgstr "(geschlossen)"

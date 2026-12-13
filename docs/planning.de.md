@@ -40,7 +40,8 @@ deine Installation sie eingeschaltet hat.
 - Ziehe einen Balken, um ihn zu verschieben, oder seine Enden, um ihn zu
   verlängern oder zu verkürzen. Das Total der Stunden bleibt gleich, die
   Stunden pro Woche ändern sich also. Änderungen werden sofort
-  gespeichert.
+  gespeichert; gibt es Warnungen (z.B. Wochen nach dem Meilenstein),
+  speichert «Warnungen ignorieren» sie trotzdem.
 - «Arbeit planen» im Menü einer Offerte oder Leistung auf der
   Projektseite füllt Titel, Bemerkungen und Stunden aus.
 - Im Formular sind die Wochen ein Kalender mit einer Zeile pro Monat:

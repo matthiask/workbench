@@ -35,7 +35,8 @@ Planning is available where your installation has enabled it.
   or click a single week: the form opens with those weeks.
 - Drag a bar to move it, or its edges to make it longer or shorter. The
   total hours stay the same, so the hours per week change. Changes are
-  saved right away.
+  saved right away; if there are warnings (e.g. weeks after the
+  milestone), "Ignore warnings" saves them anyway.
 - "Plan work" in the menu of an offer or a service on the project page
   fills in the title, notes and hours.
 - In the form, the weeks are a calendar with a row per month: drag across

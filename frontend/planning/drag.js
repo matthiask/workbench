@@ -195,10 +195,15 @@ export function usePlanningDrag({
     }
   }
 
-  const save = async (work, weeks) => {
+  const save = async (work, weeks, ignoreWarnings = []) => {
     setStatus({ text: gettext("Saving..."), level: "info" })
+    const query = ignoreWarnings.length
+      ? `?${new URLSearchParams(
+          ignoreWarnings.map((code) => ["ignore_warnings", code]),
+        )}`
+      : ""
     try {
-      const response = await fetch(`/api/planning/work/${work.id}/`, {
+      const response = await fetch(`/api/planning/work/${work.id}/${query}`, {
         method: "PATCH",
         credentials: "include",
         headers: {
@@ -210,6 +215,27 @@ export function usePlanningDrag({
       const result = await response.json()
       if (!response.ok) {
         const { detail } = result
+        // Only warnings (errors with a code which may be ignored), like the
+        // dialog's "Save anyway"
+        const codes = Array.isArray(detail)
+          ? detail.map((error) => error.code)
+          : []
+        if (
+          response.status === 422 &&
+          codes.length &&
+          codes.every((code) => code && !ignoreWarnings.includes(code))
+        ) {
+          setStatus({
+            text: detail.map((error) => error.msg).join(" "),
+            level: "warning",
+            action: {
+              label: gettext("Ignore warnings"),
+              onClick: () => save(work, weeks, [...ignoreWarnings, ...codes]),
+            },
+          })
+          setDrag(null)
+          return
+        }
         throw new Error(
           (Array.isArray(detail)
             ? detail.map((error) => error.msg).join(" ")
