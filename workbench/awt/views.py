@@ -189,7 +189,7 @@ def absence_calendar(request, form):
     users = form.users()
 
     absences = defaultdict(list)
-    cutoff = form.cutoff()
+    cutoff, until = form.date_range()
     # Working time corrections aren't absences anyone plans around, like in
     # the planning
     queryset = (
@@ -198,7 +198,7 @@ def absence_calendar(request, form):
         .exclude(reason=Absence.CORRECTION)
         .annotate(_ends_on=Coalesce("ends_on", "starts_on"))
         .filter(
-            starts_on__lte=cutoff + dt.timedelta(days=366),
+            starts_on__lte=until,
             _ends_on__gte=cutoff,
             user__in=users,
         )

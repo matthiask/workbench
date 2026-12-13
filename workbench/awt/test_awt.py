@@ -975,6 +975,36 @@ class AWTTest(TestCase):
         code(f"team={team.pk}")
         code("team=abc", status_code=302)
 
+    @travel("2026-12-13 12:00")
+    def test_absence_calendar_year(self):
+        """The calendar of a year shows the absences of that year, also those
+        of its last days"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(
+            year=2026, working_time_model=user.working_time_model
+        )
+        absences = [
+            Absence.objects.create(
+                user=user, starts_on=day, days=1, reason=Absence.VACATION
+            )
+            for day in [
+                dt.date(2025, 12, 30),
+                dt.date(2026, 6, 1),
+                dt.date(2026, 12, 31),
+            ]
+        ]
+        self.client.force_login(user)
+        response = self.client.get("/report/absence-calendar/?year=2026")
+        (person,) = [
+            person
+            for person in response.context["absences_data"]["absencesByPerson"]
+            if person["id"] == user.id
+        ]
+        self.assertEqual(
+            {absence["id"] for absence in person["absences"]},
+            {absences[1].id, absences[2].id},
+        )
+
     def test_absence_validation(self):
         """Test model validation of absences"""
         user = factories.UserFactory.create()

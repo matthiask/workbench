@@ -355,8 +355,10 @@ class CalendarFilterForm(Form):
             queryset = queryset.filter(teams=data.get("team"))
         return queryset
 
-    def cutoff(self):
+    def date_range(self):
+        """The year, or the twelve months from the previous week on"""
         year = self.cleaned_data["year"]
         if not year:
-            return monday() - dt.timedelta(days=7)
-        return monday(dt.date(int(year), 1, 1))
+            start = monday() - dt.timedelta(days=7)
+            return start, start + dt.timedelta(days=366)
+        return dt.date(int(year), 1, 1), dt.date(int(year), 12, 31)
