@@ -79,7 +79,9 @@ fields follow for sorting and filtering.
   outages).
   Archiving an organization offers to archive its people and warns about
   its open projects and deals, its external work on open projects, its
-  active sites and running recurring invoices; archiving its
+  active sites and running recurring invoices, and about its people who
+  are the contact of other customers' open projects and deals or running
+  recurring invoices; archiving its
   last person (or moving it to another organization, or merging it into a
   person of another organization) archives the organization too, unless it has open projects
   or deals, external work on open projects, active sites or running

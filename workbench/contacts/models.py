@@ -733,10 +733,14 @@ def person_in_use(person):
     )
 
 
-def person_archive_open_warning(person):
+def person_archive_open_warning(person, *, exclude_customer=None):
     """Warning (``archive-open``) when archiving the contact of open projects
-    and deals, like ``Organization.archive_open_warning()``, or None"""
-    projects, deals = person_open_projects_and_deals(person)
+    and deals, like ``Organization.archive_open_warning()``, or None; those
+    of ``exclude_customer`` are left out (archiving it warns about them)"""
+    projects, deals = (
+        queryset.exclude(customer=exclude_customer) if exclude_customer else queryset
+        for queryset in person_open_projects_and_deals(person)
+    )
     related = []
     if count := projects.count():
         related.append(

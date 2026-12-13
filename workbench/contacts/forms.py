@@ -428,6 +428,25 @@ class OrganizationForm(ModelForm):
                 self.add_warning(warning, code="archive-open")
             if warning := organization_outage_contact_warning(self.instance):
                 self.add_warning(warning, code="last-outage-contact")
+            # Its people are archived too: their own warnings, about other
+            # customers
+            for person in self.instance.people.active():
+                for code, warning in [
+                    (
+                        "archive-open",
+                        person_archive_open_warning(
+                            person, exclude_customer=self.instance
+                        ),
+                    ),
+                    (
+                        "archive-running",
+                        recurring_invoice_contact_warning(
+                            person, exclude_customer=self.instance
+                        ),
+                    ),
+                ]:
+                    if warning:
+                        self.add_warning(warning, code=code)
         return data
 
     def save(self, *, commit=True):
@@ -677,9 +696,10 @@ def last_outage_contact_warning(person):
     }
 
 
-def recurring_invoice_contact_warning(person):
+def recurring_invoice_contact_warning(person, *, exclude_customer=None):
     """Warning (``archive-running``) when archiving the contact of running
-    recurring invoices, their invoices keep going to them, or None"""
+    recurring invoices, their invoices keep going to them, or None; those of
+    ``exclude_customer`` are left out (archiving it warns about them)"""
     from workbench.invoices.models import RecurringInvoice
 
     if not (
@@ -687,6 +707,7 @@ def recurring_invoice_contact_warning(person):
             RecurringInvoice.objects
             .open()
             .filter(contact=person)
+            .exclude(customer=exclude_customer)
             .order_by("title")
             .values_list("title", flat=True)
         )

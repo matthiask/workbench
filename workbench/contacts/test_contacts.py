@@ -1982,6 +1982,41 @@ class ContactsTest(TestCase):
         organization.refresh_from_db()
         self.assertTrue(organization.is_archived)
 
+    def test_archive_organization_with_people_in_use(self):
+        """Archiving an organization warns about its people who are the
+        contact of other customers' open projects and deals or running
+        recurring invoices, like archiving them"""
+        agency = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=agency)
+        factories.ProjectFactory.create(contact=person)
+        recurring = factories.RecurringInvoiceFactory.create(
+            contact=person, starts_on=dt.date.today() - dt.timedelta(days=30)
+        )
+        self.client.force_login(person.primary_contact)
+
+        url = f"/api/contacts/organizations/{agency.pk}/"
+        response = self.client.patch(
+            f"{url}?ignore_warnings=archive-people",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            sorted(e["code"] for e in response.json()["detail"]),
+            ["archive-open", "archive-running"],
+        )
+        self.assertIn(recurring.title, response.content.decode())
+        person.refresh_from_db()
+        self.assertFalse(person.is_archived)
+
+        response = self.client.patch(
+            f"{url}?ignore_warnings=archive-people&ignore_warnings=archive-open"
+            "&ignore_warnings=archive-running",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_archive_organization_with_open_projects(self):
         """Archiving an organization warns about its open projects and deals
         and its external work on open projects, which keep it active"""

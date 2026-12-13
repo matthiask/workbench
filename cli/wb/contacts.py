@@ -324,8 +324,11 @@ def create_organization(
     "is_archived",
     default=None,
     help="Archiving warns about active people (archive-people), ignoring the"
-    " warning archives them too, and about active sites and running recurring"
-    " invoices (archive-running).",
+    " warning archives them too, about active sites and running recurring"
+    " invoices (archive-running), open projects and deals and external work"
+    " on open projects (archive-open), also those of its people with other"
+    " customers, and about the last contacts for outages of active sites"
+    " (last-outage-contact).",
 )
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @ignore_warnings_option
@@ -753,7 +756,12 @@ def show_person(person_id, as_json):
     " an empty string removes the person from their organization.",
 )
 @click.option(
-    "--archive/--unarchive", "is_archived", default=None, help="E.g. who left."
+    "--archive/--unarchive",
+    "is_archived",
+    default=None,
+    help="E.g. who left. Archiving the contact of open projects or deals"
+    " (archive-open), of running recurring invoices (archive-running) or the"
+    " last contact for outages of an active site (last-outage-contact) warns.",
 )
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @ignore_warnings_option
