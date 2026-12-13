@@ -63,7 +63,9 @@ are set in the service's own form on the project.
 
 The clean-up page lists offers sent or in preparation with logged hours
 on their services: the work started, so the offer has probably been
-accepted.
+accepted. Offers accepted before and put back into preparation for
+editing are accepted again there, proposing the date they were accepted
+on.
 
 "Set status" in the offer's menu on the project changes the status
 without opening the offer, asking only for the dates the new status needs

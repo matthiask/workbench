@@ -70,7 +70,9 @@ Projekt ein.
 
 Die Seite «Aufräumen» führt versandte Offerten und solche in
 Vorbereitung mit erfassten Stunden auf ihren Leistungen auf: Die Arbeit
-hat begonnen, die Offerte wurde also wohl akzeptiert.
+hat begonnen, die Offerte wurde also wohl akzeptiert. Offerten, die schon
+akzeptiert waren und zum Bearbeiten wieder in Vorbereitung sind, werden
+dort wieder akzeptiert, mit dem Datum, an dem sie akzeptiert wurden.
 
 «Status setzen» im Menü der Offerte beim Projekt ändert den Status, ohne
 die Offerte zu öffnen, und fragt nur nach den Daten, die der neue Status

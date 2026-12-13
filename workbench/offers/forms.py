@@ -625,6 +625,14 @@ class OfferSetStatusForm(OfferForm):
         for name in list(self.fields):
             if name not in keep:
                 self.fields.pop(name)
+        if (
+            "closed_on" in self.fields
+            and not self.instance.closed_on
+            and (last := self.instance.last_closed())
+            and last[0] == self.target_status
+        ):
+            # Accepted or declined again on the same date, e.g. after editing
+            self.initial["closed_on"] = last[1]
         if "offered_on" in self.fields:
             # Offers are usually valid for 60 days
             self.initial["offered_on"] = self.instance.offered_on or dt.date.today()

@@ -131,15 +131,26 @@ def _work_started(offer):
 
 def _offer(offer):
     url = offer.urls["set_status"]
-    statuses = (
-        [Offer.ACCEPTED, Offer.DECLINED]
-        if offer.status == Offer.OFFERED
+    note = ""
+    if offer.status == Offer.OFFERED:
+        statuses = [Offer.ACCEPTED, Offer.DECLINED]
+    elif (
+        offer.offered_on and (last := offer.last_closed()) and last[0] == Offer.ACCEPTED
+    ):
+        # Accepted before and put back into preparation for editing: the
+        # status dialog proposes the date it was accepted on
+        statuses = [Offer.ACCEPTED, Offer.DECLINED]
+        note = _("Last accepted on %s.") % local_date_format(last[1])
+    else:
         # Offers which have been sent are declined, not discarded
-        else [Offer.OFFERED, Offer.DECLINED if offer.offered_on else Offer.DISCARDED]
-    )
+        statuses = [
+            Offer.OFFERED,
+            Offer.DECLINED if offer.offered_on else Offer.DISCARDED,
+        ]
     labels = dict(Offer.STATUS_CHOICES)
     return item(
         offer,
+        note=note,
         actions=[
             action(labels[status], f"{url}?status={status}") for status in statuses
         ],

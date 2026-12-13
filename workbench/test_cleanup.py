@@ -29,7 +29,8 @@ from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import PlannedWork
 from workbench.projects.models import BudgetTransfer, InternalType, Project
-from workbench.tools.testing import html_mail
+from workbench.tools.formats import local_date_format
+from workbench.tools.testing import MODAL, html_mail
 from workbench.tools.validation import in_days, monday, month_range
 
 
@@ -169,6 +170,25 @@ class CleanupTest(TestCase):
             [a["url"] for a in _offer(offer)["actions"]],
             [f"{url}?status={Offer.OFFERED}", f"{url}?status={Offer.DECLINED}"],
         )
+
+        # Offers accepted before and put back into preparation for editing
+        # are accepted again, on the date they were accepted
+        offer.status = Offer.ACCEPTED
+        offer.valid_until = in_days(50)
+        offer.closed_on = in_days(-5)
+        offer.save()
+        offer.status = Offer.IN_PREPARATION
+        offer.closed_on = None
+        offer.save()
+        entry = _offer(offer)
+        self.assertEqual(
+            [a["url"] for a in entry["actions"]],
+            [f"{url}?status={Offer.ACCEPTED}", f"{url}?status={Offer.DECLINED}"],
+        )
+        self.assertIn(local_date_format(in_days(-5)), entry["note"])
+        self.client.force_login(offer.owned_by)
+        response = self.client.get(f"{url}?status={Offer.ACCEPTED}", headers=MODAL)
+        self.assertEqual(response.context["form"]["closed_on"].value(), in_days(-5))
 
     def test_order(self):
         """Deals by their expected decision, invoices overdue first"""
