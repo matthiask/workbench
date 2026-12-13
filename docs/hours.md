@@ -19,9 +19,10 @@ hours later.
 asks for the project first (<kbd>Ctrl-Shift-L</kbd> always asks). The
 form fills in:
 
-- **Hours**: the time since your latest activity of the day (logged
-  hours, the end of a break, a timestamp), rounded up to the next tenth
-  of an hour, if that's at most 12 hours.
+- **Hours**: the time since your latest activity (logged hours, the end
+  of a break, a timestamp), rounded up to the next tenth of an hour, if
+  that's at most 12 hours: also yesterday evening's, e.g. when working
+  through midnight.
 - **Service**: the service you logged on last in this project.
 
 A new project has no services yet: fill in "New service" in the same

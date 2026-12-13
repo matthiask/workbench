@@ -20,9 +20,10 @@ die Stunden später.
 fragt Workbench zuerst nach dem Projekt (<kbd>Ctrl-Shift-L</kbd> fragt
 immer). Das Formular füllt aus:
 
-- **Stunden**: die Zeit seit deiner letzten Aktivität des Tages
-  (erfasste Stunden, das Ende einer Pause, eine Zeitmarke), aufgerundet
-  auf die nächste Zehntelstunde, sofern es höchstens 12 Stunden sind.
+- **Stunden**: die Zeit seit deiner letzten Aktivität (erfasste
+  Stunden, das Ende einer Pause, eine Zeitmarke), aufgerundet auf die
+  nächste Zehntelstunde, sofern es höchstens 12 Stunden sind: auch die
+  vom Vorabend, z.B. wenn du über Mitternacht arbeitest.
 - **Leistung**: die Leistung, auf der du in diesem Projekt zuletzt
   erfasst hast.
 
