@@ -35,7 +35,7 @@ wählt **Verrechnung** die Quelle:
 
 - **gemäss Offerte**: die offerierten Stunden und Kosten. Vorgabe, wenn
   etwas offeriert wurde, die Offerte versendet und nicht abgelehnt ist
-  (oder die Leistung keine Offerte hat) und die Leistung noch nicht
+  (oder die Leistung keine Offerte hat oder zu einer Leistungsgruppe gehört) und die Leistung noch nicht
   verrechnet wurde (Leistungen ohne Offerte, die Budget einer
   akzeptierten Offerte freigeben, die Budget zurückbehält, verwenden
   standardmässig das Logbuch: Jene Offerte wurde verrechnet). Verknüpft

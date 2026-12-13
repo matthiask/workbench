@@ -252,7 +252,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   (`workbench/logbook/models.py`); everything about time (utilization,
   planning, budgets in hours) uses `hours`.
 - Services invoices: services default to the offer if something has been
-  offered (sent and not declined, or budgeted without offer), otherwise to
+  offered (sent and not declined, or budgeted without offer or in a service
+  group), otherwise to
   the logbook; invoicing the offer
   links the entries logged so far, later entries are the surplus. Services
   of sent or accepted offers only allow changing the external reference;

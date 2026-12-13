@@ -1479,7 +1479,7 @@ class CreateProjectInvoiceForm(InvoiceForm):
 
         def not_invoiced_offer(service):
             """Something offered (sent and not declined, or budgeted without
-            offer) which hasn't been invoiced yet"""
+            offer or in a service group) which hasn't been invoiced yet"""
             return bool(
                 service.id not in invoiced
                 and not service.is_declined

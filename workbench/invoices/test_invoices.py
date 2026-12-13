@@ -1024,7 +1024,8 @@ class InvoicesTest(TestCase):
 
     def test_services_of_offers_in_preparation_default_to_logbook(self):
         """Offers which haven't been sent haven't been offered: their
-        services default to the logbook"""
+        services default to the logbook; service groups are budgets like
+        services without offer"""
         project = factories.ProjectFactory.create()
         draft = factories.OfferFactory.create(
             project=project, status=Offer.IN_PREPARATION
@@ -1035,6 +1036,13 @@ class InvoicesTest(TestCase):
         )
         sent = factories.ServiceFactory.create(project=project, offer=offered, cost=100)
         without_offer = factories.ServiceFactory.create(project=project, cost=100)
+        in_group = factories.ServiceFactory.create(
+            project=project,
+            offer=factories.OfferFactory.create(
+                project=project, status=Offer.SERVICE_GROUP
+            ),
+            cost=100,
+        )
         self.client.force_login(project.owned_by)
 
         response = self.client.get(project.urls["createinvoice"] + "?type=services")
@@ -1042,6 +1050,7 @@ class InvoicesTest(TestCase):
         self.assertEqual(f[f"source_{in_draft.pk}"].value(), "logbook")
         self.assertEqual(f[f"source_{sent.pk}"].value(), "offer")
         self.assertEqual(f[f"source_{without_offer.pk}"].value(), "offer")
+        self.assertEqual(f[f"source_{in_group.pk}"].value(), "offer")
 
         # Offers put back into preparation for editing have been sent
         draft.offered_on = in_days(-10)
