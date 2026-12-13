@@ -190,31 +190,34 @@ CSV check ran only for the last report, the logbook links of hours per
 customer left out the period, the external work list ignored "provided
 by", user and team planning dropped milestones later in the range's last
 week, `wb` failed on server and site names with `#` or `?` (and crashed
-on unexpected redirects). Open, to decide:
+on unexpected redirects). Decided and done: merging organizations keeps
+a differing billing address in the notes, the hours reports accept
+`?hours=worked` in the web, the API and `wb` say which hours they show,
+the docs say that planning vs logbook with the hours for invoicing
+compares time with value. Decided, left alone: offers whose dates were
+cleared in preparation, employments cutting off others (below).
 
-- Offers accepted or declined before, put back into preparation with
-  their dates cleared, count as never sent: the clean-up offers
-  "Discarded" (`workbench/cleanup.py`, `_offer()`), `Offer.clean_fields()`
-  and `other_statuses()` allow discarding, closing discards offers
-  declined before, invoicing defaults their services to the logbook.
-  Closing already uses `last_closed()`.
-- An employment added inside an open-ended one cuts the open-ended one
-  off for good (`Employment.save()`): nothing covers the time after it,
-  without warning.
-- Merging organizations drops the duplicate's differing default billing
-  address (left out of the notes on purpose in a0661115a?).
-- Hours reports: `?hours=worked` works in the API only; `wb` tables
-  don't say which hours they show; planning vs logbook with the hours
-  for invoicing compares planned time with value (docs silent).
-- Untested risks: reassigning a single planned work (dialog, API,
-  import) or moving it by weeks doesn't warn about past weeks
-  (`past-weeks` is only in the batch); offers accepted before and put
-  back into preparation can be deleted without warning; `primary_contact`
-  and site owners who left can't be sent back unchanged through the API;
-  the ABSOLUTE vacation days override and the annual working time PDF's
-  holiday page have no tests of their own.
+Untested risks of round 40, open: reassigning a single planned work
+(dialog, API, import) or moving it by weeks doesn't warn about past
+weeks (`past-weeks` is only in the batch); offers accepted before and
+put back into preparation can be deleted without warning;
+`primary_contact` and site owners who left can't be sent back unchanged
+through the API; the ABSOLUTE vacation days override and the annual
+working time PDF's holiday page have no tests of their own.
 
 ## Decided
+
+### Round 40 (2026-12-13)
+
+- Offers accepted or declined before, put back into preparation with
+  their dates cleared, are treated as never sent (the clean-up may offer
+  "Discarded"): they aren't accepted anymore, and accepted offers are a
+  projection too, only paid invoices are hard money (left alone).
+- An employment added inside an open-ended one cuts the open-ended one
+  off for good, without warning: edits by personnel administration are
+  intentional (left alone).
+- Merging organizations keeps the duplicate's differing billing address
+  in the notes, like the other central details.
 
 ### Untested risks of rounds 36 to 39 (2026-12-13)
 
