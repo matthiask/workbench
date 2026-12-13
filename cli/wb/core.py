@@ -619,6 +619,11 @@ def request(method, path, *, optional=False, raw=False, **kwargs):
         )
     if not response.ok:
         terminate(f"{response.status_code}: {_error_message(response)}")
+    if 300 <= response.status_code < 400:
+        terminate(
+            f"{response.status_code}: Unexpected redirect to"
+            f" {response.headers.get('location')}"
+        )
     return response if raw else response.json()
 
 

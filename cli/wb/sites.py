@@ -1,5 +1,7 @@
 """Hosted sites"""
 
+from urllib.parse import quote
+
 import click
 
 from wb.core import (
@@ -24,6 +26,11 @@ from wb.core import (
 
 
 ROLES = ["outage", "it"]
+
+
+def _site_path(site):
+    """Names are free text, also with # or ?"""
+    return f"hosting/sites/{quote(str(site), safe='')}/"
 
 
 @cli.group(invoke_without_command=True)
@@ -168,7 +175,7 @@ def _echo_site(data):
 @click.option("--json", "as_json", is_flag=True)
 def show_site(site, as_json):
     """Show a site (ID or title) with its contacts and recurring invoices"""
-    data = request("GET", f"hosting/sites/{site}/")
+    data = request("GET", _site_path(site))
     echo_json(data) if as_json else _echo_site(data)
 
 
@@ -283,7 +290,7 @@ def update_site(
         terminate("Nothing to change.")
     data = request(
         "PATCH",
-        f"hosting/sites/{site}/",
+        _site_path(site),
         json=data,
         params=change_params(dry_run, ignore_warnings),
     )
@@ -306,7 +313,7 @@ def delete_site(site, ignore_warnings, dry_run, as_json):
     only lose their site; running ones warn."""
     data = request(
         "DELETE",
-        f"hosting/sites/{site}/",
+        _site_path(site),
         params=change_params(dry_run, ignore_warnings),
     )
     echo_deleted(data, _echo_site, what=data["title"], dry_run=dry_run, as_json=as_json)
@@ -333,7 +340,7 @@ def add_contact(site, person, role, dry_run, as_json):
     """Add a person (ID) as a contact of the site (ID or title)"""
     data = request(
         "POST",
-        f"hosting/sites/{site}/contacts/",
+        _site_path(site) + "contacts/",
         json={"person": person, "role": role},
         params={"dry_run": format_bool(dry_run)},
     )
@@ -362,7 +369,7 @@ def update_contact(site, contact, role, person, dry_run, as_json):
         terminate("Nothing to change.")
     data = request(
         "PATCH",
-        f"hosting/sites/{site}/contacts/{contact}/",
+        _site_path(site) + f"contacts/{contact}/",
         json=data,
         params=change_params(dry_run),
     )
@@ -386,7 +393,7 @@ def remove_contact(site, person, role, dry_run, as_json):
     """Remove a person (ID) from the contacts of the site (ID or title)"""
     data = request(
         "POST",
-        f"hosting/sites/{site}/contacts/remove/",
+        _site_path(site) + "contacts/remove/",
         json={"person": person, "role": role},
         params={"dry_run": format_bool(dry_run)},
     )

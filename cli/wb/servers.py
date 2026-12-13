@@ -1,5 +1,7 @@
 """Servers hosting sites"""
 
+from urllib.parse import quote
+
 import click
 
 from wb.core import (
@@ -20,6 +22,11 @@ from wb.core import (
     terminate,
     text_or_stdin,
 )
+
+
+def _server_path(server):
+    """Names are free text, also with # or ?"""
+    return f"hosting/servers/{quote(str(server), safe='')}/"
 
 
 @cli.group(invoke_without_command=True)
@@ -82,7 +89,7 @@ def _echo_server(data):
 def show_server(server, emails, as_json):
     """Show a server (ID or title) with the contacts for outages and
     maintenance of its active sites"""
-    data = request("GET", f"hosting/servers/{server}/")
+    data = request("GET", _server_path(server))
     if as_json:
         echo_json(data)
         return
@@ -154,7 +161,7 @@ def update_server(server, title, notes, is_archived, ignore_warnings, dry_run, a
         terminate("Nothing to change.")
     data = request(
         "PATCH",
-        f"hosting/servers/{server}/",
+        _server_path(server),
         json=data,
         params=change_params(dry_run, ignore_warnings),
     )
@@ -174,9 +181,7 @@ def delete_server(server, dry_run, as_json):
 
     Refused while it has sites, also archived ones; servers which aren't used
     anymore are archived instead (`wb servers update SERVER --archived`)."""
-    data = request(
-        "DELETE", f"hosting/servers/{server}/", params=change_params(dry_run)
-    )
+    data = request("DELETE", _server_path(server), params=change_params(dry_run))
     echo_deleted(
         data, _echo_server, what=data["title"], dry_run=dry_run, as_json=as_json
     )

@@ -3411,6 +3411,17 @@ planned_work:
         site.server.refresh_from_db()
         self.assertTrue(site.server.is_archived)
 
+    def test_server_titles_with_special_characters(self):
+        """Server titles are free text, also with # and ?"""
+        Server.objects.create(title="web #2")
+        Server.objects.create(title="old? box")
+        result = self.wb("servers", "show", "web #2")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("web #2", result.output)
+        result = self.wb("servers", "update", "old? box", "--notes", "Retired")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(Server.objects.get(title="old? box").notes, "Retired")
+
     def test_sites_contact_roles_and_delete(self):
         """Changing the role of a site contact, deleting sites and servers"""
         site = factories.SiteFactory.create(title="www.beispiel.ch")
