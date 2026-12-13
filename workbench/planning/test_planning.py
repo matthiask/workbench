@@ -1347,6 +1347,24 @@ class PlanningTest(TestCase):
         )
         self.assertEqual(len(list(work.ranges)), 1)
 
+    def test_external_work_list_filters_by_provider(self):
+        """The external work list filters by the organization providing it"""
+        project = factories.ProjectFactory.create()
+        printer = factories.OrganizationFactory.create(name="Druckerei Muster")
+        other = factories.OrganizationFactory.create(name="Beispiel AG")
+        for organization, title in [(printer, "Printing"), (other, "Translation")]:
+            ExternalWork.objects.create(
+                project=project,
+                provided_by=organization,
+                created_by=project.owned_by,
+                title=title,
+                weeks=[monday()],
+            )
+        self.client.force_login(project.owned_by)
+        response = self.client.get(f"/planning/externalwork/?provided_by={printer.pk}")
+        self.assertContains(response, "Printing")
+        self.assertNotContains(response, "Translation")
+
 
 class CapacityTest(TestCase):
     def test_capacity(self):

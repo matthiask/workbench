@@ -380,6 +380,8 @@ class ExternalWorkSearchForm(Form):
         data = self.cleaned_data
         if data.get("project"):
             queryset = queryset.filter(project=data.get("project"))
+        if data.get("provided_by"):
+            queryset = queryset.filter(provided_by=data.get("provided_by"))
         return queryset.select_related(
             "provided_by",
             "project__owned_by",
