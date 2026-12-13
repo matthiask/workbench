@@ -957,7 +957,8 @@ ADDRESS_FIELDS = (
 
 def organization_postal_addresses(organization, *, exclude_person=None):
     """Distinct postal addresses of the organization's active people, those
-    of most people first, without those ``exclude_person`` has already
+    of most people first, without private addresses (e.g. Home) and those
+    ``exclude_person`` has already
 
     Returns dicts with the ``fields`` of ``ADDRESS_FIELDS``, the ``type``,
     the address on one ``line``, the ``people`` who have it (and their
@@ -966,6 +967,8 @@ def organization_postal_addresses(organization, *, exclude_person=None):
     for address in (
         PostalAddress.objects
         .filter(person__organization=organization, person__is_archived=False)
+        # Private addresses aren't the organization's
+        .exclude(type__iregex=HOME_TYPE.pattern)
         .select_related("person")
         .order_by("person__given_name", "person__family_name", "position", "pk")
     ):

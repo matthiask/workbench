@@ -13,7 +13,9 @@ organizations; for a private person create an organization and tick
   them too, they can't be added to the people.
 - A person's phone numbers, email addresses and postal addresses can be
   added once the person has been saved. "Copy from colleague" takes over
-  a colleague's address. A "Home" address leaves out the organization.
+  a colleague's address. A "Home" address leaves out the organization
+  and isn't one of the organization's addresses (copying, changing an
+  address for its people).
   An email address which another person or another organization (as its
   central address) uses already is a warning; a person has each email
   address and phone number only once.

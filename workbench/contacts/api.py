@@ -539,8 +539,8 @@ class OrganizationDetail(OrganizationOut):
     groups: list[str]
     people: list[PersonSummary]
     postal_addresses: list[OrganizationPostalAddressOut] = Field(
-        description="The distinct postal addresses of the active people, those of"
-        " most people first"
+        description="The distinct postal addresses of the active people without"
+        " private ones (e.g. Home), those of most people first"
     )
 
 

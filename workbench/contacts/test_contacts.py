@@ -2004,7 +2004,7 @@ class ContactsTest(TestCase):
 
     def test_copy_postal_address_from_colleague(self):
         """The person form offers the distinct addresses of active colleagues
-        which the person doesn't have yet"""
+        which the person doesn't have yet, not their private addresses"""
         organization = factories.OrganizationFactory.create()
         person, colleague, other, archived = (
             factories.PersonFactory.create(
@@ -2020,7 +2020,9 @@ class ContactsTest(TestCase):
         address = {"street": "Hauptstrasse", "postal_code": "8000", "city": "Zürich"}
         person.postaladdresses.create(**address, house_number="1")
         colleague.postaladdresses.create(**address, house_number="1")
-        colleague.postaladdresses.create(**address, house_number="2", type="Home")
+        colleague.postaladdresses.create(**address, house_number="2")
+        colleague.postaladdresses.create(**address, house_number="4", type="Home")
+        colleague.postaladdresses.create(**address, house_number="5", type="Privat")
         other.postaladdresses.create(**address, house_number=" 2 ")
         archived.postaladdresses.create(**address, house_number="3")
 
@@ -2030,7 +2032,8 @@ class ContactsTest(TestCase):
         self.assertContains(response, "Hauptstrasse 2, 8000 Zürich")
         self.assertContains(response, "Bea Nachname, Carl Nachname")
         self.assertContains(response, "&quot;house_number&quot;: &quot;2&quot;")
-        self.assertContains(response, "&quot;type&quot;: &quot;Home&quot;")
+        self.assertNotContains(response, "Hauptstrasse 4")
+        self.assertNotContains(response, "Hauptstrasse 5")
         self.assertNotContains(response, "Hauptstrasse 1,")
         self.assertNotContains(response, "Hauptstrasse 3")
 
@@ -2097,7 +2100,6 @@ class ContactsTest(TestCase):
                 (anna, "Work", "Neuweg", "Zürich"),
                 (bea, "Office", "Neuweg", "Zürich"),
                 (carl, "Work", "Altweg", "Zürich"),
-                (carl, "Home", "Altweg", "Bern"),
             ],
         )
         self.assertEqual(list(Person.objects.search("Neuweg")), [anna, bea])

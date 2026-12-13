@@ -2661,13 +2661,13 @@ planned_work:
         result = self.wb("organizations", "show", organization.pk)
         self.assertIn("Altweg 2, 8000 Zürich", result.output)
         self.assertIn(f"Bea Nachname ({bea.pk})", result.output)
-        # The types show which addresses are private
+        # Private addresses aren't the organization's
         result = self.wb("organizations", "show", other.pk)
-        self.assertRegex(result.output, r"Heimweg.*Privat")
+        self.assertNotIn("Heimweg", result.output)
         data = json.loads(self.wb("organizations", "show", other.pk, "--json").output)
         self.assertEqual(
             {a["street"]: a["types"] for a in data["postal_addresses"]},
-            {"Altweg": ["Work"], "Heimweg": ["Privat"]},
+            {"Altweg": ["Work"]},
         )
 
         change = [
