@@ -45,7 +45,8 @@ class WrappedTest(TestCase):
         self.assertEqual(wrapped.longest_streak([]), 0)
 
     def test_personal(self):
-        """Internal projects aren't the customers or the loyal project"""
+        """Internal projects aren't the customers, the loyal project or what
+        makes a buddy"""
         user = factories.UserFactory.create()
         buddy = factories.UserFactory.create()
         project = factories.ProjectFactory.create()
@@ -78,6 +79,15 @@ class WrappedTest(TestCase):
         factories.LoggedHoursFactory.create(
             rendered_by=buddy, rendered_on=dt.date(2026, 5, 1), service=service
         )
+        # Logging more on the internal project doesn't make a buddy
+        colleague = factories.UserFactory.create()
+        for _i in range(3):
+            factories.LoggedHoursFactory.create(
+                rendered_by=colleague,
+                rendered_on=dt.date(2026, 5, 1),
+                service=internal_service,
+                hours=Decimal("0.0"),
+            )
         # Another year
         factories.LoggedHoursFactory.create(
             rendered_by=user, rendered_on=dt.date(2025, 12, 31), service=service
@@ -112,7 +122,7 @@ class WrappedTest(TestCase):
 
         team = wrapped.team(2026)
         self.assertEqual(team["hours"], Decimal("6.5"))
-        self.assertEqual(team["people"], 2)
+        self.assertEqual(team["people"], 3)
 
         sayings = wrapped.sayings(stats, 2026, seed="x")
         self.assertEqual(sayings, wrapped.sayings(stats, 2026, seed="x"))

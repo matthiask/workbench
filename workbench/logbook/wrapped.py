@@ -475,10 +475,12 @@ def loyal_project(project_weeks, projects, project_info):
 
 
 def buddy(user, year, projects):
-    """The colleague sharing the most projects, weighted by their entries"""
+    """The colleague sharing the most projects, weighted by their entries;
+    internal projects are shared by everyone, they don't count"""
     others = (
         LoggedHours.objects
         .filter(rendered_on__year=year, service__project__in=projects)
+        .exclude(service__project__type=Project.INTERNAL)
         .exclude(rendered_by=user)
         .filter(rendered_by__is_active=True)
         .values("rendered_by")

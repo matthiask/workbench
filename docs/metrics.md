@@ -956,7 +956,7 @@ Code: `workbench/management/commands/workload.py`.
 - Most chopped-up day: the weekday with the most entries per day with entries (bars relative to it), the calmest day the one with the fewest, of the weekdays Monday to Friday worked at least five times (`calm_weekday()`).
 - Logging habits use `created_at` in Zurich time: the most frequent hour, the largest delay in days (shown from 7 days). Streak: the longest run of weekdays with entries, weekends neither count nor break it.
 - Soul animal, the first rule which applies (`ANIMALS`): squirrel (≥ 30% logged three or more days later), owl (≥ 15% logged from 19 to 5 o'clock), rooster (≥ 10% from 5 to 8 o'clock), beaver (≥ 35% of the entries on one project, internal ones included), hummingbird (≥ 6.5 projects per day with entries), ant (streak ≥ 30), else dolphin.
-- Buddy: the active user with entries on the most of the person's projects in the year (ties: more entries).
+- Buddy: the active user with entries on the most of the person's projects in the year (ties: more entries), internal projects left out (everyone shares them).
 - Team: hours of everyone, the number of people and the three most frequent words.
 - Sayings for the next year are templates filled with these facts, shuffled with the user and the year as seed.
 
