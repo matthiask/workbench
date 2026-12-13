@@ -961,6 +961,30 @@ class ContactsAPITest(TestCase):
             # Unchanged names aren't checked again
             self.assertEqual(patch(url, data).status_code, 200)
 
+    def test_rename_to_archived_namesakes(self):
+        """Renaming to the name of an archived person or organization warns
+        too, like creating them: rather unarchive it"""
+        factories.PersonFactory.create(
+            given_name="Hans", family_name="Muster", is_archived=True
+        )
+        factories.OrganizationFactory.create(name="Beispiel AG", is_archived=True)
+        person = factories.PersonFactory.create(given_name="Hans", family_name="M")
+        organization = factories.OrganizationFactory.create(name="Beispiel")
+        self.client.force_login(factories.UserFactory.create())
+        for url, data in [
+            (f"/api/contacts/people/{person.pk}/", {"family_name": "Muster"}),
+            (
+                f"/api/contacts/organizations/{organization.pk}/",
+                {"name": "Beispiel AG"},
+            ),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.patch(url, data, content_type="application/json")
+                self.assertEqual(response.status_code, 422, response.content)
+                (error,) = response.json()["detail"]
+                self.assertEqual(error["code"], "duplicate-name")
+                self.assertIn("archived", error["msg"])
+
     def test_organization_primary_contact_who_left(self):
         """Organizations get active primary contacts, also in crafted web
         requests (people may be assigned to someone who left)"""

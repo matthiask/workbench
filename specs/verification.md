@@ -138,9 +138,6 @@ deactivated users from old data keep counting (worth a query on the data
 copy), the changes mail lists entries entered by one person and deleted
 by another within the hour, the planning's "inactive users" filter,
 `wb organizations update --archive` doesn't name all its warnings.
-Possible decisions, not asked yet: correcting only a payment's total
-leaves the old amount in the payment notice; renaming a contact to an
-archived namesake doesn't warn (creating refuses it).
 
 ## Decided
 
@@ -160,6 +157,10 @@ archived namesake doesn't warn (creating refuses it).
 - The workload report stays a monthly approximation (holidays and
   capacity by the month's average employment percentage), the docs say
   so.
+- Correcting only a payment's total leaves the old amount in the payment
+  notice: it never happens.
+- Renaming people and organizations to the name of an archived one warns
+  (`duplicate-name`) like active ones, the message says to unarchive.
 
 ### Round 35 (2026-12-13)
 

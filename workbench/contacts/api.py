@@ -616,16 +616,24 @@ class OrganizationPatch(InputSchema):
 
 
 def _duplicate_name_warnings(duplicates, ignore_warnings):
-    """Renaming to the name of someone else is a warning, the API rejects
-    creating duplicates; returns the errors"""
+    """Renaming to the name of someone else is a warning, also of archived
+    ones (rather unarchive them), the API rejects creating duplicates;
+    returns the errors"""
     if "duplicate-name" in ignore_warnings:
         return []
     return [
         {
             "loc": ["body", "data"],
-            "msg": _(
-                "%(name)s (ID %(id)s) has the same name. Merge them if they are"
-                " the same."
+            "msg": (
+                _(
+                    "%(name)s (ID %(id)s) has the same name and has been"
+                    " archived. Unarchive and merge them if they are the same."
+                )
+                if duplicate.is_archived
+                else _(
+                    "%(name)s (ID %(id)s) has the same name. Merge them if they"
+                    " are the same."
+                )
             )
             % {
                 "name": getattr(duplicate, "name_with_organization", None)
@@ -656,7 +664,8 @@ def organization_update(
     """Change the name, the notes, the primary contact, the email addresses,
     the phone number, the billing address and the groups of an organization
     or archive it, with the rules of the organization form. The name of
-    another active organization is a warning (``duplicate-name``). Archiving warns
+    another organization, also an archived one, is a warning
+    (``duplicate-name``). Archiving warns
     about active people (`archive-people`), ignoring the warning archives them
     too, about active sites and running recurring invoices
     (`archive-running`), about open projects and deals and external work on
@@ -681,10 +690,7 @@ def organization_update(
         )
     if (name := (patch.get("name") or "").strip()) and name != organization.name:
         if warnings := _duplicate_name_warnings(
-            Organization.objects
-            .active()
-            .filter(name__iexact=name)
-            .exclude(pk=organization.pk),
+            Organization.objects.filter(name__iexact=name).exclude(pk=organization.pk),
             ignore_warnings,
         ):
             raise ValidationError(warnings)
@@ -1659,7 +1665,6 @@ def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
         warnings.extend(
             _duplicate_name_warnings(
                 Person.objects
-                .active()
                 .filter(
                     given_name__iexact=person.given_name,
                     family_name__iexact=person.family_name,

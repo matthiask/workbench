@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:13+0100\n"
+"POT-Creation-Date: 2026-12-13 15:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1399,6 +1399,11 @@ msgstr "Unbekannte:r Mitarbeiter:in %r."
 #, python-format
 msgid "Unknown group %r."
 msgstr "Unbekannte Gruppe %r."
+
+#: workbench/contacts/api.py
+#, python-format
+msgid "%(name)s (ID %(id)s) has the same name and has been archived. Unarchive and merge them if they are the same."
+msgstr "%(name)s (ID %(id)s) hat denselben Namen und wurde archiviert. Falls es dieselben sind, aus dem Archiv holen und zusammenführen."
 
 #: workbench/contacts/api.py
 #, python-format
