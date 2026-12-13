@@ -66,7 +66,8 @@ fields follow for sorting and filtering.
   details and groups to the contact kept. The details of the person kept
   stay first, the moved ones follow; the organization's central details
   aren't moved to its people. Notes are combined, central details of the
-  duplicate which differ from those kept go into the notes. "Possible duplicates" on the
+  duplicate which differ from those kept (email addresses, phone number,
+  billing address) go into the notes. "Possible duplicates" on the
   lists and on people finds candidates.
 - **Archive** contacts which aren't needed anymore: they stay with their
   history but aren't offered for new projects, deals and invoices. The

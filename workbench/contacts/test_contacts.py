@@ -2347,6 +2347,18 @@ class ContactsTest(TestCase):
             ),
         )
 
+        # Also the billing address
+        keep = factories.OrganizationFactory.create(
+            default_billing_address="Beispiel AG\nMusterweg 1\n8000 Zürich"
+        )
+        duplicate = factories.OrganizationFactory.create(
+            default_billing_address="Beispiel AG\nPostfach\n3000 Bern"
+        )
+        merge_organizations(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertIn("Beispiel AG\nMusterweg 1", keep.default_billing_address)
+        self.assertIn("Postfach\n3000 Bern", keep.notes)
+
     def test_merge_into_archived_organization(self):
         """Merging active people or open projects into an archived organization
         unarchives it"""

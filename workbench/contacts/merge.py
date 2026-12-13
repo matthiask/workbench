@@ -121,11 +121,7 @@ def merge_organizations(*, duplicate, keep):
                 setattr(keep, field, value)
                 changed = True
                 central = central or field != "default_billing_address"
-            elif (
-                value
-                and value != getattr(keep, field)
-                and field != ("default_billing_address")
-            ):
+            elif value and value != getattr(keep, field):
                 # Differing central details aren't lost
                 label = capfirst(Organization._meta.get_field(field).verbose_name)
                 notes.append(f"{label}: {value}")

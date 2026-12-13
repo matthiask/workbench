@@ -71,7 +71,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   Kontakt. Die Angaben der behaltenen Person bleiben vorne, die
   verschobenen folgen; die zentralen Angaben der Organisation gehen nicht
   an ihre Personen. Bemerkungen werden zusammengefügt, abweichende
-  zentrale Angaben des Duplikats kommen in die Bemerkungen. «Mögliche Duplikate» auf den Listen und bei Personen findet
+  zentrale Angaben des Duplikats (E-Mail-Adressen, Telefonnummer,
+  Rechnungsadresse) kommen in die Bemerkungen. «Mögliche Duplikate» auf den Listen und bei Personen findet
   Kandidaten.
 - **Archiviere** Kontakte, die nicht mehr gebraucht werden: Sie bleiben
   mit ihrer Geschichte erhalten, werden aber für neue Projekte, Geschäfte
