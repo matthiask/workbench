@@ -1050,6 +1050,25 @@ class InvoicesTest(TestCase):
         f = response.context["form"]
         self.assertEqual(f[f"source_{in_draft.pk}"].value(), "offer")
 
+    def test_invoice_offer_in_preparation(self):
+        """Invoicing an offer which hasn't been sent preselects the services
+        with something logged, the others have nothing to invoice"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        logged = factories.ServiceFactory.create(project=project, offer=offer, cost=100)
+        factories.LoggedCostFactory.create(service=logged, cost=50)
+        nothing = factories.ServiceFactory.create(
+            project=project, offer=offer, cost=100
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(
+            project.urls["createinvoice"] + f"?type=services&offer={offer.pk}"
+        )
+        f = response.context["form"]
+        self.assertEqual(f[f"source_{nothing.pk}"].value(), "logbook")
+        self.assertEqual(f["selected_services"].value(), [logged.pk])
+
     def test_create_service_invoice_for_one_offer(self):
         """The menu of an offer creates invoices with its title, description and
         services with something to invoice, each with its default source"""

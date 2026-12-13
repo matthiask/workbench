@@ -1458,19 +1458,6 @@ class CreateProjectInvoiceForm(InvoiceForm):
         def has_open_entries(row):
             return bool(row["not_archived"] or row["not_archived_logged_hours"])
 
-        def not_invoiced_offer(row):
-            service = row["service"]
-            return bool(
-                service.id not in invoiced
-                and not service.is_declined
-                and (service.effort_hours or service.cost)
-            )
-
-        # Services without offer release accepted budget retainers, the
-        # retainer's services invoice that budget as offered
-        releases_retainer = self.project.offers.filter(
-            is_budget_retainer=True, status=Offer.ACCEPTED
-        ).exists()
         # Offers which haven't been sent haven't been offered; offers put
         # back into preparation for editing keep their offered on date
         in_preparation = set(
@@ -1479,18 +1466,30 @@ class CreateProjectInvoiceForm(InvoiceForm):
             ).values_list("id", flat=True)
         )
 
+        def not_invoiced_offer(service):
+            """Something offered (sent and not declined, or budgeted without
+            offer) which hasn't been invoiced yet"""
+            return bool(
+                service.id not in invoiced
+                and not service.is_declined
+                and service.offer_id not in in_preparation
+                and (service.effort_hours or service.cost)
+            )
+
+        # Services without offer release accepted budget retainers, the
+        # retainer's services invoice that budget as offered
+        releases_retainer = self.project.offers.filter(
+            is_budget_retainer=True, status=Offer.ACCEPTED
+        ).exists()
+
         def default_source(service):
             """Services which have been invoiced are invoiced as logged (after
             invoicing the offer everything logged afterwards is the surplus),
             others as offered if something has been offered (sent and not
             declined, or budgeted without offer), except for services
             releasing a budget retainer"""
-            if (
-                service.id not in invoiced
-                and not service.is_declined
-                and service.offer_id not in in_preparation
-                and (service.effort_hours or service.cost)
-                and not (releases_retainer and not service.offer_id)
+            if not_invoiced_offer(service) and not (
+                releases_retainer and not service.offer_id
             ):
                 return Invoice.OFFER
             return Invoice.LOGBOOK
@@ -1515,7 +1514,7 @@ class CreateProjectInvoiceForm(InvoiceForm):
                 row["service"].id
                 for row in rows
                 if (not self.offer or offer == self.offer)
-                and (has_open_entries(row) or not_invoiced_offer(row))
+                and (has_open_entries(row) or not_invoiced_offer(row["service"]))
             }
             if self.offer and offer == self.offer:
                 # Optional services haven't been ordered, unless work has
@@ -1524,7 +1523,10 @@ class CreateProjectInvoiceForm(InvoiceForm):
                     row["service"].id
                     for row in rows
                     if has_open_entries(row)
-                    or (not_invoiced_offer(row) and not row["service"].is_optional)
+                    or (
+                        not_invoiced_offer(row["service"])
+                        and not row["service"].is_optional
+                    )
                 ]
 
             choices.append((
