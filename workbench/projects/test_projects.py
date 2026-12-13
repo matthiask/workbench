@@ -762,6 +762,33 @@ class ProjectsTest(TestCase):
         self.assertEqual(project.customer, new_org)
         self.assertEqual(invoice.customer, new_org)
 
+    def test_customer_update_with_deals(self):
+        """Changing the customer of a project with deals warns, its deals
+        keep their customer"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create(
+            project=project, customer=project.customer, title="Relaunch"
+        )
+        self.client.force_login(project.owned_by)
+        new_org = factories.OrganizationFactory.create()
+        data = {
+            "customer": new_org.id,
+            "contact": factories.PersonFactory.create(organization=new_org).pk,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "type": project.type,
+        }
+        response = self.client.post(project.urls["update"], data)
+        self.assertContains(response, 'value="customer-update-but-deals"')
+        self.assertContains(response, "Relaunch")
+        response = self.client.post(
+            project.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "customer-update-but-deals"},
+        )
+        self.assertRedirects(response, project.urls["detail"])
+        deal.refresh_from_db()
+        self.assertNotEqual(deal.customer, new_org)
+
     def test_customer_and_title_update_search(self):
         """Invoices and offers are found by the new customer and title of
         their project"""

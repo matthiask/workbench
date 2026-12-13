@@ -455,6 +455,26 @@ class ProjectForm(ModelForm):
                 ),
                 code="customer-update-but-already-invoices",
             )
+        if (
+            "customer" in self.changed_data
+            and self.instance.pk
+            and (
+                titles := [
+                    str(deal)
+                    for deal in self.instance.deals.exclude(
+                        customer=data.get("customer")
+                    ).select_related("owned_by")
+                ]
+            )
+        ):
+            self.add_warning(
+                _(
+                    "The deals of this project keep their customer: %s. Change"
+                    " them separately if they should move too."
+                )
+                % ", ".join(titles),
+                code="customer-update-but-deals",
+            )
 
         # save() applies the flat rate to the editable services on every
         # save, not only when it changes (e.g. to the services of an offer

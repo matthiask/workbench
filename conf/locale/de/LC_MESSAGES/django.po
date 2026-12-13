@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:28+0100\n"
+"POT-Creation-Date: 2026-12-13 20:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5240,6 +5240,11 @@ msgstr "Projekte von Geschäften können nicht intern sein."
 #: workbench/projects/forms.py
 msgid "This project already has invoices. The invoices' customer record will be changed too."
 msgstr "Dieses Projekt hat schon Rechnungen. Der Rechnungskunde wird auch angepasst."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "The deals of this project keep their customer: %s. Change them separately if they should move too."
+msgstr "Die Geschäfte dieses Projekts behalten ihre Kundschaft: %s. Ändere sie separat, wenn sie mitwechseln sollen."
 
 #: workbench/projects/forms.py
 msgid "You are adding a flat rate to a project which already has services. Those services' effort types and rates will be overwritten."
