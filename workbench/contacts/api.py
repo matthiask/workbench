@@ -1668,7 +1668,7 @@ def _update_organizations_archival(person, *, previous, archival_changed, moving
         archive_organization_without_people(previous)
 
 
-def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
+def _person_update_warnings(person, data, *, name, moving, ignore_warnings, user):
     """Warnings of the person form (and for duplicate names) are errors
     unless they are ignored, all at once like the forms; ``name`` is the name
     before the update"""
@@ -1698,7 +1698,7 @@ def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
             moving,
             [],
             "organization-update",
-            lambda: organization_update_warning(person),
+            lambda: organization_update_warning(person, user=user),
         ),
         (
             archiving,
@@ -1850,7 +1850,12 @@ def person_update(
     if errors:
         raise ValidationError(errors)
     _person_update_warnings(
-        person, data, name=name, moving=moving, ignore_warnings=ignore_warnings
+        person,
+        data,
+        name=name,
+        moving=moving,
+        ignore_warnings=ignore_warnings,
+        user=request.user,
     )
 
     archival_changed = (

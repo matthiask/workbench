@@ -15,6 +15,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _, ngettext
 
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.contacts.merge import (
     contact_of,
@@ -730,9 +731,10 @@ def organization_outage_contact_warning(organization):
     ) % {"sites": ", ".join(sites)}
 
 
-def organization_update_warning(person):
+def organization_update_warning(person, *, user):
     """Warning (``organization-update``) when moving a person who is the
-    contact of related objects to another organization, or None"""
+    contact of related objects to another organization, or None; sites only
+    count for ``user`` with hosting"""
     from workbench.deals.models import Deal
     from workbench.hosting.models import Site
     from workbench.invoices.models import Invoice, RecurringInvoice
@@ -746,7 +748,11 @@ def organization_update_warning(person):
                 for model in [Invoice, RecurringInvoice, Project, Deal]
             ),
             # Its contacts for outages and IT, like contact_of()
-            Site.objects.filter(contacts__person=person).distinct(),
+            *(
+                [Site.objects.filter(contacts__person=person).distinct()]
+                if user.features[FEATURES.HOSTING]
+                else []
+            ),
         ]
         if (count := queryset.count())
     ]
@@ -901,7 +907,11 @@ class PersonForm(ModelForm):
         if (
             self.instance.pk
             and "organization" in self.changed_data
-            and (warning := organization_update_warning(self.instance))
+            and (
+                warning := organization_update_warning(
+                    self.instance, user=self.request.user
+                )
+            )
         ):
             self.add_warning(warning, code="organization-update")
         if (

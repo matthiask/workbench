@@ -1574,6 +1574,31 @@ class ContactsTest(TestCase):
             possible_organization_duplicates(), [[feinheit, same_email], archived]
         )
 
+    def test_move_site_contact_without_hosting(self):
+        """Without hosting, sites don't make moving a person warn"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        SiteContact.objects.create(
+            site=factories.SiteFactory.create(),
+            person=person,
+            role=SiteContact.OUTAGE,
+        )
+        self.client.force_login(person.primary_contact)
+        with override_settings(FEATURES={FEATURES.HOSTING: F.NEVER}):
+            response = self.client.post(
+                person.urls["update"],
+                person_to_dict(person, organization="", salutation="Dear Anna"),
+            )
+            self.assertRedirects(response, person.urls["detail"])
+
+            response = self.client.patch(
+                f"/api/contacts/people/{person.pk}/",
+                {"organization": factories.OrganizationFactory.create().pk},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+
     def test_archive_recurring_invoice_contact(self):
         """Archiving the contact of a running recurring invoice warns"""
         recurring = factories.RecurringInvoiceFactory.create(
