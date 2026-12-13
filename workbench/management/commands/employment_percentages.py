@@ -19,6 +19,9 @@ class Command(BaseCommand):
 
     def handle(self, **options):
         ep = employment_percentages(until_year=dt.date.today().year)
+        # Nothing to report, e.g. employments starting next year only
+        if not ep:
+            return
 
         min_year = min(min(d.keys()) for d in ep.values())
         max_year = max(max(d.keys()) for d in ep.values())

@@ -33,6 +33,11 @@ class ReportMailsTest(TestCase):
                 self.assertTrue(filename.endswith(".xlsx"))
                 self.assertIn(filename, html_mail(message))
 
+    def test_employment_percentages_without_employments(self):
+        """Without employments there's nothing to mail"""
+        call_command("employment_percentages", mailto="report@example.com")
+        self.assertEqual(mail.outbox, [])
+
 
 class WorkloadTest(TestCase):
     def test_workload_percentage(self):
