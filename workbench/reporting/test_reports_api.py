@@ -188,6 +188,7 @@ class ReportsAPITest(TestCase):
                 self.assertEqual(data["customers"][0]["users"], {"ab": expected})
                 data = self.get("/api/reports/planning-vs-logbook/", user="ab", **hours)
                 self.assertEqual(data["logged"], expected)
+                self.assertEqual(data["hours"], hours.get("hours", "worked"))
 
         response = self.client.get("/api/reports/hours-per-customer/?hours=billed")
         self.assertEqual(response.status_code, 422)

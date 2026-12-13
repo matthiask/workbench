@@ -3971,6 +3971,9 @@ planned_work:
                 self.assertEqual(
                     data.get("total_hours", data.get("logged")), "1.0", data
                 )
+                self.assertEqual(data["hours"], "invoicing")
+                result = self.wb("reports", report, "--for-invoicing")
+                self.assertIn("(hours for invoicing)", result.output)
 
         result = self.wb("reports", "hours-per-type", "--period", "nope")
         self.assertEqual(result.exit_code, 1)

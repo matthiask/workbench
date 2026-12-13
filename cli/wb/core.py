@@ -1196,7 +1196,8 @@ def format_percentage(value):
 
 
 def echo_period(data):
-    console.print(f"{data['since']} – {data['until']}", style="bold")
+    hours = " (hours for invoicing)" if data.get("hours") == "invoicing" else ""
+    console.print(f"{data['since']} – {data['until']}{hours}", style="bold")
 
 
 @click.group(cls=_Group)

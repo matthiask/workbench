@@ -447,6 +447,12 @@ class Period(Schema):
     until: dt.date
 
 
+class HoursPeriod(Period):
+    hours: Literal["worked", "invoicing"] = Field(
+        description="Which hours: worked or invoicing (the hours for invoicing)."
+    )
+
+
 def _this_week():
     return [monday(), monday() + dt.timedelta(days=6)]
 
@@ -457,7 +463,7 @@ class CustomerHours(Schema):
     users: dict[str, Hours]
 
 
-class HoursPerCustomer(Period):
+class HoursPerCustomer(HoursPeriod):
     total_hours: Hours
     users: dict[str, Hours]
     customers: list[CustomerHours]
@@ -476,6 +482,7 @@ def hours_per_customer_api(request, filters: Query[HoursPeriodFilter]):
     return {
         "since": period[0],
         "until": period[1],
+        "hours": filters.hours,
         "total_hours": stats["total_hours"],
         "users": {_user(user): hours for user, hours in stats["user_hours"]},
         "customers": [
@@ -600,7 +607,7 @@ class CustomerPlanning(Schema):
     weeks: list[PlanningWeek]
 
 
-class PlanningVsLogbook(Period):
+class PlanningVsLogbook(HoursPeriod):
     planned: Hours
     logged: Hours
     diff: Hours
@@ -630,6 +637,7 @@ def planning_vs_logbook_api(request, filters: Query[HoursPeriodFilter]):
     return {
         "since": period[0],
         "until": period[1],
+        "hours": filters.hours,
         "planned": stats["planned"],
         "logged": stats["logged"],
         "diff": stats["diff"],
