@@ -631,6 +631,24 @@ class PlannedWorkBatchForm(Form):
             if outside:
                 self.add_warning(" ".join(outside), code="weeks-outside-employment")
 
+        # Work can't be split: its past weeks go to the new person too, which
+        # changes the past of planning vs. logbook
+        if (assign_to := data.get("assign_to")) and (
+            past := [
+                unit
+                for unit in work
+                if unit.user_id != assign_to.pk and unit.weeks[0] < monday()
+            ]
+        ):
+            self.add_warning(
+                _(
+                    "The following work has weeks before this week, they are"
+                    " reassigned too: %(work)s"
+                )
+                % {"work": ", ".join(str(unit) for unit in past)},
+                code="past-weeks",
+            )
+
         if declined := [
             unit for unit in staying if unit.offer and unit.offer.is_declined
         ]:

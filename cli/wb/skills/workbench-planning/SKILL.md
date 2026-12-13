@@ -150,8 +150,9 @@ again without `--dry-run` after the user approves):
     wb planning work batch --work <id> --work <id> --move-to-project <project_id>
 
 Work overlapping the start of the period changes as a whole (the command
-says how many entries have earlier weeks); split it with `wb planning work
-update` first if its past weeks have to stay. Closed projects get no new
+says how many entries have earlier weeks, assigning it warns
+`past-weeks`); split it with `wb planning work update` first if its past
+weeks have to stay. Closed projects get no new
 weeks, `--move-to-project` removes the offer and the milestone.
 
 When a deal is won or lost (see the workbench-deals skill), look for

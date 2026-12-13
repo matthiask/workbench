@@ -1241,6 +1241,44 @@ class PlanningTest(TestCase):
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertFalse(PlannedWork.objects.exists())
 
+    def test_batch_update_reassign_past_weeks(self):
+        """Reassigning work with weeks before this week warns, the past of
+        planning vs. logbook changes; work in the future doesn't"""
+        leaving = factories.UserFactory.create()
+        taking_over = factories.UserFactory.create()
+        past = factories.PlannedWorkFactory.create(
+            user=leaving, weeks=[monday() - dt.timedelta(days=7), monday()]
+        )
+        future = factories.PlannedWorkFactory.create(
+            user=leaving, project=past.project, weeks=[monday()]
+        )
+        url = past.project.urls["planning_batch_update"]
+        self.client.force_login(taking_over)
+
+        data = {"work": [future.pk], "move_by_weeks": 0, "assign_to": taking_over.pk}
+        response = self.client.post(url, data, headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+        data["work"] = [past.pk]
+        response = self.client.post(url, data, headers=MODAL)
+        self.assertContains(response, 'value="past-weeks"')
+        # Moving them along needs no warning, the weeks stay with the person
+        response = self.client.post(
+            url,
+            {"work": [past.pk], "move_by_weeks": 0, "assign_to": leaving.pk},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+        response = self.client.post(
+            url,
+            data | {WarningsForm.ignore_warnings_id: "past-weeks"},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        past.refresh_from_db()
+        self.assertEqual(past.user, taking_over)
+
     def test_batch_update_move_to_other_project(self):
         """Moving planned work to another project resets its offer and its
         milestone, both belong to the old project"""

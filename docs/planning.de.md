@@ -55,7 +55,9 @@ deine Installation sie eingeschaltet hat.
   geht, mit `wb planning work batch`.
 
 Workbench warnt, wenn Arbeit nach ihrem Meilenstein geplant ist oder zu
-einer abgelehnten Offerte gehört, auch in der Batch-Bearbeitung.
+einer abgelehnten Offerte gehört, auch in der Batch-Bearbeitung, die
+zudem warnt, wenn zugewiesene Arbeit Wochen vor dieser Woche hat (sie
+gehen ebenfalls an die neue Person).
 Geschlossene Projekte erhalten keine neue geplante Arbeit. Beim
 Schliessen eines Projekts oder Ablehnen einer Offerte fragt Workbench,
 ob die geplante Arbeit nach der laufenden Woche gelöscht werden soll;
