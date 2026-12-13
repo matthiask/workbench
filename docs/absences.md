@@ -98,7 +98,8 @@ deleted or changed in the previous week: changed hours or days, another
 person, reason or month. Changes of the description, of the hours for
 invoicing or within the same month don't affect the annual working time
 and aren't listed, neither are moves within the same week nor working
-time corrections. The forms say beforehand when a change will be listed.
+time corrections. Entries deleted since are marked as such. The forms
+say beforehand when a change will be listed.
 
 ## The rings at the top
 

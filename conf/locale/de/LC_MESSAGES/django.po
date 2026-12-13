@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:30+0100\n"
+"POT-Creation-Date: 2026-12-13 20:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6273,6 +6273,11 @@ msgstr "erfasst"
 #: workbench/templates/awt/changes_by_others_mail.txt
 msgid "deleted"
 msgstr "gelöscht"
+
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "deleted since"
+msgstr "inzwischen gelöscht"
 
 #: workbench/templates/awt/changes_by_others_mail.html
 #: workbench/templates/awt/changes_by_others_mail.txt

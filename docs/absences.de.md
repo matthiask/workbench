@@ -107,8 +107,9 @@ gehören, erfasst, gelöscht oder geändert hat: geänderte Stunden oder
 Tage, eine andere Person, ein anderer Grund oder Monat. Änderungen der
 Beschreibung, der verrechenbaren Stunden oder innerhalb desselben Monats
 ändern die Jahresarbeitszeit nicht und fehlen deshalb, ebenso
-Verschiebungen innerhalb derselben Woche und Arbeitszeitkorrekturen. Die
-Formulare weisen vorher darauf hin, wenn eine Änderung aufgeführt wird.
+Verschiebungen innerhalb derselben Woche und Arbeitszeitkorrekturen.
+Inzwischen gelöschte Einträge sind als solche markiert. Die Formulare
+weisen vorher darauf hin, wenn eine Änderung aufgeführt wird.
 
 ## Die Ringe oben
 

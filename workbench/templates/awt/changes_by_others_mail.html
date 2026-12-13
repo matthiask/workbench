@@ -24,7 +24,8 @@
             </div>{% endif %}
           <div style="color: #686b70; font-size: 13px">
             {% if row.kind == "I" %}{% translate "logged" %}{% elif row.kind == "D" %}{% translate "deleted" %}{% else %}{{ row.changes|join:", " }}{% endif %}
-            ({{ row.editor }}, {{ row.changed_at|date:"d.m.Y H:i" }})
+            ({{ row.editor }}, {{ row.changed_at|date:"d.m.Y H:i" }}){% if row.deleted_since %},
+              {% translate "deleted since" %}{% endif %}
           </div>
         </li>
       {% endfor %}
@@ -37,7 +38,7 @@
         <li style="margin: 0 0 8px">
           {{ row.owner }}, {{ row.starts_on|date:"d.m.Y" }} – {{ row.ends_on|date:"d.m.Y" }}, {{ row.days|days }}:
           {{ row.reason|capfirst }}
-          {% if row.kind != "D" %}<div style="font-size: 13px">
+          {% if row.kind != "D" and not row.deleted_since %}<div style="font-size: 13px">
               <a
                 href="{{ WORKBENCH.URL }}{% url "awt_absence_detail" row.data.id %}"
                 style="color: #4257c8"
@@ -45,7 +46,8 @@
             </div>{% endif %}
           <div style="color: #686b70; font-size: 13px">
             {% if row.kind == "I" %}{% translate "entered" %}{% elif row.kind == "D" %}{% translate "deleted" %}{% else %}{{ row.changes|join:", " }}{% endif %}
-            ({{ row.editor }}, {{ row.changed_at|date:"d.m.Y H:i" }})
+            ({{ row.editor }}, {{ row.changed_at|date:"d.m.Y H:i" }}){% if row.deleted_since %},
+              {% translate "deleted since" %}{% endif %}
           </div>
         </li>
       {% endfor %}

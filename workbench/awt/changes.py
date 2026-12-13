@@ -158,8 +158,23 @@ def _changes_by_others(model, *, owner, changes, start, end, users):
     the change) has entered, deleted or changed between ``start`` and
     ``end``, from the audit log, coalesced. Yields the kind of change
     (I, U, D), the entry's data (after entering, before changing or
-    deleting), the changes and the last action.
+    deleting), the changes and the last action. Entries deleted since (also
+    by their owner, which isn't listed) are marked ``deleted_since``.
     """
+    rows = list(_changes_by_others_rows(model, owner, changes, start, end, users))
+    existing = set(
+        model.objects.filter(
+            pk__in=[int(row["data"]["id"]) for row in rows]
+        ).values_list("pk", flat=True)
+    )
+    for row in rows:
+        row["deleted_since"] = (
+            row["kind"] != "D" and int(row["data"]["id"]) not in existing
+        )
+    return rows
+
+
+def _changes_by_others_rows(model, owner, changes, start, end, users):
     for group in _coalesced(
         LoggedAction.objects.for_model(model).filter(
             action__in=["I", "U", "D"], created_at__gte=start, created_at__lt=end

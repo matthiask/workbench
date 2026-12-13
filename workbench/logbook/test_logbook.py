@@ -20,7 +20,7 @@ from workbench.logbook.forms import hours_for_invoicing_much_higher
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.projects.models import Project
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import MODAL, check_code, messages
+from workbench.tools.testing import MODAL, check_code, html_mail, messages
 from workbench.tools.validation import in_days, logbook_lock
 
 
@@ -1740,6 +1740,30 @@ class ChangesByOthersTest(TestCase):
         self.assertNotIn("Logged and deleted", body)
         self.assertEqual(body.count("Logged and changed"), 1)
         self.assertIn("4.0h: Logged and changed", body)
+
+    def test_changes_by_others_deleted_since(self):
+        """Entries others logged and which the person deleted since are
+        marked, else they look as if they still counted"""
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        colleague = factories.UserFactory.create()
+        person = factories.UserFactory.create()
+        next_monday = in_days(7 - dt.date.today().weekday())
+
+        set_user_name(colleague)
+        entry = factories.LoggedHoursFactory.create(
+            rendered_by=person, description="Logged for you"
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=person, description="Still there"
+        )
+        set_user_name(person)
+        entry.delete()
+
+        changes_by_others_mails(today=next_monday)
+        [message] = mail.outbox
+        self.assertIn("Logged for you", message.body)
+        self.assertEqual(message.body.count("deleted since"), 1)
+        self.assertIn("deleted since", html_mail(message))
 
     def test_warning_changing_hours_of_others(self):
         """Changing someone else's hours warns that personnel administration
