@@ -41,6 +41,7 @@ from workbench.contacts.models import (
 )
 from workbench.contacts.urls import autocomplete_filter
 from workbench.deals.models import Deal
+from workbench.hosting.models import SiteContact
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
@@ -447,6 +448,21 @@ class ContactsTest(TestCase):
         )
 
         recurring.delete()
+        # Contacts of sites too, like merging and deleting
+        contact = SiteContact.objects.create(
+            site=factories.SiteFactory.create(),
+            person=person,
+            role=SiteContact.OUTAGE,
+        )
+        response = self.client.post(
+            person.urls["update"], person_to_dict(person, organization="")
+        )
+        self.assertContains(
+            response,
+            "This person is the contact of the following related objects: 1 site.",
+        )
+
+        contact.delete()
         response = self.client.post(
             person.urls["update"], person_to_dict(person, organization="")
         )
