@@ -654,6 +654,23 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    @override_settings(
+        FEATURES={FEATURES.HOSTING: F.NEVER, FEATURES.CONTROLLING: F.ALWAYS}
+    )
+    def test_recurring_invoice_site_hidden_without_hosting(self):
+        """Without the hosting feature the site of recurring invoices is null
+        and can't be filtered by, like on the page"""
+        site = factories.SiteFactory.create()
+        recurring = factories.RecurringInvoiceFactory.create(
+            customer=site.customer, site=site
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(f"/api/recurring-invoices/{recurring.pk}/")
+        self.assertIsNone(response.json()["site"])
+        response = self.client.get(f"/api/recurring-invoices/?site={site.pk}")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["loc"], ["query", "site"])
+
     def test_postpone_reminders(self):
         """Reminders of sent invoices are postponed for up to 60 days, more
         than 30 days have to be confirmed"""

@@ -1106,7 +1106,9 @@ class RecurringInvoiceOut(Schema):
     description: str
     customer: OrganizationOut
     contact: PersonSummary | None
-    site: RecurringInvoiceSiteOut | None = Field(description="The hosted site.")
+    site: RecurringInvoiceSiteOut | None = Field(
+        description="The hosted site; null without the hosting feature."
+    )
     owned_by: str
     periodicity: Periodicity
     periodicity_label: str
@@ -1139,7 +1141,10 @@ def recurring_invoice_out(invoice, request):
         "description": invoice.description,
         "customer": organization_out(invoice.customer, request),
         "contact": invoice.contact and person_summary(invoice.contact, request),
-        "site": invoice.site and {"id": invoice.site.id, "title": invoice.site.title},
+        # Like the page
+        "site": {"id": invoice.site.id, "title": invoice.site.title}
+        if invoice.site and request.user.features[FEATURES.HOSTING]
+        else None,
         "owned_by": invoice.owned_by.get_short_name(),
         "periodicity": invoice.periodicity,
         "periodicity_label": invoice.get_periodicity_display(),
@@ -1173,7 +1178,10 @@ class RecurringInvoiceFilter(Schema):
     include_closed: bool = Field(
         default=False, description="Also those which don't renew anymore."
     )
-    site: int | None = Field(default=None, description="ID of the hosted site.")
+    site: int | None = Field(
+        default=None,
+        description="ID of the hosted site. Requires the hosting feature.",
+    )
 
 
 @router.get("/recurring-invoices/", response=list[RecurringInvoiceOut])
@@ -1195,6 +1203,13 @@ def recurring_invoice_list(request, filters: Query[RecurringInvoiceFilter]):
     if filters.new_invoices:
         invoices = invoices.filter(new_invoices=filters.new_invoices)
     if filters.site:
+        if not request.user.features[FEATURES.HOSTING]:
+            raise ValidationError([
+                {
+                    "loc": ["query", "site"],
+                    "msg": _("Requires the hosting feature."),
+                }
+            ])
         invoices = invoices.filter(site=filters.site)
     if filters.q:
         invoices = invoices.search(filters.q)
