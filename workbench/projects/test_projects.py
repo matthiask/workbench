@@ -1556,6 +1556,7 @@ class ProjectsTest(TestCase):
         pursued.related_projects.add(project)
         linked = factories.DealFactory.create(title="Linked")
         linked.related_projects.add(project)
+        own = factories.DealFactory.create(title="Own", project=project)
         Deal.objects.update(created_at=timezone.now() - dt.timedelta(days=30))
         self.client.force_login(project.owned_by)
         data = {
@@ -1571,6 +1572,7 @@ class ProjectsTest(TestCase):
         self.assertContains(response, 'value="deals-declined"')
         self.assertContains(response, settled.code)
         self.assertContains(response, linked.code)
+        self.assertContains(response, own.code)
         self.assertNotContains(response, pursued.code)
 
         response = self.client.post(
@@ -1586,6 +1588,8 @@ class ProjectsTest(TestCase):
         self.assertEqual(pursued.status, Deal.OPEN)
         linked.refresh_from_db()
         self.assertEqual(linked.status, Deal.DECLINED)
+        own.refresh_from_db()
+        self.assertEqual(own.status, Deal.DECLINED)
 
     def test_closing_before_offers_were_sent(self):
         """Closing a project before its offers it settles were sent or the
@@ -1619,6 +1623,9 @@ class ProjectsTest(TestCase):
             created_at=timezone.now() - dt.timedelta(days=30)
         )
         deal.related_projects.add(project)
+        own = factories.DealFactory.create(
+            project=project, created_at=timezone.now() - dt.timedelta(days=30)
+        )
         self.client.force_login(project.owned_by)
         data = {
             "customer": project.customer_id,
@@ -1644,7 +1651,7 @@ class ProjectsTest(TestCase):
         )
         self.assertIn(
             "Closing the project has declined deals, they stay declined (reopen"
-            f" them if they're pursued again): {deal}.",
+            f" them if they're pursued again): {deal}, {own}.",
             messages(response),
         )
         deal.refresh_from_db()

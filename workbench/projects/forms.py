@@ -745,7 +745,9 @@ class ProjectForm(ModelForm):
         if reopening and (
             deals := Deal.objects
             .filter(
-                Q(related_projects=instance) | Q(related_offers__project=instance),
+                Q(project=instance)
+                | Q(related_projects=instance)
+                | Q(related_offers__project=instance),
                 status=Deal.DECLINED,
                 closing_type__key=ClosingType.PROJECT_CLOSED,
             )

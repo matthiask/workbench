@@ -297,6 +297,16 @@ class OldProjectsTest(TestCase):
             [row["project"] for row in old_projects()["to_close"]], [project]
         )
 
+    def test_deals_of_project_decided_later(self):
+        """An open deal of the project with its decision ahead keeps the
+        project open, the cache is cleared"""
+        project = old_project()
+        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
+        self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
+        deal.project = project
+        deal.save()
+        self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
+
     def test_related_projects_of_deals_decided_later(self):
         """An open deal linking the project directly (e.g. maintenance) with
         its decision ahead keeps the project open, the cache is cleared"""

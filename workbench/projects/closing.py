@@ -158,6 +158,51 @@ class Reason:
         return _(self.message) % params if params else _(self.message)
 
 
+def _deal_blockers(ids, today, reasons):
+    """Open deals keeping projects open, added to ``reasons``"""
+    # Offers (also service groups) of open deals with their decision ahead,
+    # sent offers of open deals still pursued with offers elsewhere: the
+    # deal decides, not closing the project
+    for offer in Offer.objects.filter(
+        project__in=ids,
+        status__in=[Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP],
+    ).prefetch_related("linked_deals"):
+        for deal in offer.linked_deals.all():
+            if deal.status != Deal.OPEN:
+                continue
+            if deal.decision_expected_on and deal.decision_expected_on >= today:
+                reasons[offer.project_id].append(
+                    Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
+                )
+            elif (
+                offer.status == Offer.OFFERED
+                and deal.related_offers
+                .exclude(project=offer.project_id)
+                .exclude(status__in=Offer.NOT_PURSUED)
+                .exists()
+            ):
+                reasons[offer.project_id].append(
+                    Reason(
+                        gettext_noop(
+                            "The offer %(offer)s belongs to the open deal %(deal)s."
+                        ),
+                        offer=offer,
+                        deal=deal,
+                    )
+                )
+    # Deals of the project or linking it directly (maintenance, mandates)
+    # likewise
+    for deal in Deal.objects.filter(
+        Q(project__in=ids) | Q(related_projects__in=ids),
+        status=Deal.OPEN,
+        decision_expected_on__gte=today,
+    ).annotate(linked_project_id=F("related_projects")):
+        reason = Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
+        for project_id in {deal.project_id, deal.linked_project_id} & set(ids):
+            if reason not in reasons[project_id]:  # Also linked by offers
+                reasons[project_id].append(reason)
+
+
 def _blockers(projects, today):
     """What keeps projects open, as ``{project_id: [reason, ...]}``"""
     ids = [project.id for project in projects]
@@ -225,45 +270,7 @@ def _blockers(projects, today):
                 date=offer.valid_until,
             )
         )
-    # Offers (also service groups) of open deals with their decision ahead,
-    # sent offers of open deals still pursued with offers elsewhere: the
-    # deal decides, not closing the project
-    for offer in Offer.objects.filter(
-        project__in=ids,
-        status__in=[Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP],
-    ).prefetch_related("linked_deals"):
-        for deal in offer.linked_deals.all():
-            if deal.status != Deal.OPEN:
-                continue
-            if deal.decision_expected_on and deal.decision_expected_on >= today:
-                reasons[offer.project_id].append(
-                    Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
-                )
-            elif (
-                offer.status == Offer.OFFERED
-                and deal.related_offers
-                .exclude(project=offer.project_id)
-                .exclude(status__in=Offer.NOT_PURSUED)
-                .exists()
-            ):
-                reasons[offer.project_id].append(
-                    Reason(
-                        gettext_noop(
-                            "The offer %(offer)s belongs to the open deal %(deal)s."
-                        ),
-                        offer=offer,
-                        deal=deal,
-                    )
-                )
-    # Deals linking projects directly (maintenance, mandates) likewise
-    for deal in Deal.objects.filter(
-        related_projects__in=ids,
-        status=Deal.OPEN,
-        decision_expected_on__gte=today,
-    ).annotate(project_id=F("related_projects")):
-        reason = Reason(DECISION_EXPECTED, deal=deal, date=deal.decision_expected_on)
-        if reason not in reasons[deal.project_id]:  # Also linked by offers
-            reasons[deal.project_id].append(reason)
+    _deal_blockers(ids, today, reasons)
     offered = accepted_offers_by_project(ids)
     invoiced = sum_by(Invoice.objects.invoiced().filter(project__in=ids), key="project")
     for project_id, row in offered.items():
@@ -457,8 +464,9 @@ def decline_deals(deals, day):
 
 def deals_settled_by(offers, *, projects=()):
     """Open deals which aren't pursued anymore once the offers are settled
-    and the projects closed (also before they are): deals of the offers or
-    linking the projects directly, none of their other offers is pursued
+    and the projects closed (also before they are): deals of the projects
+    (``Deal.project``), of the offers or linking the projects directly, none
+    of their other offers is pursued
     and they link no other open project directly. Service groups of the
     offers' projects or of closed projects stay service groups, they can't
     lead anywhere"""
@@ -469,7 +477,9 @@ def deals_settled_by(offers, *, projects=()):
         deal
         for deal in Deal.objects
         .filter(
-            Q(related_offers__in=offers) | Q(related_projects__in=projects),
+            Q(project__in=projects)
+            | Q(related_offers__in=offers)
+            | Q(related_projects__in=projects),
             status=Deal.OPEN,
         )
         .distinct()
