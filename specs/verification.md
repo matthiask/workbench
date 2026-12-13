@@ -136,10 +136,54 @@ during API dry runs (only an invalidation), `_server()` in the hosting
 API takes all-digit titles for IDs, open-ended employments of
 deactivated users from old data keep counting (worth a query on the data
 copy), the changes mail lists entries entered by one person and deleted
-by another within the hour, the planning's "inactive users" filter,
-`wb organizations update --archive` doesn't name all its warnings.
+by another within the hour, the planning's "inactive users" filter.
+Done since (round 38): `wb organizations update --archive` names all
+its warnings.
+
+Round 38 (2026-12-13, money over time, reports, time and planning,
+contacts, the API and `wb`) fixed its verified bugs: accepted deals of
+zero labelled their project's offers "without deal", renaming and
+archiving an organization through the API named only the duplicate
+name, the organization duplicates route queried per organization, and
+the docs still described the old deal links (planning, open offers
+total, ready to close). Decided and done: the deal page counts the
+offers beyond the deals like the report (negative offers count nothing),
+deactivating renews the timer token, reopening a deal of a closed
+project warns (`project-closed`), archiving the contact of open projects
+or deals warns (`archive-open`), merging archived people unarchives the
+person kept when the duplicate is in use.
+
+Untested risks of round 38, left open: projects created on 1 January
+before 01:00 local time get the previous year's code (`created_at.year`
+in UTC; cosmetic, codes don't collide), lost deals leave provisional
+planned work alone (looks intended: deals don't change the planning),
+cash data asked for a later day of the current week counts invoices
+dated until then, recurring invoices can end before they start, changing
+a recurring invoice's periodicity after its first invoice doesn't warn,
+copies of offers take today's tax rate, cancelling a services invoice on
+a project with a locked logbook releases its entries, accepted offers
+without `closed_on` (old data) count on the deal page but not in the
+report, the deal history leaves out project, owner and customer, deals
+can't be filtered by project in the API and `wb deals search`, deleting
+a project silently unlinks its deals, the batch reassignment of planned
+work moves past weeks too, `site_contact_remove` skips
+`allow_delete()`, `wb people context` and `wb planning context` have no
+CLI test.
 
 ## Decided
+
+### Round 38 (2026-12-13)
+
+- The deal page counts the offers beyond the deals with the report's
+  rule (`offers_beyond()`): offers with a negative gross margin count
+  nothing, they don't take back what earlier offers counted.
+- Deactivating a user renews their timer token, like deleting their API
+  tokens.
+- Reopening a deal of a closed project warns (`project-closed`).
+- Archiving a person who's the contact of open projects or deals warns
+  (`archive-open`); merging archived people unarchives the person kept
+  when the duplicate is in use (open projects or deals, running
+  recurring invoices), like merging organizations.
 
 ### Round 37 (2026-12-13)
 
@@ -433,13 +477,9 @@ by another within the hour, the planning's "inactive users" filter,
 - The start page lists open deals only once their decision is expected
   within four weeks, whatever their probability (decided 2026-12-10);
   deals without expected decision stay listed.
-- Service groups aren't linked to deals anymore (existing links stay);
-  closing projects leaves service groups as they are, they don't keep
-  deals open.
-- Offers accepted on a project an open or accepted deal links directly
-  count with the deal, also years later; accepting one warns
-  (`not-in-deal`), linking a project whose offers or maintenance count on
-  their own warns too (`counted-on-own`, open deals as well).
+- Deals belong to one project (`specs/deals-projects.md`): accepted
+  offers count beyond the project's accepted deals, open deals make them
+  wait.
 - Closing a project by hand warns about projected invoices not invoiced
   yet (`projected-invoices`).
 
@@ -550,13 +590,11 @@ by another within the hour, the planning's "inactive users" filter,
 - Reopening an accepted deal warns (`deal-accepted`) like deleting it:
   past months of the accepted deals report change. So does changing the
   values, contributions or owner of an accepted deal (2026-12-07).
-- Closing projects (by hand or the task) leaves offers of accepted deals
-  alone, the deal counts (decided 2026-12-07). Accepted offers set back to
+- Closing projects (by hand or the task) declines all offered offers,
+  deals don't keep them. Accepted offers set back to
   "offered" (resent) are declined by the task after 120 days like other
   sent offers: invoices count, the accepted offers total in hindsight
   doesn't matter much (decided 2026-12-07).
-- Offers accepted on a project an open or accepted deal links directly
-  count with the deal, like linked offers.
 
 - Changing the effort rate of a service with logged hours not invoiced yet
   changes their value without a warning: before invoicing the rate
