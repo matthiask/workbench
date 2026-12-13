@@ -338,19 +338,28 @@ class PlannedWorkQuerySet(SearchQuerySet):
 
     def maybe_actionable(self, *, user, everyone=False):
         """Provisional work of the next four weeks of the planned person, its
-        creator and the project owner; ``everyone``: all of it"""
+        creator and the project owner (``user=None``: work whose people have
+        all left); ``everyone``: all of it"""
         day = monday()
         weeks = [day + dt.timedelta(days=days) for days in [0, 7, 14, 21]]
+        responsible = (
+            Q(user=user)
+            | Q(created_by=user)
+            | Q(
+                project__owned_by=user,
+                project__suppress_planning_update_mails=False,
+            )
+            if user
+            else Q(
+                user__is_active=False,
+                created_by__is_active=False,
+                project__owned_by__is_active=False,
+            )
+        )
         return (
             self
             .filter(
-                Q(user=user)
-                | Q(created_by=user)
-                | Q(
-                    project__owned_by=user,
-                    project__suppress_planning_update_mails=False,
-                )
-                | everyone_q(everyone),
+                responsible | everyone_q(everyone),
                 Q(is_provisional=True),
                 Q(weeks__overlap=weeks),
                 # Closing deletes the work after this week

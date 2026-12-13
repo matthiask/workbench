@@ -451,6 +451,30 @@ class CleanupTest(TestCase):
         for obj in [deal, recurring]:
             self.assertContains(response, f'href="{obj.get_absolute_url()}"', count=1)
 
+    def test_provisional_work_of_people_who_left(self):
+        """Provisional work nobody active is responsible for goes to the
+        people who left"""
+        left = factories.UserFactory.create(is_active=False)
+        work = factories.PlannedWorkFactory.create(
+            project=factories.ProjectFactory.create(owned_by=left),
+            user=left,
+            created_by=left,
+            is_provisional=True,
+            weeks=[monday()],
+        )
+        # Still someone's: its creator
+        kept = factories.PlannedWorkFactory.create(
+            project=factories.ProjectFactory.create(owned_by=left),
+            user=left,
+            created_by=factories.UserFactory.create(),
+            is_provisional=True,
+            weeks=[monday()],
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/cleanup/?user=0")
+        self.assertContains(response, work.get_absolute_url())
+        self.assertNotContains(response, kept.get_absolute_url())
+
     @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
     def test_down_payment_missing(self):
         """Open orders with an accepted offer or logged hours and no invoice

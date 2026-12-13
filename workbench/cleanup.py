@@ -685,12 +685,15 @@ def sections(owner, *, viewer):
         return viewer.features[feature] and (user is None or user.features[feature])
 
     rows = []
-    if owner is not None and has(FEATURES.PLANNING):
+    if has(FEATURES.PLANNING):
         rows.append(
             _section(
                 "planned-work",
                 _("Provisional planned work in the near future"),
-                user.urls["planning"] if user else reverse("planning_plannedwork_list"),
+                user.urls["planning"]
+                if user
+                else reverse("planning_plannedwork_list")
+                + ("" if owner is EVERYONE else "?user=0"),
                 PlannedWork.objects.maybe_actionable(
                     user=user, everyone=owner is EVERYONE
                 ),
