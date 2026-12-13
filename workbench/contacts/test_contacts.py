@@ -1338,6 +1338,16 @@ class ContactsTest(TestCase):
         keep.refresh_from_db()
         self.assertFalse(keep.is_archived)
 
+    def test_merge_archived_person_of_active_user(self):
+        """The contact of an active user is in use too"""
+        keep = factories.PersonFactory.create(is_archived=True)
+        duplicate = factories.UserFactory.create(
+            person=factories.PersonFactory.create(is_archived=True)
+        ).person
+        merge_people(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertFalse(keep.is_archived)
+
     def test_merge_away_last_active_person(self):
         """Merging away the last active person of another organization
         archives it, like archiving the person"""

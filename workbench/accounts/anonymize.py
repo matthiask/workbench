@@ -136,7 +136,7 @@ def _archive_contacts(user):
     """Nobody reassigned them in ten years: archived, using them unarchives
     them. The last contacts for outages of active sites stay, so do people
     in use (``person_in_use()``: open projects or deals, running recurring
-    invoices) and organizations with active people of others or in use (open projects or
+    invoices, active users) and organizations with active people of others or in use (open projects or
     deals, active sites, running recurring invoices), like when archiving
     contacts by hand; organizations left without active people are archived
     too"""

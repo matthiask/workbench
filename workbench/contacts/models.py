@@ -720,8 +720,9 @@ def person_open_projects_and_deals(person):
 
 
 def person_in_use(person):
-    """Open projects or deals and running recurring invoices keep people
-    active, like ``organization_in_use()``"""
+    """Open projects or deals, running recurring invoices and active users
+    linked to them keep people active, like ``organization_in_use()``"""
+    from workbench.accounts.models import User
     from workbench.invoices.models import RecurringInvoice
 
     return any(
@@ -729,6 +730,7 @@ def person_in_use(person):
         for queryset in [
             *person_open_projects_and_deals(person),
             RecurringInvoice.objects.open().filter(contact=person),
+            User.objects.filter(person=person, is_active=True),
         ]
     )
 
