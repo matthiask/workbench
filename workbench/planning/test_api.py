@@ -408,7 +408,8 @@ class PlanningAPITest(TestCase):
 
     def test_deletions_delete_emptied_milestones(self):
         """Deleting planned work through the API deletes its future
-        milestones left without work, also those deleted explicitly"""
+        milestones left without work, also those deleted explicitly; the
+        responses list them, also in dry runs"""
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
 
@@ -421,20 +422,31 @@ class PlanningAPITest(TestCase):
             )
 
         deleted = work()
-        response = self.client.delete(f"/api/planning/work/{deleted.pk}/")
-        self.assertEqual(response.status_code, 200, response.content)
+        url = f"/api/planning/work/{deleted.pk}/"
+        for query in ["?dry_run=1", ""]:
+            response = self.client.delete(url + query)
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(
+                response.json()["deleted_milestones"], [deleted.milestone_id]
+            )
         self.assertFalse(project.milestones.exists())
 
         imported, both = work(), work()
-        response = self.client.post(
-            f"/api/projects/{project.pk}/planning/import/",
-            {
-                "delete_planned_work": [imported.pk, both.pk],
-                "delete_milestones": [both.milestone_id],
-            },
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 200, response.content)
+        data = {
+            "delete_planned_work": [imported.pk, both.pk],
+            "delete_milestones": [both.milestone_id],
+        }
+        for query in ["?dry_run=1", ""]:
+            response = self.client.post(
+                f"/api/projects/{project.pk}/planning/import/{query}",
+                data,
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(
+                sorted(response.json()["deleted_milestones"]),
+                sorted([imported.milestone_id, both.milestone_id]),
+            )
         self.assertFalse(project.milestones.exists())
 
         # Milestones in the same import stay

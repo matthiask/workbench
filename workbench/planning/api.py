@@ -26,6 +26,7 @@ from workbench.planning.models import (
     Milestone,
     PlannedWork,
     delete_emptied_milestones,
+    emptied_milestones,
     future_weeks_on_closed_project,
     outside_employment_message,
     weeks_outside_employment,
@@ -769,6 +770,14 @@ def planning_import(  # noqa: C901
     if errors:
         raise ValidationError(errors)
 
+    # Future milestones left without work are deleted too
+    emptied = list(
+        emptied_milestones(
+            {pw.milestone_id for pw in delete_work}
+            - {milestone.pk for milestone in milestones},
+            deleted_work=[pw.pk for pw in delete_work],
+        ).values_list("pk", flat=True)
+    )
     if not dry_run:
         with transaction.atomic():
             for milestone in milestones:
@@ -787,7 +796,7 @@ def planning_import(  # noqa: C901
     return _import_result(
         milestones=milestones,
         planned_work=planned_work,
-        deleted_milestones=data.delete_milestones,
+        deleted_milestones=sorted({*data.delete_milestones, *emptied}),
         deleted_planned_work=data.delete_planned_work,
     )
 
@@ -855,9 +864,15 @@ def planned_work_update(
 def planned_work_delete(request, work_id: int, *, dry_run: DryRun = False):
     """Delete planned work"""
     pw = _planned_work(work_id)
+    # Future milestones left without work are deleted too
+    emptied = list(
+        emptied_milestones({pw.milestone_id}, deleted_work=[pw.pk]).values_list(
+            "pk", flat=True
+        )
+    )
     if not dry_run:
         pw.delete()
-    return _import_result(deleted_planned_work=[work_id])
+    return _import_result(deleted_milestones=emptied, deleted_planned_work=[work_id])
 
 
 class PlannedWorkBatch(InputSchema):
