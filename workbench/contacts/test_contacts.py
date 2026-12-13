@@ -36,6 +36,7 @@ from workbench.contacts.models import (
     PhoneNumber,
     PostalAddress,
     organization_postal_addresses,
+    postal_address_choices,
     update_organization_archival,
 )
 from workbench.contacts.urls import autocomplete_filter
@@ -2020,6 +2021,23 @@ class ContactsTest(TestCase):
         self.client.force_login(person.primary_contact)
         response = self.client.get(person.urls["detail"])
         self.assertContains(response, "wb-private-badge", count=1)
+
+    def test_postal_address_choices_without_private(self):
+        """Organizations without contact get their people's addresses
+        proposed, not their private ones; contacts their own private ones"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        address = {"street": "Musterweg", "postal_code": "8000", "city": "Zürich"}
+        person.postaladdresses.create(**address, house_number="1", type="Work")
+        person.postaladdresses.create(**address, house_number="2", type="Home")
+
+        choices = postal_address_choices(organization=person.organization)
+        self.assertEqual([type for type, _address in choices], ["Work"])
+        choices = postal_address_choices(
+            person=person, organization=person.organization
+        )
+        self.assertEqual([type for type, _address in choices], ["Work", "Home"])
 
     def test_copy_postal_address_from_colleague(self):
         """The person form offers the distinct addresses of active colleagues

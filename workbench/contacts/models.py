@@ -1056,6 +1056,8 @@ def postal_address_choices(*, organization=None, person=None, for_billing=False)
             .filter(person__organization=organization)
             .exclude(person=person)
             .exclude(person__is_archived=True)
+            # Private addresses aren't the organization's
+            .exclude(type__iregex=HOME_TYPE.pattern)
             .select_related("person__organization")
         )
 
