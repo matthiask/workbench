@@ -5,7 +5,13 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from workbench.audit.models import LoggedAction
-from workbench.deals.models import Contribution, Deal, Value, ValueType
+from workbench.deals.models import (
+    SWITCH_TO_PROJECTS,
+    Contribution,
+    Deal,
+    Value,
+    ValueType,
+)
 from workbench.invoices.models import Invoice
 from workbench.logbook.models import LoggedCost
 from workbench.offers.models import Offer
@@ -17,10 +23,13 @@ from workbench.tools.history import EVERYTHING, changes
 def offers_without_deal(*, ignore=None):
     """Accepted offers without deal, e.g. follow-up orders, count as won too,
     so do those whose deals have all been declined (else they'd count
-    nowhere); deals linking the offer's project directly cover it
+    nowhere); deals linking the offer's project directly cover it, so do
+    deals of the project (``Deal.project``)
 
-    ``ignore`` leaves out a deal, e.g. one being deleted: the offers which
-    would count on their own without it"""
+    The rule of the months before ``SWITCH_TO_PROJECTS`` with the old links,
+    ``offers_beyond_deals()`` replaces it from then on. ``ignore`` leaves out
+    a deal, e.g. one being deleted: the offers which would count on their
+    own without it"""
     deals = Deal.objects.filter(status__in=[Deal.OPEN, Deal.ACCEPTED])
     if ignore:
         deals = deals.exclude(pk=ignore.pk)
@@ -29,8 +38,49 @@ def offers_without_deal(*, ignore=None):
         .accepted()
         .exclude(linked_deals__in=deals)
         .exclude(project__linked_deals__in=deals)
+        .exclude(project__deals__in=deals)
         .exclude(project__type=Project.INTERNAL)
     )
+
+
+def offers_beyond_deals(date_range):
+    """Accepted offers from ``SWITCH_TO_PROJECTS`` on count where they exceed
+    the accepted deals of their project (``Deal.project``, all of them):
+    each offer with ``won``, the part of its gross margin beyond the deals
+    and the offers accepted before it, and ``beyond_deals`` if the project
+    has accepted deals. Projects with open deals wait for them; offers
+    covered by the old links (accepted deals linking them or their project)
+    stay covered."""
+    covered = defaultdict(lambda: Z2)
+    for project, value in Deal.objects.filter(
+        status=Deal.ACCEPTED, project__isnull=False
+    ).values_list("project", "value"):
+        covered[project] += value
+    offers = (
+        Offer.objects
+        .accepted()
+        .filter(closed_on__gte=SWITCH_TO_PROJECTS)
+        .exclude(project__type=Project.INTERNAL)
+        .exclude(project__deals__status=Deal.OPEN)
+        .exclude(linked_deals__status=Deal.ACCEPTED)
+        .exclude(project__linked_deals__status=Deal.ACCEPTED)
+        .select_related("owned_by", "project__customer")
+        .prefetch_related("services")
+        .order_by("closed_on", "pk")
+    )
+    won = []
+    cumulative = defaultdict(lambda: Z2)
+    for offer in offers:
+        before = cumulative[offer.project_id]
+        cumulative[offer.project_id] += offer.gross_margin
+        offer.won = max(
+            cumulative[offer.project_id] - max(covered[offer.project_id], before),
+            Z2,
+        )
+        offer.beyond_deals = bool(covered[offer.project_id])
+        if offer.won and date_range[0] <= offer.closed_on <= date_range[1]:
+            won.append(offer)
+    return won
 
 
 def accepted_deals(date_range, *, users=None):
@@ -47,17 +97,27 @@ def accepted_deals(date_range, *, users=None):
         .order_by("closed_on")
     )
 
-    offers = (
+    # The old rule before the switch, the surplus over the deals from then on
+    offers = list(
         offers_without_deal()
-        .filter(closed_on__range=date_range)
+        .filter(
+            closed_on__range=[
+                date_range[0],
+                min(date_range[1], SWITCH_TO_PROJECTS - dt.timedelta(days=1)),
+            ]
+        )
         .select_related("owned_by", "project__customer")
         .prefetch_related("services")
         .order_by("closed_on", "pk")
     )
+    for offer in offers:
+        offer.won, offer.beyond_deals = offer.gross_margin, False
+    if date_range[1] >= SWITCH_TO_PROJECTS:
+        offers.extend(offers_beyond_deals(date_range))
 
     if users is not None:
         queryset = queryset.filter(owned_by__in=users)
-        offers = offers.filter(owned_by__in=users)
+        offers = [offer for offer in offers if offer.owned_by in users]
 
     maintenance_by_user, maintenance_by_month, maintenance_by_project = (
         maintenance_without_deal(date_range, users=users)
@@ -83,7 +143,7 @@ def accepted_deals(date_range, *, users=None):
 
     # Third party costs aren't won business, deals don't contain them either
     for offer in offers:
-        won = offer.gross_margin
+        won = offer.won
         offers_by_user[offer.owned_by][offer] = won
         offers_by_month[offer.closed_on.replace(day=1)] += won
 
@@ -176,6 +236,7 @@ def maintenance_without_deal(date_range, *, users=None):
         .filter(type=Project.MAINTENANCE)
         .exclude(offers__status=Offer.ACCEPTED)
         # Declined deals don't cover anything, like with offers
+        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
         .exclude(linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
         .exclude(offers__linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
     )

@@ -170,6 +170,11 @@ class DealQuerySet(SearchQuerySet):
         )
 
 
+# Deals belong to one project from here on (specs/deals-projects.md), the
+# accepted deals report computes the months before with the old links
+SWITCH_TO_PROJECTS = dt.date(2027, 1, 1)
+
+
 @model_urls
 class Deal(Model):
     OPEN = 10
@@ -242,6 +247,19 @@ class Deal(Model):
 
     _fts = models.TextField(editable=False, blank=True)
 
+    # The project the deal sells (specs/deals-projects.md); set for deals
+    # open on the switch to projects and those created since
+    project = models.ForeignKey(
+        "projects.Project",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="deals",
+        verbose_name=_("project"),
+    )
+
+    # The links of old deals, read-only: the accepted deals report uses them
+    # for the months before SWITCH_TO_PROJECTS
     related_offers = models.ManyToManyField(
         "offers.Offer",
         blank=True,

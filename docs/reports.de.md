@@ -90,6 +90,13 @@ Fremdkosten dazu und zählen zu den Totalen), **verlorene Geschäfte** (mit den
 Gründen) und die **Geschichte der Geschäfte** (Änderungen an Geschäften;
 der Personenfilter ist, wer geändert hat).
 
+Ab 2027 gehören Geschäfte zu einem Projekt: Die akzeptierten Offerten
+eines Projekts zählen, soweit sie seine akzeptierten Geschäfte übersteigen
+(«Offerte über die Geschäfte hinaus»), im Monat der Offerte, die darüber
+hinausgeht; solange das Projekt ein offenes Geschäft hat, warten seine
+Offerten darauf. Frühere Monate bleiben, wie sie mit den Verbindungen von
+Geschäften und Offerten berechnet wurden.
+
 ## Projekte
 
 Die Kacheln auf einem Projekt zeigen die erfassten gegenüber den

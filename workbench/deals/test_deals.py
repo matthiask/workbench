@@ -1,6 +1,8 @@
 import datetime as dt
+import importlib
 from decimal import Decimal
 
+from django.apps import apps
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
@@ -1232,6 +1234,136 @@ class DealsTest(TestCase):
         self.assertEqual(data["sum"], "700.00")
         self.assertEqual([o["code"] for o in data["offers_without_deal"]], [offer.code])
         self.assertEqual(data["by_month"][0]["offers_without_deal"], "100.00")
+
+    @travel("2027-04-15 12:00")
+    def test_offers_beyond_deals(self):
+        """From 2027 on, deals belong to one project: its accepted offers count
+        where they exceed its accepted deals, in the month of the offer which
+        goes over; projects with open deals wait; old links still cover"""
+        value_type = factories.ValueTypeFactory.create()
+
+        def deal(project, value, status=Deal.ACCEPTED, closed_on=None):
+            deal = factories.DealFactory.create(
+                project=project, status=status, closed_on=closed_on
+            )
+            deal.values.create(type=value_type, value=value)
+            deal.save()
+            return deal
+
+        def accepted_offer(project, cost, closed_on):
+            offer = factories.OfferFactory.create(project=project)
+            factories.ServiceFactory.create(project=project, offer=offer, cost=cost)
+            offer.status = Offer.ACCEPTED
+            offer.closed_on = closed_on
+            offer.save()
+            return offer
+
+        project = factories.ProjectFactory.create()
+        deal(project, 1000, closed_on=dt.date(2027, 2, 1))
+        accepted_offer(project, 600, dt.date(2027, 1, 10))
+        beyond = accepted_offer(project, 700, dt.date(2027, 3, 10))
+        # Without deal: counts in full
+        without = accepted_offer(
+            factories.ProjectFactory.create(), 200, dt.date(2027, 3, 1)
+        )
+        # Open deals make their project's offers wait
+        waiting = factories.ProjectFactory.create()
+        deal(waiting, 100, status=Deal.OPEN)
+        accepted_offer(waiting, 500, dt.date(2027, 3, 1))
+        # Old links still cover
+        old = factories.DealFactory.create(
+            status=Deal.ACCEPTED, closed_on=dt.date(2026, 12, 20)
+        )
+        old.related_offers.add(
+            accepted_offer(factories.ProjectFactory.create(), 300, dt.date(2027, 1, 5))
+        )
+        # A deal of December covers its project's offers of January
+        december = factories.ProjectFactory.create()
+        deal(december, 400, closed_on=dt.date(2026, 12, 15))
+        accepted_offer(december, 400, dt.date(2027, 1, 5))
+
+        stats = accepted_deals([dt.date(2027, 1, 1), dt.date(2027, 3, 31)])
+        self.assertEqual(
+            [(offer, offer.won, offer.beyond_deals) for offer in stats["offers"]],
+            [(without, Decimal(200), False), (beyond, Decimal(300), True)],
+        )
+        self.assertEqual(stats["sum"], Decimal(1500))
+        months = {
+            row["month"]: row["offers"] for row in stats["by_month_and_valuetype"]
+        }
+        self.assertEqual(months[dt.date(2027, 3, 1)], Decimal(500))
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(
+            "/report/accepted-deals/?date_from=2027-01-01&date_until=2027-03-31"
+        )
+        self.assertContains(response, "Offer beyond deals")
+        data = self.client.get("/api/deals/stats/?period=2027-Q1").json()["accepted"]
+        self.assertEqual(
+            [(o["code"], o["won"]) for o in data["offers_without_deal"]],
+            [(without.code, "200.00"), (beyond.code, "300.00")],
+        )
+
+    def test_migration_open_deals_get_a_project(self):
+        """Open deals get the directly linked project, else the project of
+        their largest accepted offers, else of their largest offers; closed
+        deals keep their old links only"""
+        forwards = importlib.import_module(
+            "workbench.deals.migrations.0015_open_deals_project"
+        ).forwards
+        first, second = factories.ProjectFactory.create_batch(2)
+
+        def offer(project, total, status=Offer.OFFERED):
+            offer = factories.OfferFactory.create(project=project)
+            # Saving computes the totals from the services
+            Offer.objects.filter(pk=offer.pk).update(
+                total_excl_tax=total, status=status
+            )
+            return offer
+
+        direct = factories.DealFactory.create()
+        direct.related_projects.add(second)
+        direct.related_offers.add(offer(first, 1000))
+        accepted = factories.DealFactory.create()
+        accepted.related_offers.add(
+            offer(first, 1000), offer(second, 100, status=Offer.ACCEPTED)
+        )
+        largest = factories.DealFactory.create()
+        largest.related_offers.add(offer(first, 100), offer(second, 1000))
+        closed = factories.DealFactory.create(status=Deal.DECLINED)
+        closed.related_projects.add(first)
+        nothing = factories.DealFactory.create()
+
+        forwards(apps, None)
+        for deal, project in [
+            (direct, second),
+            (accepted, second),
+            (largest, second),
+            (closed, None),
+            (nothing, None),
+        ]:
+            deal.refresh_from_db()
+            self.assertEqual(deal.project, project)
+
+    @travel("2026-12-20 12:00")
+    def test_deal_projects_before_the_switch(self):
+        """Before 2027 the old rule counts; deals of a project (Deal.project)
+        cover its offers like projects linked directly"""
+        project = factories.ProjectFactory.create()
+        factories.DealFactory.create(
+            project=project, status=Deal.ACCEPTED, closed_on=dt.date.today()
+        )
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=100)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = dt.date.today()
+        offer.save()
+        self.assertEqual(
+            list(
+                accepted_deals([dt.date(2026, 12, 1), dt.date(2026, 12, 31)])["offers"]
+            ),
+            [],
+        )
 
     def test_accepted_offers_of_directly_linked_projects(self):
         """Offers accepted on a project which an open or accepted deal links

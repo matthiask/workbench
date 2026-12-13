@@ -273,5 +273,11 @@ def due_invoices_total():
 
 def open_offers_total():
     # Offers of accepted deals have been won already (closing their projects
-    # leaves them alone)
-    return sum_of(Offer.objects.offered().exclude(linked_deals__status=Deal.ACCEPTED))
+    # leaves them alone); those of projects with open or accepted deals are
+    # in the funnel with their deal
+    return sum_of(
+        Offer.objects
+        .offered()
+        .exclude(linked_deals__status=Deal.ACCEPTED)
+        .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+    )

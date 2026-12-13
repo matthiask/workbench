@@ -84,6 +84,12 @@ costs, and count towards the totals),
 **deal history** (changes to deals; the person filter is who made the
 change).
 
+From 2027 on, deals belong to one project: a project's accepted offers
+count where they exceed its accepted deals ("Offer beyond deals"), in the
+month of the offer which goes over; while the project has an open deal,
+its offers wait for it. Earlier months stay as they were computed with
+the links of deals to offers.
+
 ## Projects
 
 The tiles on a project show the logged hours against the budgeted ones

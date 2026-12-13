@@ -312,8 +312,17 @@ class AcceptedOffer(Schema):
     owned_by: str
     total_excl_tax: Amount
     gross_margin: Amount = Field(
-        description="What counts: the total excl. tax (after the discount)"
-        " without the third party costs of the non-optional services."
+        description="The total excl. tax (after the discount) without the"
+        " third party costs of the non-optional services."
+    )
+    won: Amount = Field(
+        description="What counts: the gross margin, from 2027 on only the part"
+        " beyond the accepted deals of the project (and its offers accepted"
+        " before)."
+    )
+    beyond_deals: bool = Field(
+        description="The project has accepted deals, the offer counts the part"
+        " beyond them."
     )
     closed_on: dt.date
 
@@ -327,8 +336,10 @@ class AcceptedDeals(Schema):
     by_month: list[AcceptedByMonth]
     deals: list[DealSummary]
     offers_without_deal: list[AcceptedOffer] = Field(
-        description="Accepted offers without deal, not on internal projects;"
-        " they count towards the totals, attributed to their owners."
+        description="Accepted offers without deal (from 2027 on: beyond the"
+        " accepted deals of their project, none while it has an open deal),"
+        " not on internal projects; they count towards the totals with"
+        " ``won``, attributed to their owners."
     )
     maintenance_without_deal: list[AcceptedMaintenance] = Field(
         description="Invoiced in the period on maintenance projects without"
@@ -436,7 +447,9 @@ def deal_stats(request, filters: Query[DealStatsFilter]):
                     "project": project_summary(offer.project, request),
                     "owned_by": offer.owned_by.get_short_name(),
                     "total_excl_tax": offer.total_excl_tax,
-                    "gross_margin": (offer.gross_margin),
+                    "gross_margin": offer.gross_margin,
+                    "won": offer.won,
+                    "beyond_deals": offer.beyond_deals,
                     "closed_on": offer.closed_on,
                 }
                 for offer in accepted["offers"]

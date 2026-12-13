@@ -166,10 +166,12 @@
           <tr>
             <td>
               {% link_or_none offer with_badge=True %}
-              <span class="text-body-secondary">{% translate 'Offer without deal' %}</span>
+              <span
+                class="text-body-secondary"
+              >{% if offer.beyond_deals %}{% translate 'Offer beyond deals' %}{% else %}{% translate 'Offer without deal' %}{% endif %}</span>
             </td>
             <td class="text-end">
-              {{ offer.gross_margin|currency_rounded }}
+              {{ offer.won|currency_rounded }}
             </td>
           </tr>
         {% endfor %}

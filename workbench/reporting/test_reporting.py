@@ -128,6 +128,18 @@ class ReportingTest(TestCase):
 
         self.assertEqual(key_data.open_offers_total(), 1000)
 
+    def test_open_offers_total_without_projects_of_deals(self):
+        """Offers of projects with open or accepted deals are in the funnel
+        with their deal, the pipeline doesn't count them again; declined
+        deals cover nothing"""
+        counted, of_open, of_accepted = factories.OfferFactory.create_batch(3)
+        Offer.objects.update(status=Offer.OFFERED, total_excl_tax=1000)
+        factories.DealFactory.create(status=Deal.DECLINED, project=counted.project)
+        factories.DealFactory.create(status=Deal.OPEN, project=of_open.project)
+        factories.DealFactory.create(status=Deal.ACCEPTED, project=of_accepted.project)
+
+        self.assertEqual(key_data.open_offers_total(), 1000)
+
     @travel("2026-12-07 12:00")
     def test_invoices_later_this_month_count_once(self):
         """A sent invoice dated later this month is in the month's gross
