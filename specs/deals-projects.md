@@ -1,16 +1,45 @@
 # Deals linked to projects only
 
-Status: built (2026-12-13). Deviations from the plan below:
+Status: built (2026-12-13), then simplified the same day: **one rule for
+all time**, the old links became data (see "Simplified" below). The switch
+date and the old rules before it are gone; the sections after "Why"
+describe the first plan, kept for its reasoning.
 
-- `open-deal` on offers stays, for the open deals of the offer's project
-  (and old links): their accepted offers wait for the deal.
-- Before the switch, `Deal.project` only covers the project's offers for
-  deals created before 2027 without old links (deals of December 2026), so
-  that later deals and the projects the migration chose for open deals
-  with old links leave past months alone.
-- Choosing a closed project for an open deal warns (`project-closed`).
-- The deal page compares all accepted offers of the project with its
-  accepted deals (and the deal itself), over all time.
+## Simplified: one rule for all time (2026-12-13)
+
+Verification round 37 found the old links still acting after the switch
+(offers of open deals not waiting, deals accepted after the switch
+covering their old-linked offers and their project twice). Rather than
+more rules, the data changed so that one simple rule gives about the
+same past figures ("nothing has to be exact, deals are about overall
+stats").
+
+- **Migration:** every deal with old links gets the project of its
+  links (`Deal.project`, kept where set). Deals linking several projects
+  (23 on the data copy) are split into one deal per project, the values
+  divided by the accepted offers per project (else by the offers, else
+  evenly); projects linked directly without offers get a piece without
+  value, so that the deal still covers their maintenance. The pieces keep
+  everything else (status, dates, owner, contributors, attributes). Then
+  the old links are deleted and their fields dropped.
+- **The rule, for all months:** per project, the accepted deals count with
+  their values in the month they were accepted; the project's accepted
+  offers count where their cumulative gross margin exceeds the accepted
+  deals of the project, in the month of the offer which goes over. Open
+  deals make their project's offers wait. Deals without project count
+  with their value and cover nothing. Maintenance without deal: projects
+  with an open or accepted deal are covered.
+- **Simulated on the data copy** against today's report: 2019 −0.1%,
+  2020 −3.3%, 2021 +2.1%, 2022 +1.7%, 2023 ±0.0%, 2024 +0.3%, 2025 +2.8%,
+  2026 +4.5%; maintenance unchanged. The increases are almost all accepted
+  offers beyond the value of the deal linking them, which counted nowhere
+  before.
+- **Rejected:** offers replacing deals once accepted (timeline, "the
+  pessimistic way"): close in totals, but deals are often dated after
+  their offers (e.g. offers of November 2024, deals of 2025-01-01) and
+  deal values entered by hand are usually higher than the offers' gross
+  margin, so 300k–660k a year of negative corrections. Deals only for
+  projects with deals: −6% to −15%, additional orders got lost.
 
 ## Why
 
