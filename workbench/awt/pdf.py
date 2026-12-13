@@ -30,9 +30,11 @@ def annual_working_time_pdf(statistics):
     with io.BytesIO() as buf:
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for data in statistics["statistics"]:
+                # Short names are unique, full names aren't
                 zf.writestr(
-                    "{}-{}.pdf".format(
+                    "{}-{}-{}.pdf".format(
                         slugify(data["user"].get_full_name()),
+                        slugify(data["user"].get_short_name()),
                         data["months"]["year"].year,
                     ),
                     user_stats_pdf(data),

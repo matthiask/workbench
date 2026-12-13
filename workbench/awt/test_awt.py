@@ -1,4 +1,6 @@
 import datetime as dt
+import io
+import zipfile
 from decimal import Decimal
 from unittest import mock
 
@@ -738,13 +740,19 @@ class AWTTest(TestCase):
             ],
         )
 
-        other = factories.UserFactory.create(working_time_model=year.working_time_model)
+        # Someone with the same name doesn't overwrite the PDF in the ZIP
+        other = factories.UserFactory.create(
+            _full_name="Fritz", working_time_model=year.working_time_model
+        )
         Employment.objects.create(user=other, percentage=50, vacation_weeks=5)
         factories.AbsenceFactory.create(user=other)
 
         response = self.client.get(url + "?export=pdf&user=active")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/octet-stream")
+        names = zipfile.ZipFile(io.BytesIO(response.content)).namelist()
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len([name for name in names if "fritz" in name]), 2)
 
         response = self.client.get(url + f"?export=pdf&user={user.pk}")
         self.assertEqual(response.status_code, 200)
