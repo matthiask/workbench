@@ -260,7 +260,10 @@ automatically:
 `wb people show` lists the IDs of the postal addresses.
 
 People are only archived when the user confirms we lost touch with them (`wb
-people update <person_id> --archive`); archiving the last active person of an organization
+people update <person_id> --archive`). Being the contact of open projects or
+deals (`archive-open`), of running recurring invoices (`archive-running`) or
+the last contact for outages of an active site (`last-outage-contact`) warns:
+ask the user, don't ignore these on your own. Archiving the last active person of an organization
 (or merging it into a person of another organization) without open projects or deals, active sites or running recurring invoices
 archives the organization too. Workbench
 archives contacts unused for five years on its own, so old contacts don't
