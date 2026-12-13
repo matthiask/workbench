@@ -4,6 +4,7 @@ from unittest import mock
 
 from django.conf import settings
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -701,6 +702,25 @@ class RecurringTest(TestCase):
             },
         )
         self.assertRedirects(response, ri.urls["detail"])
+
+    def test_create_and_notify_failing_mail(self):
+        """A failing mail doesn't keep the other owners from hearing about
+        their invoices, the task fails afterwards"""
+        failed = factories.RecurringInvoiceFactory.create()
+        sent = factories.RecurringInvoiceFactory.create()
+        send = EmailMessage.send
+
+        def fail_for_failed(message, *args, **kwargs):
+            if message.to == [failed.owned_by.email]:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            create_recurring_invoices_and_notify()
+        self.assertEqual([m.to for m in mail.outbox], [[sent.owned_by.email]])
 
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])
     def test_create_and_notify(self):

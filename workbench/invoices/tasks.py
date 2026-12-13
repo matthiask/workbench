@@ -27,38 +27,47 @@ def create_recurring_invoices_and_notify():
                 if User.objects.via_admins(invoice.owned_by):
                     via_admins.add(user)
 
+    error = None
     for owner, invoices in by_owner.items():
-        render_mail(
-            "invoices/recurring_invoices_mail",
-            {
-                "rows": [
-                    {
-                        "recurring_invoice": ri,
-                        "invoice": invoice,
-                        "customer": invoice.contact.name_with_organization
-                        if invoice.contact
-                        else invoice.customer,
-                        # Only set for recurring invoices which send
-                        # automatically
-                        "sending": getattr(invoice, "sending", ""),
-                    }
-                    for (ri, invoice) in invoices
-                ],
-                "admin_fallback_note": ADMIN_FALLBACK_NOTE
-                if owner in via_admins
-                else "",
-            },
-            to=[owner.email],
-            cc=settings.RECURRING_INVOICES_CC,
-            reply_to=[
-                owner.email,
-                *(
-                    email
-                    for email in settings.RECURRING_INVOICES_CC
-                    if email != owner.email
-                ),
+        try:
+            _notify_owner(owner, invoices, via_admins=via_admins)
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards: their invoices exist already
+            error = error or exc
+    if error:
+        raise error
+
+
+def _notify_owner(owner, invoices, *, via_admins):
+    render_mail(
+        "invoices/recurring_invoices_mail",
+        {
+            "rows": [
+                {
+                    "recurring_invoice": ri,
+                    "invoice": invoice,
+                    "customer": invoice.contact.name_with_organization
+                    if invoice.contact
+                    else invoice.customer,
+                    # Only set for recurring invoices which send
+                    # automatically
+                    "sending": getattr(invoice, "sending", ""),
+                }
+                for (ri, invoice) in invoices
             ],
-        ).send()
+            "admin_fallback_note": ADMIN_FALLBACK_NOTE if owner in via_admins else "",
+        },
+        to=[owner.email],
+        cc=settings.RECURRING_INVOICES_CC,
+        reply_to=[
+            owner.email,
+            *(
+                email
+                for email in settings.RECURRING_INVOICES_CC
+                if email != owner.email
+            ),
+        ],
+    ).send()
 
 
 def send_unsent_projected_invoices_reminders():
