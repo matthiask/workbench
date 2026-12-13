@@ -18,6 +18,7 @@ from workbench.contacts.models import (
     PhoneNumber,
     archive_organization_without_people,
     organization_in_use,
+    person_in_use,
     renumber,
     unarchive_organization,
 )
@@ -194,7 +195,7 @@ def merge_people(*, duplicate, keep):
     like in the person form, notes are appended, the job title is taken over
     if the person to keep has none and the date of birth if the person to
     keep has none or one without the year. The person kept is archived
-    only if both were. Name and organization stay those of the person to
+    only if both were and the duplicate isn't in use (``person_in_use()``). Name and organization stay those of the person to
     keep, the primary contact too unless it's an inactive user and the
     duplicate's is active."""
     if errors := merge_errors(duplicate=duplicate, keep=keep):
@@ -237,8 +238,11 @@ def merge_people(*, duplicate, keep):
             keep.year_of_birth_unknown = duplicate.year_of_birth_unknown
         if not keep.job_title.strip():
             keep.job_title = duplicate.job_title
-        # Archived only if both were archived
-        keep.is_archived = keep.is_archived and duplicate.is_archived
+        # Archived only if both were archived and the duplicate isn't in use,
+        # like merging organizations
+        keep.is_archived = (
+            keep.is_archived and duplicate.is_archived and not person_in_use(duplicate)
+        )
         took_primary_contact = _take_primary_contact(duplicate=duplicate, keep=keep)
 
         organization = duplicate.organization

@@ -708,6 +708,54 @@ def organization_in_use(organization):
     )
 
 
+def person_open_projects_and_deals(person):
+    """Open projects and open deals of the person (as their contact)"""
+    from workbench.deals.models import Deal
+    from workbench.projects.models import Project
+
+    return (
+        Project.objects.open().filter(contact=person),
+        Deal.objects.filter(contact=person, status=Deal.OPEN),
+    )
+
+
+def person_in_use(person):
+    """Open projects or deals and running recurring invoices keep people
+    active, like ``organization_in_use()``"""
+    from workbench.invoices.models import RecurringInvoice
+
+    return any(
+        queryset.exists()
+        for queryset in [
+            *person_open_projects_and_deals(person),
+            RecurringInvoice.objects.open().filter(contact=person),
+        ]
+    )
+
+
+def person_archive_open_warning(person):
+    """Warning (``archive-open``) when archiving the contact of open projects
+    and deals, like ``Organization.archive_open_warning()``, or None"""
+    projects, deals = person_open_projects_and_deals(person)
+    related = []
+    if count := projects.count():
+        related.append(
+            ngettext("%(count)s open project", "%(count)s open projects", count)
+            % {"count": count}
+        )
+    if count := deals.count():
+        related.append(
+            ngettext("%(count)s open deal", "%(count)s open deals", count)
+            % {"count": count}
+        )
+    if not related:
+        return None
+    return _("%(person)s is the contact of %(related)s.") % {
+        "person": person,
+        "related": ", ".join(related),
+    }
+
+
 def unarchive_organization(person):
     """Active people (also new ones, moved or merged) unarchive their
     organization. Returns the organization if it changed."""

@@ -48,6 +48,7 @@ from workbench.contacts.models import (
     archive_organization_without_people,
     normalize_phone_number,
     organization_postal_addresses,
+    person_archive_open_warning,
     unarchive_organization,
     update_organization_archival,
 )
@@ -1711,6 +1712,12 @@ def _person_update_warnings(person, data, *, name, moving, ignore_warnings):
             "archive-running",
             lambda: recurring_invoice_contact_warning(person),
         ),
+        (
+            archiving,
+            ["is_archived"],
+            "archive-open",
+            lambda: person_archive_open_warning(person),
+        ),
     ]:
         if applies and code not in ignore_warnings and (msg := warning()):
             warnings.append({"loc": ["body", "data", *loc], "msg": msg, "code": code})
@@ -1737,7 +1744,9 @@ def person_update(
     last active person of an organization without open projects or deals,
     active sites or running recurring invoices archives the organization too;
     archiving the last active contact for outages of active sites is a
-    warning (``last-outage-contact``). Unarchiving a person unarchives their
+    warning (``last-outage-contact``), so is archiving the contact of open
+    projects or deals (``archive-open``) or of running recurring invoices
+    (``archive-running``). Unarchiving a person unarchives their
     organization, so does moving an active person into it. A new primary
     contact also replaces the organization's if it isn't active anymore.
     Moving the contact of projects, deals or invoices is a warning

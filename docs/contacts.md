@@ -85,10 +85,11 @@ fields follow for sorting and filtering.
   or deals, external work on open projects, active sites or running
   recurring invoices. Merging an
   organization with any of those or with active people into an archived one
-  unarchives it. Archiving the last
+  unarchives it, likewise people who are the contact of open projects or
+  deals or of running recurring invoices. Archiving the last
   contact for outages of an active site warns, also when archiving its
-  organization archives it, and so does archiving the contact of running
-  recurring invoices.
+  organization archives it, and so does archiving the contact of open
+  projects or deals or of running recurring invoices.
 - Contacts unused for five years are archived automatically (open
   invoices and those in preparation keep them however old they are). So are those whose primary
   contact left ten years ago and is anonymized (organizations with

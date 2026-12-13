@@ -1325,6 +1325,19 @@ class ContactsTest(TestCase):
                 keep.refresh_from_db()
                 self.assertEqual(keep.is_archived, archived)
 
+    def test_merge_archived_people_in_use(self):
+        """Merging two archived people unarchives the person kept when the
+        duplicate is in use (the contact of an open project), like merging
+        organizations"""
+        keep = factories.PersonFactory.create(is_archived=True)
+        project = factories.ProjectFactory.create()
+        duplicate = project.contact
+        duplicate.is_archived = True
+        duplicate.save()
+        merge_people(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertFalse(keep.is_archived)
+
     def test_merge_away_last_active_person(self):
         """Merging away the last active person of another organization
         archives it, like archiving the person"""
@@ -1577,6 +1590,37 @@ class ContactsTest(TestCase):
         person.refresh_from_db()
         self.assertFalse(person.is_archived)
 
+    def test_archive_contact_of_open_projects_and_deals(self):
+        """Archiving the contact of open projects and deals warns, like
+        archiving organizations"""
+        project = factories.ProjectFactory.create()
+        person = project.contact
+        factories.DealFactory.create(customer=project.customer, contact=person)
+        self.client.force_login(person.primary_contact)
+        response = self.client.post(
+            person.urls["update"],
+            person_to_dict(person, is_archived=True, salutation="Dear Anna"),
+        )
+        self.assertContains(response, 'value="archive-open"')
+        self.assertContains(response, "1 open project, 1 open deal")
+        person.refresh_from_db()
+        self.assertFalse(person.is_archived)
+
+        url = f"/api/contacts/people/{person.pk}/"
+        response = self.client.patch(
+            url, {"is_archived": True}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["archive-open"]
+        )
+        response = self.client.patch(
+            f"{url}?ignore_warnings=archive-open",
+            {"is_archived": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_archive_organization_with_last_person(self):
         """Archiving the last active person archives the organization unless
         it has open projects or deals, unarchiving unarchives it"""
@@ -1585,10 +1629,12 @@ class ContactsTest(TestCase):
         colleague = factories.PersonFactory.create(organization=organization)
         self.client.force_login(person.primary_contact)
 
-        def archive(person, *, is_archived=True):
+        def archive(person, *, is_archived=True, **kwargs):
             response = self.client.post(
                 person.urls["update"],
-                person_to_dict(person, is_archived=is_archived, salutation="Dear Anna"),
+                person_to_dict(
+                    person, is_archived=is_archived, salutation="Dear Anna", **kwargs
+                ),
             )
             self.assertRedirects(response, person.urls["detail"])
             organization.refresh_from_db()
@@ -1601,7 +1647,7 @@ class ContactsTest(TestCase):
         project = factories.ProjectFactory.create(
             customer=organization, contact=colleague
         )
-        archive(colleague)
+        archive(colleague, **{WarningsForm.ignore_warnings_id: "archive-open"})
         self.assertFalse(organization.is_archived)
 
         project.closed_on = dt.date.today()

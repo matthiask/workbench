@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:45+0100\n"
+"POT-Creation-Date: 2026-12-13 16:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1894,6 +1894,11 @@ msgid "Only the day and the month of the date of birth are known."
 msgstr "Nur Tag und Monat des Geburtsdatums sind bekannt."
 
 #: workbench/contacts/models.py
+#, python-format
+msgid "%(person)s is the contact of %(related)s."
+msgstr "%(person)s ist Kontaktperson von %(related)s."
+
+#: workbench/contacts/models.py
 msgid "Phone number invalid."
 msgstr "Telefonnummer ungültig."
 
@@ -2305,6 +2310,11 @@ msgstr "Unbekannter oder fehlender Abschlussgrund. Auswahl: %s"
 msgid "deals"
 msgstr "Geschäfte"
 
+#: workbench/deals/forms.py
+#, python-format
+msgid "The project %(project)s is closed, closing projects declines their open deals."
+msgstr "Das Projekt %(project)s ist geschlossen, das Schliessen von Projekten lehnt ihre offenen Geschäfte ab."
+
 #: workbench/deals/forms.py workbench/deals/models.py
 #: workbench/invoices/forms.py workbench/offers/forms.py
 #: workbench/planning/xlsx.py workbench/projects/forms.py
@@ -2389,11 +2399,6 @@ msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 #, python-format
 msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
 msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "The project %(project)s is closed, closing projects declines their open deals."
-msgstr "Das Projekt %(project)s ist geschlossen, das Schliessen von Projekten lehnt ihre offenen Geschäfte ab."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
@@ -8013,6 +8018,7 @@ msgid "count"
 msgstr "Anzahl"
 
 #: workbench/templates/reporting/accepted_deals.html
+#: workbench/templates/reporting/accepted_deals_for_user.html
 msgid "Offer beyond deals"
 msgstr "Offerte über die Geschäfte hinaus"
 

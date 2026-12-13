@@ -93,11 +93,12 @@ Adressfelder folgen zum Sortieren und Filtern.
   ausser sie hat offene Projekte oder Geschäfte, Kundenarbeit auf offenen
   Projekten, aktive Sites oder laufende Stapelrechnungen. Wird eine Organisation mit solchen oder mit aktiven
   Personen mit einer archivierten zusammengeführt, ist diese nicht mehr
-  archiviert.
+  archiviert, ebenso Personen, die Kontaktperson offener Projekte oder
+  Geschäfte oder laufender Stapelrechnungen sind.
   Workbench warnt, wenn die letzte Kontaktperson für
   Störungen einer aktiven Site archiviert wird, auch mit ihrer
-  Organisation, und wenn die Kontaktperson laufender Stapelrechnungen
-  archiviert wird.
+  Organisation, und wenn die Kontaktperson offener Projekte oder
+  Geschäfte oder laufender Stapelrechnungen archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
   archiviert (offene Rechnungen und solche in Vorbereitung behalten sie, egal wie alt
   sie sind).

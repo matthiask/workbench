@@ -35,6 +35,7 @@ from workbench.contacts.models import (
     in_group_q,
     normalize_phone_number,
     organization_postal_addresses,
+    person_archive_open_warning,
     postal_address_choices,
     unarchive_organization,
     update_organization_archival,
@@ -896,6 +897,13 @@ class PersonForm(ModelForm):
             and (warning := recurring_invoice_contact_warning(self.instance))
         ):
             self.add_warning(warning, code="archive-running")
+        if (
+            self.instance.pk
+            and data.get("is_archived")
+            and "is_archived" in self.changed_data
+            and (warning := person_archive_open_warning(self.instance))
+        ):
+            self.add_warning(warning, code="archive-open")
         # The central details of the organization the person (now) works at
         organization = data.get("organization", self.instance.organization)
         for name, field in [
