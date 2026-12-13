@@ -333,6 +333,51 @@ class RecurringTest(TestCase):
             self.assertEqual(ri.periodicity, "monthly")
             self.assertEqual(ri.starts_on, dt.date(2026, 1, 1))
 
+    def test_periodicity_change_after_start(self):
+        """The periodicity can't be changed once invoices have been created:
+        the periods recur from the start date and a shorter next period
+        would be invoiced in full"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2025, 1, 1),
+            periodicity="monthly",
+            subtotal=100,
+            postal_address="Name\nStreet\nCity",
+        )
+        with travel("2025-03-15 12:00"):
+            ri.create_invoices()
+        self.client.force_login(ri.owned_by)
+        data = {
+            "customer": ri.customer_id,
+            "contact": ri.contact_id,
+            "title": ri.title,
+            "owned_by": ri.owned_by_id,
+            "postal_address": ri.postal_address,
+            "starts_on": ri.starts_on.isoformat(),
+            "ends_on": "",
+            "periodicity": "yearly",
+            "create_invoice_on_day": -20,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "prepare",
+        }
+        with travel("2025-04-15 12:00"):
+            response = self.client.post(ri.urls["update"], data)
+            self.assertRedirects(response, ri.urls["detail"])
+            ri.refresh_from_db()
+            self.assertEqual(ri.periodicity, "monthly")
+
+            response = self.client.patch(
+                f"/api/recurring-invoices/{ri.pk}/",
+                {"periodicity": "yearly"},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            self.assertEqual(
+                response.json()["detail"][0]["loc"], ["body", "data", "periodicity"]
+            )
+
     def test_reactivation_backlog(self):
         """Reactivating a recurring invoice which has ended warns about the
         invoices of the past periods it would create"""
