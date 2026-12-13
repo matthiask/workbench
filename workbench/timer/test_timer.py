@@ -17,6 +17,7 @@ from workbench.timer.tasks import prune_timestamps
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL
+from workbench.tools.validation import monday
 
 
 class TimerTest(TestCase):
@@ -1135,3 +1136,16 @@ class PruneTimestampsTest(TestCase):
         self.assertQuerySetEqual(Timestamp.objects.all(), [recent])
         self.assertFalse(Timestamp.objects.filter(pk=old.pk).exists())
         hours.refresh_from_db()  # The logged hours stay
+
+    def test_future_week(self):
+        """Days of later weeks show that week's hours, not this week's"""
+        user = factories.UserFactory.create()
+        next_week = monday() + dt.timedelta(days=7)
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=next_week, hours=Decimal("3.5")
+        )
+        factories.LoggedHoursFactory.create(rendered_by=user, hours=1)
+        self.client.force_login(user)
+        response = self.client.get(f"/timestamps/?day={next_week.isoformat()}")
+        self.assertFalse(response.context["is_this_week"])
+        self.assertEqual(response.context["weekly_hours"], Decimal("3.5"))

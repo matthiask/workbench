@@ -235,7 +235,7 @@ def timestamps(request, form):
     # Calculate the logged hours for the day
     hours = logged_hours_of_day(slices, day)
 
-    is_this_week = day >= monday()
+    is_this_week = monday(day) == monday()
     weekly_hours = request.user.hours["week"]
     week_range = [monday(day), monday(day) + dt.timedelta(days=7)]
     if not is_this_week:
