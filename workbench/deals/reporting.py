@@ -30,10 +30,13 @@ def offers_beyond_deals(date_range):
     # decide how much is beyond the deals
     projects = Offer.objects.accepted().filter(closed_on__range=date_range)
     covered = defaultdict(lambda: Z2)
+    # Accepted deals of zero cover nothing but still make offers beyond deals
+    with_deals = set()
     for project, value in Deal.objects.filter(
         status=Deal.ACCEPTED, project__in=projects.values("project")
     ).values_list("project", "value"):
         covered[project] += value
+        with_deals.add(project)
     offers = (
         Offer.objects
         .accepted()
@@ -56,7 +59,7 @@ def offers_beyond_deals(date_range):
             cumulative[project] - max(covered[project], highest[project]), Z2
         )
         highest[project] = max(highest[project], cumulative[project])
-        offer.beyond_deals = bool(covered[offer.project_id])
+        offer.beyond_deals = project in with_deals
         # Offers covered by the deals count nothing, all others are listed
         if (offer.won or not offer.beyond_deals) and date_range[0] <= offer.closed_on:
             won.append(offer)

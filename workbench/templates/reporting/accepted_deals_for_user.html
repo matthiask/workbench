@@ -45,7 +45,9 @@
             <tr>
               <td>{% link_or_none offer with_badge=True %}</td>
               <td>{{ offer.project.customer }}</td>
-              <td>{% translate 'Offer without deal' %}</td>
+              <td>
+                {% if offer.beyond_deals %}{% translate 'Offer beyond deals' %}{% else %}{% translate 'Offer without deal' %}{% endif %}
+              </td>
               <td class="text-end">{{ value|currency_rounded }}</td>
               <td class="text-end">{{ value|currency_rounded }}</td>
             </tr>

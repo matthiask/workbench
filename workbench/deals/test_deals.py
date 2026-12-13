@@ -1000,6 +1000,32 @@ class DealsTest(TestCase):
             [(without.code, "200.00"), (beyond.code, "300.00")],
         )
 
+    def test_offers_beyond_deals_of_zero(self):
+        """Accepted deals of zero (e.g. split by the migration) make the
+        project's offers count beyond deals, not without deal"""
+        project = factories.ProjectFactory.create()
+        factories.DealFactory.create(
+            project=project, status=Deal.ACCEPTED, closed_on=dt.date(2026, 1, 1)
+        )
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=100)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = dt.date(2026, 2, 2)
+        offer.save()
+
+        stats = accepted_deals([dt.date(2026, 1, 1), dt.date(2026, 12, 31)])
+        self.assertEqual(
+            [(o, o.won, o.beyond_deals) for o in stats["offers"]],
+            [(offer, Decimal(100), True)],
+        )
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(
+            "/report/accepted-deals/deals/?date_from=2026-01-01"
+            f"&date_until=2026-12-31&user={offer.owned_by.id}"
+        )
+        self.assertContains(response, "Offer beyond deals")
+
     def test_offers_with_negative_gross_margin(self):
         """Offers with a negative gross margin count nothing, they don't
         make later offers count twice"""
