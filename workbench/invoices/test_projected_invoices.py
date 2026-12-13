@@ -373,6 +373,28 @@ class ProjectedInvoicesTest(TestCase):
             response.content.decode(), r"\(20’000.00\s+&minus; 2’000.00\s+discount\)"
         )
 
+    def test_projected_warning_unbudgeted_third_party_costs(self):
+        """Logged work without budget is compared as gross margin with the
+        invoiced gross margin and the projections"""
+        project = factories.ProjectFactory.create()
+        factories.LoggedCostFactory.create(
+            service__project=project, cost=5000, third_party_costs=4500
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            invoiced_on=in_days(0),
+            due_on=in_days(30),
+            subtotal=5000,
+            third_party_costs=4500,
+            status=Invoice.SENT,
+        )
+        factories.ProjectedInvoiceFactory.create(project=project, gross_margin=500)
+        self.client.force_login(project.owned_by)
+        response = self.client.get(project.get_absolute_url())
+        self.assertIsNone(response.context["projected_warning"])
+
     def test_projected_warning_budget_transfers(self):
         """Budget transferred in covers work like invoices, projections on
         top would count it twice; transfers out leave less"""

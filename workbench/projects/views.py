@@ -18,7 +18,10 @@ from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHour
 from workbench.projects.charts import budget_chart, projected_vs_invoiced_chart
 from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.projects.models import Project, Service
-from workbench.reporting.squeeze import project_gross_margin
+from workbench.reporting.squeeze import (
+    project_gross_margin,
+    third_party_costs_components,
+)
 from workbench.reporting.utils import accepted_offers_by_project
 from workbench.services.models import ServiceType
 from workbench.templatetags.workbench import h
@@ -77,6 +80,14 @@ class ProjectDetailView(generic.DetailView):
     queryset = Project.objects.select_related(
         "owned_by", "customer", "contact__organization"
     ).prefetch_related("projected_invoices")
+
+    def _logged_gross_margin(self, grouped_services):
+        """The logbook value without third party costs (the larger of those
+        logged and invoiced), compared with gross margins"""
+        invoiced, logged = third_party_costs_components([self.object.id])
+        return grouped_services["total_logged_cost"] - max(
+            invoiced[self.object.id], logged[self.object.id]
+        )
 
     def get_context_data(self, **kwargs):
         projected_invoices_total = sum(
@@ -138,7 +149,7 @@ class ProjectDetailView(generic.DetailView):
             not self.object.closed_on
             and not grouped_services["total_service_cost"]
             and self.object.type != Project.INTERNAL
-            and grouped_services["total_logged_cost"]
+            and self._logged_gross_margin(grouped_services)
             - max(squeeze["invoiced"], projected_invoices_total)
             - budget_adjustment
             > PROJECTED_INVOICE_LEEWAY
