@@ -85,38 +85,35 @@ without user name, offers declined by the closing task without
 `valid_until`.
 
 Round 36 (2026-12-13, money over time, reports, lifecycle and planning,
-time and users, contacts, the API and `wb`) verified these bugs:
+time and users, contacts, the API and `wb`) fixed its verified bugs:
+colleagues' private addresses proposed for billing, null in the site API
+(crash, emptied text), the search's list of all sites without the
+archived ones, padded duplicates and archived namesakes when creating
+people, deleted milestones missing in the planning batch route and wrong
+in the import, reopening missing declined deals after a corrected
+closing date, payments dated after today marking invoices as paid, the
+debtors export freezing the future, and the workload report's
+percentage. Decided and done: archived sites are marked in their name,
+reactivating sites unarchives their contacts for outages, moving site
+contacts to another organization warns, changing a recurring invoice's
+customer warns, accepting offers of open deals warns, the docs say that
+the profitability counts invoices dated after today, that the hours
+prefill counts yesterday evening and that the weekly balance chart has no
+vacation correction.
 
-- Contacts: `postal_address_choices()` offers colleagues' private
-  addresses for organizations without contact (web, API default for
-  invoices and recurring invoices, copying offers).
-- Hosting API: null for `domains` crashes, null for text fields empties
-  them instead of being refused.
-- Search: the "all results" link of sites leaves out the archived ones
-  counted (`LIST_ALL`).
-- People API: duplicates with surrounding whitespace and new
-  organizations named like archived ones (or with whitespace) aren't
-  caught.
-- Planning API: the batch route doesn't report the milestones it deletes;
-  the import computes `deleted_milestones` before its own changes.
-- Projects: reopening misses the declined deals when the closing date was
-  corrected in between.
-- Credit control: payments dated after today mark invoices as paid; the
-  debtors export freezes dates after today.
-- Workload report: the workload is a fraction instead of a percentage.
-
-Open decisions and risks of round 36: the hours prefill counting last
-evening's activity, recurring invoices keeping the old customer's
-recipient and address, accepting offers of open deals, logging in frozen
-months, profitability counting invoices dated after today, logging for
-people who left, the weekly balance chart without vacation correction,
-archived sites unmarked in the API search, reactivating sites and their
-contacts, moving site contacts to another organization, offers of deals
-decided later in the clean-up, editing declined deals warning every
-time, closed projects linked to deals, the open items chart without due
-date, budget transfers backed by invoices dated after today, declining
-offers with invoiced services, the workload report's last four-week
-group.
+Untested risks of round 36, left open: editing a declined deal warns
+(`accepted-offers-stay`) on every save, closed projects can be linked to
+deals, offers of open deals decided more than four weeks ahead stay in
+the clean-up, closing can accept an offer again without its dates, the
+open items chart fails on sent invoices without due date (validation
+prevents them), budget transfers backed by invoices dated after today,
+declining offers with invoiced services doesn't warn, correcting a
+payment's value date and ledger at once leaves the payment notice's
+date, the workload report's last four-week group and holiday hours, the
+`employment_percentages` command without employments, the squeeze XLSX
+labels, the weekly changes mail listing entries deleted within the hour.
+The deal items may become moot with deals linked to projects only (see
+the next spec).
 
 ## Decided
 
@@ -160,6 +157,30 @@ group.
   fixed).
 - The clean-up offers "Accepted" with the last acceptance date for offers
   accepted before and put back into preparation.
+
+### Round 36 (2026-12-13)
+
+- Changing a recurring invoice's customer warns while recipient or
+  postal address are the previous customer's (not reset), and about
+  invoices of later periods created already.
+- The profitability (squeeze, project profitability, project stats API)
+  counts invoices dated after today; the docs say so (not changed to stop
+  at today).
+- The hours prefill counts the latest activity within 12 hours, also
+  yesterday evening's (help fixed, the code stays).
+- Logging hours and costs in frozen months doesn't warn.
+- Accepting an offer of an open deal warns (`open-deal`); offers of deals
+  decided later stay in the clean-up.
+- Archived sites are marked in their name (`Site.__str__`), reactivating
+  a site unarchives its contacts for outages, moving a site contact to
+  another organization warns (`organization-update`).
+- Hours can't be logged for people who left.
+- The weekly balance chart has no vacation correction, the help says so.
+- Deals will be linked to at most one project (not to offers), a project
+  can have several deals; accepted offers beyond a deal's value count
+  without value type in the month of the offer that went over, open deals
+  keep their value entered by hand. Spec to follow, checked against the
+  data copy before switching.
 
 ### Users
 
