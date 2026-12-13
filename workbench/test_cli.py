@@ -3546,6 +3546,15 @@ planned_work:
             "Big deal",
             self.wb("deals", "search", "--contributor", self.user._short_name).output,
         )
+        # By project
+        self.assertNotIn(
+            "Big deal", self.wb("deals", "search", "--project", project.pk).output
+        )
+        deal.project = project
+        deal.save()
+        self.assertIn(
+            "Big deal", self.wb("deals", "search", "--project", project.pk).output
+        )
         for key in [deal.pk, deal.code]:
             result = self.wb("deals", "show", key)
             self.assertEqual(result.exit_code, 0, result.output)

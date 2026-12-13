@@ -48,6 +48,7 @@ from workbench.tools.api import (
     DryRun,
     InputSchema,
     OrganizationID,
+    ProjectID,
     SearchQuery,
     Serialized,
     ShortName,
@@ -176,6 +177,7 @@ class DealFilter(DateRangeFilter):
         default=None, description="open (default), accepted or declined."
     )
     customer: OrganizationID = None
+    project: ProjectID = None
     owned_by: ShortName = None
     contributor: str | None = Field(
         None, description="Short name of someone contributing to the deal"
@@ -193,6 +195,8 @@ def deal_list(request, filters: Query[DealFilter]):
         deals = deals.filter(status=STATUSES[filters.status])
     if filters.customer:
         deals = deals.filter(customer=filters.customer)
+    if filters.project:
+        deals = deals.filter(project=filters.project)
     if filters.owned_by:
         deals = deals.filter(
             owned_by=user_by_short_name(filters.owned_by, param="owned_by")

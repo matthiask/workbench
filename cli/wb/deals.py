@@ -49,6 +49,7 @@ def deals(ctx):
     "--status", type=click.Choice(["open", "accepted", "declined"]), default="open"
 )
 @click.option("--customer", type=int, help="Organization ID.")
+@click.option("--project", type=int, help="Project ID.")
 @click.option("--owned-by", help="Short name.", shell_complete=complete_short_names)
 @click.option(
     "--contributor",
@@ -63,6 +64,7 @@ def search_deals(
     query,
     status,
     customer,
+    project,
     owned_by,
     contributor,
     period,
@@ -77,6 +79,8 @@ def search_deals(
     params = {"q": " ".join(query), "status": status}
     if customer:
         params["customer"] = customer
+    if project:
+        params["project"] = project
     if owned_by:
         params["owned_by"] = owned_by
     if contributor:

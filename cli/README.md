@@ -602,6 +602,7 @@ Deals require the deals feature:
 
     wb deals search                     # Open deals
     wb deals search --status accepted relaunch
+    wb deals search --status accepted --project 42   # The accepted deals of a project
     wb deals show 1234
 
 Create deals like projects; you are their main driving force. Values are given
