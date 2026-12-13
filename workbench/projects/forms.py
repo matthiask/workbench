@@ -822,6 +822,10 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
         if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
             offer.status = Offer.ACCEPTED
             offer.closed_on = last[1]
+            # Accepted offers need their dates, cleared ones get the date
+            # of the acceptance
+            offer.offered_on = offer.offered_on or last[1]
+            offer.valid_until = offer.valid_until or max(offer.offered_on, last[1])
             offer.save()
             accepted.append(offer)
             continue
