@@ -179,7 +179,8 @@ class Planning:
         # Projects are shown with their milestones even without any work
         if milestones_qs:
             for ms in milestones_qs.filter(
-                Q(date__lte=max(self.weeks)) & Q(date__gte=min(self.weeks))
+                Q(date__lte=max(self.weeks) + dt.timedelta(days=6))
+                & Q(date__gte=min(self.weeks))
             ).select_related("project"):
                 self.add_project_milestone(ms.project, ms)
                 self._project_ids.add(ms.project.pk)
@@ -338,7 +339,7 @@ order by ph.date
     def add_milestones(self, queryset):
         for milestone in queryset.filter(
             Q(project__in=self._project_ids)
-            & Q(date__lte=max(self.weeks))
+            & Q(date__lte=max(self.weeks) + dt.timedelta(days=6))
             & Q(date__gte=min(self.weeks))
         ).select_related("project"):
             if not self._milestones[milestone.project][milestone]:

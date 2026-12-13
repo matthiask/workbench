@@ -1365,6 +1365,16 @@ class PlanningTest(TestCase):
         self.assertContains(response, "Printing")
         self.assertNotContains(response, "Translation")
 
+    def test_user_planning_milestones_in_the_last_week(self):
+        """Milestones later in the last week of the range are shown"""
+        last = monday() + dt.timedelta(days=21)
+        milestone = factories.MilestoneFactory.create(date=last + dt.timedelta(days=2))
+        report = reporting.user_planning(
+            milestone.project.owned_by, [monday(), last + dt.timedelta(days=6)]
+        )
+        self.assertEqual(report["weeks"][-1]["monday"], last)
+        self.assertEqual(len(report["projects_offers"]), 1)
+
 
 class CapacityTest(TestCase):
     def test_capacity(self):
