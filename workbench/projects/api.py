@@ -1,7 +1,6 @@
 import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
-from itertools import islice
 from typing import Literal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -9,7 +8,6 @@ from django.db import transaction
 from django.db.models import (
     DecimalField,
     OuterRef,
-    ProtectedError,
     Q,
     Subquery,
     Sum,
@@ -1811,53 +1809,8 @@ def service_delete(request, service_id: int, *, dry_run: DryRun = False):
 
     Returns the deleted service."""
     service = get_object_or_404(Service.objects.select_related("offer"), pk=service_id)
-    errors = []
-    if service.offer and not service.offer.services_changeable:
-        errors.append({
-            "loc": ["path", "service_id"],
-            "msg": _(
-                "Cannot delete a service bound to an offer"
-                " which is not in preparation anymore."
-            ),
-        })
-    if service.loggedhours.exists() or service.loggedcosts.exists():
-        errors.append({
-            "loc": ["path", "service_id"],
-            "msg": _(
-                "Hours or costs have been logged on this service, it cannot be deleted."
-            ),
-        })
-    if service.is_invoiced:
-        errors.append({
-            "loc": ["path", "service_id"],
-            "msg": _("This service has been invoiced already, it cannot be deleted."),
-        })
-    if error := service.discount_error():
-        errors.append({"loc": ["path", "service_id"], "msg": error})
-    if errors:
-        raise ValidationError(errors)
     result = _service_result(service, request)
-    with transaction.atomic():
-        try:
-            service.delete()
-        except ProtectedError as exc:
-            raise ValidationError([
-                {
-                    "loc": ["path", "service_id"],
-                    "msg": _(
-                        "Cannot delete '%(object)s'"
-                        " because of related objects (%(related)s)."
-                    )
-                    % {
-                        "object": service,
-                        "related": ", ".join(
-                            str(o) for o in islice(exc.protected_objects, 10)
-                        ),
-                    },
-                }
-            ]) from exc
-        if dry_run:
-            transaction.set_rollback(True)
+    delete_with_form(service, request, loc=["path", "service_id"], dry_run=dry_run)
     return result
 
 

@@ -242,6 +242,25 @@ class ProjectsTest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(Service.objects.filter(pk=other.pk).exists())
 
+    def test_delete_service_with_logged_hours(self):
+        """Services with logged hours can't be deleted, the web and the API
+        say why in the same words"""
+        hours = factories.LoggedHoursFactory.create()
+        service = hours.service
+        self.client.force_login(service.project.owned_by)
+        message = (
+            "Hours or costs have been logged on this service, it cannot be deleted."
+        )
+
+        response = self.client.post(service.urls["delete"])
+        self.assertEqual(messages(response), [message])
+        response = self.client.delete(f"/api/services/{service.pk}/")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error["msg"] for error in response.json()["detail"]], [message]
+        )
+        self.assertTrue(Service.objects.filter(pk=service.pk).exists())
+
     def test_merge_services(self):
         """Merging moves the logbook (invoiced entries too), the invoice
         lines, timestamps and pins to the service kept and deletes the

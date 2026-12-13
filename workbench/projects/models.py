@@ -1079,6 +1079,15 @@ class Service(ServiceBase):
                 ),
             )
             return False
+        if instance.loggedhours.exists() or instance.loggedcosts.exists():
+            messages.error(
+                request,
+                _(
+                    "Hours or costs have been logged on this service, it cannot"
+                    " be deleted."
+                ),
+            )
+            return False
         if instance.is_invoiced:
             messages.error(
                 request,
