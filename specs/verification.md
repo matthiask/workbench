@@ -184,6 +184,36 @@ the API, pinned by a test). Decided, left alone: offers of deals decided
 more than four weeks ahead in the clean-up, the tax rate warning of down
 payments and credits, site contacts in `person_in_use()`.
 
+Round 40 (2026-12-13, money over time, reports, time and planning,
+contacts, the API and `wb`) fixed its verified bugs: `wb reports`'
+CSV check ran only for the last report, the logbook links of hours per
+customer left out the period, the external work list ignored "provided
+by", user and team planning dropped milestones later in the range's last
+week, `wb` failed on server and site names with `#` or `?` (and crashed
+on unexpected redirects). Open, to decide:
+
+- Offers accepted or declined before, put back into preparation with
+  their dates cleared, count as never sent: the clean-up offers
+  "Discarded" (`workbench/cleanup.py`, `_offer()`), `Offer.clean_fields()`
+  and `other_statuses()` allow discarding, closing discards offers
+  declined before, invoicing defaults their services to the logbook.
+  Closing already uses `last_closed()`.
+- An employment added inside an open-ended one cuts the open-ended one
+  off for good (`Employment.save()`): nothing covers the time after it,
+  without warning.
+- Merging organizations drops the duplicate's differing default billing
+  address (left out of the notes on purpose in a0661115a?).
+- Hours reports: `?hours=worked` works in the API only; `wb` tables
+  don't say which hours they show; planning vs logbook with the hours
+  for invoicing compares planned time with value (docs silent).
+- Untested risks: reassigning a single planned work (dialog, API,
+  import) or moving it by weeks doesn't warn about past weeks
+  (`past-weeks` is only in the batch); offers accepted before and put
+  back into preparation can be deleted without warning; `primary_contact`
+  and site owners who left can't be sent back unchanged through the API;
+  the ABSOLUTE vacation days override and the annual working time PDF's
+  holiday page have no tests of their own.
+
 ## Decided
 
 ### Untested risks of rounds 36 to 39 (2026-12-13)
