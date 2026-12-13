@@ -4,8 +4,9 @@ from decimal import Decimal
 from django.db import migrations
 
 
-# Offer.ACCEPTED
+# Offer.ACCEPTED, Deal.DECLINED
 OFFER_ACCEPTED = 30
+DEAL_DECLINED = 30
 CENT = Decimal("0.01")
 
 
@@ -22,20 +23,20 @@ def weights_of(deal):
         if status == OFFER_ACCEPTED:
             accepted[project] += total
     projects = set(offered) | set(deal.related_projects.values_list("pk", flat=True))
-    if any(accepted.values()):
-        weights = accepted
-    elif any(offered.values()):
-        weights = offered
-    else:
-        weights = defaultdict(lambda: Decimal(1))
-    return {project: weights[project] for project in projects}
+    for totals in [accepted, offered]:
+        # Credits may make totals negative
+        weights = {project: max(totals[project], 0) for project in projects}
+        if any(weights.values()):
+            return weights
+    return dict.fromkeys(projects, Decimal(1))
 
 
 def forwards(apps, schema_editor):
     """Deals belong to one project, for all time (specs/deals-projects.md,
     "Simplified"): deals get the project of their old links, deals linking
-    several projects are split into one deal per project, then the old
-    links are deleted"""
+    several projects are split into one deal per project (declined ones
+    aren't, they cover nothing), then the old links are deleted. The pieces
+    keep the deal's total."""
     Deal = apps.get_model("deals", "Deal")
     Value = apps.get_model("deals", "Value")
     Contribution = apps.get_model("deals", "Contribution")
@@ -48,7 +49,7 @@ def forwards(apps, schema_editor):
         main, *others = sorted(weights, key=lambda pk: (-weights[pk], pk))
         deal.project_id = main
         deal.save(update_fields=["project"])
-        if not others:
+        if not others or deal.status == DEAL_DECLINED:
             continue
 
         total = sum(weights.values())
@@ -64,6 +65,8 @@ def forwards(apps, schema_editor):
         }
         for project in others:
             piece = Deal.objects.create(**fields, project_id=project, value=0)
+            # The search text starts with the code (Deal.fts_text())
+            piece._fts = piece._fts.replace(f"{deal.pk:05d}", f"{piece.pk:05d}", 1)
             for value in values:
                 part = (original[value.pk] * weights[project] / total).quantize(CENT)
                 if part:
@@ -72,8 +75,8 @@ def forwards(apps, schema_editor):
                     piece.value += part
             if not values:  # Values entered without value types
                 piece.value = (deal_value * weights[project] / total).quantize(CENT)
-                deal.value -= piece.value
-            piece.save(update_fields=["value"])
+            deal.value -= piece.value
+            piece.save(update_fields=["value", "_fts"])
             Contribution.objects.bulk_create(
                 Contribution(deal=piece, user_id=row.user_id, weight=row.weight)
                 for row in contributions
@@ -84,8 +87,8 @@ def forwards(apps, schema_editor):
             )
         for value in values:
             value.save(update_fields=["value"])
-        if values:
-            deal.value = sum((value.value for value in values), Decimal(0))
+        # deal.value: what the pieces left of the total, also when its values
+        # don't add up to it (old data)
         deal.save(update_fields=["value"])
 
     Deal.related_offers.through.objects.all().delete()
