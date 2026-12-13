@@ -24,6 +24,7 @@ from workbench.awt.models import (
     Absence,
     Employment,
     Holiday,
+    VacationDaysOverride,
     WorkingTimeModel,
     Year,
 )
@@ -182,6 +183,67 @@ class AWTTest(TestCase):
         response = self.client.get("/report/annual-working-time/?export=pdf&year=2018")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
+
+    def test_vacation_days_overrides(self):
+        """An absolute override replaces the available vacation days, a
+        relative one adds to them; the correction and the credit follow"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(
+            year=2018, working_time_model=user.working_time_model
+        )
+        user.employments.create(
+            date_from=dt.date(2018, 1, 1), percentage=100, vacation_weeks=5
+        )
+        user.absences.create(starts_on=dt.date(2018, 4, 2), days=12, reason="vacation")
+
+        def totals():
+            awt = annual_working_time(2018, users=[user])["statistics"][0]
+            return tuple(
+                round(value, 1)
+                for value in (
+                    awt["totals"]["available_vacation_days"],
+                    awt["totals"]["vacation_days_correction"],
+                    awt["totals"]["vacation_days_credit"],
+                    awt["months"]["vacation_days_correction"][3],
+                )
+            )
+
+        self.assertEqual(totals(), (25, 0, 13, 0))
+        override = VacationDaysOverride.objects.create(
+            user=user, year=2018, type=VacationDaysOverride.Type.ABSOLUTE, days=10
+        )
+        self.assertEqual(totals(), (10, -2, 0, -2))
+        override.type = VacationDaysOverride.Type.RELATIVE
+        override.days = 3
+        override.save()
+        self.assertEqual(totals(), (28, 0, 16, 0))
+
+    def test_pdf_holidays(self):
+        """The PDF lists the holidays of the working time model on a page of
+        their own"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(
+            year=2018, working_time_model=user.working_time_model
+        )
+        user.employments.create(
+            date_from=dt.date(2018, 1, 1), percentage=100, vacation_weeks=5
+        )
+        self.client.force_login(user)
+        url = "/report/annual-working-time/?export=pdf&year=2018"
+
+        def pages():
+            response = self.client.get(url)
+            self.assertEqual(response["content-type"], "application/pdf")
+            return response.content.count(b"/Type /Page\n")
+
+        without = pages()
+        Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=dt.date(2018, 8, 1),
+            name="Bundesfeier",
+            fraction=Decimal("0.5"),
+        )
+        self.assertEqual(pages(), without + 1)
 
     def test_absences_across_months(self):
         """Absences spanning several months are split by calendar days, the
