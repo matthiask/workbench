@@ -739,27 +739,41 @@ def organization_update_warning(person):
 
 def email_in_use_warning(email, *, person):
     """Warning (``email-in-use``) when another person or an organization
-    (as its central address) uses the email address already, or None
+    (as its central or accounts payable address) uses the email address
+    already, or None
 
     Used when adding, changing and creating addresses (the person form,
     the API): a warning rather than an error since addresses shared by
     colleagues exist. ``person`` is None for people being created."""
     email = email.strip()
-    messages = [
-        _("Already used by %(person)s (ID %(id)s).")
-        % {"person": existing.person, "id": existing.person_id}
-        for existing in EmailAddress.objects
-        .filter(email__iexact=email)
-        .exclude(person=person)
-        .select_related("person")
-    ] + [
-        _(
-            "The central address of %(organization)s (ID %(id)s), it's"
-            " shown on its people."
-        )
-        % {"organization": organization, "id": organization.pk}
-        for organization in Organization.objects.filter(email__iexact=email)
-    ]
+    messages = (
+        [
+            _("Already used by %(person)s (ID %(id)s).")
+            % {"person": existing.person, "id": existing.person_id}
+            for existing in EmailAddress.objects
+            .filter(email__iexact=email)
+            .exclude(person=person)
+            .select_related("person")
+        ]
+        + [
+            _(
+                "The central address of %(organization)s (ID %(id)s), it's"
+                " shown on its people."
+            )
+            % {"organization": organization, "id": organization.pk}
+            for organization in Organization.objects.filter(email__iexact=email)
+        ]
+        + [
+            _(
+                "The accounts payable address of %(organization)s (ID %(id)s),"
+                " it belongs to the organization."
+            )
+            % {"organization": organization, "id": organization.pk}
+            for organization in Organization.objects.filter(
+                accounts_payable_email__iexact=email
+            )
+        ]
+    )
     return " ".join(str(message) for message in messages) or None
 
 

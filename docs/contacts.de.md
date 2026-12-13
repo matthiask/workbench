@@ -18,8 +18,8 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   «Privat», «Zuhause» oder «Home» sind privat (auf der Seite der Person
   markiert): Sie lassen die Organisation weg und sind keine Adressen der
   Organisation (übernehmen, eine Adresse für ihre Personen ändern). Eine Emailadresse, die schon eine
-  andere Person oder eine andere Organisation (als zentrale Adresse)
-  verwendet, gibt eine Warnung; eine Person hat jede Emailadresse und
+  andere Person oder eine andere Organisation (als zentrale Adresse
+  oder für die Kreditoren) verwendet, gibt eine Warnung; eine Person hat jede Emailadresse und
   Telefonnummer nur einmal.
 - Die **erste** Telefonnummer, Emailadresse und Postadresse ist die
   primäre: Sie wird für Mailings und Integrationen verwendet. Ziehe die

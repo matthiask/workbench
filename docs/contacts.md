@@ -18,7 +18,7 @@ organizations; for a private person create an organization and tick
   the organization and aren't the organization's addresses (copying,
   changing an address for its people).
   An email address which another person or another organization (as its
-  central address) uses already is a warning; a person has each email
+  central or accounts payable address) uses already is a warning; a person has each email
   address and phone number only once.
 - The **first** phone number, email address and postal address is the
   primary one: it's used for mailings and integrations. Drag the details
