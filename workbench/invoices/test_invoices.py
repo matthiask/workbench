@@ -3641,6 +3641,12 @@ class InvoicesTest(TestCase):
         )
         self.assertNotIn(credit, Invoice.objects.overdue())
         self.assertNotIn(credit, Invoice.objects.maybe_actionable(user=credit.owned_by))
+        # Due (the list filter, the key data) means sent and due, credits
+        # included: they're netted like the open totals
+        self.assertIn(credit, Invoice.objects.due())
+        self.client.force_login(credit.owned_by)
+        response = self.client.get("/invoices/?s=due")
+        self.assertContains(response, credit.get_absolute_url())
 
     def test_nothing_to_pay_is_not_overdue(self):
         """Customers aren't reminded of invoices whose down payments cover
