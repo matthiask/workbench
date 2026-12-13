@@ -1917,6 +1917,24 @@ class ProjectsTest(TestCase):
             Service(project=project, offer=offer, title="Test").full_clean()
         self.assertEqual(list(cm.exception), msg)
 
+    def test_projects_with_deals_are_not_deleted(self):
+        """Deleting a project would silently unlink its deals: relink them
+        first"""
+        project = factories.ProjectFactory.create()
+        deal = factories.DealFactory.create(project=project)
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(project.urls["delete"])
+        self.assertRedirects(response, project.urls["detail"])
+        self.assertEqual(
+            messages(response),
+            ["This project has deals, it cannot be deleted."],
+        )
+        response = self.client.delete(f"/api/projects/{project.pk}/")
+        self.assertEqual(response.status_code, 422, response.content)
+        deal.refresh_from_db()
+        self.assertEqual(deal.project, project)
+
     @travel(dt.datetime(2026, 12, 31, 23, 30, tzinfo=dt.UTC))
     def test_code_year_is_utc(self):
         """The code's year is the year of created_at in UTC (1 January 00:30

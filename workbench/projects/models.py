@@ -549,6 +549,10 @@ class Project(Model):
                 _("This project has budget transfers, it cannot be deleted."),
             )
             return False
+        # Deals would lose their project silently, relink them first
+        if instance.deals.exists():
+            messages.error(request, _("This project has deals, it cannot be deleted."))
+            return False
         return super().allow_delete(instance, request)
 
     @property

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:23+0100\n"
+"POT-Creation-Date: 2026-12-13 20:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5529,6 +5529,10 @@ msgstr "Bitte leer lassen, falls Du das Projekt noch nicht schliessen willst."
 #: workbench/projects/models.py
 msgid "This project has budget transfers, it cannot be deleted."
 msgstr "Dieses Projekt hat Budgetverschiebungen, es kann nicht gelöscht werden."
+
+#: workbench/projects/models.py
+msgid "This project has deals, it cannot be deleted."
+msgstr "Dieses Projekt hat Geschäfte, es kann nicht gelöscht werden."
 
 #: workbench/projects/models.py workbench/templates/reporting/squeeze.html
 msgid "Outreach"
