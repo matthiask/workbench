@@ -93,17 +93,28 @@ def announce_anonymization():
             years_later(user.deactivated_on, ANONYMIZE_AFTER_YEARS), earliest
         )
 
+    # A failing mail doesn't keep the others from being sent
+    sent, error = False, None
     for recipient in recipients:
-        with override(recipient.language):
-            render_mail(
-                "accounts/anonymization_notice",
-                {"users": users, "years": ANONYMIZE_AFTER_YEARS},
-                to=[recipient.email],
-            ).send()
+        try:
+            with override(recipient.language):
+                render_mail(
+                    "accounts/anonymization_notice",
+                    {"users": users, "years": ANONYMIZE_AFTER_YEARS},
+                    to=[recipient.email],
+                ).send()
+        except Exception as exc:  # noqa: BLE001
+            error = error or exc
+        else:
+            sent = True
 
-    # Only once announced: a failing mail announces them again the next day
-    for user in users:
-        User.objects.filter(pk=user.pk).update(anonymize_on=user.anonymize_on)
+    # Only once announced to someone: if every mail failed, they're
+    # announced again the next day
+    if sent:
+        for user in users:
+            User.objects.filter(pk=user.pk).update(anonymize_on=user.anonymize_on)
+    if error:
+        raise error
 
 
 def anonymize_users():

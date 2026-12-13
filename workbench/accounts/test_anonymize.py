@@ -9,6 +9,7 @@ from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
+from django.core.mail import EmailMultiAlternatives
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all, override
@@ -298,6 +299,35 @@ class AnnounceTest(TestCase):
         User.objects.filter(pk=user.pk).update(is_active=False)
         announce_anonymization()
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_announce_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent; the users
+        count as announced once someone got the notice"""
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        with travel("2016-11-20"):
+            user = deactivated()
+
+        send = EmailMultiAlternatives.send
+        calls = []
+
+        def fail_first(message, *args, **kwargs):
+            calls.append(message)
+            if len(calls) == 1:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            travel("2026-12-03"),
+            mock.patch.object(EmailMultiAlternatives, "send", fail_first),
+            self.assertRaises(OSError),
+        ):
+            announce_anonymization()
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(mail.outbox), 1)
+        user.refresh_from_db()
+        self.assertEqual(user.anonymize_on, dt.date(2027, 1, 2))
 
 
 class AnonymizeTest(TestCase):

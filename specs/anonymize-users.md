@@ -241,7 +241,9 @@ table (plus the backfill above):
 (`fairy_tasks.py`) daily and doing nothing when nobody is due, so a day
 the fairy tasks miss doesn't matter:
 
-- `announce_anonymization()`: the notice above, sets `anonymize_on`.
+- `announce_anonymization()`: the notice above, sets `anonymize_on` once at
+  least one recipient got it; a failing mail doesn't stop the others (the
+  task fails afterwards).
 - `anonymize_users()`: users with `anonymize_on` today or earlier, still
   inactive and not anonymized yet. For each user, in
   one transaction:
