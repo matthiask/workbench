@@ -1325,6 +1325,12 @@ class InvoiceForm(PostalAddressSelectionForm):
         return instance
 
 
+def _liable_to_vat_like_accepted_offers(project):
+    """Like the project's accepted offers if they all agree, else liable"""
+    flags = set(project.offers.accepted().values_list("liable_to_vat", flat=True))
+    return flags.pop() if len(flags) == 1 else True
+
+
 class CreateProjectInvoiceForm(InvoiceForm):
     def __init__(self, *args, **kwargs):
         self.project = kwargs.pop("project")
@@ -1353,7 +1359,9 @@ class CreateProjectInvoiceForm(InvoiceForm):
             if type in {Invoice.SERVICES, Invoice.CREDIT}
             else None,
             # E.g. foreign customers
-            liable_to_vat=self.offer.liable_to_vat if self.offer else True,
+            liable_to_vat=self.offer.liable_to_vat
+            if self.offer
+            else _liable_to_vat_like_accepted_offers(self.project),
             # The offer's discount until an invoice of its services carries
             # a discount, not again when invoicing the surplus; partial
             # invoices without discount don't count

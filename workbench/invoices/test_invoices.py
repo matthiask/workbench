@@ -183,6 +183,25 @@ class InvoicesTest(TestCase):
         response = self.client.get(project.urls["createinvoice"] + "?type=fixed")
         self.assertContains(response, "Accepted offers: 13’000.00")
 
+    def test_liable_to_vat_like_the_accepted_offers(self):
+        """New invoices without offer are liable to VAT like the project's
+        accepted offers if they all agree (e.g. foreign customers)"""
+        project = factories.ProjectFactory.create()
+        factories.OfferFactory.create(
+            project=project, status=Offer.ACCEPTED, liable_to_vat=False
+        )
+        factories.OfferFactory.create(project=project, status=Offer.DECLINED)
+        self.client.force_login(project.owned_by)
+        url = project.urls["createinvoice"]
+
+        for type in ["down-payment", "fixed", "services"]:
+            response = self.client.get(f"{url}?type={type}")
+            self.assertFalse(response.context["form"].instance.liable_to_vat, type)
+
+        factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
+        response = self.client.get(f"{url}?type=down-payment")
+        self.assertTrue(response.context["form"].instance.liable_to_vat)
+
     def test_amount_helpers(self):
         """Down payments and fixed amount invoices show the accepted offers,
         what has been invoiced so far and offer percentages of both bases;
