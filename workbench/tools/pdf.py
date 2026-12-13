@@ -836,7 +836,10 @@ als gegenstandslos zu betrachten.</p>
             [tuple(capfirst(title) for title in (_("invoice"), _("date"), _("total")))]
             + [
                 (
-                    MarkupParagraph(sanitize(invoice.title), self.style.normal),
+                    # Customers pay by number
+                    MarkupParagraph(
+                        f"{invoice.code} {sanitize(invoice.title)}", self.style.normal
+                    ),
                     local_date_format(invoice.invoiced_on),
                     currency(invoice.total),
                 )

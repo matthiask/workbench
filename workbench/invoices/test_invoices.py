@@ -3431,6 +3431,32 @@ class InvoicesTest(TestCase):
         document.dunning_letter(invoices=[invoice])
         document.generate()
 
+    def test_dunning_letter_invoice_numbers(self):
+        """The dunning letter's table lists the invoices with their numbers,
+        customers pay by number"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=1000,
+            title="Relaunch",
+            invoiced_on=in_days(-60),
+            due_on=in_days(-45),
+            status=Invoice.SENT,
+        )
+        document = PDFDocument(io.BytesIO())
+        tables = []
+        table = document.table
+        with mock.patch.object(
+            document,
+            "table",
+            side_effect=lambda rows, *a, **kw: (
+                tables.append(rows),
+                table(rows, *a, **kw),
+            ),
+        ):
+            document.dunning_letter(invoices=[invoice])
+        cell = tables[0][1][0]
+        self.assertIn(invoice.code, cell.text)
+        self.assertIn("Relaunch", cell.text)
+
     def test_send_reminder_language(self):
         """Dunning letters sent by mail are in the language of PDFs, not in
         the sender's"""
