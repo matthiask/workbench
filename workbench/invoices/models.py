@@ -404,6 +404,10 @@ class Invoice(ModelWithTotal):
         if self.status <= self.SENT and self.closed_on:
             errors["status"] = _("Invalid status when closed on is already set.")
 
+        # Paid or cancelled invoices would stay open until then
+        if self.closed_on and self.closed_on > dt.date.today():
+            errors["closed_on"] = _("The closing date can't be after today.")
+
         if self.invoiced_on and self.due_on and self.invoiced_on > self.due_on:
             errors["due_on"] = _("Due date has to be after invoice date.")
 

@@ -110,7 +110,7 @@ payment and there's no QR bill.
 - **Release and send** mails the PDF to the recipient, marks the invoice
   as sent and sends its owner a copy.
 - **Mark as paid** in the invoice's menu, or by assigning a payment (see
-  below).
+  below). Payments and cancellations can't be dated after today.
 - Invoices **in preparation** are deleted, sent ones are **cancelled**
   ("Cancel invoice"; their PDF has no QR bill anymore). Both release the logged entries and down payments
   for another invoice. A cancelled services invoice or one with down

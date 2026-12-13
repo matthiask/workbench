@@ -122,7 +122,8 @@ QR-Einzahlungsschein.
 - **Freigeben und versenden** schickt das PDF an die Empfänger:in,
   markiert die Rechnung als versendet und schickt Owner eine Kopie.
 - **Als bezahlt markieren** im Menü der Rechnung oder durch Zuweisen
-  einer Zahlung (siehe unten).
+  einer Zahlung (siehe unten). Zahlungen und Stornierungen können nicht
+  nach heute datiert werden.
 - Rechnungen **in Vorbereitung** werden gelöscht, versandte
   **storniert** («Rechnung stornieren»; ihr PDF hat keinen QR-Einzahlungsschein mehr). Beides gibt die erfassten
   Einträge und Anzahlungen für eine andere Rechnung frei. Eine

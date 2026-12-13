@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:07+0100\n"
+"POT-Creation-Date: 2026-12-13 10:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3630,6 +3630,10 @@ msgstr "Rechnungs- und/oder Fälligkeitsdatum fehlen für den augewählten Statu
 #: workbench/invoices/models.py
 msgid "Invalid status when closed on is already set."
 msgstr "Ungültiger Status wenn \"Geschlossen am\"-Feld schon gesetzt ist."
+
+#: workbench/invoices/models.py
+msgid "The closing date can't be after today."
+msgstr "Das Datum «Geschlossen am» darf nicht nach heute liegen."
 
 #: workbench/invoices/models.py
 #, python-format

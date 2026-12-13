@@ -3887,6 +3887,31 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Only invoices in preparation can be sent.")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_settle_in_the_future(self):
+        """Payments and cancellations can't be dated after today, the
+        invoice would stay open until then"""
+        invoice = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-60),
+            due_on=in_days(-30),
+            subtotal=100,
+            status=Invoice.SENT,
+            postal_address="Test\nStreet\nCity",
+        )
+        self.client.force_login(invoice.owned_by)
+        for status in [Invoice.PAID, Invoice.CANCELED]:
+            response = self.client.post(
+                invoice.urls["settle"],
+                {
+                    "modal-status": status,
+                    "modal-closed_on": in_days(1).isoformat(),
+                    "modal-payment_notice": "Notice",
+                },
+                headers=MODAL,
+            )
+            self.assertContains(response, "can&#x27;t be after today")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+
     def test_settle(self):
         """Sent invoices are marked as paid or cancelled in a modal with only
         the closing date, the status and the payment notice"""
