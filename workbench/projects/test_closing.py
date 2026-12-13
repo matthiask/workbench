@@ -53,6 +53,15 @@ class OldProjectsTest(TestCase):
         deactivate_all()
         cache.clear()
 
+    def test_accepted_deals_are_activity(self):
+        """Accepting a deal of the project is activity, like accepting an
+        offer"""
+        project = old_project()
+        factories.DealFactory.create(
+            project=project, status=Deal.ACCEPTED, closed_on=dt.date(2026, 10, 30)
+        )
+        self.assertNotIn(project.id, old_project_ids(MONDAY)["to_close"])
+
     def test_old_projects(self):
         """Orders and maintenance projects without activity for 120 days are
         to be closed, unless something which closing would lose keeps them
