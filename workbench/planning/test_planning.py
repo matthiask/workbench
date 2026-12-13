@@ -1170,6 +1170,12 @@ class PlanningTest(TestCase):
         deal.save()
         self.assertIsNone(decision())
 
+        # Open deals of the project likewise
+        factories.DealFactory.create(
+            project=offer.project, decision_expected_on=in_days(-1)
+        )
+        self.assertTrue(decision())
+
     def test_batch_update_warnings(self):
         """The batch update warns about work moved into or after the week of
         its milestone and about work of declined offers, like the form;
