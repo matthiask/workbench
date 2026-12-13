@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 18:18+0100\n"
+"POT-Creation-Date: 2026-12-13 18:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3360,6 +3360,10 @@ msgstr "Neu vorschlagen"
 #: workbench/templates/invoices/recurringinvoice_detail.html
 msgid "No email address."
 msgstr "Keine Emailadresse."
+
+#: workbench/invoices/forms.py
+msgid "Recurring invoices can't end before they start."
+msgstr "Wiederkehrende Rechnungen können nicht vor ihrem Beginn enden."
 
 #: workbench/invoices/forms.py
 msgid "The site belongs to a different organization."

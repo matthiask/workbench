@@ -378,6 +378,34 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(data["periodicity"], "yearly")
         self.assertEqual(data["owned_by"], "ab")
 
+    def test_recurring_invoice_ends_before_it_starts(self):
+        """Recurring invoices can't end before they start, they would never
+        create an invoice"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(
+                default_billing_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+            ),
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/api/recurring-invoices/",
+            {
+                "customer": person.organization_id,
+                "contact": person.pk,
+                "title": "Hosting",
+                "periodicity": "yearly",
+                "subtotal": "1200.00",
+                "third_party_costs": "0.00",
+                "starts_on": in_days(10).isoformat(),
+                "ends_on": in_days(5).isoformat(),
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "ends_on"]
+        )
+
     def test_recurring_invoice_update_fields(self):
         """Recurring invoices change all fields of the web interface's form,
         with its rules"""

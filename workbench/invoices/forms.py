@@ -2483,6 +2483,14 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         data = super().clean()
         self.clean_mail(data)
         if (
+            (starts_on := data.get("starts_on"))
+            and (ends_on := data.get("ends_on"))
+            and ends_on < starts_on
+        ):
+            self.add_error(
+                "ends_on", _("Recurring invoices can't end before they start.")
+            )
+        if (
             (subtotal := data.get("subtotal")) is not None
             and (discount := data.get("discount"))
             and discount > subtotal
