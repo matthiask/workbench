@@ -308,6 +308,7 @@ def deal_history(date_range, *, users=None):
         # They change what the accepted deals report counts and for whom
         "project",
         "owned_by",
+        "customer",
     }
     user_ids = EVERYTHING if users is None else {user.id for user in users} | {None}
     return [

@@ -111,7 +111,10 @@ class DealsAPITest(TestCase):
         project = factories.ProjectFactory.create(customer=deal.customer)
         owner = factories.UserFactory.create(_full_name="Hans Muster")
         self.client.force_login(owner)
-        Deal.objects.filter(pk=deal.pk).update(project=project, owned_by=owner)
+        customer = factories.OrganizationFactory.create(name="Beispiel AG")
+        Deal.objects.filter(pk=deal.pk).update(
+            project=project, owned_by=owner, customer=customer
+        )
         data = self.client.get("/api/deals/history/").json()
         texts = [
             text
@@ -121,6 +124,7 @@ class DealsAPITest(TestCase):
         ]
         self.assertTrue(any(project.title in text for text in texts), texts)
         self.assertTrue(any("Hans Muster" in text for text in texts), texts)
+        self.assertTrue(any("Beispiel AG" in text for text in texts), texts)
 
     @override_settings(FEATURES={FEATURES.DEALS: F.NEVER})
     def test_feature(self):

@@ -1032,7 +1032,7 @@ Deals with status DECLINED and `closed_on` in the period (default this week), ne
 Web: `/report/deal-history/` (`report_deal_history`), DEALS. API: `GET /api/deals/history/`. `deals/reporting.py:deal_history`
 Answers: what changed on deals in the period, and who changed it.
 
-Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 00:00 and Date until 23:59:59.999 (local time; default this week). Tracked fields: title, value, probability, decision_expected_on, status, closing_type, closing_notice, project, owned_by (plus id). Team/user filter filters by the **user who made the change**; changes without a user are always included. No computed figures.
+Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 00:00 and Date until 23:59:59.999 (local time; default this week). Tracked fields: title, value, probability, decision_expected_on, status, closing_type, closing_notice, project, owned_by, customer (plus id). Team/user filter filters by the **user who made the change**; changes without a user are always included. No computed figures.
 
 ## Clean-up
 
