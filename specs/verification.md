@@ -101,21 +101,65 @@ the profitability counts invoices dated after today, that the hours
 prefill counts yesterday evening and that the weekly balance chart has no
 vacation correction.
 
-Untested risks of round 36, left open: editing a declined deal warns
-(`accepted-offers-stay`) on every save, closed projects can be linked to
-deals, offers of open deals decided more than four weeks ahead stay in
-the clean-up, closing can accept an offer again without its dates, the
-open items chart fails on sent invoices without due date (validation
-prevents them), budget transfers backed by invoices dated after today,
-declining offers with invoiced services doesn't warn, correcting a
-payment's value date and ledger at once leaves the payment notice's
-date, the workload report's last four-week group and holiday hours, the
-`employment_percentages` command without employments, the squeeze XLSX
-labels, the weekly changes mail listing entries deleted within the hour.
-The deal items may become moot with deals linked to projects only (see
-the next spec).
+Untested risks of round 36, left open: offers of open deals decided more
+than four weeks ahead stay in the clean-up, closing can accept an offer
+again without its dates, the open items chart fails on sent invoices
+without due date (validation prevents them), declining offers with
+invoiced services doesn't warn, the squeeze XLSX labels, the weekly
+changes mail listing entries deleted within the hour. Done or moot since
+(round 37): the deal warnings (removed), budget transfers backed by
+invoices dated after today, the payment notice, the workload report and
+the `employment_percentages` command.
+
+Round 37 (2026-12-13, the deals switch, money over time, time and
+planning, contacts, the API and `wb`) found the old links of deals still
+acting after the switch to deals linked to projects (offers of open deals
+not waiting, deals accepted after the switch covering twice, deleting
+open deals not warning). Instead of more rules the data changed: one rule
+for all time, the old links became the deal's project
+(`specs/deals-projects.md`, "Simplified"). Fixed besides: correcting a
+payment's value date and ledger at once, `employment_percentages`
+without employments, the workload report's last week and last group,
+the site of recurring invoices without the hosting feature, null for a
+team's members, another organization's accounts payable address not
+warning as in use. Decided and done: budget transfers backed by invoices
+dated after today warn, the workload report stays a monthly
+approximation (documented).
+
+Untested risks of round 37, left open: the open items chart's bars leave
+out overdue credits (they're neither overdue nor due later), dragging
+planned work in the planning grid can't ignore warnings
+(`weeks-after-milestone`, `weeks-outside-employment`; not checked in a
+browser), the API's default postal address of invoices may be the
+contact's own private address, `forget_old_projects()` clears the cache
+during API dry runs (only an invalidation), `_server()` in the hosting
+API takes all-digit titles for IDs, open-ended employments of
+deactivated users from old data keep counting (worth a query on the data
+copy), the changes mail lists entries entered by one person and deleted
+by another within the hour, the planning's "inactive users" filter,
+`wb organizations update --archive` doesn't name all its warnings.
+Possible decisions, not asked yet: correcting only a payment's total
+leaves the old amount in the payment notice; renaming a contact to an
+archived namesake doesn't warn (creating refuses it).
 
 ## Decided
+
+### Round 37 (2026-12-13)
+
+- Deals: one rule for all time instead of the switch date. Per project,
+  accepted offers count beyond the project's accepted deals (all of them,
+  also those accepted before or later), open deals make them wait. The
+  old links became the deal's project, deals linked to several projects
+  were split (`specs/deals-projects.md`, "Simplified"; past years change
+  by −3% to +4.5% on the data copy). Rejected: offers replacing deals
+  once accepted (most deal value would lose its value type), dating
+  deals by their project's first offer (more complex, gains little
+  besides the known offers of November 2024 with deals of 2025-01-01).
+- Budget transfers backed by invoices dated after today warn
+  (`invoices-dated-later`), they aren't refused.
+- The workload report stays a monthly approximation (holidays and
+  capacity by the month's average employment percentage), the docs say
+  so.
 
 ### Round 35 (2026-12-13)
 
