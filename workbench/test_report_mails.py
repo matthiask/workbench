@@ -61,6 +61,40 @@ class WorkloadTest(TestCase):
         )
         self.assertEqual([row[2] for row in users if row[0] in names], [100, 100])
 
+    def test_last_week_and_group(self):
+        """The last week counts its holidays on all weekdays, the last
+        four-week group averages the weeks it has"""
+        from workbench.awt.models import Holiday
+
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), percentage=100
+        )
+        last = monday() + dt.timedelta(days=7 * 26)
+        Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=last + dt.timedelta(days=2),
+            name="Holiday",
+            fraction=1,
+        )
+        factories.PlannedWorkFactory.create(
+            user=user,
+            planned_hours=Decimal(40 * 27),
+            weeks=[monday() + dt.timedelta(days=7 * i) for i in range(27)],
+        )
+        call_command("workload", mailto="report@example.com")
+        ((_name, content, _type),) = mail.outbox[0].attachments
+        workbook = openpyxl.load_workbook(io.BytesIO(content))
+        users, _fields, grouped, _sf_grouped = (
+            list(sheet.iter_rows(values_only=True)) for sheet in workbook.worksheets
+        )
+        (row,) = [row for row in users if row[0] == str(user)]
+        # Workload, external, internal and absences per week
+        self.assertEqual(row[-1], 8)
+        (row,) = [row for row in grouped if row[0] == str(user)]
+        self.assertEqual(len(row), len(grouped[0]))
+        self.assertIsNotNone(row[-1])
+
     def test_absences_and_holidays_like_the_planning(self):
         """The workload report spreads absences over their weeks by weekdays
         like the planning, leaves out working time corrections and holidays

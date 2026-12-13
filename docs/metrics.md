@@ -941,6 +941,7 @@ Code: `workbench/planning/reporting.py:Planning.capacity`, `Planning.add_absence
 - Per user and week: external and internal planned work (`planned_hours / len(weeks)`, internal = projects of type internal), absences and holidays in planning hours, plus `5 × employment % × (8 − planning_hours_per_day)` internal hours (the rest of an 8-hour day).
 - Absences are spread over their weeks by weekdays and working time corrections left out, holidays on weekends don't count and a day is free at most once, like the planning capacity (`absence_week_shares()`).
 - workload = 100 × (external + internal + absences) / (5 × employment % of the week's month × 8); empty without employment. Specialist fields sum hours and capacities of their users.
+- An approximation by month (decided): the employment percentage, the internal hours and holidays use the month's average percentage, so weeks before an employment starts or after it ends in the same month get a workload, and holidays there count, unlike in the planning. The four-week averages are empty when one of their weeks is; the last group has the remaining weeks.
 
 Code: `workbench/management/commands/workload.py`.
 

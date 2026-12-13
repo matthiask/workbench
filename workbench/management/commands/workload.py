@@ -102,7 +102,8 @@ class Command(BaseCommand):
                 hours_per_week_and_user[week][pw.user][type] += hours
 
         ep = employment_percentages(until_year=end.year)
-        holidays = holiday_fractions(start, end)
+        # The last week is a whole week too, like absences and planned work
+        holidays = holiday_fractions(start, end + dt.timedelta(days=6))
         for user in users:
             for date, fraction in holidays.get(user.working_time_model_id, {}).items():
                 week = monday(date)
@@ -215,10 +216,8 @@ class Command(BaseCommand):
                 elif row_index == 1:
                     pass
                 else:
-                    try:
-                        workloads = [row[index + i * 4] for i in range(group_weeks)]
-                    except IndexError:
-                        continue
+                    # The last group may have fewer weeks
+                    workloads = row[index : index + group_weeks * 4 : 4]
                     user_grouped_table[row_index].append(average_workload(workloads))
 
             for row_index, row in enumerate(sf_table):
@@ -227,10 +226,8 @@ class Command(BaseCommand):
                 elif row_index == 1:
                     pass
                 else:
-                    try:
-                        workloads = [row[index + i * 4] for i in range(group_weeks)]
-                    except IndexError:
-                        continue
+                    # The last group may have fewer weeks
+                    workloads = row[index : index + group_weeks * 4 : 4]
                     sf_grouped_table[row_index].append(average_workload(workloads))
 
             index += group_weeks * 4
