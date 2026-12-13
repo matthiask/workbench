@@ -17,9 +17,8 @@ from django.utils.translation import gettext as _
 
 from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, complete_since
 from workbench.accounts.models import User
-from workbench.awt.models import Absence
-from workbench.awt.reporting import absence_weekdays, employment_percentages
-from workbench.awt.utils import monthly_days
+from workbench.awt.models import Absence, Employment
+from workbench.awt.reporting import absence_weekdays
 from workbench.deals.reporting import accepted_deals
 from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
@@ -515,18 +514,22 @@ def squeeze_data(date_range):  # noqa: C901
     project_list.sort(key=lambda r: r["gross_margin_in_range"], reverse=True)
 
     all_users = sorted(users.keys())
-    # Also months of next year if the period reaches into it
-    ep = employment_percentages(until_year=date_range[1].year)
-
-    # Monthly percentages weighted with the days of the month in the period
-    period_months = list(monthly_days(*date_range))
-    period_days = sum(days for month, days in period_months)
+    # The employments' percentages weighted with their days in the period
+    period_days = (date_range[1] - date_range[0]).days + 1
+    employment_days = defaultdict(lambda: Z0)
+    for employment in Employment.objects.filter(
+        user__in=users.keys(),
+        date_from__lte=date_range[1],
+        date_until__gte=date_range[0],
+    ):
+        days = (
+            min(employment.date_until, date_range[1])
+            - max(employment.date_from, date_range[0])
+        ).days + 1
+        employment_days[employment.user_id] += Decimal(employment.percentage) * days
 
     def average_percentage(user):
-        return (
-            sum((ep[user].get(month, Z0) * days for month, days in period_months), Z0)
-            / period_days
-        )
+        return employment_days[user.pk] / period_days
 
     hpt = hours_per_type(date_range, users=users.keys())
     hptu = {row["user"]: row for row in hpt["users"]}

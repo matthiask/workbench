@@ -1,5 +1,6 @@
 import datetime as dt
 import io
+from decimal import Decimal
 
 from django.test import TestCase
 from django.utils.translation import deactivate_all
@@ -532,3 +533,28 @@ class SqueezeTest(TestCase):
         data = squeeze_data((dt.date(2026, 12, 1), dt.date(2027, 1, 31)))
         (row,) = data["users"]
         self.assertAlmostEqual(row["employment_percentage"], 100)
+
+    @travel("2026-12-15 12:00")
+    def test_employment_percentage_of_partial_periods(self):
+        """Employments starting or ending within a period which doesn't
+        cover whole months count their days in the period once"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(
+            user=user,
+            date_from=dt.date(2026, 11, 16),
+            date_until=dt.date(2026, 11, 25),
+            percentage=100,
+        )
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 11, 26), percentage=50
+        )
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 11, 20)
+        )
+        data = squeeze_data((dt.date(2026, 11, 16), dt.date(2026, 11, 30)))
+        (row,) = data["users"]
+        # 10 days at 100%, 5 days at 50% of 15 days
+        self.assertAlmostEqual(row["employment_percentage"], Decimal(250) / 3, 4)
+        data = squeeze_data((dt.date(2026, 11, 1), dt.date(2026, 11, 30)))
+        (row,) = data["users"]
+        self.assertAlmostEqual(row["employment_percentage"], Decimal(1250) / 30, 4)
