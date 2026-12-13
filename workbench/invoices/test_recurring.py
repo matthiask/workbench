@@ -1131,6 +1131,21 @@ class RecurringTest(TestCase):
         self.assertEqual(form["subject"].value(), "Rechnung {code}")
         self.assertEqual(form["body"].value(), "Bis {due_on}.")
 
+    def test_send_by_hand_period_dates(self):
+        """Invoices sent by hand keep the dates of their period, like those
+        sent automatically"""
+        r = factories.RecurringInvoiceFactory.create(
+            subtotal=100, postal_address="Name\nStreet\nCity"
+        )
+        invoice = r.create_single_invoice(
+            period_starts_on=in_days(10), period_ends_on=in_days(40)
+        )
+        self.client.force_login(r.owned_by)
+        response = self.client.get(invoice.urls["send"], headers=MODAL)
+        form = response.context["form"]
+        self.assertEqual(form["invoiced_on"].value(), in_days(10))
+        self.assertEqual(form["due_on"].value(), in_days(25))
+
     def test_send_automatically_manually(self):
         """Creating the invoices by hand shows what has been sent"""
         r = factories.RecurringInvoiceFactory.create(

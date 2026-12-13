@@ -220,7 +220,8 @@ def negative_total(invoice, *, down_payment_total=None):
 @add_prefix("modal")
 class SendInvoiceForm(ModelForm):
     """Releases an invoice in preparation: mails it with the PDF to the
-    customer and marks it as sent, invoiced today and due in 15 days"""
+    customer and marks it as sent, invoiced today and due in 15 days (invoices
+    of recurring invoices keep the dates of their period)"""
 
     DUE_DAYS = 15
 
@@ -247,8 +248,11 @@ class SendInvoiceForm(ModelForm):
         )
         self.fields["invoiced_on"].required = True
         self.fields["due_on"].required = True
-        self.initial["invoiced_on"] = dt.date.today()
-        self.initial["due_on"] = in_days(self.DUE_DAYS)
+        # Invoices of recurring invoices keep the dates of their period, like
+        # those sent automatically
+        if not (self.instance.recurring_invoice and self.instance.invoiced_on):
+            self.initial["invoiced_on"] = dt.date.today()
+            self.initial["due_on"] = in_days(self.DUE_DAYS)
         subject, body = (
             (mail["subject"], mail["body"])
             if mail
