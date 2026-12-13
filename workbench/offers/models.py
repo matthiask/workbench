@@ -99,7 +99,7 @@ class OfferQuerySet(SearchQuerySet):
             queryset = queryset.exclude(
                 # Deals of people who left are listed too, also with shared=False
                 # (where they're listed once for everyone)
-                deals__in=Deal.objects.maybe_actionable(
+                linked_deals__in=Deal.objects.maybe_actionable(
                     user=user, everyone=everyone
                 ).values("pk")
             )
@@ -542,7 +542,7 @@ class Offer(ModelWithTotal):
             # revision counts as accepted offer without deal next to the deal
             from workbench.deals.models import Deal
 
-            offer.deals.set(self.deals.filter(status=Deal.OPEN))
+            offer.linked_deals.set(self.linked_deals.filter(status=Deal.OPEN))
         return offer
 
     def last_closed(self):

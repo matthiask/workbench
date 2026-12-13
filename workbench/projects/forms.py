@@ -813,7 +813,7 @@ def offers_settled_by_closing(project):
     return [
         offer
         for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
-            deals__status=Deal.ACCEPTED
+            linked_deals__status=Deal.ACCEPTED
         )
         if not ((last := offer.last_closed()) and last[0] == Offer.ACCEPTED)
     ]
@@ -834,7 +834,7 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
     discarded, declined, accepted = [], [], []
     # Accepted deals take offers which keep their status, the deal counts
     for offer in project.offers.filter(status=Offer.IN_PREPARATION).exclude(
-        deals__status=Deal.ACCEPTED
+        linked_deals__status=Deal.ACCEPTED
     ):
         if (last := offer.last_closed()) and last[0] == Offer.ACCEPTED:
             offer.status = Offer.ACCEPTED

@@ -320,7 +320,7 @@ class OfferForm(PostalAddressSelectionForm):
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data
             and self.instance.pk
-            and (deals := list(self.instance.deals.all()))
+            and (deals := list(self.instance.linked_deals.all()))
             and all(deal.status == deal.DECLINED for deal in deals)
         ):
             self.add_warning(
@@ -337,7 +337,9 @@ class OfferForm(PostalAddressSelectionForm):
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data
             and self.instance.pk
-            and (open_deals := list(self.instance.deals.filter(status=Deal.OPEN)))
+            and (
+                open_deals := list(self.instance.linked_deals.filter(status=Deal.OPEN))
+            )
         ):
             self.add_warning(
                 _(
@@ -356,7 +358,7 @@ class OfferForm(PostalAddressSelectionForm):
         accepting_without_deal = (
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data
-            and not (self.instance.pk and self.instance.deals.exists())
+            and not (self.instance.pk and self.instance.linked_deals.exists())
         )
         # The accepted deals report counts it with deals linking the project
         # directly, also with one accepted long ago

@@ -215,7 +215,7 @@ def _blockers(projects, today):
             project__in=ids,
             valid_until__gte=today,
         )
-        .exclude(deals__status=Deal.ACCEPTED)
+        .exclude(linked_deals__status=Deal.ACCEPTED)
         .order_by("pk")
     ):
         reasons[offer.project_id].append(
@@ -231,8 +231,8 @@ def _blockers(projects, today):
     for offer in Offer.objects.filter(
         project__in=ids,
         status__in=[Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP],
-    ).prefetch_related("deals"):
-        for deal in offer.deals.all():
+    ).prefetch_related("linked_deals"):
+        for deal in offer.linked_deals.all():
             if deal.status != Deal.OPEN:
                 continue
             if deal.decision_expected_on and deal.decision_expected_on >= today:
@@ -326,7 +326,7 @@ def old_projects(today=None, *, projects=None):
     for offer in (
         Offer.objects
         .filter(project__in=projects, status__in=[Offer.IN_PREPARATION, Offer.OFFERED])
-        .exclude(deals__status=Deal.ACCEPTED)
+        .exclude(linked_deals__status=Deal.ACCEPTED)
         .select_related("owned_by")
     ):
         offers[offer.project_id].append(offer)
@@ -429,7 +429,7 @@ def close(project, today):
         )
         # After 120 days the chance has passed, unlike when closing by hand
         for offer in project.offers.filter(status=Offer.OFFERED).exclude(
-            deals__status=Deal.ACCEPTED
+            linked_deals__status=Deal.ACCEPTED
         ):
             offer.status = Offer.DECLINED
             offer.closed_on = today

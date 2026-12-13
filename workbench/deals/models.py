@@ -245,7 +245,7 @@ class Deal(Model):
     related_offers = models.ManyToManyField(
         "offers.Offer",
         blank=True,
-        related_name="deals",
+        related_name="linked_deals",
         verbose_name=_("related offers"),
     )
     # Work sold without offer, e.g. maintenance: the accepted deals report
@@ -253,7 +253,7 @@ class Deal(Model):
     related_projects = models.ManyToManyField(
         "projects.Project",
         blank=True,
-        related_name="deals",
+        related_name="linked_deals",
         verbose_name=_("related projects"),
     )
 

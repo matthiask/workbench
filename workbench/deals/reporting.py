@@ -27,8 +27,8 @@ def offers_without_deal(*, ignore=None):
     return (
         Offer.objects
         .accepted()
-        .exclude(deals__in=deals)
-        .exclude(project__deals__in=deals)
+        .exclude(linked_deals__in=deals)
+        .exclude(project__linked_deals__in=deals)
         .exclude(project__type=Project.INTERNAL)
     )
 
@@ -176,8 +176,8 @@ def maintenance_without_deal(date_range, *, users=None):
         .filter(type=Project.MAINTENANCE)
         .exclude(offers__status=Offer.ACCEPTED)
         # Declined deals don't cover anything, like with offers
-        .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-        .exclude(offers__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+        .exclude(offers__linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
     )
 
     if users is not None:

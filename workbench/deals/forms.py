@@ -736,8 +736,8 @@ class SetStatusForm(ModelForm):
         # Offers covered only by linking their project directly
         if (
             offers := offers_without_deal(ignore=self.instance)
-            .filter(project__deals=self.instance)
-            .exclude(deals=self.instance)
+            .filter(project__linked_deals=self.instance)
+            .exclude(linked_deals=self.instance)
             .order_by("_code")
         ):
             self.add_warning(count_on_own_warning(offers), code="offers-count-on-own")
@@ -846,7 +846,7 @@ class RelatedOfferForm(Form):
             elif (
                 offers_without_deal(ignore=self.deal)
                 .filter(pk=offer.pk)
-                .exclude(project__deals=self.deal)
+                .exclude(project__linked_deals=self.deal)
                 .exists()
             ):
                 self.add_warning(
@@ -902,7 +902,7 @@ class RelatedOfferForm(Form):
             not self.remove
             and "offer" not in self.errors
             and (
-                others := offer.deals
+                others := offer.linked_deals
                 .filter(status=Deal.OPEN)
                 .exclude(pk=self.deal.pk)
                 .order_by("pk")
@@ -948,14 +948,14 @@ def counted_on_their_own(project):
     """Whether the accepted deals report counts the project's accepted offers
     or its invoiced maintenance without deal (``accepted_deals()``)"""
     pursued = [Deal.OPEN, Deal.ACCEPTED]
-    if project.deals.filter(status__in=pursued).exists():
+    if project.linked_deals.filter(status__in=pursued).exists():
         return False
-    if project.offers.accepted().exclude(deals__status__in=pursued).exists():
+    if project.offers.accepted().exclude(linked_deals__status__in=pursued).exists():
         return True
     return (
         project.type == Project.MAINTENANCE
         and not project.offers.filter(status=Offer.ACCEPTED).exists()
-        and not project.offers.filter(deals__status__in=pursued).exists()
+        and not project.offers.filter(linked_deals__status__in=pursued).exists()
         and project.invoices.invoiced().exists()
     )
 
@@ -1013,7 +1013,7 @@ class RelatedProjectForm(Form):
             elif offers := (
                 offers_without_deal(ignore=self.deal)
                 .filter(project=project)
-                .exclude(deals=self.deal)
+                .exclude(linked_deals=self.deal)
                 .order_by("_code")
             ):
                 self.add_warning(
@@ -1086,7 +1086,9 @@ class DealDeleteForm(ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance.status == Deal.OPEN and (
             offers := offers_without_deal(ignore=self.instance)
-            .filter(Q(deals=self.instance) | Q(project__deals=self.instance))
+            .filter(
+                Q(linked_deals=self.instance) | Q(project__linked_deals=self.instance)
+            )
             .distinct()
             .order_by("_code")
         ):

@@ -607,7 +607,8 @@ class Project(Model):
         total_logged_hours_rate_undefined = Z1
 
         offers = self.offers.select_related("owned_by").prefetch_related(
-            Prefetch("deals", Deal.objects.select_related("owned_by")), "headings"
+            Prefetch("linked_deals", Deal.objects.select_related("owned_by")),
+            "headings",
         )
         offers_map = {offer.id: offer for offer in offers}
         services_by_offer = defaultdict(

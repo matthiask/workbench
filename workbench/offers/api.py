@@ -270,7 +270,7 @@ def offer_out(offer, services, request):
         "total": offer.total,
         "services": services,
         "headings": list(offer.headings.all()) if offer.pk else [],
-        "deals": deal_refs(offer.deals.all() if offer.pk else [], request),
+        "deals": deal_refs(offer.linked_deals.all() if offer.pk else [], request),
     }
 
 
@@ -280,7 +280,7 @@ def _project_offers(project, request, *, order_by=("-pk",)):
         for offer in project.offers
         .order_by(*order_by)
         .select_related("project__customer", "owned_by")
-        .prefetch_related("services", "headings", "deals")
+        .prefetch_related("services", "headings", "linked_deals")
     ]
 
 
@@ -332,7 +332,7 @@ def offer_list_search(request, filters: Query[OfferFilter]):
     offers = (
         Offer.objects
         .select_related("project__customer", "owned_by")
-        .prefetch_related("services", "headings", "deals")
+        .prefetch_related("services", "headings", "linked_deals")
         .order_by("-pk")
     )
     if filters.project:
@@ -365,8 +365,8 @@ def offer_list_search(request, filters: Query[OfferFilter]):
         # offers, internal projects have no deals
         offers = (
             offers
-            .exclude(deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
-            .exclude(project__deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+            .exclude(linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
+            .exclude(project__linked_deals__status__in=[Deal.OPEN, Deal.ACCEPTED])
             .exclude(project__type=Project.INTERNAL)
         )
     if filters.q:

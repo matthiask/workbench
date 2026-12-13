@@ -1399,12 +1399,12 @@ class OffersTest(TestCase):
         declined_deal.related_offers.add(offer)
 
         copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
-        self.assertEqual(list(copy.deals.all()), [open_deal])
+        self.assertEqual(list(copy.linked_deals.all()), [open_deal])
 
         other = offer.copy_to(
             project=factories.ProjectFactory.create(), owned_by=offer.owned_by
         )
-        self.assertEqual(list(other.deals.all()), [])
+        self.assertEqual(list(other.linked_deals.all()), [])
 
     def test_pricing_redirects_to_the_offer_form(self):
         """The pricing has been merged into the offer form"""

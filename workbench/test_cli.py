@@ -1669,7 +1669,7 @@ planned_work:
         )
         self.assertEqual(result.exit_code, 0, result.output)
         revision = offer.project.offers.exclude(pk=offer.pk).get()
-        self.assertEqual(list(revision.deals.all()), [deal])
+        self.assertEqual(list(revision.linked_deals.all()), [deal])
 
     def test_offers_renumber(self):
         project = factories.ProjectFactory.create()

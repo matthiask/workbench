@@ -400,7 +400,7 @@
               {% if offer.is_budget_retainer %}
                 <span class="badge text-bg-info">{% translate 'is budget retainer' %}</span>
               {% endif %}
-              {% with deals=offer.deals.all %}
+              {% with deals=offer.linked_deals.all %}
                 {% if deals %}
                   <span class="wb-meta-label ms-1">{% translate 'Related deals' %}:</span>
                   {% for deal in deals %}

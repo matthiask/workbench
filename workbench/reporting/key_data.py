@@ -274,4 +274,4 @@ def due_invoices_total():
 def open_offers_total():
     # Offers of accepted deals have been won already (closing their projects
     # leaves them alone)
-    return sum_of(Offer.objects.offered().exclude(deals__status=Deal.ACCEPTED))
+    return sum_of(Offer.objects.offered().exclude(linked_deals__status=Deal.ACCEPTED))
