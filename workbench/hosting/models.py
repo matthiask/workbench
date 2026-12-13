@@ -3,7 +3,6 @@ import datetime as dt
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
 from django.db.models.functions import Lower
-from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.models import User
@@ -175,6 +174,9 @@ class Site(Model):
         verbose_name_plural = _("sites")
 
     def __str__(self):
+        # Archived sites are marked like contacts, e.g. in the search
+        if self.is_archived:
+            return f"{self.title} {gettext('(archived)')}"
         return self.title
 
     def fts_text(self):
@@ -188,15 +190,6 @@ class Site(Model):
         super().save(*args, **kwargs)
 
     save.alters_data = True
-
-    @property
-    def status_badge(self):
-        """Archived sites are marked in the search, like contacts"""
-        if not self.is_archived:
-            return ""
-        return format_html(
-            '<span class="badge text-bg-secondary">{}</span>', gettext("archived")
-        )
 
     def host_names(self):
         """The title and the further domains, lowercased"""

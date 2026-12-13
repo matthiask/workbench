@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load i18n workbench %}
-{% block title %}{{ object }} - {{ block.super }}{% endblock %}
+{% block title %}{{ object.title }} - {{ block.super }}{% endblock %}
 
 {% block content %}
   <div class="wb-page-header">
     <div class="min-w-0">
       <h1 class="mb-1">
-        <a href="https://{{ object.title }}" target="_blank" rel="noopener">{{ object }}</a>
+        <a href="https://{{ object.title }}" target="_blank" rel="noopener">{{ object.title }}</a>
         {% history_link object %}
         {% if object.is_archived %}<span class="wb-title-badge"><span
               class="badge text-bg-secondary"

@@ -82,7 +82,7 @@ def search_sources(user):
         )
     if user.features[FEATURES.HOSTING]:
         sources.extend([
-            # Archived sites are marked (``status_badge``), after active ones
+            # Archived sites are marked as such (``__str__``), after active ones
             open_first(Site.objects.select_related("customer"), Q(is_archived=False)),
             Server.objects.active(),
         ])
@@ -90,7 +90,16 @@ def search_sources(user):
 
 
 # Lists which only show open objects by default
-LIST_ALL = {Project, Campaign, Organization, Person, RecurringInvoice, Offer, Deal}
+LIST_ALL = {
+    Project,
+    Campaign,
+    Organization,
+    Person,
+    RecurringInvoice,
+    Offer,
+    Deal,
+    Site,
+}
 
 
 def list_url(model, q):

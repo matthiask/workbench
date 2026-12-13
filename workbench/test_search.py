@@ -11,7 +11,7 @@ from workbench.hosting.models import Site
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
-from workbench.search import NOUNS
+from workbench.search import NOUNS, list_url
 from workbench.tools.search import process_query
 from workbench.views import SEARCH_SHOWN
 
@@ -97,7 +97,17 @@ class SearchTest(TestCase):
                 content.index(site.urls["detail"]),
                 content.index(archived.urls["detail"]),
             )
-            self.assertContains(response, "archived</span>")
+            self.assertContains(response, "old.example.com (archived)")
+            # The list of all results has the archived ones too
+            response = self.client.get(list_url(Site, "old.example.com"))
+            self.assertContains(response, archived.urls["detail"])
+
+            response = self.client.get("/api/search/?q=old.example.com")
+            (sites,) = [g for g in response.json() if g["type"] == "sites"]
+            self.assertEqual(
+                [item["title"] for item in sites["items"]],
+                ["old.example.com (archived)"],
+            )
 
             response = self.client.get(f"/search/?q={site.server.title}")
             self.assertContains(response, site.server.urls["detail"])
