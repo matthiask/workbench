@@ -1073,6 +1073,21 @@ def organization_postal_addresses(organization, *, exclude_person=None):
     return sorted(addresses.values(), key=lambda entry: -len(entry["people"]))
 
 
+def default_billing_address(*, organization=None, person=None):
+    """The first postal address for billing (``postal_address_choices()``)
+    which isn't the person's private address, unless the organization is a
+    private person, else the organization's; or None"""
+    private_ok = bool(organization and organization.is_private_person)
+    for type, address in postal_address_choices(
+        person=person, organization=organization, for_billing=True
+    ):
+        if private_ok or not HOME_TYPE.search(str(type)):
+            return address
+    if person and organization:
+        return default_billing_address(organization=organization)
+    return None
+
+
 def postal_address_choices(*, organization=None, person=None, for_billing=False):
     """Postal addresses of the person, or of the organization's people
 

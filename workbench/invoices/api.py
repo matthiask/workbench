@@ -28,7 +28,7 @@ from workbench.contacts.api import (
 from workbench.contacts.models import (
     Organization,
     Person,
-    postal_address_choices,
+    default_billing_address,
 )
 from workbench.hosting.models import Site
 from workbench.invoices.forms import (
@@ -636,12 +636,11 @@ def _invoice_form(request, data, error):  # noqa: C901
             error(["owned_by"], _("Unknown or inactive user %r.") % data.owned_by)
     if not values.get("postal_address"):
         contact = Person.objects.filter(pk=values.get("contact") or None).first()
-        if choices := postal_address_choices(
+        if address := default_billing_address(
             person=contact,
             organization=contact.organization if contact else project.customer,
-            for_billing=True,
         ):
-            values["postal_address"] = choices[0][1]
+            values["postal_address"] = address
     if data.down_payments:
         if "apply_down_payment" in form.fields:
             values["apply_down_payment"] = data.down_payments
@@ -1372,10 +1371,8 @@ def recurring_invoice_create(
         customer = Organization.objects.filter(
             pk=values.get("customer") or None
         ).first()
-        if choices := postal_address_choices(
-            person=contact, organization=customer, for_billing=True
-        ):
-            values["postal_address"] = choices[0][1]
+        if address := default_billing_address(person=contact, organization=customer):
+            values["postal_address"] = address
     values[RecurringInvoiceForm.ignore_warnings_id] = " ".join(ignore_warnings)
     form = RecurringInvoiceForm(values, request=request)
     validate_form(form, ignore_warnings=ignore_warnings)

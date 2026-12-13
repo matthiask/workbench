@@ -754,6 +754,31 @@ class InvoicesAPITest(TestCase):
     @override_settings(
         FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.BOOKKEEPING: F.NEVER}
     )
+    def test_create_draft_without_private_address(self):
+        """The default postal address isn't the contact's private address,
+        unless the customer is a private person"""
+        project = factories.ProjectFactory.create(title="Relaunch")
+        factories.PostalAddressFactory.create(
+            person=project.contact, type="Privat", street="Heimweg"
+        )
+        colleague = factories.PersonFactory.create(organization=project.customer)
+        factories.PostalAddressFactory.create(person=colleague, street="Musterweg")
+        self.client.force_login(project.owned_by)
+
+        def create():
+            response = self.client.post(
+                "/api/invoices/?ignore_warnings=already-one-in-preparation",
+                {"project": project.pk, "subtotal": 2500},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            return Invoice.objects.get(pk=response.json()["id"]).postal_address
+
+        self.assertIn("Musterweg", create())
+        project.customer.is_private_person = True
+        project.customer.save()
+        self.assertIn("Heimweg", create())
+
     def test_create_drafts(self):
         """Invoices in preparation are created like in the web interface,
         with its defaults"""
