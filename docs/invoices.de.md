@@ -126,7 +126,10 @@ QR-Einzahlungsschein.
   nach heute datiert werden.
 - Rechnungen **in Vorbereitung** werden gelöscht, versandte
   **storniert** («Rechnung stornieren»; ihr PDF hat keinen QR-Einzahlungsschein mehr). Beides gibt die erfassten
-  Einträge und Anzahlungen für eine andere Rechnung frei. Eine
+  Einträge und Anzahlungen für eine andere Rechnung frei, auch bei
+  geschlossenen Projekten mit gesperrtem Logbuch: Die Einträge
+  gelten wieder als nicht verrechnet, bis eine neue Rechnung sie
+  übernimmt. Eine
   stornierte Leistungsrechnung oder eine mit Anzahlungen lässt sich nicht
   wieder öffnen: Erstelle stattdessen eine neue Rechnung. Beim Löschen
   warnt Workbench bei Rechnungen, die schon versandt waren (storniere

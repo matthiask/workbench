@@ -113,7 +113,9 @@ payment and there's no QR bill.
   below). Payments and cancellations can't be dated after today.
 - Invoices **in preparation** are deleted, sent ones are **cancelled**
   ("Cancel invoice"; their PDF has no QR bill anymore). Both release the logged entries and down payments
-  for another invoice. A cancelled services invoice or one with down
+  for another invoice, also on closed projects whose logbook is locked:
+  the entries count as not invoiced again until a new invoice takes
+  them. A cancelled services invoice or one with down
   payments can't be reopened: create a new invoice instead. Deleting
   warns about invoices which have been sent before (cancel them if the
   customer has received them), invoices of recurring invoices (their
