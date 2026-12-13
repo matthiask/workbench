@@ -1407,6 +1407,49 @@ class ContactsAPITest(TestCase):
                     ],
                 )
 
+    def test_create_duplicates_with_whitespace(self):
+        """Duplicates are found however the names are padded, and new
+        organizations named like existing ones (also archived) aren't
+        created"""
+        self.client.force_login(factories.UserFactory.create())
+        factories.PersonFactory.create(given_name="Hans", family_name="Muster")
+        factories.OrganizationFactory.create(name="Beispiel AG")
+        factories.OrganizationFactory.create(name="Alte AG", is_archived=True)
+
+        def create(data):
+            return self.client.post(
+                "/api/contacts/people/?dry_run=true",
+                {
+                    "given_name": "Anna",
+                    "family_name": "Muster",
+                    "address": "Frau",
+                    "salutation": "Liebe Anna",
+                }
+                | data,
+                content_type="application/json",
+            )
+
+        self.assertEqual(create({}).status_code, 200)
+        self.assertEqual(create({"given_name": "Hans "}).status_code, 422)
+        self.assertEqual(create({"new_organization": "Beispiel AG "}).status_code, 422)
+        response = create({"new_organization": "alte ag"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("Unarchive", response.content.decode())
+
+        response = self.client.post(
+            "/api/contacts/people/",
+            {
+                "given_name": "Anna",
+                "family_name": "Muster",
+                "address": "Frau",
+                "salutation": "Liebe Anna",
+                "new_organization": " Neu AG ",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Organization.objects.filter(name="Neu AG").exists())
+
     def test_create_archived_duplicate(self):
         """Archived people with the same name and organization (or both
         without) are reported, they should rather be unarchived"""
