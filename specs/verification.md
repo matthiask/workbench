@@ -59,14 +59,13 @@ services with nothing to invoice, and sending invoices of recurring
 invoices by hand ignored their configured mail. Decided and done: private
 addresses aren't the organization's, payments and cancellations can't be
 dated after today, service groups default to "as offered", "Projected
-invoices missing" counts invoices dated later this month.
+invoices missing" counts invoices dated later this month, sending
+invoices of recurring invoices by hand keeps the dates of their period,
+the API refuses unknown query parameters, deactivating deletes API
+tokens, private postal addresses get a badge.
 
 Open decisions of round 35:
 
-- Recurring invoices: "Release and send" dates invoices today, not on the
-  start of their period.
-- API: unknown query parameters are ignored (`?dry-run=true` saves).
-- API tokens stay valid when a user is deactivated and reactivated.
 - Projects: reopening doesn't restore or point to deals closing declined.
 - Absences: the calendar of a past year lists active users only.
 - Wrapped's buddy counts shared internal projects.
@@ -104,6 +103,14 @@ in the API's planned work deletion.
   the API's `postal_addresses`, not changed for all people.
 - Payments and cancellations can't be dated after today (refused, not
   warned about).
+- Private postal addresses stay defined by their type (no field):
+  `PostalAddress.is_private` decides, the person page shows a badge.
+- The API refuses unknown query parameters (`unknown_parameter`), also
+  the web interface's (`?copy=`, `?replaces=`, `?status=`); it found a
+  test filtering absences by `year`, which doesn't exist.
+- Deactivating a user deletes their API tokens.
+- Invoices of recurring invoices keep the dates of their period when sent
+  by hand.
 
 ### Users
 
