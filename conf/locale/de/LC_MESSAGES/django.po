@@ -2079,6 +2079,10 @@ msgstr "Diese Rechnung wurde schon einem anderen Zahlungseingang in diesem Formu
 msgid "Archive invoices up to"
 msgstr "Rechnungen archivieren bis zum"
 
+#: workbench/credit_control/forms.py
+msgid "The archive date can't be after today."
+msgstr "Das Archivierungsdatum darf nicht nach heute liegen."
+
 #: workbench/credit_control/models.py
 msgid "ZKB CSV"
 msgstr "ZKB CSV"

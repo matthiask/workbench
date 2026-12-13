@@ -74,6 +74,18 @@ class CreditEntriesTest(TestCase):
         self.assertEqual(pdfs, [])
 
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
+    def test_export_debtors_archive_not_after_today(self):
+        """Archiving freezes exported periods, not the future"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/credit-control/export-debtors/",
+            {"year": in_days(1).year, "archive": in_days(1).isoformat()},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "can&#x27;t be after today")
+        self.assertFalse(FreezeDate.objects.exists())
+
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
     def test_export_debtors(self):
         """The export has the PDFs and a list of the year's invoices except
         those in preparation; archiving archives invoices up to the date and

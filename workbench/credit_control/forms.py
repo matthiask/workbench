@@ -386,3 +386,9 @@ class ExportDebtorsForm(Form):
         self.fields["archive"] = forms.DateField(
             label=_("Archive invoices up to"), widget=DateInput, required=False
         )
+
+    def clean_archive(self):
+        # Freezes the periods which have been exported, not the future
+        if (archive := self.cleaned_data.get("archive")) and archive > dt.date.today():
+            raise forms.ValidationError(_("The archive date can't be after today."))
+        return archive
