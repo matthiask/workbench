@@ -667,9 +667,15 @@ def working_time_by_week(year, *, user):
 
 
 def annual_working_time_warnings():
-    month = last_month_range()[1]
+    first, month = last_month_range()
 
     awt = annual_working_time(month.year, users=active_users(month.year))
+    # People who left before the month: their balance doesn't change anymore
+    employed = set(
+        Employment.objects.filter(
+            date_from__lte=month, date_until__gte=first
+        ).values_list("user", flat=True)
+    )
     warnings = [
         {
             "user": row["user"],
@@ -678,6 +684,7 @@ def annual_working_time_warnings():
         }
         for row in awt["statistics"]
         if row["user"].is_active
+        and row["user"].pk in employed
         and not row["user"].features[FEATURES.DISABLE_AWT_MONITORING]
         and abs(row["running_sums"][month.month - 1]) > 40
     ]

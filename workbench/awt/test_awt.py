@@ -1225,6 +1225,22 @@ class AWTTest(TestCase):
         annual_working_time_warnings_mails()
         self.assertEqual(mail.outbox[1].subject, "Arbeitszeit-Warnung - August 2021")
 
+    @travel("2021-09-06 12:00")
+    @override_settings(FEATURES={FEATURES.DISABLE_AWT_MONITORING: F.NEVER})
+    def test_awt_warning_after_leaving(self):
+        """People who weren't employed in the reported month get no warning,
+        their balance doesn't change anymore"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(working_time_model=user.working_time_model)
+        Employment.objects.create(
+            user=user,
+            percentage=100,
+            vacation_weeks=5,
+            date_from=dt.date(2021, 1, 1),
+            date_until=dt.date(2021, 3, 31),
+        )
+        self.assertEqual(annual_working_time_warnings()["warnings"], [])
+
     def test_holiday_deduction(self):
         """Holidays on weekdays reduce target; weekends and totals are correct"""
         year = factories.YearFactory.create(year=2018)
