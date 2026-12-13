@@ -56,20 +56,13 @@ centers without labor costs, the absence calendar's year missed its last
 days and crashed on a single week (not checked in a browser), key data
 details of invalid months failed, invoicing an unsent offer preselected
 services with nothing to invoice, and sending invoices of recurring
-invoices by hand ignored their configured mail.
+invoices by hand ignored their configured mail. Decided and done: private
+addresses aren't the organization's, payments and cancellations can't be
+dated after today, service groups default to "as offered", "Projected
+invoices missing" counts invoices dated later this month.
 
 Open decisions of round 35:
 
-- Contacts: `organization_postal_addresses()` includes private (Home)
-  addresses: copying from colleagues, the organization page, the API's
-  `postal_addresses` and changing an address for all people.
-- Invoices: payment and cancellation dates after today are accepted
-  without a warning; such invoices stay open and overdue in the cash data
-  and open items until then.
-- Invoices: services of service groups default to "as offered", the help
-  and AGENTS.md say sent offers or services without offer.
-- Clean-up: "Projected invoices missing" counts invoices until today,
-  the other sections invoices dated later this month.
 - Recurring invoices: "Release and send" dates invoices today, not on the
   start of their period.
 - API: unknown query parameters are ignored (`?dry-run=true` saves).
@@ -99,6 +92,18 @@ audit trigger's excluded columns depending on migration order
 in the API's planned work deletion.
 
 ## Decided
+
+### Round 35 (2026-12-13)
+
+- Services of service groups always default to "as offered" when
+  invoicing, like services without offer: a fixed rule, not whatever
+  gives the higher invoice per case (in the data, the budget is higher
+  for most services of service groups).
+- Private addresses (types like Home, Privat) aren't the organization's:
+  not offered to colleagues, not listed on the organization page or in
+  the API's `postal_addresses`, not changed for all people.
+- Payments and cancellations can't be dated after today (refused, not
+  warned about).
 
 ### Users
 
