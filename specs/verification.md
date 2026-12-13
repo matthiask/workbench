@@ -101,16 +101,6 @@ the profitability counts invoices dated after today, that the hours
 prefill counts yesterday evening and that the weekly balance chart has no
 vacation correction.
 
-Untested risks of round 36, left open: offers of open deals decided more
-than four weeks ahead stay in the clean-up, closing can accept an offer
-again without its dates, the open items chart fails on sent invoices
-without due date (validation prevents them), declining offers with
-invoiced services doesn't warn, the squeeze XLSX labels, the weekly
-changes mail listing entries deleted within the hour. Done or moot since
-(round 37): the deal warnings (removed), budget transfers backed by
-invoices dated after today, the payment notice, the workload report and
-the `employment_percentages` command.
-
 Round 37 (2026-12-13, the deals switch, money over time, time and
 planning, contacts, the API and `wb`) found the old links of deals still
 acting after the switch to deals linked to projects (offers of open deals
@@ -126,20 +116,6 @@ warning as in use. Decided and done: budget transfers backed by invoices
 dated after today warn, the workload report stays a monthly
 approximation (documented).
 
-Untested risks of round 37, left open: the open items chart's bars leave
-out overdue credits (they're neither overdue nor due later), dragging
-planned work in the planning grid can't ignore warnings
-(`weeks-after-milestone`, `weeks-outside-employment`; not checked in a
-browser), the API's default postal address of invoices may be the
-contact's own private address, `forget_old_projects()` clears the cache
-during API dry runs (only an invalidation), `_server()` in the hosting
-API takes all-digit titles for IDs, open-ended employments of
-deactivated users from old data keep counting (worth a query on the data
-copy), the changes mail lists entries entered by one person and deleted
-by another within the hour, the planning's "inactive users" filter.
-Done since (round 38): `wb organizations update --archive` names all
-its warnings.
-
 Round 38 (2026-12-13, money over time, reports, time and planning,
 contacts, the API and `wb`) fixed its verified bugs: accepted deals of
 zero labelled their project's offers "without deal", renaming and
@@ -152,24 +128,6 @@ deactivating renews the timer token, reopening a deal of a closed
 project warns (`project-closed`), archiving the contact of open projects
 or deals warns (`archive-open`), merging archived people unarchives the
 person kept when the duplicate is in use.
-
-Untested risks of round 38, left open: projects created on 1 January
-before 01:00 local time get the previous year's code (`created_at.year`
-in UTC; cosmetic, codes don't collide), lost deals leave provisional
-planned work alone (looks intended: deals don't change the planning),
-cash data asked for a later day of the current week counts invoices
-dated until then, recurring invoices can end before they start, changing
-a recurring invoice's periodicity after its first invoice doesn't warn,
-copies of offers take today's tax rate, cancelling a services invoice on
-a project with a locked logbook releases its entries, accepted offers
-without `closed_on` (old data) count on the deal page but not in the
-report, the deal history leaves out project, owner and customer, deals
-can't be filtered by project in the API and `wb deals search`, deleting
-a project silently unlinks its deals, the batch reassignment of planned
-work moves past weeks too, `site_contact_remove` skips
-`allow_delete()`, `wb people context` and `wb planning context` have no
-CLI test. Done since (round 39): closing accepted offers again without
-their dates.
 
 Round 39 (2026-12-13, invoices, lifecycle, reports, time and people,
 contacts, the API and `wb`) fixed its verified bugs: anonymizing
@@ -184,33 +142,81 @@ budget chart's docs follow the code (until the last entry dated later),
 saving a team removes members who left (documented), new invoices
 without offer are liable to VAT like the accepted offers if they agree.
 
-Untested risks of round 39, left open: changing a project's customer
-leaves its deals with the old customer without warning; changing a
-project's type changes past months of the accepted deals report; deals
-accepted aren't activity for the closing task; replacing an offer
-through the API doesn't refuse closed projects; the recurring invoices'
-notification mails stop at a failing owner, and so does
-`announce_anonymization()` at a failing recipient; assigning a payment
-again appends to the payment notice twice; cancelling a sent invoice
-with an assigned payment doesn't warn; the dunning letter lists no
-invoice numbers; down payments and credits created before a tax rate
-change don't warn; the invoice list's "Due" filter includes credits;
-projections can be entered on internal projects (and are mailed as
-unsent every month); "Maintenance not invoiced" counts work logged
-until the month's end; the squeeze XLSX labels the employment column
-"YTD"; provisional planned work whose people have all left shows only
-under "everyone" in the clean-up; the planning API returns `#17` for
-anonymized users, which the import refuses; the monthly working time
-warning repeats for people who left but are active; the timer view
-treats future weeks as this week; `person_in_use()` ignores links to
-active users and site contacts; `organization_update_warning()` counts
-sites for people without hosting; `service_delete` repeats
-`allow_delete()` by hand; the people search of the address book skill
-doesn't mention the archive warnings.
+The untested risks of rounds 36 to 39 have been tested (2026-12-13):
+fixed were the changes mail listing entries deleted since without saying
+so (now marked "deleted since"), recurring invoices ending before they
+start, the recurring invoices' notification mails and the anonymization
+notice stopping at a failing recipient, assigning a payment again
+repeating its details, accepted deals not counting as activity for the
+closing task, provisional planned work of people who all left missing
+from their clean-up, the planning API's `#17` for anonymized users, the
+monthly working time warning for people who left, the timer's future
+weeks, `organization_update_warning()` counting sites without hosting,
+`person_in_use()` ignoring active users, the squeeze XLSX labels, and
+accepted offers without `closed_on` (one from 2010 on the data copy: a
+data migration dates them, a check constraint keeps them dated,
+`Offer.save()` applies the rule of `clean()`). Decided and done:
+cancelling an invoice with an assigned payment warns (`has-payment`),
+the dunning letter lists invoice numbers, the API's default postal
+address skips the contact's private addresses, projects with deals
+can't be deleted, changing a project's customer warns about its deals,
+the deal history lists project and owner, deals filter by project,
+dragging planned work offers "Ignore warnings" (not checked in a
+browser), and documented: "Due" includes credits (pinned), "Maintenance
+not invoiced" counts work until the month's end, reports use the
+project's current type. Pinned by tests: copies of offers take today's
+tax rate, project codes take the year in UTC, the planned work list's
+user filter, servers named only with digits, `wb people context` and
+`wb planning context`. Fine: `forget_old_projects()` in dry runs (only
+an invalidation), `site_contact_remove` (nothing to check), open-ended
+employments of deactivated users.
+
+Still open from these rounds: offers of open deals decided more than
+four weeks ahead stay in the clean-up; the open items chart on sent
+invoices without due date (validation prevents them); replacing an
+offer through the API doesn't refuse closed projects; down payments and
+credits created before a tax rate change don't warn; cash data for a
+later day of the current week counts invoices dated until then;
+changing a recurring invoice's periodicity after its first invoice
+doesn't warn; cancelling a services invoice on a project with a locked
+logbook releases its entries; the batch reassignment of planned work
+moves past weeks too; `service_delete` repeats `allow_delete()` by hand
+(cleanup); the deal history leaves out the customer; site contacts
+don't count for `person_in_use()`.
 
 ## Decided
 
-### Round 39 (2026-12-13)
+### Untested risks of rounds 36 to 39 (2026-12-13)
+
+- Cancelling an invoice with an assigned payment warns (`has-payment`),
+  in the settle dialog and the invoice form, not only when leaving
+  "paid".
+- The dunning letter lists the invoices with their numbers.
+- The API's default postal address of invoices skips the contact's
+  private addresses unless the customer is a private person.
+- Declining offers with invoiced services doesn't warn (left alone).
+- The invoice list's "Due" filter and the key data include credits
+  (kept, pinned by a test); the open items chart leaving out overdue
+  credits isn't documented further; projections on internal projects
+  aren't refused.
+- Projects with deals can't be deleted; changing a project's customer
+  warns (`customer-update-but-deals`), its deals keep their customer.
+- The deal history lists project and owner changes; deals filter by
+  project in the API and `wb deals search`.
+- Reports use the project's current type (documented).
+- Dragging planned work offers "Ignore warnings" when the answer has
+  only warnings.
+- A failing anonymization notice doesn't stop the others; the users
+  count as announced once someone got it.
+- The monthly working time warning only covers people employed during
+  the month.
+- The changes mail marks entries deleted since instead of leaving them
+  out.
+- `person_in_use()` counts a link to an active user (not site
+  contacts).
+- Accepted offers without `closed_on`: counted on the data copy first
+  (one), then dated by a migration and kept dated by a constraint.
+
 
 - Projects of deals can't become internal (refused, like deals can't be
   linked to internal projects).
