@@ -66,7 +66,7 @@ create a token on the "API tokens" page and use `wb login URL --token`.
 - It expires 30 days after its last use; each use extends it.
 - The bin icon revokes it immediately, so does `wb tokens delete ID`
   (`wb tokens` lists your tokens). `wb logout` revokes the token `wb`
-  uses on this computer. Tokens of people who left stop working.
+  uses on this computer. Tokens of people who left are deleted.
 
 `wb` sends changes again by itself after timeouts and dropped
 connections, Workbench makes sure they are done only once: if `wb` still

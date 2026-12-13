@@ -70,6 +70,14 @@ class DeactivationTest(TestCase):
         self.assertIsNone(user.deactivated_on)
         self.assertIsNone(user.anonymize_on)
 
+    def test_deactivating_deletes_api_tokens(self):
+        """Reactivated users don't get their old tokens back"""
+        user = factories.UserFactory.create()
+        APIToken.create_for(user=user, title="wb", access=APIToken.Access.READ)
+        user.is_active = False
+        user.save()
+        self.assertFalse(APIToken.objects.filter(user=user).exists())
+
     def test_deactivating_ends_employments(self):
         """Inactive users can't have an employment without end, in the user
         admin (also ending it in the same step) and the employment admin"""

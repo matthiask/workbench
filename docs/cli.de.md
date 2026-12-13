@@ -72,7 +72,7 @@ erstellst du ein Token auf der Seite «API-Tokens» und verwendest
 - Das Papierkorb-Symbol widerruft es sofort, ebenso `wb tokens delete ID`
   (`wb tokens` listet deine Tokens auf). `wb logout` widerruft das Token,
   das `wb` auf diesem Computer verwendet. Tokens von Personen, die
-  gegangen sind, funktionieren nicht mehr.
+  gegangen sind, werden gelöscht.
 
 `wb` sendet Änderungen nach Timeouts und abgebrochenen Verbindungen
 selbst erneut, Workbench stellt sicher, dass sie nur einmal ausgeführt
