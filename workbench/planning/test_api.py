@@ -470,6 +470,58 @@ class PlanningAPITest(TestCase):
             list(project.milestones.values_list("title", flat=True)), ["Renamed"]
         )
 
+    def test_import_and_batch_report_deleted_milestones(self):
+        """The import reports the milestones its own changes leave empty, not
+        those it fills again; the batch route reports them too"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        emptied, filled, other = (
+            factories.MilestoneFactory.create(project=project, date=in_days(60))
+            for _i in range(3)
+        )
+
+        def work(milestone=None):
+            return factories.PlannedWorkFactory.create(
+                project=project, milestone=milestone, weeks=[monday()]
+            )
+
+        a, b = work(emptied), work(emptied)
+        c, d = work(filled), work()
+        data = {
+            "planned_work": [
+                {"id": b.pk, "milestone": other.pk},
+                {"id": d.pk, "milestone": filled.pk},
+            ],
+            "delete_planned_work": [a.pk, c.pk],
+        }
+        for query in ["?dry_run=1", ""]:
+            response = self.client.post(
+                f"/api/projects/{project.pk}/planning/import/{query}",
+                data,
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()["deleted_milestones"], [emptied.pk])
+        self.assertEqual(set(project.milestones.all()), {filled, other})
+
+        for change in [
+            {"delete": True},
+            {"project": factories.ProjectFactory.create().pk},
+        ]:
+            milestone = factories.MilestoneFactory.create(
+                project=project, date=in_days(60)
+            )
+            pw = work(milestone)
+            for query in ["?dry_run=1", ""]:
+                response = self.client.post(
+                    f"/api/planning/work/batch/{query}",
+                    {"work": [pw.pk]} | change,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json()["deleted_milestones"], [milestone.pk])
+            self.assertFalse(project.milestones.filter(pk=milestone.pk).exists())
+
     def test_import_unchanged_context(self):
         """Planned work sent back unchanged is accepted, also with users who
         left and offers which have been declined since"""

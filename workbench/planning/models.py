@@ -207,8 +207,11 @@ def emptied_milestones(milestone_ids, *, deleted_work=()):
 
 def delete_emptied_milestones(milestone_ids):
     """Deletes the milestones after the current week without planned or
-    external work, of those whose work has just been deleted"""
-    emptied_milestones(milestone_ids).delete()
+    external work, of those whose work has just been deleted; returns
+    their IDs"""
+    ids = list(emptied_milestones(milestone_ids).values_list("pk", flat=True))
+    Milestone.objects.filter(pk__in=ids).delete()
+    return ids
 
 
 class ExternalWorkQuerySet(SearchQuerySet):

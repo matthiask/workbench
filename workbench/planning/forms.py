@@ -647,14 +647,15 @@ class PlannedWorkBatchForm(Form):
         return bool(project) and unit.project_id != project.pk
 
     def process(self):
+        """Returns the IDs of the milestones deleted because their work was
+        deleted or moved"""
         data = self.cleaned_data
         work = data["work"]
         milestone_ids = {unit.milestone_id for unit in work}
 
         if data.get("delete"):
             work.delete()
-            delete_emptied_milestones(milestone_ids)
-            return
+            return delete_emptied_milestones(milestone_ids)
 
         if move_by_weeks := data.get("move_by_weeks"):
             delta = dt.timedelta(days=7 * move_by_weeks)
@@ -677,4 +678,5 @@ class PlannedWorkBatchForm(Form):
         for unit in work:
             unit.save()
         if moves:
-            delete_emptied_milestones(milestone_ids)
+            return delete_emptied_milestones(milestone_ids)
+        return []

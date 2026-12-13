@@ -25,7 +25,6 @@ from workbench.planning.models import (
     ExternalWork,
     Milestone,
     PlannedWork,
-    delete_emptied_milestones,
     emptied_milestones,
     future_weeks_on_closed_project,
     outside_employment_message,
@@ -770,14 +769,21 @@ def planning_import(  # noqa: C901
     if errors:
         raise ValidationError(errors)
 
-    # Future milestones left without work are deleted too
-    emptied = list(
-        emptied_milestones(
+    # Future milestones left without work are deleted too; the import's own
+    # changes count: work it moves away, work it moves onto them
+    filled = {pw.milestone_id for pw in planned_work}
+    emptied = [
+        pk
+        for pk in emptied_milestones(
             {pw.milestone_id for pw in delete_work}
             - {milestone.pk for milestone in milestones},
-            deleted_work=[pw.pk for pw in delete_work],
+            deleted_work=[
+                *(pw.pk for pw in delete_work),
+                *(pw.pk for pw in planned_work if pw.pk),
+            ],
         ).values_list("pk", flat=True)
-    )
+        if pk not in filled
+    ]
     if not dry_run:
         with transaction.atomic():
             for milestone in milestones:
@@ -786,10 +792,7 @@ def planning_import(  # noqa: C901
                 pw.save()
             # Milestones of this import stay, also without work
             PlannedWork.objects.filter(pk__in=[pw.pk for pw in delete_work]).delete()
-            delete_emptied_milestones(
-                {pw.milestone_id for pw in delete_work}
-                - {milestone.pk for milestone in milestones}
-            )
+            Milestone.objects.filter(pk__in=emptied).delete()
             for milestone in delete_milestones:
                 milestone.delete()
 
@@ -948,11 +951,15 @@ def planned_work_batch(
     work = form.cleaned_data["work"]
     with transaction.atomic():
         if data.delete:
-            result = _import_result(deleted_planned_work=[pw.pk for pw in work])
-            form.process()
+            deleted = [pw.pk for pw in work]
+            result = _import_result(
+                deleted_milestones=form.process(), deleted_planned_work=deleted
+            )
         else:
-            form.process()
-            result = _import_result(planned_work=work)
+            deleted_milestones = form.process()
+            result = _import_result(
+                planned_work=work, deleted_milestones=deleted_milestones
+            )
         if dry_run:
             transaction.set_rollback(True)
     return result
