@@ -584,7 +584,10 @@ class RecurringTest(TestCase):
         response = self.client.post(ri.urls["update"], data | {"site": old_site.pk})
         self.assertContains(response, "The site belongs to a different organization.")
 
-        response = self.client.post(ri.urls["update"], data | {"site": new_site.pk})
+        response = self.client.post(
+            ri.urls["update"],
+            data | {"site": new_site.pk, "postal_address": "Other\nStreet\nCity"},
+        )
         self.assertRedirects(response, ri.urls["detail"])
         ri.refresh_from_db()
         self.assertEqual((ri.customer, ri.site), (new_site.customer, new_site))
@@ -648,6 +651,55 @@ class RecurringTest(TestCase):
         january.closed_on = dt.date.today()
         january.save()
         response = self.client.post(ri.urls["update"], data | {"ends_on": "2026-12-31"})
+        self.assertRedirects(response, ri.urls["detail"])
+
+    @travel("2026-12-15 08:00")
+    def test_changing_the_customer(self):
+        """Changing the customer warns while the recipient or the postal
+        address are still the previous customer's, and about invoices of
+        later periods created for the previous customer already"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2026, 1, 1),
+            periodicity="monthly",
+            create_invoice_on_day=-20,
+            subtotal=100,
+            postal_address="Alte AG\nMusterweg 1\n8000 Zürich",
+            send_to="kreditoren@alt.example.com",
+        )
+        ri.create_invoices()
+        other = factories.OrganizationFactory.create(name="Neue AG")
+        self.client.force_login(ri.owned_by)
+        data = {
+            "customer": other.pk,
+            "title": ri.title,
+            "owned_by": ri.owned_by_id,
+            "postal_address": ri.postal_address,
+            "send_to": ri.send_to,
+            "starts_on": ri.starts_on.isoformat(),
+            "periodicity": ri.periodicity,
+            "create_invoice_on_day": -20,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "prepare",
+        }
+        response = self.client.post(ri.urls["update"], data)
+        self.assertContains(response, "recurring-invoice-customer-changed")
+        self.assertContains(response, "kreditoren@alt.example.com")
+        self.assertContains(response, "recurring-invoice-created-already")
+
+        response = self.client.post(
+            ri.urls["update"],
+            data
+            | {
+                "postal_address": "Neue AG\nMusterweg 2\n8000 Zürich",
+                "send_to": "kreditoren@neu.example.com",
+                WarningsForm.ignore_warnings_id: (
+                    "recurring-invoice-created-already no-contact"
+                ),
+            },
+        )
         self.assertRedirects(response, ri.urls["detail"])
 
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])

@@ -2551,6 +2551,28 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
         self._warn_about_invoices_created_already(data)
 
+        # Invoices would go to the previous customer's address
+        if (
+            self.instance.pk
+            and "customer" in self.changed_data
+            and (
+                kept := [
+                    value
+                    for field in ["send_to", "postal_address"]
+                    if field not in self.changed_data and (value := data.get(field))
+                ]
+            )
+        ):
+            self.add_warning(
+                _(
+                    "The customer has changed, but the recipient or the postal"
+                    " address are still the previous customer's: %s. Update"
+                    " them too."
+                )
+                % "; ".join(value.replace("\n", ", ") for value in kept),
+                code="recurring-invoice-customer-changed",
+            )
+
         # Invoices are dated on the day their period starts and due 15 days
         # later, sent ones created on or after that day are overdue at once
         if (
@@ -2573,15 +2595,17 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
     def _warn_about_invoices_created_already(self, data):
         """Invoices are created in advance: ending the recurring invoice or
-        changing its amounts doesn't change the invoices of later periods
-        created already"""
+        changing its amounts, customer or contact doesn't change the invoices
+        of later periods created already"""
         if not self.instance.pk:
             return
         invoices = self.instance.invoices.exclude(status=Invoice.CANCELED)
         if "ends_on" in self.changed_data and (ends_on := data.get("ends_on")):
             # The period running on the end date is invoiced in full
             invoices = invoices.filter(service_period_from__gt=ends_on)
-        elif {"subtotal", "discount", "third_party_costs"} & set(self.changed_data):
+        elif {"subtotal", "discount", "third_party_costs", "customer", "contact"} & set(
+            self.changed_data
+        ):
             invoices = invoices.filter(service_period_from__gt=dt.date.today())
         else:
             return

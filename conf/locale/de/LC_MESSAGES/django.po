@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 12:00+0100\n"
+"POT-Creation-Date: 2026-12-13 12:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3548,6 +3548,11 @@ msgstr "Damit werden auf einmal %(count)s Rechnungen für die Perioden seit %(da
 #: workbench/invoices/forms.py
 msgid "Sent invoices of past periods are overdue at once."
 msgstr "Versandte Rechnungen vergangener Perioden sind sofort überfällig."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The customer has changed, but the recipient or the postal address are still the previous customer's: %s. Update them too."
+msgstr "Die Kundschaft wurde geändert, aber Empfänger:in oder Postadresse gehören noch zur bisherigen Kundschaft: %s. Passe sie auch an."
 
 #: workbench/invoices/forms.py
 #, python-format
