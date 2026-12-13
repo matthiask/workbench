@@ -68,9 +68,10 @@ wie in der Planung.
   zählen).
 
 Die Kachel **Stundensaldo** zeigt den fortlaufenden Saldo Ende des letzten
-abgeschlossenen Monats. Das Wochendiagramm zählt bis heute, die Bilanz
-Ende Jahr alle zwölf Monate und die verbleibenden Ferientage; die drei
-können sich also unterscheiden. Künftige Monate zählen schon ihre vollen
+abgeschlossenen Monats. Das Wochendiagramm zählt bis heute ohne die
+Ferienkorrektur (Ferien über den Anspruch hinaus zählen darin), die
+Bilanz Ende Jahr alle zwölf Monate und die verbleibenden Ferientage; die
+drei können sich also unterscheiden, massgebend ist die Monatstabelle. Künftige Monate zählen schon ihre vollen
 Sollstunden, deshalb sind die Totale des ganzen Jahres unter dem Jahr
 negativ.
 

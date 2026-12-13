@@ -64,9 +64,10 @@ corrections aren't in it, like in the planning.
   the weekends in between count).
 
 The **balance** tile shows the running balance at the end of the last
-completed month. The weekly chart counts up to today, the year-end
-balance includes all twelve months and the vacation days left, so the
-three may differ. Future months already count their full target time,
+completed month. The weekly chart counts up to today without the
+vacation correction (vacation beyond the entitlement counts there), the
+year-end balance includes all twelve months and the vacation days left,
+so the three may differ; the monthly table is the reference. Future months already count their full target time,
 so the totals of the whole year are negative during the year.
 
 "Active users" lists everybody's vacation days of the current and the
