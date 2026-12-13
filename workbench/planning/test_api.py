@@ -6,6 +6,7 @@ from django.test import Client, TestCase
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.accounts.anonymize import anonymize
 from workbench.awt.models import Holiday
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
@@ -15,6 +16,25 @@ from workbench.tools.validation import in_days, monday
 class PlanningAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
+
+    def test_anonymized_user_round_trip(self):
+        """The user output for planned work of anonymized users can be sent
+        back unchanged"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        pw.user.is_active = False
+        pw.user.save()
+        anonymize(pw.user)
+        self.client.force_login(factories.UserFactory.create())
+        url = f"/api/planning/work/{pw.pk}/"
+        response = self.client.patch(
+            url, {"title": "x"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        user = response.json()["planned_work"][0]["user"]
+        response = self.client.patch(
+            url, {"user": user}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.json())
 
     def test_context(self):
         """The context contains what's needed to plan and the import schema"""

@@ -459,7 +459,11 @@ def _apply_planned_work(  # noqa: C901
         pw.planned_hours = _hours(values["planned_hours"])
 
     if "user" in values:
-        if pw.pk and values["user"].casefold() == pw.user._short_name.casefold():
+        if pw.pk and values["user"].casefold() in {
+            pw.user._short_name.casefold(),
+            # Anonymized users, as output
+            pw.user.get_short_name().casefold(),
+        }:
             pass  # Unchanged, also users who left
         elif user := lookups["users"].get(values["user"].casefold()):
             pw.user = user
