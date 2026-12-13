@@ -1,11 +1,15 @@
 import datetime as dt
+import io
+from decimal import Decimal
 
+import openpyxl
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase
 
 from workbench import factories
 from workbench.tools.testing import html_mail
+from workbench.tools.validation import monday
 
 
 class ReportMailsTest(TestCase):
@@ -31,6 +35,27 @@ class ReportMailsTest(TestCase):
 
 
 class WorkloadTest(TestCase):
+    def test_workload_percentage(self):
+        """A full week of planned work is a workload of 100 (percent), also
+        for people working part-time and per specialist field"""
+        names = []
+        for percentage, hours in [(100, 40), (50, 20)]:
+            user = factories.UserFactory.create(planning_hours_per_day=8)
+            names.append(str(user))
+            factories.EmploymentFactory.create(
+                user=user, date_from=dt.date(2020, 1, 1), percentage=percentage
+            )
+            factories.PlannedWorkFactory.create(
+                user=user, planned_hours=Decimal(hours), weeks=[monday()]
+            )
+        call_command("workload", mailto="report@example.com")
+        ((_name, content, _type),) = mail.outbox[0].attachments
+        workbook = openpyxl.load_workbook(io.BytesIO(content))
+        users, _fields = (
+            list(sheet.iter_rows(values_only=True)) for sheet in workbook.worksheets[:2]
+        )
+        self.assertEqual([row[2] for row in users if row[0] in names], [100, 100])
+
     def test_absences_and_holidays_like_the_planning(self):
         """The workload report spreads absences over their weeks by weekdays
         like the planning, leaves out working time corrections and holidays

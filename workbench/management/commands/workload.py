@@ -139,7 +139,8 @@ class Command(BaseCommand):
             hours = hours_per_week_and_user[week][user]
             month = week.replace(day=1)
             return [
-                100 * sum(hours.values()) / (5 * ep[user][month] * 8)
+                # Employment percentages are percent (like above)
+                100 * sum(hours.values()) / (5 * ep[user][month] / 100 * 8)
                 if ep[user][month]
                 else None,
                 hours["external"],
@@ -175,7 +176,7 @@ class Command(BaseCommand):
         def _sf_week_workload(week, sf, users):
             hours = [hours_per_week_and_user[week][user] for user in users]
             month = week.replace(day=1)
-            eps = sum(5 * ep[user][month] * 8 for user in users)
+            eps = sum(5 * ep[user][month] / 100 * 8 for user in users)
 
             external = sum(h["external"] for h in hours)
             internal = sum(h["internal"] for h in hours)
