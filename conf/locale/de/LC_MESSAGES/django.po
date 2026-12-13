@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:08+0100\n"
+"POT-Creation-Date: 2026-12-13 15:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -43,6 +43,10 @@ msgstr "Anonymisierung"
 #, python-format
 msgid "Unknown or inactive user %r."
 msgstr "Unbekannte:r oder inaktive:r Mitarbeiter:in %r."
+
+#: workbench/accounts/api.py
+msgid "This field cannot be null, [] empties it."
+msgstr "Dieses Feld darf nicht null sein, [] leert es."
 
 #: workbench/accounts/api.py
 msgid "This request wasn't authenticated with a token."

@@ -29,6 +29,7 @@ from workbench.tools.api import (
     SearchQuery,
     Serialized,
     delete_with_form,
+    null_error,
     patch_with_form,
 )
 from workbench.tools.validation import monday
@@ -268,7 +269,8 @@ class TeamPatch(InputSchema):
     name: str | None = None
     members: list[str] | None = Field(
         default=None,
-        description="Replaces the members; short names of active users.",
+        description="Replaces the members; short names of active users, []"
+        " removes all.",
     )
     add_members: list[str] = Field(
         default=[], description="Short names of active users."
@@ -323,7 +325,16 @@ def team_update(request, team_id: str, data: TeamPatch, *, dry_run: DryRun = Fal
     Like the web interface, which only shows active members, saving drops
     members who left."""
     team = _team(team_id)
+    # Null isn't "leave alone", that's leaving the field out
     errors = []
+    if "name" in data.model_fields_set and data.name is None:
+        errors.append(null_error(["body", "data", "name"]))
+    if "members" in data.model_fields_set and data.members is None:
+        errors.append({
+            "loc": ["body", "data", "members"],
+            "msg": _("This field cannot be null, [] empties it."),
+            "code": "null",
+        })
     if data.members is not None:
         members = set(_user_pks(data.members, "members", errors))
     else:

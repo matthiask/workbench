@@ -111,6 +111,17 @@ class TeamsAPITest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         return [error["loc"] for error in response.json()["detail"]]
 
+    def test_null_refused(self):
+        """Null doesn't leave the members or the name alone, it's refused"""
+        team = factories.TeamFactory.create(name="Devs")
+        team.members.add(self.user)
+        for field in ["members", "name"]:
+            with self.subTest(field=field):
+                response = self.patch(f"/api/teams/{team.pk}/", {field: None})
+                self.assertEqual(self.locs(response), [["body", "data", field]])
+                self.assertEqual(response.json()["detail"][0]["code"], "null")
+        self.assertEqual(list(team.members.all()), [self.user])
+
     def test_create(self):
         """Teams are created through the web interface's form"""
         other = factories.UserFactory.create(_short_name="xy")
