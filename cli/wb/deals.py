@@ -129,7 +129,7 @@ def delete_deal(deal_id, ignore_warnings, dry_run, as_json):
     """Delete a deal, by ID or code, e.g. a duplicate
 
     Deals which have been lost are declined instead (`wb deals close`), so
-    that the reports keep them. Linked offers and projects stay. Deleting
+    that the reports keep them. The project stays. Deleting
     accepted deals warns, they count in the reports."""
     data = request(
         "DELETE",
@@ -573,8 +573,8 @@ def deal_history(period, since, until, users, team, as_json):
 @click.option("--contact", type=int, help="Person ID.")
 @click.option(
     "--project",
-    help="ID or code of the project the deal sells work on: from 2027 its"
-    " accepted offers count where they exceed its accepted deals.",
+    help="ID or code of the project the deal sells work on: its accepted"
+    " offers count where they exceed its accepted deals.",
 )
 @click.option(
     "--probability", type=click.Choice(["low", "normal", "high"]), required=True

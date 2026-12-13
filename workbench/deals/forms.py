@@ -610,9 +610,10 @@ class DealDeleteForm(ModelForm):
             self.add_warning(
                 _(
                     "This deal has been accepted, the accepted deals report"
-                    " counts it, also in past months. Its accepted offers count"
-                    " as accepted offers without deal afterwards. Delete it"
-                    " only if it's a duplicate."
+                    " counts it, also in past months. Afterwards, the accepted"
+                    " offers of its project count where they exceed the"
+                    " remaining accepted deals. Delete it only if it's a"
+                    " duplicate."
                 ),
                 code="deal-accepted",
             )

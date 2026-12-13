@@ -121,7 +121,8 @@ class DealRef(Schema):
 
 
 def deal_refs(deals, request):
-    """Deals linked to an offer or project, None without the deals feature"""
+    """Deals of a project (also for its offers), None without the deals
+    feature"""
     if not request.user.features[FEATURES.DEALS]:
         return None
     return [
@@ -895,8 +896,7 @@ class ProjectDetail(ProjectOut):
         description="Title of the cost center; null without the labor costs feature."
     )
     deals: list[DealRef] | None = Field(
-        description="Deals linked to the project, directly or through one of"
-        " its offers; null without the deals feature."
+        description="The deals selling the project; null without the deals feature."
     )
     budget_transfers: list[BudgetTransferOut] | None = Field(
         description="Budget transfers from and to the project; null without"

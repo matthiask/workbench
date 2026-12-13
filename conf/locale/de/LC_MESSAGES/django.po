@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:24+0100\n"
+"POT-Creation-Date: 2026-12-13 15:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2430,8 +2430,8 @@ msgid "Attention! The closed on date is more than three months in the future!"
 msgstr "Achtung! Das Abschlussdatum liegt mehr als drei Monate in der Zukunft!"
 
 #: workbench/deals/forms.py
-msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Its accepted offers count as accepted offers without deal afterwards. Delete it only if it's a duplicate."
-msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt es, auch in vergangenen Monaten. Seine akzeptierten Offerten zählen danach als akzeptierte Offerten ohne Geschäft. Lösche es nur, wenn es ein Duplikat ist."
+msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Afterwards, the accepted offers of its project count where they exceed the remaining accepted deals. Delete it only if it's a duplicate."
+msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt es, auch in vergangenen Monaten. Danach zählen die akzeptierten Offerten seines Projekts, soweit sie die verbleibenden gewonnenen Geschäfte übersteigen. Lösche es nur, wenn es ein Duplikat ist."
 
 #: workbench/deals/models.py
 msgid "is required"
@@ -4486,8 +4486,8 @@ msgstr "Du hast den Offertenstatus auf 'Abgelehnt' gesetzt. Wenn Du nur einige D
 
 #: workbench/offers/forms.py
 #, python-format
-msgid "The deal of this offer is still open: %(deals)s. The accepted deals report counts the offer only once the deal has been accepted, close the deal too."
-msgstr "Das Geschäft dieser Offerte ist noch offen: %(deals)s. Der Bericht der akzeptierten Geschäfte zählt die Offerte erst, wenn das Geschäft akzeptiert ist, schliesse auch das Geschäft."
+msgid "The deal of this offer is still open: %(deals)s. The accepted deals report counts the project's offers only once the deal has been closed, close the deal too."
+msgstr "Das Geschäft dieser Offerte ist noch offen: %(deals)s. Der Bericht der akzeptierten Geschäfte zählt die Offerten des Projekts erst, wenn das Geschäft abgeschlossen ist, schliesse auch das Geschäft."
 
 #: workbench/offers/forms.py
 #, python-format
@@ -6823,8 +6823,8 @@ msgid "Offers beyond the deals"
 msgstr "Offerten über die Geschäfte hinaus"
 
 #: workbench/templates/deals/deal_detail.html
-msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): from 2027, the accepted deals report counts the offers beyond the deals."
-msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Ab 2027 zählt der Bericht der gewonnenen Geschäfte die Offerten über die Geschäfte hinaus."
+msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): the accepted deals report counts the offers beyond the deals."
+msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Der Bericht der gewonnenen Geschäfte zählt die Offerten über die Geschäfte hinaus."
 
 #: workbench/templates/deals/deal_detail.html
 msgid "No project. Choose the project the deal sells work on when updating the deal."

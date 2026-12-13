@@ -877,7 +877,7 @@ def offer_copy(
     belongs to you
 
     Copying to the offer's own project is the warning same-project; such
-    copies (e.g. revisions) are linked to the original's open deals."""
+    copies (e.g. revisions) share the project's deals."""
     offer = by_id_or_code(Offer.objects.select_related("project"), offer_id)
     try:
         project = object_pk(Project.objects.all())(data.project)

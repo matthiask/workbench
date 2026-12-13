@@ -1000,15 +1000,15 @@ when it's logged or sold:
 | Figure | Computation |
 |---|---|
 | Month × value type cells | Σ Value.value per value type, by month of `closed_on`. The web shows this table in TCHF (one decimal), the lists below in whole francs; the API keeps cents. Columns: value types occurring in the deals plus all value types with a `weekly_target`, also archived ones: remove the target when archiving a value type. |
-| Month "Offers without deal" | Σ of the month's offers without deal (without third party costs) (column only shown if there are any). |
+| Month "Offers without deal" | Σ `won` of the month's offers: their gross margin beyond the accepted deals of their project (column only shown if there are any). |
 | Month "Maintenance without deal" | Σ invoiced in the month on maintenance projects without deal (column only shown if there are any). |
 | Month "Total" | Σ of the month's values, offers and maintenance without deal included. |
 | Total row per type | Σ over months; pie = sum vs. target. |
-| Total row, overall cell | `stats.sum` = Σ Deal.value of the deals + Σ offers without deal + Σ maintenance without deal (both without third party costs); the pie compares it with the target. |
+| Total row, overall cell | `stats.sum` = Σ Deal.value of the deals + Σ `won` of the offers + Σ maintenance without deal (both without third party costs); the pie compares it with the target. |
 | Target (n weeks) | Per type: weekly_target × (days in period)/7; overall: Σ weekly_targets of the shown types × days/7. |
 | Per user: Value | Σ over deals the user contributed to of Deal.value × contribution weight / Σ weights of that deal (0 if the weights add up to 0). |
-| Per user: Count | Number of deals the user contributed to + offers without deal the user owns + maintenance projects without deal the user owns (their full totals are added to Value). |
-| Total row (users) | Count = number of deals, offers without deal and maintenance projects without deal; Value = `stats.sum` (deals with several or no contributors count once). |
+| Per user: Count | Number of deals the user contributed to + listed offers the user owns (also those whose `won` is 0) + maintenance projects without deal the user owns (their `won` and invoiced totals are added to Value). |
+| Total row (users) | Count = number of deals, listed offers and maintenance projects without deal; Value = `stats.sum` (deals with several or no contributors count once). |
 | Deal list | Each deal's value, then the offers without deal, then the maintenance projects without deal (invoiced in the period); total row = `stats.sum`. |
 | Modal per user | Deal, contact/customer, Award of contract (closing type + notice), Value, Contribution (the user's share); offers and maintenance projects without deal with their customer and amount. |
 

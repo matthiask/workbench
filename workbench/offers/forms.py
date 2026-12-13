@@ -332,8 +332,8 @@ class OfferForm(PostalAddressSelectionForm):
             self.add_warning(
                 _(
                     "The deal of this offer is still open: %(deals)s. The"
-                    " accepted deals report counts the offer only once the deal"
-                    " has been accepted, close the deal too."
+                    " accepted deals report counts the project's offers only"
+                    " once the deal has been closed, close the deal too."
                 )
                 % {
                     "deals": ", ".join(

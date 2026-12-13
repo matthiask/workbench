@@ -293,9 +293,8 @@ class AcceptedOffer(Schema):
         " third party costs of the non-optional services."
     )
     won: Amount = Field(
-        description="What counts: the gross margin, from 2027 on only the part"
-        " beyond the accepted deals of the project (and its offers accepted"
-        " before)."
+        description="What counts: the part of the gross margin beyond the"
+        " accepted deals of the project (and its offers accepted before)."
     )
     beyond_deals: bool = Field(
         description="The project has accepted deals, the offer counts the part"
@@ -313,15 +312,15 @@ class AcceptedDeals(Schema):
     by_month: list[AcceptedByMonth]
     deals: list[DealSummary]
     offers_without_deal: list[AcceptedOffer] = Field(
-        description="Accepted offers without deal (from 2027 on: beyond the"
-        " accepted deals of their project, none while it has an open deal),"
+        description="Accepted offers beyond the accepted deals of their"
+        " project (none while it has an open deal),"
         " not on internal projects; they count towards the totals with"
         " ``won``, attributed to their owners."
     )
     maintenance_without_deal: list[AcceptedMaintenance] = Field(
         description="Invoiced in the period on maintenance projects without"
-        " accepted offer and without deal (neither linked directly nor through"
-        " an offer); they count towards the totals, attributed to the project"
+        " accepted offer and without deal (no open or accepted deal of the"
+        " project); they count towards the totals, attributed to the project"
         " owners."
     )
 
@@ -567,8 +566,7 @@ def deal_delete(
     """Delete a deal like in the web interface, e.g. a duplicate; deals which
     have been lost are declined instead, so that the reports keep them
 
-    Linked offers and projects stay, only their link goes away. Deleting
-    accepted deals warns (``deal-accepted``), they count in the reports.
+    The project stays. Deleting accepted deals warns (``deal-accepted``), they count in the reports.
     Returns the deleted deal."""
     deal = by_id_or_code(with_related(Deal.objects.all()), deal_id)
     result = deal_out(deal, request)

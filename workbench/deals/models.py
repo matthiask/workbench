@@ -231,8 +231,7 @@ class Deal(Model):
 
     _fts = models.TextField(editable=False, blank=True)
 
-    # The project the deal sells (specs/deals-projects.md); set for deals
-    # open on the switch to projects and those created since
+    # The project the deal sells, at most one (specs/deals-projects.md)
     project = models.ForeignKey(
         "projects.Project",
         on_delete=models.SET_NULL,
@@ -262,8 +261,8 @@ class Deal(Model):
 
     def project_comparison(self):
         """The accepted offers of the project and the deals selling it (the
-        accepted ones and this one unless declined): from the switch, the
-        accepted deals report counts the offers beyond the accepted deals"""
+        accepted ones and this one unless declined): the accepted deals
+        report counts the offers beyond the accepted deals"""
         if not self.project:
             return None
         offers = list(
