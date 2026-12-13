@@ -2131,6 +2131,14 @@ class ContactsTest(TestCase):
         keep.refresh_from_db()
         self.assertEqual(keep.phone_number, "+41441234567")
 
+    def test_merge_organization_notes(self):
+        """Merging organizations keeps the duplicate's notes, like people"""
+        keep = factories.OrganizationFactory.create(notes="Keep")
+        duplicate = factories.OrganizationFactory.create(notes="Pays late")
+        merge_organizations(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertEqual(keep.notes, "Keep\n\nPays late")
+
     def test_merge_into_archived_organization(self):
         """Merging active people or open projects into an archived organization
         unarchives it"""

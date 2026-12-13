@@ -117,6 +117,9 @@ def merge_organizations(*, duplicate, keep):
                 setattr(keep, field, getattr(duplicate, field))
                 changed = True
                 central = central or field != "default_billing_address"
+        if duplicate.notes.strip() and duplicate.notes.strip() not in keep.notes:
+            keep.notes = "\n\n".join(filter(None, (keep.notes, duplicate.notes)))
+            changed = True
         # Active people and open projects etc. unarchive their organization,
         # also merged ones
         if keep.is_archived and (
