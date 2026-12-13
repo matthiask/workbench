@@ -533,6 +533,35 @@ class DealsAPITest(TestCase):
             [["body", "data", "owned_by"], ["body", "data", "values", "Nope"]],
         )
 
+    def test_reopen_deal_of_closed_project(self):
+        """Reopening a deal of a closed project warns, like linking an open
+        deal to one"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(closed_on=dt.date.today())
+        factories.ClosingTypeFactory.create(title="Too expensive")
+        deal = factories.DealFactory.create(
+            owned_by=user,
+            probability=Deal.NORMAL,
+            project=project,
+            status=Deal.DECLINED,
+            closed_on=dt.date.today(),
+        )
+        self.client.force_login(user)
+        url = f"/api/deals/{deal.pk}/status/"
+        response = self.client.post(
+            url, {"status": "open"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["project-closed"]
+        )
+        response = self.client.post(
+            f"{url}?ignore_warnings=project-closed",
+            {"status": "open"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_status(self):
         """Deals are closed and reopened, their offers keep their status"""
         user = factories.UserFactory.create()

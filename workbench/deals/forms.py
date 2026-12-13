@@ -31,6 +31,18 @@ from workbench.tools.validation import in_days
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
 
+def project_closed_warning(form, project):
+    """Open deals of closed projects: closing declined them"""
+    form.add_warning(
+        _(
+            "The project %(project)s is closed, closing projects"
+            " declines their open deals."
+        )
+        % {"project": project.code},
+        code="project-closed",
+    )
+
+
 class DealSearchForm(Form):
     q = forms.CharField(
         required=False,
@@ -396,14 +408,7 @@ class DealForm(ModelForm):
                 code="other-customer",
             )
         if project.closed_on and self.instance.status == Deal.OPEN:
-            self.add_warning(
-                _(
-                    "The project %(project)s is closed, closing projects"
-                    " declines their open deals."
-                )
-                % {"project": project.code},
-                code="project-closed",
-            )
+            project_closed_warning(self, project)
 
     def save(self):
         instance = super().save(commit=False)
@@ -549,6 +554,13 @@ class SetStatusForm(ModelForm):
 
     def clean(self):
         data = super().clean()
+        if (
+            data["status"] == Deal.OPEN
+            and self.status_before != Deal.OPEN
+            and (project := self.instance.project)
+            and project.closed_on
+        ):
+            project_closed_warning(self, project)
         if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
             self.add_warning(
                 _(
