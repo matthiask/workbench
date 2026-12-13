@@ -145,20 +145,20 @@ class DealQuerySet(SearchQuerySet):
         )
 
     def projects_closed(self, *, user=None, shared=None, everyone=False):
-        """Open deals whose projects (linked directly or through their
-        offers) are all closed: closing them may have declined their other
-        offers, nothing settles the deal then. Of the user and people who
+        """Open deals whose project is closed, or without project whose old
+        links (projects linked directly or through their offers) are all
+        closed: nothing settles the deal then. Of the user and people who
         left like ``maybe_actionable()`` if ``user`` or ``shared`` are given"""
         offers = Deal.related_offers.through.objects.filter(deal=OuterRef("pk"))
         projects = Deal.related_projects.through.objects.filter(deal=OuterRef("pk"))
-        queryset = (
-            self
-            .filter(status=Deal.OPEN)
-            .filter(Exists(offers) | Exists(projects))
-            .exclude(
-                Exists(offers.filter(offer__project__closed_on__isnull=True))
-                | Exists(projects.filter(project__closed_on__isnull=True))
-            )
+        old_links_closed = (
+            Q(project__isnull=True)
+            & (Exists(offers) | Exists(projects))
+            & ~Exists(offers.filter(offer__project__closed_on__isnull=True))
+            & ~Exists(projects.filter(project__closed_on__isnull=True))
+        )
+        queryset = self.filter(status=Deal.OPEN).filter(
+            Q(project__closed_on__isnull=False) | old_links_closed
         )
         if not everyone and (user or shared is not None):
             queryset = queryset._of(user=user, shared=bool(shared))

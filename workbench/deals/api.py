@@ -39,7 +39,6 @@ from workbench.deals.models import (
     ValueType,
 )
 from workbench.deals.reporting import accepted_deals, deal_history, declined_deals
-from workbench.offers.models import Offer
 from workbench.projects.api import ProjectSummary, project_summary
 from workbench.projects.models import Project
 from workbench.tools.api import (
@@ -712,14 +711,6 @@ def _values_and_attributes(data, form_data, error, *, deal=None):
     return fields
 
 
-def _offer(value):
-    """The offer with this ID or code, or ``None``"""
-    try:
-        return by_id_or_code(Offer.objects.select_related("project"), value)
-    except Http404:
-        return None
-
-
 def _project(value):
     """The project with this ID or code, or ``None``"""
     try:
@@ -933,20 +924,6 @@ class DealStatusIn(InputSchema):
         description="Defaults to today, or the date the deal has been closed"
         " on when the status stays the same.",
     )
-    offers: list[int | str] | None = Field(
-        default=None,
-        description="IDs or codes of related offers to accept or decline with"
-        " the deal,"
-        " defaults to those in preparation or offered (like the web"
-        " interface; settled offers only when given, e.g. after reopening the"
-        " deal), offers without dates get the closing date; declining"
-        " service groups discards them. Pass [] to leave the offers alone.",
-    )
-    delete_planned_work: bool | None = Field(
-        default=None,
-        description="Required when declining offers with planned work: delete"
-        " it or keep it.",
-    )
 
 
 @router.post("/deals/{deal_id}/status/", response=DealOut)
@@ -958,8 +935,8 @@ def deal_status(
     dry_run: DryRun = False,
     ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
-    """Close (accept or decline) or reopen a deal like in the web interface,
-    which also accepts or declines the related offers
+    """Close (accept or decline) or reopen a deal like in the web interface;
+    offers keep their status
 
     Warnings of the web interface (e.g. ``closed-in-future``) are errors
     unless they are ignored."""
@@ -991,31 +968,9 @@ def deal_status(
         values["closing_notice"] = data.closing_notice
         if data.closed_on:
             values["closed_on"] = data.closed_on
-    if "related_offers" in form.fields and data.offers is not None:
-        values["related_offers"] = []
-        for index, value in enumerate(data.offers):
-            if offer := _offer(str(value).strip().casefold()):
-                values["related_offers"].append(offer.pk)
-            else:
-                errors.append({
-                    "loc": ["body", "data", "offers", index],
-                    "msg": _("Unknown offer %r, expected an ID or a code like %s.")
-                    % (value, "2026-0179-o02"),
-                })
-    elif data.offers:
-        errors.append({
-            "loc": ["body", "data", "offers"],
-            "msg": _("Offers are only settled when closing a deal.")
-            if deal.status == Deal.OPEN
-            else _("This deal has no related offers to settle."),
-        })
-    if "delete_planned_work" in form.fields and data.delete_planned_work is not None:
-        values["delete_planned_work"] = int(data.delete_planned_work)
     if errors:
         raise ValidationError(errors)
 
     form = SetStatusForm(values, instance=deal, request=request, status=deal.status)
-    validate_form(
-        form, fields={"related_offers": ["offers"]}, ignore_warnings=ignore_warnings
-    )
+    validate_form(form, ignore_warnings=ignore_warnings)
     return _save_deal(form, request, dry_run=dry_run)

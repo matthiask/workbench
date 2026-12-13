@@ -316,29 +316,22 @@ class OfferForm(PostalAddressSelectionForm):
                 code="yes-please-decline",
             )
 
+        # The accepted deals report counts the project's accepted offers once
+        # its open deals have been closed (specs/deals-projects.md)
         if (
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data
-            and self.instance.pk
-            and (deals := list(self.instance.linked_deals.all()))
-            and all(deal.status == deal.DECLINED for deal in deals)
-        ):
-            self.add_warning(
-                _(
-                    "The deals of this offer have been declined: %(deals)s."
-                    " Reopen and accept the deal if it has been won after all,"
-                    " otherwise the offer counts as accepted offer without deal."
-                )
-                % {"deals": ", ".join(str(deal) for deal in deals)},
-                code="declined-deal",
-            )
-
-        if (
-            data["status"] == Offer.ACCEPTED
-            and "status" in self.changed_data
-            and self.instance.pk
             and (
-                open_deals := list(self.instance.linked_deals.filter(status=Deal.OPEN))
+                open_deals := list(
+                    Deal.objects
+                    .filter(
+                        Q(project=self.project)
+                        | Q(related_offers=self.instance.pk or 0),
+                        status=Deal.OPEN,
+                    )
+                    .distinct()
+                    .order_by("pk")
+                )
             )
         ):
             self.add_warning(
@@ -353,55 +346,6 @@ class OfferForm(PostalAddressSelectionForm):
                     )
                 },
                 code="open-deal",
-            )
-
-        accepting_without_deal = (
-            data["status"] == Offer.ACCEPTED
-            and "status" in self.changed_data
-            and not (self.instance.pk and self.instance.linked_deals.exists())
-        )
-        # The accepted deals report counts it with deals linking the project
-        # directly, also with one accepted long ago
-        if accepting_without_deal and (
-            deals := list(
-                Deal.objects.filter(
-                    status__in=[Deal.OPEN, Deal.ACCEPTED],
-                    related_projects=self.project,
-                ).order_by("pk")
-            )
-        ):
-            self.add_warning(
-                _(
-                    "This project is linked to deals: %(deals)s. This offer"
-                    " counts with them and not on its own. If it's a separate"
-                    " sale, link it to a deal of its own, or ignore this"
-                    " warning if the deals cover it."
-                )
-                % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
-                code="not-in-deal",
-            )
-        # E.g. a revision copied into another project and back, or created
-        # anew: it would count next to the deal of the original
-        elif accepting_without_deal and (
-            deals := list(
-                Deal.objects
-                .filter(
-                    status__in=[Deal.OPEN, Deal.ACCEPTED],
-                    related_offers__project=self.project,
-                )
-                .distinct()
-                .order_by("pk")
-            )
-        ):
-            self.add_warning(
-                _(
-                    "Other offers of this project are linked to deals:"
-                    " %(deals)s. This offer isn't, it would count as accepted"
-                    " offer without deal next to the deal. Link it to the deal,"
-                    " or ignore this warning if it's a separate sale."
-                )
-                % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
-                code="not-in-deal",
             )
 
         # Services without offer which are added to an offer whose work has

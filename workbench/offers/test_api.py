@@ -961,26 +961,9 @@ class OfferServicesAPITest(TestCase):
         self.assertEqual(self.items(), items)
         self.assertEqual(response.json()["total_excl_tax"], "2900.00")
 
-    def test_accept_offer_of_declined_deal(self):
-        """Accepting an offer whose deals have been declined warns"""
-        today = dt.date.today()
-        self.offer.status = Offer.OFFERED
-        self.offer.offered_on = self.offer.valid_until = today
-        self.offer.save()
-        deal = factories.DealFactory.create(status=Deal.DECLINED)
-        deal.related_offers.add(self.offer)
-
-        response = self.patch({"status": "accepted"})
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertEqual(
-            [e["code"] for e in response.json()["detail"]], ["declined-deal"]
-        )
-        response = self.patch({"status": "accepted"}, ignore_warnings=["declined-deal"])
-        self.assertEqual(response.status_code, 200, response.content)
-
     def test_accept_offer_of_open_deal(self):
-        """Accepting an offer whose deal is still open warns: the offer
-        counts nowhere until the deal is closed"""
+        """Accepting an offer whose deal (old link) or whose project's deal is
+        still open warns: the offer counts nowhere until the deal is closed"""
         today = dt.date.today()
         self.offer.status = Offer.OFFERED
         self.offer.offered_on = self.offer.valid_until = today
@@ -992,54 +975,12 @@ class OfferServicesAPITest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertEqual([e["code"] for e in response.json()["detail"]], ["open-deal"])
         self.assertIn(deal.code, response.content.decode())
+        deal.related_offers.clear()
+        other = factories.DealFactory.create(project=self.offer.project)
+        response = self.patch({"status": "accepted"})
+        self.assertEqual([e["code"] for e in response.json()["detail"]], ["open-deal"])
+        self.assertIn(other.code, response.content.decode())
         response = self.patch({"status": "accepted"}, ignore_warnings=["open-deal"])
-        self.assertEqual(response.status_code, 200, response.content)
-
-    def test_accept_offer_without_deal_next_to_deal(self):
-        """Accepting an offer without deal warns when another offer of the
-        project is in an open or accepted deal: it would count next to it"""
-        today = dt.date.today()
-        self.offer.status = Offer.OFFERED
-        self.offer.offered_on = self.offer.valid_until = today
-        self.offer.save()
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(
-            factories.OfferFactory.create(project=self.project, status=Offer.DECLINED)
-        )
-
-        response = self.patch({"status": "accepted"})
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertEqual(
-            [e["code"] for e in response.json()["detail"]], ["not-in-deal"]
-        )
-        response = self.patch({"status": "accepted"}, ignore_warnings=["not-in-deal"])
-        self.assertEqual(response.status_code, 200, response.content)
-
-        # Only when accepting
-        response = self.patch({"title": "Website"})
-        self.assertEqual(response.status_code, 200, response.content)
-
-    def test_accept_offer_on_project_of_deal(self):
-        """Accepting an offer without deal warns when an open or accepted deal
-        links its project directly: it counts with the deal, also with one
-        accepted long ago"""
-        today = dt.date.today()
-        self.offer.status = Offer.OFFERED
-        self.offer.offered_on = self.offer.valid_until = today
-        self.offer.save()
-        deal = factories.DealFactory.create(
-            status=Deal.ACCEPTED,
-            closed_on=dt.date(2024, 6, 1),
-            closing_type=factories.ClosingTypeFactory.create(represents_a_win=True),
-        )
-        deal.related_projects.add(self.project)
-
-        response = self.patch({"status": "accepted"})
-        self.assertEqual(response.status_code, 422, response.content)
-        ((error,),) = [response.json()["detail"]]
-        self.assertEqual(error["code"], "not-in-deal")
-        self.assertIn("This project is linked to deals", error["msg"])
-        response = self.patch({"status": "accepted"}, ignore_warnings=["not-in-deal"])
         self.assertEqual(response.status_code, 200, response.content)
 
     def test_accept_revised_offer_again(self):

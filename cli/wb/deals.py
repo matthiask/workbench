@@ -299,21 +299,6 @@ def update_deal(
     type=click.DateTime(formats=["%Y-%m-%d"]),
     help="Defaults to today, or the date the deal has been closed on.",
 )
-@click.option(
-    "--offer",
-    "offers",
-    multiple=True,
-    help="ID or code of a related offer to accept or decline too, can be"
-    " repeated. Defaults to"
-    " those in preparation or offered; settled offers (e.g. before reopening"
-    " the deal) only when given.",
-)
-@click.option("--keep-offers", is_flag=True, help="Leave the related offers alone.")
-@click.option(
-    "--delete-planned-work/--keep-planned-work",
-    default=None,
-    help="Required when declining offers with planned work.",
-)
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)
@@ -323,26 +308,18 @@ def close_deal(
     closing_type,
     notice,
     closed_on,
-    offers,
-    keep_offers,
-    delete_planned_work,
     ignore_warnings,
     dry_run,
     as_json,
 ):
-    """Accept or decline a deal and its related offers like in Workbench"""
-    if offers and keep_offers:
-        terminate("--offer and --keep-offers contradict each other.")
+    """Accept or decline a deal like in Workbench, offers keep their status"""
     data = {
         "status": status,
         "closing_type": closing_type,
         "closing_notice": text_or_stdin(notice),
-        "delete_planned_work": delete_planned_work,
     }
     if closed_on:
         data["closed_on"] = closed_on.date().isoformat()
-    if offers or keep_offers:
-        data["offers"] = list(offers)
     data = request(
         "POST",
         f"deals/{deal_id}/status/",

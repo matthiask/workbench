@@ -1655,22 +1655,6 @@ planned_work:
         self.assertEqual(copy.owned_by, self.user)
         self.assertEqual(copy.services.count(), 1)
 
-        # Revisions in the same project stay in the original's open deals
-        deal = factories.DealFactory.create()
-        deal.related_offers.add(offer)
-        result = self.wb(
-            "offers",
-            "copy",
-            offer.pk,
-            "--project",
-            offer.project.pk,
-            "--ignore-warning",
-            "same-project",
-        )
-        self.assertEqual(result.exit_code, 0, result.output)
-        revision = offer.project.offers.exclude(pk=offer.pk).get()
-        self.assertEqual(list(revision.linked_deals.all()), [deal])
-
     def test_offers_renumber(self):
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project, title="Relaunch")
@@ -3599,26 +3583,6 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         open_deal.refresh_from_db()
         self.assertEqual(open_deal.status, Deal.OPEN)
-
-    def test_deals_close_offer_and_copy(self):
-        """Accepting an offer and its revised copy warns, --offer picks the
-        one which has been sold"""
-        offer = factories.OfferFactory.create(
-            title="Website", postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich"
-        )
-        deal = factories.DealFactory.create(owned_by=self.user)
-        deal.related_offers.add(offer)
-        copy = offer.copy_to(project=offer.project, owned_by=offer.owned_by)
-        factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
-        close = ["deals", "close", deal.pk, "accepted", "--closing-type", "won"]
-
-        result = self.wb(*close, "--dry-run")
-        self.assertEqual(result.exit_code, 1)
-        self.assertIn("offer-and-copy", result.output)
-        result = self.wb(*close, "--offer", copy.pk, "--dry-run")
-        self.assertEqual(result.exit_code, 0, result.output)
-        result = self.wb(*close, "--ignore-warning", "offer-and-copy", "--dry-run")
-        self.assertEqual(result.exit_code, 0, result.output)
 
     def test_deals_project(self):
         """Deals get their project with --project (ID or code), an empty one

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 13:41+0100\n"
+"POT-Creation-Date: 2026-12-13 13:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2290,19 +2290,6 @@ msgstr "Unbekanntes Projekt %r, erwartet wird eine ID oder ein Code wie 2026-017
 msgid "Unknown or missing closing type. Choices: %s"
 msgstr "Unbekannter oder fehlender Abschlussgrund. Auswahl: %s"
 
-#: workbench/deals/api.py
-#, python-format
-msgid "Unknown offer %r, expected an ID or a code like %s."
-msgstr "Unbekannte Offerte %r, erwartet wird eine ID oder ein Code wie %s."
-
-#: workbench/deals/api.py
-msgid "Offers are only settled when closing a deal."
-msgstr "Offerten werden nur beim Schliessen eines Geschäfts erledigt."
-
-#: workbench/deals/api.py
-msgid "This deal has no related offers to settle."
-msgstr "Dieser Deal hat keine verknüpften Offerten, die erledigt werden könnten."
-
 #: workbench/deals/apps.py workbench/deals/models.py
 #: workbench/templates/base.html
 #: workbench/templates/projects/project_detail.html
@@ -2418,32 +2405,6 @@ msgid "Use this date"
 msgstr "Dieses Datum verwenden"
 
 #: workbench/deals/forms.py
-msgid "Accept offers"
-msgstr "Offerten akzeptieren"
-
-#: workbench/deals/forms.py
-msgid "Decline offers"
-msgstr "Offerten ablehnen"
-
-#: workbench/deals/forms.py
-msgid "Offers in preparation are selected, also those which have been accepted before and put back into preparation for editing: they are accepted again with this date."
-msgstr "Offerten in Vorbereitung sind ausgewählt, auch solche, die schon akzeptiert waren und zum Bearbeiten wieder in Vorbereitung gesetzt wurden: Sie werden mit diesem Datum wieder akzeptiert."
-
-#: workbench/deals/forms.py
-msgid "Some of these offers have planning entries after the current week linked to them. Delete them now that the offers are being declined?"
-msgstr "Einige dieser Offerten haben Planungseinträge nach der laufenden Woche. Sollen diese jetzt, wo die Offerten abgelehnt werden, gelöscht werden?"
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "\"%(offer)s\" is a service group, it hasn't been offered. Send it as an offer first or leave it out."
-msgstr "«%(offer)s» ist eine Leistungsgruppe, sie wurde nicht offeriert. Zuerst als Offerte versenden oder weglassen."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "Setting the status of offer \"%(offer)s\" to \"%(status)s\" is not possible because of the following errors: %(error)s"
-msgstr "Wegen folgenden Fehlern ist es nicht möglich, den Status der Offerte \"%(offer)s\" auf \"%(status)s\" zu setzen: %(error)s"
-
-#: workbench/deals/forms.py
 msgid "This deal has been accepted, the accepted deals report counts it, also in past months. Reopened, it counts nowhere until it's closed again, nor do its accepted offers."
 msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt es, auch in vergangenen Monaten. Wieder offen zählt es nirgends, bis es wieder abgeschlossen ist, und seine akzeptierten Offerten auch nicht."
 
@@ -2455,24 +2416,9 @@ msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäft
 msgid "This field is required when closing a deal."
 msgstr "Dieses Feld wird benötigt wenn Du ein Geschäft schliesst."
 
-#: workbench/deals/forms.py
-#, python-format
-msgid "Offers have been sent after %(closed_on)s: %(offers)s. Are you sure?"
-msgstr "Offerten wurden nach dem %(closed_on)s versandt: %(offers)s. Bist Du sicher?"
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
-msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
-
 #: workbench/deals/forms.py workbench/offers/forms.py
 msgid "Attention! The closed on date is more than three months in the future!"
 msgstr "Achtung! Das Abschlussdatum liegt mehr als drei Monate in der Zukunft!"
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "These offers stay accepted and count as accepted offers without deal afterwards: %(offers)s. Select them to decline them too."
-msgstr "Diese Offerten bleiben akzeptiert und zählen danach als akzeptierte Offerten ohne Geschäft: %(offers)s. Wähle sie aus, um sie auch abzulehnen."
 
 #: workbench/deals/forms.py
 #, python-format
@@ -4556,23 +4502,8 @@ msgstr "Du hast den Offertenstatus auf 'Abgelehnt' gesetzt. Wenn Du nur einige D
 
 #: workbench/offers/forms.py
 #, python-format
-msgid "The deals of this offer have been declined: %(deals)s. Reopen and accept the deal if it has been won after all, otherwise the offer counts as accepted offer without deal."
-msgstr "Die Geschäfte dieser Offerte wurden abgelehnt: %(deals)s. Öffne und akzeptiere das Geschäft, wenn es doch gewonnen wurde, sonst zählt die Offerte als akzeptierte Offerte ohne Geschäft."
-
-#: workbench/offers/forms.py
-#, python-format
 msgid "The deal of this offer is still open: %(deals)s. The accepted deals report counts the offer only once the deal has been accepted, close the deal too."
 msgstr "Das Geschäft dieser Offerte ist noch offen: %(deals)s. Der Bericht der akzeptierten Geschäfte zählt die Offerte erst, wenn das Geschäft akzeptiert ist, schliesse auch das Geschäft."
-
-#: workbench/offers/forms.py
-#, python-format
-msgid "This project is linked to deals: %(deals)s. This offer counts with them and not on its own. If it's a separate sale, link it to a deal of its own, or ignore this warning if the deals cover it."
-msgstr "Dieses Projekt ist mit Geschäften verbunden: %(deals)s. Diese Offerte zählt mit ihnen und nicht separat. Ist sie ein eigener Verkauf, verbinde sie mit einem eigenen Geschäft, oder ignoriere diese Warnung, wenn die Geschäfte sie abdecken."
-
-#: workbench/offers/forms.py
-#, python-format
-msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
-msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
 
 #: workbench/offers/forms.py
 #, python-format
@@ -6909,16 +6840,11 @@ msgstr "Offerten über die Geschäfte hinaus"
 
 #: workbench/templates/deals/deal_detail.html
 msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): from 2027, the accepted deals report counts the offers beyond the deals."
-msgstr ""
-"Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten "
-"Geschäften des Projekts (und diesem): Ab 2027 zählt der Bericht der "
-"gewonnenen Geschäfte die Offerten über die Geschäfte hinaus."
+msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Ab 2027 zählt der Bericht der gewonnenen Geschäfte die Offerten über die Geschäfte hinaus."
 
 #: workbench/templates/deals/deal_detail.html
 msgid "No project. Choose the project the deal sells work on when updating the deal."
-msgstr ""
-"Kein Projekt. Wähle beim Bearbeiten des Geschäfts das Projekt, für das es "
-"Arbeit verkauft."
+msgstr "Kein Projekt. Wähle beim Bearbeiten des Geschäfts das Projekt, für das es Arbeit verkauft."
 
 #: workbench/templates/deals/deal_detail.html
 msgid "Old links"
@@ -8883,6 +8809,60 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#, python-format
+#~ msgid "Unknown offer %r, expected an ID or a code like %s."
+#~ msgstr "Unbekannte Offerte %r, erwartet wird eine ID oder ein Code wie %s."
+
+#~ msgid "Offers are only settled when closing a deal."
+#~ msgstr "Offerten werden nur beim Schliessen eines Geschäfts erledigt."
+
+#~ msgid "This deal has no related offers to settle."
+#~ msgstr "Dieser Deal hat keine verknüpften Offerten, die erledigt werden könnten."
+
+#~ msgid "Accept offers"
+#~ msgstr "Offerten akzeptieren"
+
+#~ msgid "Decline offers"
+#~ msgstr "Offerten ablehnen"
+
+#~ msgid "Offers in preparation are selected, also those which have been accepted before and put back into preparation for editing: they are accepted again with this date."
+#~ msgstr "Offerten in Vorbereitung sind ausgewählt, auch solche, die schon akzeptiert waren und zum Bearbeiten wieder in Vorbereitung gesetzt wurden: Sie werden mit diesem Datum wieder akzeptiert."
+
+#~ msgid "Some of these offers have planning entries after the current week linked to them. Delete them now that the offers are being declined?"
+#~ msgstr "Einige dieser Offerten haben Planungseinträge nach der laufenden Woche. Sollen diese jetzt, wo die Offerten abgelehnt werden, gelöscht werden?"
+
+#, python-format
+#~ msgid "\"%(offer)s\" is a service group, it hasn't been offered. Send it as an offer first or leave it out."
+#~ msgstr "«%(offer)s» ist eine Leistungsgruppe, sie wurde nicht offeriert. Zuerst als Offerte versenden oder weglassen."
+
+#, python-format
+#~ msgid "Setting the status of offer \"%(offer)s\" to \"%(status)s\" is not possible because of the following errors: %(error)s"
+#~ msgstr "Wegen folgenden Fehlern ist es nicht möglich, den Status der Offerte \"%(offer)s\" auf \"%(status)s\" zu setzen: %(error)s"
+
+#, python-format
+#~ msgid "Offers have been sent after %(closed_on)s: %(offers)s. Are you sure?"
+#~ msgstr "Offerten wurden nach dem %(closed_on)s versandt: %(offers)s. Bist Du sicher?"
+
+#, python-format
+#~ msgid "Offers with the same title in the same project are accepted, maybe an offer and its revised copy: %(offers)s. Accept only the offer which has been sold, else it counts twice."
+#~ msgstr "Offerten mit demselben Titel im selben Projekt werden akzeptiert, vielleicht eine Offerte und ihre überarbeitete Kopie: %(offers)s. Akzeptiere nur die verkaufte Offerte, sonst zählt sie doppelt."
+
+#, python-format
+#~ msgid "These offers stay accepted and count as accepted offers without deal afterwards: %(offers)s. Select them to decline them too."
+#~ msgstr "Diese Offerten bleiben akzeptiert und zählen danach als akzeptierte Offerten ohne Geschäft: %(offers)s. Wähle sie aus, um sie auch abzulehnen."
+
+#, python-format
+#~ msgid "The deals of this offer have been declined: %(deals)s. Reopen and accept the deal if it has been won after all, otherwise the offer counts as accepted offer without deal."
+#~ msgstr "Die Geschäfte dieser Offerte wurden abgelehnt: %(deals)s. Öffne und akzeptiere das Geschäft, wenn es doch gewonnen wurde, sonst zählt die Offerte als akzeptierte Offerte ohne Geschäft."
+
+#, python-format
+#~ msgid "This project is linked to deals: %(deals)s. This offer counts with them and not on its own. If it's a separate sale, link it to a deal of its own, or ignore this warning if the deals cover it."
+#~ msgstr "Dieses Projekt ist mit Geschäften verbunden: %(deals)s. Diese Offerte zählt mit ihnen und nicht separat. Ist sie ein eigener Verkauf, verbinde sie mit einem eigenen Geschäft, oder ignoriere diese Warnung, wenn die Geschäfte sie abdecken."
+
+#, python-format
+#~ msgid "Other offers of this project are linked to deals: %(deals)s. This offer isn't, it would count as accepted offer without deal next to the deal. Link it to the deal, or ignore this warning if it's a separate sale."
+#~ msgstr "Andere Offerten dieses Projekts sind mit Geschäften verbunden: %(deals)s. Diese Offerte nicht, sie würde als akzeptierte Offerte ohne Geschäft neben dem Geschäft zählen. Verbinde sie mit dem Geschäft, oder ignoriere diese Warnung, wenn sie ein eigener Verkauf ist."
 
 #, python-format
 #~ msgid "Unknown project %r, expected an ID or a code like %s."

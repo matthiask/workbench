@@ -3,10 +3,9 @@ import datetime as dt
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import NON_FIELD_ERRORS, BadRequest, ValidationError
+from django.core.exceptions import BadRequest
 from django.db.models import Q
 from django.utils.html import format_html, format_html_join
-from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 
 from workbench.accounts.models import User
@@ -21,7 +20,6 @@ from workbench.deals.models import (
     ValueType,
 )
 from workbench.deals.reporting import offers_without_deal
-from workbench.offers.models import Offer
 from workbench.projects.models import Project
 from workbench.tools.formats import Z2, local_date_format
 from workbench.tools.forms import (
@@ -29,7 +27,6 @@ from workbench.tools.forms import (
     Form,
     ModelForm,
     Textarea,
-    delete_planned_work_field,
 )
 from workbench.tools.validation import in_days
 from workbench.tools.xlsx import WorkbenchXLSXDocument
@@ -455,19 +452,6 @@ class ContributionSelect(forms.RadioSelect):
     template_name = "deals/contribution_select.html"
 
 
-def _field_errors(instance, exc):
-    """The errors of ``full_clean()`` with the labels of their fields"""
-    if not hasattr(exc, "error_dict"):
-        return " ".join(exc.messages)
-    return " ".join(
-        message
-        if field == NON_FIELD_ERRORS
-        else f"{capfirst(instance._meta.get_field(field).verbose_name)}: {message}"
-        for field, messages in exc.message_dict.items()
-        for message in messages
-    )
-
-
 class SetStatusForm(ModelForm):
     class Meta:
         model = Deal
@@ -564,122 +548,6 @@ class SetStatusForm(ModelForm):
                 _("Use this date"),
             )
 
-        if instance.status != Deal.OPEN:
-            related_offers = instance.related_offers.select_related(
-                "owned_by", "project"
-            )
-            if related_offers:
-                self.fields["related_offers"] = forms.ModelMultipleChoiceField(
-                    queryset=related_offers,
-                    label=_("Accept offers")
-                    if instance.status == Deal.ACCEPTED
-                    else _("Decline offers"),
-                    required=False,
-                    widget=forms.CheckboxSelectMultiple,
-                    # Customers may have received drafts of offers in
-                    # preparation; service groups are never sent. Settled
-                    # offers (by another deal, the offer form or before
-                    # reopening this deal) are only changed when selected,
-                    # so are offers linked to the deal after closing it when
-                    # only its closing changes.
-                    initial=[
-                        offer.id
-                        for offer in related_offers
-                        if offer.status in {offer.IN_PREPARATION, offer.OFFERED}
-                    ]
-                    if status_changes
-                    else [],
-                )
-                self.fields["related_offers"].choices = [
-                    (
-                        offer.id,
-                        format_html("{}<br>{}", offer.__html__(), offer.status_badge),
-                    )
-                    for offer in related_offers
-                ]
-                if instance.status == Deal.ACCEPTED and any(
-                    offer.status == offer.IN_PREPARATION
-                    and (last := offer.last_closed())
-                    and last[0] == offer.ACCEPTED
-                    for offer in related_offers
-                ):
-                    self.fields["related_offers"].help_text = _(
-                        "Offers in preparation are selected, also those which"
-                        " have been accepted before and put back into"
-                        " preparation for editing: they are accepted again"
-                        " with this date."
-                    )
-
-                if instance.status == Deal.DECLINED and any(
-                    offer.planned_work.all().after_this_week()
-                    for offer in related_offers
-                ):
-                    self.fields["delete_planned_work"] = delete_planned_work_field(
-                        _(
-                            "Some of these offers have planning entries after"
-                            " the current week linked to them. Delete them now"
-                            " that the offers are being declined?"
-                        )
-                    )
-                    # Only required if declined offers have planned work,
-                    # see clean()
-                    self.fields["delete_planned_work"].required = False
-
-    def _settle_offers(self, data):
-        """Set the status of the offers settled with the deal"""
-        for offer in self.offers_to_update:
-            if (
-                data.get("status") == Deal.ACCEPTED
-                and offer.status == offer.SERVICE_GROUP
-            ):
-                # Never offered, so the customer can't have accepted it
-                self.add_error(
-                    "related_offers",
-                    _(
-                        '"%(offer)s" is a service group, it hasn\'t been'
-                        " offered. Send it as an offer first or leave it out."
-                    )
-                    % {"offer": offer},
-                )
-                continue
-            if (
-                data.get("status") == Deal.DECLINED
-                and offer.status == offer.SERVICE_GROUP
-                and not offer.offered_on
-            ):
-                # Never sent, so the customer didn't decline it
-                offer.status = offer.DISCARDED
-            else:
-                offer.status = (
-                    offer.ACCEPTED
-                    if data.get("status") == Deal.ACCEPTED
-                    else offer.DECLINED
-                )
-                # Drafts are settled with the deal
-                if closed_on := data.get("closed_on"):
-                    offer.offered_on = offer.offered_on or closed_on
-                    offer.valid_until = offer.valid_until or max(
-                        offer.offered_on, closed_on
-                    )
-            # Settled with the deal, also when settled before reopening it
-            if closed_on := data.get("closed_on"):
-                offer.closed_on = closed_on
-            try:
-                offer.full_clean()
-            except ValidationError as exc:
-                self.add_error(
-                    "__all__",
-                    _(
-                        'Setting the status of offer "%(offer)s" to "%(status)s" is'
-                        " not possible because of the following errors: %(error)s"
-                    )
-                    % {
-                        "offer": offer,
-                        "status": offer.get_status_display(),
-                        "error": _field_errors(offer, exc),
-                    },
-                )
-
     def clean(self):
         data = super().clean()
         if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
@@ -705,53 +573,6 @@ class SetStatusForm(ModelForm):
             self.add_error(
                 "closing_type", _("This field is required when closing a deal.")
             )
-        if data.get("status") in {Deal.ACCEPTED, Deal.DECLINED}:
-            self.offers_to_update = data.get("related_offers", ())
-            field = self.fields.get("delete_planned_work")
-            if (
-                field
-                and data.get("delete_planned_work") in {None, ""}
-                and any(
-                    offer.planned_work.all().after_this_week()
-                    for offer in self.offers_to_update
-                )
-            ):
-                self.add_error("delete_planned_work", field.error_messages["required"])
-            self._settle_offers(data)
-        # Possible, e.g. accepted by phone before the offer was sent
-        if (closed_on := data.get("closed_on")) and (
-            sent_later := [
-                offer
-                for offer in data.get("related_offers", ())
-                if offer.offered_on and offer.offered_on > closed_on
-            ]
-        ):
-            self.add_warning(
-                _(
-                    "Offers have been sent after %(closed_on)s: %(offers)s."
-                    " Are you sure?"
-                )
-                % {
-                    "closed_on": local_date_format(closed_on),
-                    "offers": ", ".join(str(offer) for offer in sent_later),
-                },
-                code="closed-before-offered",
-            )
-        if data.get("status") == Deal.ACCEPTED and (
-            copies := self._offers_and_copies(data.get("related_offers", ()))
-        ):
-            self.add_warning(
-                _(
-                    "Offers with the same title in the same project are"
-                    " accepted, maybe an offer and its revised copy: %(offers)s."
-                    " Accept only the offer which has been sold, else it counts"
-                    " twice."
-                )
-                % {"offers": ", ".join(str(offer) for offer in copies)},
-                code="offer-and-copy",
-            )
-        if data.get("status") == Deal.DECLINED:
-            self._warn_about_offers_staying_accepted(data)
         if (closed_on := data.get("closed_on")) and closed_on > in_days(90):
             self.add_warning(
                 _(
@@ -759,54 +580,7 @@ class SetStatusForm(ModelForm):
                 ),
                 code="closed-in-future",
             )
-
         return data
-
-    def _warn_about_offers_staying_accepted(self, data):
-        """Accepted offers count on their own after declining the deal"""
-        if staying := self.instance.related_offers.filter(
-            status=Offer.ACCEPTED
-        ).exclude(pk__in=[offer.pk for offer in data.get("related_offers", ())]):
-            self.add_warning(
-                _(
-                    "These offers stay accepted and count as accepted offers"
-                    " without deal afterwards: %(offers)s. Select them to"
-                    " decline them too."
-                )
-                % {"offers": ", ".join(str(offer) for offer in staying)},
-                code="accepted-offers-stay",
-            )
-        # Offers covered only by linking their project directly
-        if (
-            offers := offers_without_deal(ignore=self.instance)
-            .filter(project__linked_deals=self.instance)
-            .exclude(linked_deals=self.instance)
-            .order_by("_code")
-        ):
-            self.add_warning(count_on_own_warning(offers), code="offers-count-on-own")
-
-    def _offers_and_copies(self, selected):
-        """Selected offers sharing their project and title with another
-        offer accepted with the deal (selected, or accepted before and
-        staying accepted): copies keep the title and join the original's
-        open deals (``Offer.copy_to()``)"""
-        selected = {offer.pk: offer for offer in selected}
-        accepted = {
-            offer.pk: offer
-            for offer in self.instance.related_offers.filter(status=Offer.ACCEPTED)
-        } | selected
-        groups = {}
-        for offer in accepted.values():
-            groups.setdefault((offer.project_id, offer.title.strip()), []).append(offer)
-        return sorted(
-            (
-                offer
-                for group in groups.values()
-                if len(group) > 1 and any(offer.pk in selected for offer in group)
-                for offer in group
-            ),
-            key=lambda offer: offer.pk,
-        )
 
     def _in_use_again(self):
         """Reopened deals use their customer and contact again"""
@@ -819,22 +593,9 @@ class SetStatusForm(ModelForm):
         )
 
     def save(self, *args, **kwargs):
+        """Closing a deal doesn't change any offer (``specs/deals-projects.md``)"""
         instance = super().save(commit=False)
         assert instance.status in {Deal.OPEN, Deal.ACCEPTED, Deal.DECLINED}
-
-        if instance.status in {Deal.ACCEPTED, Deal.DECLINED}:
-            projects = set()
-            for offer in self.offers_to_update:
-                offer.save()
-                projects.add(offer.project)
-                if instance.status == Deal.DECLINED and self.cleaned_data.get(
-                    "delete_planned_work"
-                ):
-                    offer.planned_work.all().delete_after_this_week()
-
-            for project in projects:
-                project.solely_declined_offers_warning(request=self.request)
-
         instance.save()
         return instance
 

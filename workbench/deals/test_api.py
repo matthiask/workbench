@@ -8,7 +8,7 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.deals.models import AttributeGroup, Deal, Value
 from workbench.offers.models import Offer
-from workbench.tools.validation import in_days, monday
+from workbench.tools.validation import in_days
 
 
 class DealsAPITest(TestCase):
@@ -534,45 +534,8 @@ class DealsAPITest(TestCase):
             [["body", "data", "owned_by"], ["body", "data", "values", "Nope"]],
         )
 
-    def test_decline_without_offers_and_planned_work(self):
-        """Declining a deal without declining its offers doesn't ask about
-        their planned work"""
-        user = factories.UserFactory.create()
-        deal = factories.DealFactory.create(owned_by=user)
-        offer = factories.OfferFactory.create(
-            title="Relaunch",
-            postal_address="Customer\nStreet\nCity",
-            status=Offer.OFFERED,
-            offered_on=dt.date.today(),
-            valid_until=in_days(30),
-        )
-        deal.related_offers.add(offer)
-        factories.PlannedWorkFactory.create(
-            project=offer.project, offer=offer, weeks=[monday(in_days(14))]
-        )
-        factories.ClosingTypeFactory.create(title="Too expensive")
-        self.client.force_login(user)
-        url = f"/api/deals/{deal.pk}/status/"
-
-        response = self.client.post(
-            url,
-            {"status": "declined", "closing_type": "Too expensive", "offers": []},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 200, response.content)
-
-        # Declining the offer asks
-        self.client.post(url, {"status": "open"}, content_type="application/json")
-        response = self.client.post(
-            url,
-            {"status": "declined", "closing_type": "Too expensive"},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("delete_planned_work", response.content.decode())
-
     def test_status(self):
-        """Deals are closed and reopened, their offers accepted or declined"""
+        """Deals are closed and reopened, their offers keep their status"""
         user = factories.UserFactory.create()
         deal = factories.DealFactory.create(owned_by=user, probability=Deal.NORMAL)
         offer = factories.OfferFactory.create(
@@ -604,20 +567,16 @@ class DealsAPITest(TestCase):
         offer.refresh_from_db()
         self.assertEqual((deal.status, offer.status), (Deal.OPEN, Offer.OFFERED))
 
-        response = post({"status": "accepted", "closing_type": "won", "offers": []})
+        response = post({"status": "accepted", "closing_type": "won"})
         self.assertEqual(response.status_code, 200, response.content)
         deal.refresh_from_db()
         offer.refresh_from_db()
         self.assertEqual((deal.status, offer.status), (Deal.ACCEPTED, Offer.OFFERED))
         self.assertEqual(deal.closed_on, dt.date.today())
 
-        # Reopening doesn't settle offers
+        # Offers aren't settled with the deal anymore
         response = post({"status": "open", "offers": [offer.pk]})
         self.assertEqual(response.status_code, 422)
-        self.assertEqual(
-            response.json()["detail"][0]["msg"],
-            "Offers are only settled when closing a deal.",
-        )
 
         response = post({"status": "open"})
         self.assertEqual(
@@ -636,26 +595,5 @@ class DealsAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         deal.refresh_from_db()
         offer.refresh_from_db()
-        self.assertEqual((deal.status, offer.status), (Deal.DECLINED, Offer.DECLINED))
+        self.assertEqual((deal.status, offer.status), (Deal.DECLINED, Offer.OFFERED))
         self.assertEqual(deal.closing_notice, "Cheaper offer")
-
-    def test_status_offers_without_related_offers(self):
-        """Offers given when closing a deal without related offers are an
-        error, not ignored"""
-        user = factories.UserFactory.create()
-        deal = factories.DealFactory.create(owned_by=user, probability=Deal.NORMAL)
-        offer = factories.OfferFactory.create(status=Offer.OFFERED)
-        factories.ClosingTypeFactory.create(title="Won", represents_a_win=True)
-        self.client.force_login(user)
-
-        response = self.client.post(
-            f"/api/deals/{deal.pk}/status/",
-            {"status": "accepted", "closing_type": "Won", "offers": [offer.pk]},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(
-            response.json()["detail"][0]["loc"], ["body", "data", "offers"]
-        )
-        deal.refresh_from_db()
-        self.assertEqual(deal.status, Deal.OPEN)

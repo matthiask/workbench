@@ -96,12 +96,11 @@ class OfferQuerySet(SearchQuerySet):
 
         queryset = self
         if user.features[FEATURES.DEALS] if deals is None else deals:
-            queryset = queryset.exclude(
-                # Deals of people who left are listed too, also with shared=False
-                # (where they're listed once for everyone)
-                linked_deals__in=Deal.objects.maybe_actionable(
-                    user=user, everyone=everyone
-                ).values("pk")
+            # Deals of people who left are listed too, also with shared=False
+            # (where they're listed once for everyone)
+            listed = Deal.objects.maybe_actionable(user=user, everyone=everyone)
+            queryset = queryset.exclude(linked_deals__in=listed.values("pk")).exclude(
+                project__deals__in=listed.values("pk")
             )
         return (
             queryset
@@ -537,12 +536,6 @@ class Offer(ModelWithTotal):
                 position=heading.position,
             )
         offer.save()
-        if project == self.project:
-            # Revisions stay in the original's open deals, else the accepted
-            # revision counts as accepted offer without deal next to the deal
-            from workbench.deals.models import Deal
-
-            offer.linked_deals.set(self.linked_deals.filter(status=Deal.OPEN))
         return offer
 
     def last_closed(self):

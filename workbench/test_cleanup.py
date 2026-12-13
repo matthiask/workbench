@@ -267,6 +267,9 @@ class CleanupTest(TestCase):
         offer = factories.OfferFactory.create(owned_by=user)
         deal = factories.DealFactory.create(owned_by=user)
         deal.related_offers.add(offer)
+        # Deals of the offer's project likewise
+        of_project = factories.OfferFactory.create(owned_by=user)
+        factories.DealFactory.create(owned_by=user, project=of_project.project)
         self.assertEqual(list(Offer.objects.maybe_actionable(user=user)), [])
 
         # The deal of somebody else isn't listed
@@ -297,21 +300,28 @@ class CleanupTest(TestCase):
         running.related_projects.add(closed)
         # No projects at all
         empty = factories.DealFactory.create(owned_by=user)
+        # The deal's project
+        own = factories.DealFactory.create(owned_by=user, project=closed)
+        # The deal's open project decides, not its old links
+        decides = factories.DealFactory.create(
+            owned_by=user, project=factories.ProjectFactory.create()
+        )
+        decides.related_projects.add(closed)
 
-        self.assertEqual(set(Deal.objects.projects_closed()), {stale, maintenance})
+        self.assertEqual(set(Deal.objects.projects_closed()), {stale, maintenance, own})
         self.client.force_login(user)
         rows = {
             section["key"]: {item["object"] for item in section["items"]}
             for section in self.client.get("/cleanup/?user=-1").context["sections"]
         }
-        self.assertEqual(rows["deals-closed-projects"], {stale, maintenance})
-        self.assertEqual(rows["deals"], {running, empty})
+        self.assertEqual(rows["deals-closed-projects"], {stale, maintenance, own})
+        self.assertEqual(rows["deals"], {running, empty, decides})
 
         # wb me and wb deals list them too
         deals = self.client.get("/api/me/overview/").json()["deals"]
         self.assertEqual(
             {deal["id"] for deal in deals},
-            {stale.pk, maintenance.pk, running.pk, empty.pk},
+            {stale.pk, maintenance.pk, running.pk, empty.pk, own.pk, decides.pk},
         )
 
     def test_invoices_of_inactive_users(self):
