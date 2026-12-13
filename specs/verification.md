@@ -168,9 +168,63 @@ can't be filtered by project in the API and `wb deals search`, deleting
 a project silently unlinks its deals, the batch reassignment of planned
 work moves past weeks too, `site_contact_remove` skips
 `allow_delete()`, `wb people context` and `wb planning context` have no
-CLI test.
+CLI test. Done since (round 39): closing accepted offers again without
+their dates.
+
+Round 39 (2026-12-13, invoices, lifecycle, reports, time and people,
+contacts, the API and `wb`) fixed its verified bugs: anonymizing
+archived people still in use, closing accepted offers again without the
+dates accepted offers need, sending invoices suggested the addresses of
+the organization the contact moved to (also for recurring invoices),
+squeeze prorated partial months twice for periods which don't cover
+whole months, and the docs said Wrapped wasn't on the dashboard yet.
+Decided and done: projects of deals can't become internal, archiving an
+organization warns about its people in use with other customers, the
+budget chart's docs follow the code (until the last entry dated later),
+saving a team removes members who left (documented), new invoices
+without offer are liable to VAT like the accepted offers if they agree.
+
+Untested risks of round 39, left open: changing a project's customer
+leaves its deals with the old customer without warning; changing a
+project's type changes past months of the accepted deals report; deals
+accepted aren't activity for the closing task; replacing an offer
+through the API doesn't refuse closed projects; the recurring invoices'
+notification mails stop at a failing owner, and so does
+`announce_anonymization()` at a failing recipient; assigning a payment
+again appends to the payment notice twice; cancelling a sent invoice
+with an assigned payment doesn't warn; the dunning letter lists no
+invoice numbers; down payments and credits created before a tax rate
+change don't warn; the invoice list's "Due" filter includes credits;
+projections can be entered on internal projects (and are mailed as
+unsent every month); "Maintenance not invoiced" counts work logged
+until the month's end; the squeeze XLSX labels the employment column
+"YTD"; provisional planned work whose people have all left shows only
+under "everyone" in the clean-up; the planning API returns `#17` for
+anonymized users, which the import refuses; the monthly working time
+warning repeats for people who left but are active; the timer view
+treats future weeks as this week; `person_in_use()` ignores links to
+active users and site contacts; `organization_update_warning()` counts
+sites for people without hosting; `service_delete` repeats
+`allow_delete()` by hand; the people search of the address book skill
+doesn't mention the archive warnings.
 
 ## Decided
+
+### Round 39 (2026-12-13)
+
+- Projects of deals can't become internal (refused, like deals can't be
+  linked to internal projects).
+- Archiving an organization warns about its people who are the contact
+  of other customers' open projects and deals (`archive-open`) or
+  running recurring invoices (`archive-running`).
+- Squeeze averages the employment percentage over the period's days
+  (fixed, not documented as an approximation).
+- The project budget chart runs until the last entry dated after today;
+  the docs follow the code.
+- Saving a team removes members who left, also from the team planning
+  (documented, not changed).
+- New invoices without offer are liable to VAT like the project's
+  accepted offers when they all agree.
 
 ### Round 38 (2026-12-13)
 
