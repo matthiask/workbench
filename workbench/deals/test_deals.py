@@ -1348,21 +1348,37 @@ class DealsTest(TestCase):
     @travel("2026-12-20 12:00")
     def test_deal_projects_before_the_switch(self):
         """Before 2027 the old rule counts; deals of a project (Deal.project)
-        cover its offers like projects linked directly"""
-        project = factories.ProjectFactory.create()
+        created before then without old links cover its offers like projects
+        linked directly. Later deals and the project chosen for deals with old
+        links leave past months alone."""
+        december = factories.ProjectFactory.create()
         factories.DealFactory.create(
-            project=project, status=Deal.ACCEPTED, closed_on=dt.date.today()
+            project=december, status=Deal.ACCEPTED, closed_on=dt.date.today()
         )
-        offer = factories.OfferFactory.create(project=project)
-        factories.ServiceFactory.create(project=project, offer=offer, cost=100)
-        offer.status = Offer.ACCEPTED
-        offer.closed_on = dt.date.today()
-        offer.save()
+        migrated = factories.ProjectFactory.create()
+        factories.DealFactory.create(
+            project=migrated, status=Deal.OPEN
+        ).related_offers.add(factories.OfferFactory.create(project=migrated))
+        later = factories.ProjectFactory.create()
+
+        def accepted_offer(project):
+            offer = factories.OfferFactory.create(project=project)
+            factories.ServiceFactory.create(project=project, offer=offer, cost=100)
+            offer.status = Offer.ACCEPTED
+            offer.closed_on = dt.date.today()
+            offer.save()
+            return offer
+
+        accepted_offer(december)
+        counted = [accepted_offer(migrated), accepted_offer(later)]
+        with travel("2027-02-01 12:00"):
+            factories.DealFactory.create(project=later, status=Deal.OPEN)
+
         self.assertEqual(
             list(
                 accepted_deals([dt.date(2026, 12, 1), dt.date(2026, 12, 31)])["offers"]
             ),
-            [],
+            counted,
         )
 
     def test_accepted_offers_of_directly_linked_projects(self):

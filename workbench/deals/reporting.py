@@ -24,7 +24,9 @@ def offers_without_deal(*, ignore=None):
     """Accepted offers without deal, e.g. follow-up orders, count as won too,
     so do those whose deals have all been declined (else they'd count
     nowhere); deals linking the offer's project directly cover it, so do
-    deals of the project (``Deal.project``)
+    deals of the project (``Deal.project``) created before the switch without
+    old links, so that later deals and the project chosen for deals with old
+    links leave past months alone
 
     The rule of the months before ``SWITCH_TO_PROJECTS`` with the old links,
     ``offers_beyond_deals()`` replaces it from then on. ``ignore`` leaves out
@@ -38,7 +40,13 @@ def offers_without_deal(*, ignore=None):
         .accepted()
         .exclude(linked_deals__in=deals)
         .exclude(project__linked_deals__in=deals)
-        .exclude(project__deals__in=deals)
+        .exclude(
+            project__deals__in=deals.filter(
+                created_at__date__lt=SWITCH_TO_PROJECTS,
+                related_offers__isnull=True,
+                related_projects__isnull=True,
+            )
+        )
         .exclude(project__type=Project.INTERNAL)
     )
 
