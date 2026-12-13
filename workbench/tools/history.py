@@ -144,30 +144,41 @@ class Prettifier:
 
         model = field.related_model
         key = (model, value)
-        if key in self._prettified_instances:
-            values[field.attname] = self._prettified_instances[key][0]
-            return self._prettified_instances[key][1]
-
-        queryset = model._default_manager.all()
-
-        instance = None
-        try:
-            instance = queryset.get(pk=value)
-            pretty = str(instance)
-        except model.DoesNotExist:
-            pretty = _("Deleted %s instance") % model._meta.verbose_name
-        else:
+        if key not in self._prettified_instances:
+            self.preload(model, [value])
+        instance, pretty = self._prettified_instances[key]
+        if instance is not None:
             values[field.attname] = instance
-
-        if model in HISTORY:
-            pretty = format_html(
-                '<a href="{}" data-modal>{}</a>',
-                reverse("history", args=(model._meta.db_table, "id", value)),
-                pretty,
-            )
-
-        self._prettified_instances[key] = (instance, pretty)
         return pretty
+
+    def preload(self, model, values):
+        """Fetch the related instances of ``values`` (their primary keys as
+        stored in the audit log) in one query"""
+        values = {
+            value
+            for value in values
+            if value is not None and (model, value) not in self._prettified_instances
+        }
+        if not values:
+            return
+        pk = model._meta.pk
+        instances = model._default_manager.select_related(
+            *(f.name for f in model._meta.concrete_fields if f.many_to_one)
+        ).in_bulk([pk.to_python(value) for value in values])
+        for value in values:
+            instance = instances.get(pk.to_python(value))
+            pretty = (
+                str(instance)
+                if instance is not None
+                else _("Deleted %s instance") % model._meta.verbose_name
+            )
+            if model in HISTORY:
+                pretty = format_html(
+                    '<a href="{}" data-modal>{}</a>',
+                    reverse("history", args=(model._meta.db_table, "id", value)),
+                    pretty,
+                )
+            self._prettified_instances[model, value] = (instance, pretty)
 
     def handle_features(self, values, field):
         value = values.get(field.attname)
@@ -221,6 +232,18 @@ def changes(model, fields, actions):
     ]
 
     prettifier = Prettifier()
+    actions = list(actions)
+    # Related instances in one query per field, not one per value
+    for f in fields:
+        if f.related_model:
+            prettifier.preload(
+                f.related_model,
+                [
+                    values.get(f.attname)
+                    for action in actions
+                    for values in (action.row_data or {}, action.changed_fields or {})
+                ],
+            )
 
     for action in actions:
         if action.action == "I":

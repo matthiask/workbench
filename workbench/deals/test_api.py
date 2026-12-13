@@ -104,6 +104,24 @@ class DealsAPITest(TestCase):
             any("Relaunch" in text for c in relaunch for text in c["changes"])
         )
 
+    def test_history_project_and_owner(self):
+        """The deal history lists changes of the project and the owner, they
+        change what the accepted deals report counts and for whom"""
+        deal = factories.DealFactory.create()
+        project = factories.ProjectFactory.create(customer=deal.customer)
+        owner = factories.UserFactory.create(_full_name="Hans Muster")
+        self.client.force_login(owner)
+        Deal.objects.filter(pk=deal.pk).update(project=project, owned_by=owner)
+        data = self.client.get("/api/deals/history/").json()
+        texts = [
+            text
+            for change in data["changes"]
+            if change["deal"]["id"] == deal.pk
+            for text in change["changes"]
+        ]
+        self.assertTrue(any(project.title in text for text in texts), texts)
+        self.assertTrue(any("Hans Muster" in text for text in texts), texts)
+
     @override_settings(FEATURES={FEATURES.DEALS: F.NEVER})
     def test_feature(self):
         """Deals require the deals feature"""
