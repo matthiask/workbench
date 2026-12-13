@@ -7,6 +7,7 @@ from itertools import accumulate, groupby
 from django import forms
 from django.contrib import messages
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
@@ -140,6 +141,8 @@ def _open_items_chart(invoices, *, cutoff):
 
 def key_data_details(fn):
     def view(request, year, month):
+        if not 1 <= int(month) <= 12:
+            raise Http404
         return fn(request, month_range(dt.date(int(year), int(month), 1)))
 
     return view

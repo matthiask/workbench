@@ -522,6 +522,15 @@ class ReportingTest(TestCase):
         response = self.client.get("/report/key-data/third-party-costs/2026.3/")
         self.assertNotContains(response, cost.description)
 
+    def test_key_data_details_invalid_month(self):
+        """Months which don't exist aren't found"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in [
+            "/report/key-data/gross-profit/2026.13/",
+            "/report/key-data/third-party-costs/2026.0/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_third_party_costs_by_month_are_deducted_once(self):
         """A project's third party costs are deducted once: the larger of
         those on invoices and the logged ones, like in squeeze"""
