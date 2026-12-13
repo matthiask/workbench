@@ -64,31 +64,25 @@ invoices of recurring invoices by hand keeps the dates of their period,
 the API refuses unknown query parameters, deactivating deletes API
 tokens, private postal addresses get a badge.
 
-Open decisions of round 35:
+The open decisions of round 35 are done (2026-12-13): reopening names
+the deals closing declined (they stay declined), backdated closing warns
+(`closed-before-offered`), the absence calendar of a year lists everyone
+employed that year, Wrapped's buddy leaves out internal projects, the
+organization's "Sold" leaves out budget transfers, organization notes
+and sites are searched in full text (archived sites found and marked),
+merging organizations keeps the duplicate's differing central details in
+the notes, the clean-up accepts offers accepted before again on their
+date, invoices in preparation keep their contacts, and `docs/metrics.md`
+describes the floor for maintenance without deal.
 
-- Projects: reopening doesn't restore or point to deals closing declined.
-- Absences: the calendar of a past year lists active users only.
-- Wrapped's buddy counts shared internal projects.
-- Organization page: "Sold" includes budget transfers.
-- Search: organization notes aren't searchable, sites are searched with
-  `icontains` and without archived ones.
-- Contacts: merging organizations drops the duplicate's central details
-  when the kept one has its own.
-- `docs/metrics.md`: maintenance without deal defers logged third party
-  costs until something is invoiced (the floor), the doc says they're
-  deducted in the month they're logged.
-
-Untested risks of round 35: the notes digest with audit rows without
-user name, the changes mail to personnel administration stopping at a
-failing recipient, ZIP entries of people with the same name, the closing
-task declining offers without `valid_until`, backdated closing dates
-before offers were sent, the clean-up's offer actions for accepted
-offers put back into preparation, `{total}` in mails of credits, the
-amount help on sent invoices, the accepted deals chart with more than six
-value types, old invoices in preparation not keeping their contact, the
-audit trigger's excluded columns depending on migration order
-(`projects_service` with `fts_document`), the deleted milestone missing
-in the API's planned work deletion.
+The untested risks of round 35 have been tested (2026-12-13): fixed were
+the changes mail and the notes digest stopping at a failing recipient,
+ZIP entries of people with the same name, `{total}` in mails of credits
+(negative), chart colors beyond eight series, the audit trigger of
+services migrated from scratch auditing the search document and the
+deleted milestones missing in the planning API. Can't happen: audit rows
+without user name, offers declined by the closing task without
+`valid_until`.
 
 ## Decided
 
@@ -111,6 +105,27 @@ in the API's planned work deletion.
 - Deactivating a user deletes their API tokens.
 - Invoices of recurring invoices keep the dates of their period when sent
   by hand.
+- Reopening a project doesn't restore the deals closing declined, it
+  names them; reopening them stays a decision.
+- Closing a project before its settled offers were sent or its declined
+  deals were created warns (`closed-before-offered`), like deals.
+- The absence calendar of a year lists everyone employed that year, also
+  people who left since.
+- Wrapped's buddy leaves out internal projects, everyone shares them.
+- The organization page's "Sold" is the accepted offers, without budget
+  transfers.
+- Organization notes are searchable; sites are searched in full text like
+  contacts (domains, notes, customer, server), archived ones found and
+  marked.
+- Merging organizations appends the duplicate's differing central
+  details (email addresses, phone number) to the notes.
+- `docs/metrics.md` follows the code for maintenance without deal (the
+  floor).
+- Old invoices in preparation keep their contacts from being archived.
+- The amount help also counts sent invoices which aren't frozen (spec
+  fixed).
+- The clean-up offers "Accepted" with the last acceptance date for offers
+  accepted before and put back into preparation.
 
 ### Users
 
