@@ -688,24 +688,35 @@ def organization_update(
         patch["groups"] = sorted(
             (current | {group.pk for group in add}) - {group.pk for group in remove}
         )
+    warnings = []
     if (name := (patch.get("name") or "").strip()) and name != organization.name:
-        if warnings := _duplicate_name_warnings(
+        warnings = _duplicate_name_warnings(
             Organization.objects.filter(name__iexact=name).exclude(pk=organization.pk),
             ignore_warnings,
-        ):
-            raise ValidationError(warnings)
-    # Saving also updates the search texts of related objects when renamed,
-    # archiving also archives the people (archive-people)
-    return patch_with_form(
-        OrganizationForm,
-        organization,
-        patch,
-        request,
-        out=lambda organization: _organization_detail_out(organization, request),
-        ignore_warnings=ignore_warnings,
-        dry_run=dry_run,
-        field_map={"primary_contact": active_user},
-    )
+        )
+
+    def patch_organization(*, dry_run):
+        # Saving also updates the search texts of related objects when
+        # renamed, archiving also archives the people (archive-people)
+        return patch_with_form(
+            OrganizationForm,
+            organization,
+            patch,
+            request,
+            out=lambda organization: _organization_detail_out(organization, request),
+            ignore_warnings=ignore_warnings,
+            dry_run=dry_run,
+            field_map={"primary_contact": active_user},
+        )
+
+    if warnings:
+        # All warnings at once, like the form: the form's from a dry run
+        try:
+            patch_organization(dry_run=True)
+        except ValidationError as exc:
+            warnings = [*warnings, *exc.errors]
+        raise ValidationError(warnings)
+    return patch_organization(dry_run=dry_run)
 
 
 class OrganizationIn(InputSchema):

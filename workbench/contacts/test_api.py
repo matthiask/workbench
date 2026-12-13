@@ -961,6 +961,32 @@ class ContactsAPITest(TestCase):
             # Unchanged names aren't checked again
             self.assertEqual(patch(url, data).status_code, 200)
 
+    def test_rename_and_archive_organization_warnings(self):
+        """Renaming and archiving an organization names all warnings at once"""
+        factories.OrganizationFactory.create(name="Beispiel AG")
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(name="Muster GmbH")
+        )
+        self.client.force_login(factories.UserFactory.create())
+        url = f"/api/contacts/organizations/{person.organization.pk}/"
+        data = {"name": "Beispiel AG", "is_archived": True}
+        response = self.client.patch(url, data, content_type="application/json")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            sorted(error["code"] for error in response.json()["detail"]),
+            ["archive-people", "duplicate-name"],
+        )
+        person.organization.refresh_from_db()
+        self.assertEqual(person.organization.name, "Muster GmbH")
+        self.assertFalse(person.organization.is_archived)
+
+        response = self.client.patch(
+            f"{url}?ignore_warnings=duplicate-name&ignore_warnings=archive-people",
+            data,
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_rename_to_archived_namesakes(self):
         """Renaming to the name of an archived person or organization warns
         too, like creating them: rather unarchive it"""
