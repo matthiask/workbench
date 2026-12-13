@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:09+0100\n"
+"POT-Creation-Date: 2026-12-13 15:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5408,6 +5408,11 @@ msgstr "Auf %(project)s wurde Budget verschoben, Verschiebungen lassen sich nich
 #, python-format
 msgid "%(project)s transfers budget away itself, transfers can't be chained."
 msgstr "%(project)s verschiebt selbst Budget weg, Verschiebungen lassen sich nicht verketten."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Part of this budget is invoiced with invoices dated after today: %(invoices)s. Until then the budget statistics count the transferred budget as work not invoiced on %(project)s. Are you sure?"
+msgstr "Ein Teil dieses Budgets ist mit Rechnungen verrechnet, die nach heute datiert sind: %(invoices)s. Bis dahin zählt die Projektbudgetstatistik das verschobene Budget als nicht verrechnete Arbeit auf %(project)s. Bist Du sicher?"
 
 #: workbench/projects/forms.py
 #, python-format

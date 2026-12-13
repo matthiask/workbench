@@ -1509,6 +1509,37 @@ class BudgetTransferForm(ModelForm):
         if (
             amount
             and amount_changed
+            and not self.has_error("amount")
+            and amount
+            > budget_available(
+                self.project,
+                without_transfer=self.instance.pk,
+                until=dt.date.today(),
+            )
+        ):
+            # The budget statistics count invoices from their date on, the
+            # transfer from its creation
+            later = self.project.invoices.invoiced().filter(
+                invoiced_on__gt=dt.date.today()
+            )
+            self.add_warning(
+                _(
+                    "Part of this budget is invoiced with invoices dated after"
+                    " today: %(invoices)s. Until then the budget statistics"
+                    " count the transferred budget as work not invoiced on"
+                    " %(project)s. Are you sure?"
+                )
+                % {
+                    "invoices": ", ".join(
+                        invoice.code for invoice in later.order_by("invoiced_on")
+                    ),
+                    "project": self.project,
+                },
+                code="invoices-dated-later",
+            )
+        if (
+            amount
+            and amount_changed
             and amount > self.available_amount()
             and not self.has_error("amount")
         ):

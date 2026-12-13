@@ -1165,14 +1165,18 @@ class Service(ServiceBase):
         )
 
 
-def budget_available(project, *, without_invoice=None, without_transfer=None):
+def budget_available(
+    project, *, without_invoice=None, without_transfer=None, until=None
+):
     """What has been invoiced on the project (and transferred to it) less its
-    transfers away; transfers aren't chained, only invoiced budget moves"""
+    transfers away; transfers aren't chained, only invoiced budget moves.
+    ``until`` leaves out invoices dated later"""
     from workbench.invoices.models import Invoice
 
-    invoiced = sum_of(
-        Invoice.objects.invoiced().filter(project=project).exclude(pk=without_invoice)
-    )
+    invoices = Invoice.objects.invoiced().filter(project=project)
+    if until:
+        invoices = invoices.filter(invoiced_on__lte=until)
+    invoiced = sum_of(invoices.exclude(pk=without_invoice))
     transfers = BudgetTransfer.objects.exclude(pk=without_transfer)
     return invoiced + transfers.adjustments(projects=[project])[project.pk]
 

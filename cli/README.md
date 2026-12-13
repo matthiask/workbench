@@ -150,7 +150,8 @@ budget transfer (controlling feature); without `--to-project` it's only
 reserved, it leaves the source project anyway. Only money moves: the sold
 amount and the gross margin follow, the hours stay. Moving more than the
 project's gross margin or its accepted offers warns
-(`budget-transfer-too-large`, `budget-transfer-beyond-offers`).
+(`budget-transfer-too-large`, `budget-transfer-beyond-offers`), so does
+budget backed by invoices dated after today (`invoices-dated-later`).
 `wb projects show` lists the transfers and their net effect:
 
     wb projects budget-transfers list 2026-0042

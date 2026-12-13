@@ -609,6 +609,45 @@ class BudgetTransferTest(TestCase):
         transfer.delete()
         self.assertEqual(cancel().status_code, 200)
 
+    def test_warns_about_invoices_dated_later(self):
+        """Budget backed by invoices dated after today warns: until then the
+        budget statistics count it as work not invoiced"""
+        user = factories.UserFactory.create()
+        source = self.campaign_project(user=user, invoiced=Decimal(1000), hours=0)
+        later = factories.InvoiceFactory.create(
+            project=source,
+            customer=source.customer,
+            contact=source.contact,
+            owned_by=user,
+            type=Invoice.FIXED,
+            subtotal=1000,
+            status=Invoice.SENT,
+            invoiced_on=in_days(10),
+            due_on=in_days(40),
+        )
+        target = self.reconception_project(user=user, hours=10)
+        self.client.force_login(user)
+
+        def post(amount):
+            return self.client.post(
+                source.urls["createbudgettransfer"],
+                {
+                    "modal-to_project": target.pk,
+                    "modal-title": "Reconception",
+                    "modal-amount": amount,
+                    "modal-notes": "",
+                    WarningsForm.ignore_warnings_id: "budget-transfer-beyond-offers",
+                },
+                headers=MODAL,
+            )
+
+        response = post("1500")
+        self.assertContains(response, "invoices-dated-later")
+        self.assertContains(response, later.code)
+        self.assertFalse(BudgetTransfer.objects.exists())
+        response = post("900")
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
     def test_no_transfers_to_closed_projects(self):
         """Budget doesn't move to closed projects, transfers to projects
         closed later stay changeable"""

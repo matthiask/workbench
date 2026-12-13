@@ -560,7 +560,8 @@ def create_budget_transfer(project_id, dry_run, ignore_warnings, as_json, **valu
 
     Moving more than the project's gross margin or its accepted offers
     warns (budget-transfer-too-large, budget-transfer-beyond-offers), so
-    do services of the target project without hourly rate
+    do budget backed by invoices dated after today (invoices-dated-later)
+    and services of the target project without hourly rate
     (budget-transfer-services-without-rate)."""
     changes = _budget_transfer_changes(**values)
     for option in ["title", "amount"]:
