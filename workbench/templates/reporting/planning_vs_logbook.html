@@ -31,9 +31,9 @@
         </tr>
       </thead>
       <tfoot>
-        <tr>
+        <tr class="wb-total-row">
           <th>{% translate 'total'|capfirst %}</th>
-          <td></td>
+          <th></th>
           <th class="text-end">{{ stats.planned|hours }}</th>
           <th class="text-end">{{ stats.logged|hours }}</th>
           <th class="text-end">{{ stats.diff|hours }}</th>
