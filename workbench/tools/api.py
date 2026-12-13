@@ -394,6 +394,22 @@ def active_user(short_name):
     raise ValidationError(_("Unknown or inactive user %r.") % short_name)
 
 
+def active_user_or(current):
+    """Converter for ``patch_with_form()`` like ``active_user``, which also
+    accepts the stored user unchanged (as output, also when they left), like
+    the forms' choices of users"""
+
+    def convert(short_name):
+        if current and short_name.casefold() in {
+            current._short_name.casefold(),
+            current.get_short_name().casefold(),
+        }:
+            return current.pk
+        return active_user(short_name)
+
+    return convert
+
+
 def any_user(short_name):
     """Converter for ``patch_with_form()``: the PK of the user with this
     short name, also of people who left, like the choices of forms with

@@ -1212,6 +1212,35 @@ class ContactsAPITest(TestCase):
         organization.refresh_from_db()
         self.assertEqual(organization.primary_contact, user)
 
+    def test_unchanged_inactive_primary_contact(self):
+        """The primary contact who left can be sent back unchanged, like
+        the forms keep them, but not set"""
+        former = factories.UserFactory.create(_short_name="old", is_active=False)
+        organization = factories.OrganizationFactory.create(primary_contact=former)
+        person = factories.PersonFactory.create(
+            organization=organization, primary_contact=former
+        )
+        other = factories.OrganizationFactory.create()
+        self.client.force_login(factories.UserFactory.create())
+        for url in [
+            f"/api/contacts/organizations/{organization.pk}/",
+            f"/api/contacts/people/{person.pk}/",
+        ]:
+            with self.subTest(url=url):
+                data = self.client.get(url).json()
+                response = self.client.patch(
+                    url,
+                    {"primary_contact": data["primary_contact"]},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+        response = self.client.patch(
+            f"/api/contacts/organizations/{other.pk}/",
+            {"primary_contact": "old"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+
     def test_create_person_primary_contact_takes_over_organization(self):
         """The primary contact of a new person replaces the inactive one of
         their organization, not the user creating the person"""

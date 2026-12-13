@@ -3,6 +3,7 @@ import itertools
 from collections import defaultdict
 from typing import Literal
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, TextField, Value
 from django.db.models.functions import Concat, Lower, Trim
@@ -63,7 +64,7 @@ from workbench.tools.api import (
     OrganizationID,
     SearchQuery,
     Serialized,
-    active_user,
+    active_user_or,
     form_data,
     full_clean,
     null_error,
@@ -707,7 +708,7 @@ def organization_update(
             out=lambda organization: _organization_detail_out(organization, request),
             ignore_warnings=ignore_warnings,
             dry_run=dry_run,
-            field_map={"primary_contact": active_user},
+            field_map={"primary_contact": active_user_or(organization.primary_contact)},
         )
 
     if warnings:
@@ -1768,19 +1769,12 @@ def person_update(
     if "primary_contact" in data.model_fields_set and data.primary_contact is None:
         error(["primary_contact"], _("This field cannot be null."), code="null")
     elif data.primary_contact is not None:
-        user = (
-            User.objects
-            .by_short_name(data.primary_contact)
-            .filter(is_active=True)
-            .first()
-        )
-        if user:
-            person.primary_contact = user
-        else:
-            error(
-                ["primary_contact"],
-                _("Unknown or inactive user %r.") % data.primary_contact,
+        try:
+            person.primary_contact_id = active_user_or(person.primary_contact)(
+                data.primary_contact
             )
+        except DjangoValidationError as exc:
+            error(["primary_contact"], exc.messages[0])
     remove_emails = _email_addresses_to_remove(
         person, data.remove_email_addresses, error
     )

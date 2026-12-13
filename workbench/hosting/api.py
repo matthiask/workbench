@@ -420,9 +420,15 @@ class SitePatch(InputSchema):
     is_archived: bool | None = None
 
 
-def _active_user(short_name, loc):
+def _active_user(short_name, loc, *, current=None):
+    """Active users, or the stored user unchanged (also when they left)"""
     from workbench.accounts.models import User
 
+    if current and short_name.casefold() in {
+        current._short_name.casefold(),
+        current.get_short_name().casefold(),
+    }:
+        return current
     if user := User.objects.by_short_name(short_name).filter(is_active=True).first():
         return user
     raise ValidationError([
@@ -441,7 +447,11 @@ def _save_site(request, site, data, *, dry_run, ignore_warnings):
         elif field == "server":
             values[field] = _server(value, loc=["body", "data", "server"]).pk
         elif field == "owned_by":
-            values[field] = _active_user(value, ["body", "data", "owned_by"]).pk
+            values[field] = _active_user(
+                value,
+                ["body", "data", "owned_by"],
+                current=site.owned_by if site.owned_by_id else None,
+            ).pk
         else:
             values[field] = value
     form = SiteForm(values, instance=site, request=request)

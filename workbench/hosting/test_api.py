@@ -73,6 +73,20 @@ class HostingAPITest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["is_archived"])
 
+    def test_site_owner_who_left(self):
+        """The owner who left can be sent back unchanged, not set"""
+        former = factories.UserFactory.create(_short_name="old", is_active=False)
+        site = factories.SiteFactory.create(owned_by=former)
+        other = factories.SiteFactory.create()
+        for pk, expected in [(site.pk, 200), (other.pk, 422)]:
+            with self.subTest(pk=pk):
+                response = self.client.patch(
+                    f"/api/hosting/sites/{pk}/",
+                    {"owned_by": "old"},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, expected, response.content)
+
     def test_site_null(self):
         """Null is refused where it isn't valid instead of emptying text or
         failing"""
