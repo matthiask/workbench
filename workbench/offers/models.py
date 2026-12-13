@@ -233,12 +233,17 @@ class Offer(ModelWithTotal):
         verbose_name = _("offer")
         verbose_name_plural = _("offers")
         constraints = [
+            models.CheckConstraint(
+                condition=Q(status__gte=30, closed_on__isnull=False)
+                | Q(status__lt=30, closed_on__isnull=True),
+                name="offers_offer_closed_on",
+            ),
             # Deferred: renumbering offers may swap codes
             models.UniqueConstraint(
                 fields=["project", "_code", "_code_suffix"],
                 name="offers_offer_unique_code",
                 deferrable=models.Deferrable.DEFERRED,
-            )
+            ),
         ]
 
     def __str__(self):
@@ -272,6 +277,9 @@ class Offer(ModelWithTotal):
 
     def save(self, *args, **kwargs):
         new = not self.pk
+        # Like clean(), also for code which doesn't validate (a check
+        # constraint enforces it)
+        self.set_closed_on()
         if new:
             self._code = RawSQL(
                 "SELECT COALESCE(MAX(_code), 0) + 1 FROM offers_offer"
@@ -336,12 +344,16 @@ class Offer(ModelWithTotal):
                 "Valid until date has to be after offered on date."
             )
 
+        self.set_closed_on()
+        raise_if_errors(errors)
+
+    def set_closed_on(self):
+        """Accepted, declined and discarded offers are closed (the reports
+        count them by the date), others aren't"""
         if self.status >= self.ACCEPTED and not self.closed_on:
             self.closed_on = dt.date.today()
         elif self.status < self.ACCEPTED and self.closed_on:
             self.closed_on = None
-
-        raise_if_errors(errors)
 
     @property
     def pretty_status(self):

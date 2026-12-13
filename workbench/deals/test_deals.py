@@ -1144,7 +1144,9 @@ class DealsTest(TestCase):
         # with a deal
         invoiced(factories.ProjectFactory.create(type=Project.ORDER), 1000)
         offered = factories.ProjectFactory.create(type=Project.MAINTENANCE)
-        factories.OfferFactory.create(project=offered, status=Offer.ACCEPTED)
+        factories.OfferFactory.create(
+            project=offered, status=Offer.ACCEPTED, closed_on=in_days(-400)
+        )
         invoiced(offered, 1000)
         linked = factories.ProjectFactory.create(type=Project.MAINTENANCE)
         factories.DealFactory.create(customer=linked.customer, project=linked)

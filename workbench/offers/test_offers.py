@@ -3,6 +3,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -75,6 +76,24 @@ def offer_form_data(offer, *services, **kwargs):
 
 
 class OffersTest(TestCase):
+    def test_closed_on_constraint(self):
+        """Accepted, declined and discarded offers have a closing date, the
+        reports count them by it; others haven't"""
+        offer = factories.OfferFactory.create(status=Offer.ACCEPTED)
+        self.assertIsNotNone(offer.closed_on)
+        for status, closed_on in [
+            (Offer.ACCEPTED, None),
+            (Offer.OFFERED, offer.closed_on),
+        ]:
+            with (
+                self.subTest(status=status),
+                transaction.atomic(),
+                self.assertRaises(IntegrityError),
+            ):
+                Offer.objects.filter(pk=offer.pk).update(
+                    status=status, closed_on=closed_on
+                )
+
     def setUp(self):
         deactivate_all()
 
@@ -728,7 +747,10 @@ class OffersTest(TestCase):
         self.client.force_login(offer.owned_by)
 
         for status in [Offer.OFFERED, Offer.ACCEPTED]:
-            Offer.objects.filter(pk=offer.pk).update(status=status)
+            Offer.objects.filter(pk=offer.pk).update(
+                status=status,
+                closed_on=dt.date.today() if status >= Offer.ACCEPTED else None,
+            )
             response = self.client.post(offer.urls["delete"])
             self.assertRedirects(response, offer.get_absolute_url())
             self.assertTrue(Offer.objects.filter(pk=offer.pk).exists())
@@ -737,7 +759,9 @@ class OffersTest(TestCase):
                 ["Offers which have been sent or accepted cannot be deleted."],
             )
 
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.DECLINED)
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.DECLINED, closed_on=dt.date.today()
+        )
         response = self.client.post(offer.urls["delete"])
         self.assertRedirects(response, offer.project.urls["detail"])
         self.assertFalse(Offer.objects.filter(pk=offer.pk).exists())

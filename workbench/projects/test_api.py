@@ -998,7 +998,7 @@ class ProjectsAPITest(TestCase):
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project)
         service = factories.ServiceFactory.create(project=project, offer=offer)
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED)
+        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED, closed_on=None)
         self.client.force_login(project.owned_by)
         url = f"/api/services/{service.pk}/"
 
@@ -1026,7 +1026,9 @@ class ProjectsAPITest(TestCase):
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project)
         service = factories.ServiceFactory.create(project=project, offer=offer)
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.ACCEPTED)
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.ACCEPTED, closed_on=dt.date.today()
+        )
         self.client.force_login(project.owned_by)
         url = f"/api/services/{service.pk}/"
 
@@ -1079,7 +1081,9 @@ class ProjectsAPITest(TestCase):
             project=project, status=Offer.SERVICE_GROUP
         )
         accepted = factories.OfferFactory.create(project=project)
-        Offer.objects.filter(pk=accepted.pk).update(status=Offer.ACCEPTED)
+        Offer.objects.filter(pk=accepted.pk).update(
+            status=Offer.ACCEPTED, closed_on=dt.date.today()
+        )
         other = factories.OfferFactory.create()
         service = factories.ServiceFactory.create(project=project, title="Design")
         self.client.force_login(project.owned_by)
@@ -1542,7 +1546,9 @@ class ProjectsAPITest(TestCase):
         )
 
         offer = factories.OfferFactory.create(project=project)
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.ACCEPTED)
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.ACCEPTED, closed_on=dt.date.today()
+        )
         service.offer = offer
         service.save()
         response = patch({"hours": 1, "external_reference": "https://example.com/1"})
@@ -1647,7 +1653,7 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(order(), [second.pk, created, first.pk])
 
         # Services of offers which have been sent stay in their order
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED)
+        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED, closed_on=None)
         response = post(
             "/api/services/reorder/", {"services": [first.pk, created, second.pk]}
         )
@@ -1658,7 +1664,9 @@ class ProjectsAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(order(), [second.pk, created, first.pk])
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.IN_PREPARATION)
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.IN_PREPARATION, closed_on=None
+        )
 
         # Delete, not with logged hours and not out of sent offers
         response = self.client.delete(f"/api/services/{created}/?dry_run=true")
@@ -1670,7 +1678,7 @@ class ProjectsAPITest(TestCase):
         factories.LoggedHoursFactory.create(service=first)
         response = self.client.delete(f"/api/services/{first.pk}/")
         self.assertEqual(response.status_code, 422)
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED)
+        Offer.objects.filter(pk=offer.pk).update(status=Offer.OFFERED, closed_on=None)
         response = self.client.delete(f"/api/services/{second.pk}/")
         self.assertEqual(response.status_code, 422)
 

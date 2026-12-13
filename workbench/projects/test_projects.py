@@ -1108,7 +1108,9 @@ class ProjectsTest(TestCase):
         service = factories.ServiceFactory.create(
             project=project, offer=offer, title="Design"
         )
-        Offer.objects.filter(pk=offer.pk).update(status=Offer.ACCEPTED)
+        Offer.objects.filter(pk=offer.pk).update(
+            status=Offer.ACCEPTED, closed_on=dt.date.today()
+        )
 
         self.client.force_login(project.owned_by)
         response = self.client.post(
