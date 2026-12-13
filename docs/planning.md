@@ -66,7 +66,8 @@ included. Negative capacity is shown in orange: someone is overbooked.
 Weeks outside someone's employment (e.g. after they left) have no
 capacity; planning work in them warns. The team planning also lists
 members who left while they have planned work in the shown weeks, so
-that it gets handed over. Ending someone's employment or deactivating
+that it gets handed over; saving the team removes members who left, hand
+over their work first. Ending someone's employment or deactivating
 them warns about their planned work after the last day; it stays until
 someone moves it.
 The clean-up page lists provisional work of the next weeks (to the
