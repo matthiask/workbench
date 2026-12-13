@@ -43,7 +43,7 @@ from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
-from workbench.projects.models import Project
+from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, html_mail, messages
 from workbench.tools.validation import monday
@@ -2149,6 +2149,23 @@ class ContactsTest(TestCase):
         merge_organizations(duplicate=organization, keep=keep)
         keep.refresh_from_db()
         self.assertEqual(keep.phone_number, "+41441234567")
+
+    def test_organization_statistics_sold(self):
+        """Sold is the accepted offers of the organization's projects,
+        without budget transfers to and from other projects"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+        offer.status = Offer.ACCEPTED
+        offer.save()
+        BudgetTransfer.objects.create(
+            from_project=project,
+            to_project=factories.ProjectFactory.create(),
+            title="Budget",
+            amount=300,
+            created_by=project.owned_by,
+        )
+        self.assertEqual(project.customer.statistics["sold"], offer.total_excl_tax)
 
     def test_merge_organization_notes(self):
         """Merging organizations keeps the duplicate's notes, like people"""

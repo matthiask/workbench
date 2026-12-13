@@ -337,8 +337,18 @@ class Organization(Model):
             project_budget_statistics,
         )
         from workbench.reporting.squeeze import gross_margin_components
+        from workbench.reporting.utils import accepted_offers_by_project
 
         pbs = project_budget_statistics(self.project_set.all())["overall"]
+        # The accepted offers, budget transfers to and from projects of other
+        # organizations aren't sold to this one
+        pbs["sold"] = sum(
+            (
+                row["total"]
+                for row in accepted_offers_by_project(self.project_set.all()).values()
+            ),
+            Z2,
+        )
         # As of today like the hours and the budget statistics
         today = dt.date.today()
         gross_margin = sum(
