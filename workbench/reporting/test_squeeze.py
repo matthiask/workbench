@@ -59,6 +59,26 @@ class SqueezeTest(TestCase):
         self.assertEqual(totals[column + 1], "Delta")
         self.assertIsNone(header[column + 1])
 
+    def test_xlsx_labels(self):
+        """The sheets name the period's average employment percentage, hours
+        and gross margin like the page and the projects sheet"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(
+            f"/report/squeeze/?date_from={in_days(-1)}&date_until={in_days(1)}"
+            "&export=xlsx"
+        )
+        workbook = load_workbook(io.BytesIO(response.content))
+        for name in ["users", "specialist fields", "organizations"]:
+            with self.subTest(sheet=name):
+                header = [
+                    cell.value for cell in next(workbook[name].iter_rows(min_row=2))
+                ]
+                self.assertIn("period hours", header)
+                self.assertNotIn("relevant hours", header)
+                self.assertNotIn("relevant gross margin", header)
+        header = [cell.value for cell in next(workbook["users"].iter_rows(min_row=2))]
+        self.assertIn("Employment %", header)
+
     @travel("2026-12-04 12:00")
     def test_not_more_than_ten_years_back(self):
         """Users are anonymized ten years after they left, their absences and

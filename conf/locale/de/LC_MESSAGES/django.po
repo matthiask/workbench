@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 18:44+0100\n"
+"POT-Creation-Date: 2026-12-13 18:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5805,8 +5805,8 @@ msgid "hours at default rate"
 msgstr "Stunden zum Standardansatz"
 
 #: workbench/reporting/squeeze.py
-msgid "employment percentage YTD"
-msgstr "Stellenprozent YTD"
+msgid "Employment %"
+msgstr "Anstellungsverhältnis %"
 
 #: workbench/reporting/squeeze.py
 msgid "included absence days"
@@ -5856,10 +5856,6 @@ msgstr "Delta"
 #, python-brace-format
 msgid "Target value w/ {}/h"
 msgstr "Richtwert mit {}/h"
-
-#: workbench/reporting/squeeze.py
-msgid "relevant gross margin"
-msgstr "relevanter Umsatz"
 
 #: workbench/reporting/squeeze.py
 msgid "outreach hours"
@@ -8799,6 +8795,12 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "employment percentage YTD"
+#~ msgstr "Stellenprozent YTD"
+
+#~ msgid "relevant gross margin"
+#~ msgstr "relevanter Umsatz"
 
 #~ msgid "related offers"
 #~ msgstr "verbundene Offerten"

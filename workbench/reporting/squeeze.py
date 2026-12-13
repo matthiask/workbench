@@ -848,9 +848,9 @@ def build_xlsx(data):
         [
             _("user"),
             _("specialist field"),
-            _("employment percentage YTD"),
+            _("Employment %"),
             _("included absence days"),
-            _("relevant hours"),
+            _("period hours"),
             _("rate"),
             _("gross margin"),
             "",
@@ -911,9 +911,9 @@ def build_xlsx(data):
         [
             _("specialist field"),
             _("users"),
-            _("relevant hours"),
+            _("period hours"),
             _("rate"),
-            _("relevant gross margin"),
+            _("period gross margin"),
             _("external percentage"),
         ],
         *[
@@ -932,8 +932,8 @@ def build_xlsx(data):
     organizations_table = [
         [
             _("organization"),
-            _("relevant gross margin"),
-            _("relevant hours"),
+            _("period gross margin"),
+            _("period hours"),
             _("rate"),
         ],
         *[
