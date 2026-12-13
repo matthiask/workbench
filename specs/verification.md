@@ -197,13 +197,16 @@ the docs say that planning vs logbook with the hours for invoicing
 compares time with value. Decided, left alone: offers whose dates were
 cleared in preparation, employments cutting off others (below).
 
-Untested risks of round 40, open: reassigning a single planned work
-(dialog, API, import) or moving it by weeks doesn't warn about past
-weeks (`past-weeks` is only in the batch); offers accepted before and
-put back into preparation can be deleted without warning;
-`primary_contact` and site owners who left can't be sent back unchanged
-through the API; the ABSOLUTE vacation days override and the annual
-working time PDF's holiday page have no tests of their own.
+The untested risks of round 40 have been tested (2026-12-13): fixed were
+reassigning single planned work with past weeks (now `past-weeks` in the
+dialog, the API and the import, like the batch) and owners and primary
+contacts who left, which the API refused when sent back unchanged
+(projects, offers, invoices, recurring invoices, campaigns, deals,
+people, organizations, sites; `active_user_or()`). Pinned by tests: the
+absolute and relative vacation days overrides, the PDF's holiday page.
+Left alone: moving work with past weeks by weeks doesn't warn (shifting
+a project's schedule), deleting offers accepted before falls under the
+decision about such offers.
 
 ## Decided
 
@@ -216,6 +219,10 @@ working time PDF's holiday page have no tests of their own.
 - An employment added inside an open-ended one cuts the open-ended one
   off for good, without warning: edits by personnel administration are
   intentional (left alone).
+- Deleting offers accepted before and put back into preparation doesn't
+  warn, like discarding them (same decision).
+- Moving planned work by weeks doesn't warn about its past weeks (it's
+  how a project's schedule shifts).
 - Merging organizations keeps the duplicate's differing billing address
   in the notes, like the other central details.
 
