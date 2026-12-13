@@ -33,11 +33,6 @@ nothing closes the deal then; decide whether it was won or lost.
 
 ## Offers
 
-Deals will soon belong to at most one project instead of being linked to
-offers. The clean-up lists open and accepted deals linked to several
-projects ("Deals on several projects"): unlink the offers and projects
-of all but one project, or create a second deal for the other project.
-
 "Link offer" links offers in preparation or offered to an open deal; an
 offer of another customer's project needs a confirmation (e.g. an
 agency and its client), so does an offer linked to another open deal

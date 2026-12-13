@@ -275,43 +275,6 @@ class CleanupTest(TestCase):
         self.assertEqual(list(Offer.objects.maybe_actionable(user=user)), [offer])
 
     @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
-    def test_deals_on_several_projects(self):
-        """Open and accepted deals linked to several projects (directly or
-        through their offers) are listed: deals will belong to one project
-        (specs/deals-projects.md), someone chooses it or splits the deal"""
-        user = factories.UserFactory.create()
-        first = factories.ProjectFactory.create()
-        second = factories.ProjectFactory.create()
-        several = factories.DealFactory.create(owned_by=user, status=Deal.ACCEPTED)
-        several.related_offers.add(factories.OfferFactory.create(project=first))
-        several.related_projects.add(second)
-        # One project, also through several offers
-        one = factories.DealFactory.create(owned_by=user, status=Deal.ACCEPTED)
-        one.related_offers.add(
-            factories.OfferFactory.create(project=first),
-            factories.OfferFactory.create(project=first),
-        )
-        one.related_projects.add(first)
-        # Declined deals don't matter
-        declined = factories.DealFactory.create(owned_by=user, status=Deal.DECLINED)
-        declined.related_projects.add(first, second)
-
-        self.assertEqual(list(Deal.objects.on_several_projects()), [several])
-        self.assertEqual(
-            list(Deal.objects.on_several_projects(user=factories.UserFactory.create())),
-            [],
-        )
-        self.client.force_login(user)
-        (section,) = [
-            section
-            for section in self.client.get("/cleanup/").context["sections"]
-            if section["key"] == "deals-several-projects"
-        ]
-        (entry,) = section["items"]
-        self.assertEqual(entry["object"], several)
-        self.assertIn(first.code, entry["note"])
-        self.assertIn(second.code, entry["note"])
-
     def test_deals_of_closed_projects(self):
         """Open deals whose projects are all closed (e.g. after closing
         declined their other offers) need a decision, also when they

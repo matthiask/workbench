@@ -105,16 +105,6 @@ def _deal(deal):
     )
 
 
-def _deal_on_several_projects(deal):
-    projects = Project.objects.filter(Q(deals=deal) | Q(offers__deals=deal)).distinct()
-    return item(
-        deal,
-        note=_("Projects: %s. Choose one or split the deal.")
-        % ", ".join(f"{project.code} {project.title}" for project in projects),
-        actions=[action(_("Update"), deal.urls["update"], modal=False)],
-    )
-
-
 def work_started(owner):
     """Offers sent or in preparation with logged hours on their services:
     the work started, probably the offer has been accepted"""
@@ -723,13 +713,6 @@ def sections(owner, *, viewer):
                 Deal.objects.projects_closed(**actionable(owner)),
                 _deal,
             ),
-            _section(
-                "deals-several-projects",
-                _("Deals on several projects"),
-                Deal.urls["list"],
-                Deal.objects.on_several_projects(**actionable(owner)),
-                _deal_on_several_projects,
-            ),
         ))
     if has(FEATURES.PROJECTED_GROSS_MARGIN):
         rows.extend((
@@ -863,7 +846,6 @@ KEYS = [
     "planned-work",
     "deals",
     "deals-closed-projects",
-    "deals-several-projects",
     "offers",
     "reminders-without-email",
     "invoices",

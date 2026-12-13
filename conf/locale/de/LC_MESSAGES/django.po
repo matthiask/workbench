@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 12:21+0100\n"
+"POT-Creation-Date: 2026-12-13 12:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1238,11 +1238,6 @@ msgstr "Abgelehnt"
 
 #: workbench/cleanup.py
 #, python-format
-msgid "Projects: %s. Choose one or split the deal."
-msgstr "Projekte: %s. Wähle eines oder teile das Geschäft auf."
-
-#: workbench/cleanup.py
-#, python-format
 msgid "%(hours)s logged"
 msgstr "%(hours)s erfasst"
 
@@ -1344,10 +1339,6 @@ msgstr "Provisorische geplante Arbeiten in näherer Zukunft"
 #: workbench/cleanup.py
 msgid "Deals of closed projects"
 msgstr "Geschäfte geschlossener Projekte"
-
-#: workbench/cleanup.py
-msgid "Deals on several projects"
-msgstr "Geschäfte mehrerer Projekte"
 
 #: workbench/cleanup.py
 msgid "Projected invoices overdue"
