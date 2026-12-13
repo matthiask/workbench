@@ -3620,6 +3620,34 @@ planned_work:
         result = self.wb(*close, "--ignore-warning", "offer-and-copy", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
 
+    def test_deals_project(self):
+        """Deals get their project with --project (ID or code), an empty one
+        removes it"""
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        result = self.wb(
+            "deals",
+            "create",
+            "--title",
+            "Relaunch",
+            "--customer",
+            project.customer_id,
+            "--contact",
+            project.contact_id,
+            "--project",
+            project.code,
+            "--probability",
+            "normal",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        deal = Deal.objects.get()
+        self.assertEqual(deal.project, project)
+        self.assertIn(project.code, self.wb("deals", "show", deal.pk).output)
+
+        result = self.wb("deals", "update", deal.pk, "--project", "")
+        self.assertEqual(result.exit_code, 0, result.output)
+        deal.refresh_from_db()
+        self.assertIsNone(deal.project)
+
     def test_deals_update_removes_contact_and_decision_date(self):
         """An empty --contact or --decision-expected-on removes it"""
         person = factories.PersonFactory.create(

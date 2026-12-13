@@ -188,6 +188,52 @@ class DealsAPITest(TestCase):
         created = Deal.objects.get(pk=response.json()["id"])
         self.assertEqual(list(created.contributors.all()), [other])
 
+    def test_project(self):
+        """Deals get their project by ID or code, also changed and removed;
+        unknown projects are refused, the form's warnings apply"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        deal = {
+            "title": "Relaunch",
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "project": project.code,
+            "probability": "normal",
+        }
+        response = self.client.post(
+            "/api/deals/",
+            deal | {"project": "2099-9999"},
+            content_type="application/json",
+        )
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "project"]
+        )
+
+        response = self.client.post(
+            "/api/deals/", deal, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["project"]["id"], project.pk)
+        created = Deal.objects.get()
+        self.assertEqual(created.project, project)
+
+        other = factories.ProjectFactory.create()
+        url = f"/api/deals/{created.pk}/"
+        response = self.client.patch(
+            url, {"project": other.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.json()["detail"][0]["code"], "other-customer")
+        response = self.client.patch(
+            f"{url}?ignore_warnings=other-customer",
+            {"project": other.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.json()["project"]["id"], other.pk)
+        response = self.client.patch(
+            url, {"project": None}, content_type="application/json"
+        )
+        self.assertIsNone(response.json()["project"])
+
     def test_create_unarchives_contact(self):
         """Archived customers and contacts are unarchived when they're used
         again"""

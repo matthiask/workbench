@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 13:05+0100\n"
+"POT-Creation-Date: 2026-12-13 13:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2300,11 +2300,17 @@ msgstr "Dieser Deal hat keine verknüpften Offerten, die erledigt werden könnte
 
 #: workbench/deals/api.py
 #, python-format
+msgid "Unknown project %r, expected an ID or a code like 2026-0179."
+msgstr "Unbekanntes Projekt %r, erwartet wird eine ID oder ein Code wie 2026-0179."
+
+#: workbench/deals/api.py
+#, python-format
 msgid "Unknown project %r, expected an ID or a code like %s."
 msgstr "Unbekanntes Projekt %r, erwartet wird eine ID oder ein Code wie %s."
 
 #: workbench/deals/apps.py workbench/deals/models.py
 #: workbench/templates/base.html
+#: workbench/templates/projects/project_detail.html
 msgid "deals"
 msgstr "Geschäfte"
 
@@ -2383,6 +2389,22 @@ msgstr "Wer Owner ist, muss zum Geschäft beitragen."
 #: workbench/deals/forms.py
 msgid "This deal has been accepted, the accepted deals report counts its values and contributions, also in past months. Change them only to correct them."
 msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt seine Werte und Beiträge, auch in vergangenen Monaten. Ändere sie nur, um sie zu korrigieren."
+
+#: workbench/deals/forms.py
+msgid "Internal projects can't be linked to deals."
+msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
+msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "The project %(project)s is closed, closing projects declines their open deals."
+msgstr ""
+"Das Projekt %(project)s ist geschlossen, das Schliessen von Projekten lehnt "
+"ihre offenen Geschäfte ab."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
@@ -2520,15 +2542,6 @@ msgstr "Dieses Geschäft wurde gewonnen. Gelöst zählt die Auswertung der gewon
 #, python-format
 msgid "The project %(project)s is already linked to this deal."
 msgstr "Das Projekt %(project)s ist bereits mit diesem Geschäft verbunden."
-
-#: workbench/deals/forms.py
-msgid "Internal projects can't be linked to deals."
-msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
-msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
 
 #: workbench/deals/forms.py
 #, python-format
@@ -2675,6 +2688,7 @@ msgstr "Wer treibt die Akquise voran bei diesem Geschäft?"
 #: workbench/deals/models.py
 #: workbench/templates/contacts/organization_detail.html
 #: workbench/templates/contacts/person_detail.html
+#: workbench/templates/projects/project_detail.html
 #: workbench/templates/reporting/accepted_deals.html
 #: workbench/templates/reporting/accepted_deals_for_user.html
 #: workbench/templates/reporting/declined_deals.html
@@ -5304,6 +5318,11 @@ msgid "The decision on the deal %(deal)s is expected on %(date)s."
 msgstr "Der Entscheid zum Geschäft %(deal)s wird am %(date)s erwartet."
 
 #: workbench/projects/closing.py
+#, python-format
+msgid "The offer %(offer)s belongs to the open deal %(deal)s."
+msgstr "Die Offerte %(offer)s gehört zum offenen Geschäft %(deal)s."
+
+#: workbench/projects/closing.py
 msgid "An invoice is in preparation."
 msgstr "Eine Rechnung ist in Vorbereitung."
 
@@ -5320,11 +5339,6 @@ msgstr "Die akzeptierte Offerte %(offer)s wurde zurück in Vorbereitung gesetzt.
 #, python-format
 msgid "The offer %(offer)s is valid until %(date)s."
 msgstr "Die Offerte %(offer)s ist gültig bis %(date)s."
-
-#: workbench/projects/closing.py
-#, python-format
-msgid "The offer %(offer)s belongs to the open deal %(deal)s."
-msgstr "Die Offerte %(offer)s gehört zum offenen Geschäft %(deal)s."
 
 #: workbench/projects/closing.py
 #, python-format

@@ -16,6 +16,10 @@
             {% link_or_none object.customer %}</span>
           <span><span class="wb-meta-label">{{ object|label:'contact' }}</span>
             {% link_or_none object.contact %}</span>
+          {% if object.project %}
+            <span><span class="wb-meta-label">{{ object|label:'project' }}</span>
+              {% link_or_none object.project with_badge=True %}</span>
+          {% endif %}
         </div>
       </div>
       <div class="wb-page-actions">

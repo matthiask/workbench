@@ -30,6 +30,15 @@
           <span><span class="wb-meta-label">{% translate 'campaign'|capfirst %}</span>
             {% link_or_none project.campaign %}</span>
         {% endif %}
+        {% if request.user.features.DEALS %}
+          {% with deals=project.deals.all %}
+            {% if deals %}
+              <span><span class="wb-meta-label">{% translate 'deals'|capfirst %}</span>
+                {% for deal in deals %}{% link_or_none deal with_badge=True %}{% if not forloop.last %},
+                  {% endif %}{% endfor %}</span>
+            {% endif %}
+          {% endwith %}
+        {% endif %}
         {% if project.announced_closing %}
           <span
             class="text-warning-emphasis"
@@ -60,6 +69,11 @@
           <a href="{{ project.urls.createcost }}" class="dropdown-item" data-modal data-createcost>
             {% translate 'Cost' %}
           </a>
+          {% if request.user.features.DEALS %}
+            <a href="{% url 'deals_deal_create' %}?project={{ project.pk }}" class="dropdown-item">
+              {% translate 'deal'|capfirst %}
+            </a>
+          {% endif %}
           {% if request.user.features.CONTROLLING %}
             <a href="{{ project.urls.createoffer }}" class="dropdown-item">{% translate 'offer'|capfirst %}</a>
             <a href="{{ project.urls.createbudgettransfer }}" class="dropdown-item" data-modal>

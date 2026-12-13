@@ -183,6 +183,11 @@ def _date_or_none(value, option):
 @click.option("--description", help="The text, or - to read it from stdin.")
 @click.option("--customer", type=int, help="Organization ID.")
 @click.option("--contact", help="Person ID; an empty string removes the contact.")
+@click.option(
+    "--project",
+    help="ID or code of the project the deal sells work on; an empty string"
+    " removes it.",
+)
 @click.option("--probability", type=click.Choice(["low", "normal", "high"]))
 @click.option(
     "--decision-expected-on",
@@ -221,6 +226,7 @@ def update_deal(
     description,
     customer,
     contact,
+    project,
     probability,
     decision_expected_on,
     values,
@@ -247,6 +253,8 @@ def update_deal(
     }
     if contact is not None:
         data["contact"] = _int_or_none(contact, "--contact")
+    if project is not None:
+        data["project"] = project.strip() or None
     if decision_expected_on is not None:
         data["decision_expected_on"] = _date_or_none(
             decision_expected_on, "--decision-expected-on"
@@ -691,6 +699,11 @@ def deal_history(period, since, until, users, team, as_json):
 )
 @click.option("--contact", type=int, help="Person ID.")
 @click.option(
+    "--project",
+    help="ID or code of the project the deal sells work on: from 2027 its"
+    " accepted offers count where they exceed its accepted deals.",
+)
+@click.option(
     "--probability", type=click.Choice(["low", "normal", "high"]), required=True
 )
 @click.option(
@@ -724,6 +737,7 @@ def create_deal(
     title,
     customer,
     contact,
+    project,
     probability,
     decision_expected_on,
     values,
@@ -750,6 +764,7 @@ def create_deal(
             "description": description,
             "customer": customer,
             "contact": contact,
+            "project": project,
             "owned_by": owned_by,
             "probability": probability,
             "decision_expected_on": decision_expected_on.date().isoformat()
@@ -772,6 +787,15 @@ def _echo_deal(data):
                 "Contact",
                 link(data["contact"]["full_name"], data["contact"]["url"])
                 if data.get("contact")
+                else None,
+            ),
+            (
+                "Project",
+                link(
+                    f"{data['project']['code']} {data['project']['title']}",
+                    data["project"]["url"],
+                )
+                if data.get("project")
                 else None,
             ),
             ("Owned by", data["owned_by"]),

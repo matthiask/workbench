@@ -115,9 +115,15 @@ class DealOut(Schema):
     closing_notice: str
     contributors: list[str]
     contributions: list[ContributionOut]
-    related_offers: list[RelatedOfferOut]
+    project: ProjectSummary | None = Field(
+        description="The project the deal sells work on: from 2027 its accepted"
+        " offers count where they exceed its accepted deals."
+    )
+    related_offers: list[RelatedOfferOut] = Field(
+        description="Offers linked to old deals, read-only."
+    )
     related_projects: list[ProjectSummary] = Field(
-        description="Projects of work sold without offer, e.g. maintenance."
+        description="Projects linked to old deals, read-only."
     )
     attributes: dict[str, str] = Field(
         description="Attribute by attribute group, like the input."
@@ -158,6 +164,7 @@ def deal_out(deal, request):
             ),
             key=lambda row: row["user"],
         ),
+        "project": project_summary(deal.project, request) if deal.project else None,
         "related_offers": [
             {
                 "id": offer.id,
@@ -182,7 +189,7 @@ def deal_out(deal, request):
 def with_related(deals):
     """Fetches what ``deal_out()`` needs"""
     return deals.select_related(
-        "customer", "contact", "owned_by", "closing_type"
+        "customer", "contact", "owned_by", "closing_type", "project__customer"
     ).prefetch_related(
         "values__type",
         "contributors",
@@ -617,6 +624,10 @@ class DealIn(InputSchema):
     contact: int | None = Field(
         default=None, description="ID of the contact at the customer."
     )
+    project: int | str | None = Field(
+        default=None,
+        description="ID or code of the project the deal sells work on, e.g. 2026-0179.",
+    )
     owned_by: str | None = Field(
         default=None,
         description="Short name of the owner, defaults to the authenticated user.",
@@ -739,6 +750,7 @@ def deal_create(
         "description": data.description,
         "customer": customer or "",
         "contact": data.contact or "",
+        "project": _project_pk(data.project, error),
         "owned_by": owned_by.pk if owned_by else "",
         "probability": PROBABILITIES[data.probability],
         "decision_expected_on": data.decision_expected_on or "",
@@ -785,6 +797,11 @@ class DealPatch(InputSchema):
     customer: int | None = Field(default=None, description="Organization ID.")
     contact: int | None = Field(
         default=None, description="ID of the contact at the customer, null removes it."
+    )
+    project: int | str | None = Field(
+        default=None,
+        description="ID or code of the project the deal sells work on, null"
+        " removes it.",
     )
     owned_by: str | None = Field(default=None, description="Short name.")
     probability: Literal["low", "normal", "high"] | None = None
@@ -838,6 +855,8 @@ def deal_update(
         if field in patch:
             # validate_form() refuses null where it isn't valid
             values[field] = patch[field]
+    if "project" in patch:
+        values["project"] = _project_pk(patch["project"], error)
     if "decision_expected_on" in patch:
         values["decision_expected_on"] = patch["decision_expected_on"] or ""
     # null empties fields, the form decides
@@ -993,9 +1012,22 @@ def _offer(value):
 def _project(value):
     """The project with this ID or code, or ``None``"""
     try:
-        return by_id_or_code(Project.objects.all(), value)
+        return by_id_or_code(Project.objects.all(), str(value).strip().casefold())
     except Http404:
         return None
+
+
+def _project_pk(value, error):
+    """The form value of the project given by ID or code, ``""`` for none"""
+    if value is None:
+        return ""
+    if project := _project(value):
+        return project.pk
+    error(
+        ["project"],
+        _("Unknown project %r, expected an ID or a code like 2026-0179.") % value,
+    )
+    return ""
 
 
 def _change_related_offers(request, deal_id, data, *, remove, ignore_warnings, dry_run):

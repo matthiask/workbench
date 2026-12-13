@@ -153,6 +153,33 @@ def warn_if_not_in_preparation(form):
         )
 
 
+def _initial_from_query(request):
+    """New deals take the project, contact or customer they're created from,
+    invalid IDs are ignored"""
+    if pk := request.GET.get("project"):
+        try:
+            project = Project.objects.select_related("customer", "contact").get(pk=pk)
+        except Project.DoesNotExist, TypeError, ValueError:
+            return {}
+        return {
+            "project": project,
+            "customer": project.customer,
+            "contact": project.contact,
+        }
+    if pk := request.GET.get("contact"):
+        try:
+            contact = Person.objects.get(pk=pk)
+        except Person.DoesNotExist, TypeError, ValueError:
+            return {}
+        return {"customer": contact.organization, "contact": contact}
+    if pk := request.GET.get("customer"):
+        try:
+            return {"customer": Organization.objects.get(pk=pk)}
+        except Organization.DoesNotExist, TypeError, ValueError:
+            return {}
+    return {}
+
+
 class DealForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
     warn_if_changed_since_loaded = True
@@ -162,6 +189,7 @@ class DealForm(ModelForm):
         fields = (
             "contact",
             "customer",
+            "project",
             "title",
             "description",
             "probability",
@@ -173,6 +201,7 @@ class DealForm(ModelForm):
             "contact": Autocomplete(
                 model=Person, params={"only_employees": "on"}, plus=True
             ),
+            "project": Autocomplete(model=Project),
             "probability": forms.RadioSelect,
             "description": Textarea,
         }
@@ -182,23 +211,8 @@ class DealForm(ModelForm):
         initial = kwargs.setdefault("initial", {})
 
         # Initial values only apply to new deals
-        if kwargs.get("instance"):
-            pass
-        elif pk := request.GET.get("contact"):
-            try:
-                contact = Person.objects.get(pk=pk)
-            except Person.DoesNotExist, TypeError, ValueError:
-                pass
-            else:
-                initial.update({"customer": contact.organization, "contact": contact})
-
-        elif pk := request.GET.get("customer"):
-            try:
-                customer = Organization.objects.get(pk=pk)
-            except Organization.DoesNotExist, TypeError, ValueError:
-                pass
-            else:
-                initial.update({"customer": customer})
+        if not kwargs.get("instance"):
+            initial.update(_initial_from_query(request))
 
         super().__init__(*args, **kwargs)
         warn_if_not_in_preparation(self)
@@ -350,8 +364,9 @@ class DealForm(ModelForm):
             and not data.get(field)
         ):
             self.add_error("owned_by", _("The owner has to contribute to the deal."))
+        self._check_project(data)
         if self.instance.status == Deal.ACCEPTED and any(
-            name == "owned_by"
+            name in {"owned_by", "project"}
             or name.startswith("value_")
             or (name.startswith("user_") and name.endswith("_contribution"))
             for name in self.changed_data
@@ -365,6 +380,35 @@ class DealForm(ModelForm):
                 code="deal-accepted",
             )
         return data
+
+    def _check_project(self, data):
+        """Deals sell work on one project (``specs/deals-projects.md``)"""
+        if not (project := data.get("project")) or "project" not in self.changed_data:
+            return
+        if project.type == Project.INTERNAL:
+            self.add_error("project", _("Internal projects can't be linked to deals."))
+        elif (customer := data.get("customer")) and project.customer_id != customer.pk:
+            self.add_warning(
+                _(
+                    "The project %(project)s belongs to %(customer)s, not to the"
+                    " deal's customer %(deal_customer)s."
+                )
+                % {
+                    "project": project.code,
+                    "customer": project.customer,
+                    "deal_customer": customer,
+                },
+                code="other-customer",
+            )
+        if project.closed_on and self.instance.status == Deal.OPEN:
+            self.add_warning(
+                _(
+                    "The project %(project)s is closed, closing projects"
+                    " declines their open deals."
+                )
+                % {"project": project.code},
+                code="project-closed",
+            )
 
     def save(self):
         instance = super().save(commit=False)

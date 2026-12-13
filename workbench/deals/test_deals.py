@@ -51,6 +51,52 @@ class DealsTest(TestCase):
         self.assertEqual(initial("contact=x"), (None, None))
         self.assertEqual(initial("customer=x"), (None, None))
 
+    def test_project(self):
+        """Deals belong to one project: created from a project, they take its
+        customer and contact. Internal projects are refused, projects of
+        other customers and changing the project of accepted deals warn."""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        response = self.client.get(f"/deals/create/?project={project.pk}")
+        initial = response.context["form"].initial
+        self.assertEqual(
+            (initial["project"], initial["customer"], initial["contact"]),
+            (project, project.customer, project.contact),
+        )
+
+        data = {
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "project": project.pk,
+            "title": "Some deal",
+            "probability": Deal.NORMAL,
+            "owned_by": project.owned_by_id,
+            f"user_{project.owned_by_id}_contribution": 100,
+        }
+        internal = factories.ProjectFactory.create(type=Project.INTERNAL)
+        response = self.client.post("/deals/create/", data | {"project": internal.pk})
+        self.assertContains(
+            response, "Internal projects can&#x27;t be linked to deals."
+        )
+        other = factories.ProjectFactory.create()
+        response = self.client.post("/deals/create/", data | {"project": other.pk})
+        self.assertContains(response, 'value="other-customer"')
+
+        response = self.client.post("/deals/create/", data)
+        self.assertEqual(response.status_code, 302)
+        deal = Deal.objects.get()
+        self.assertEqual(deal.project, project)
+        response = self.client.get(project.urls["detail"])
+        self.assertContains(response, deal.get_absolute_url())
+        self.assertContains(response, f"/deals/create/?project={project.pk}")
+
+        Deal.objects.update(status=Deal.ACCEPTED, closed_on=dt.date.today())
+        response = self.client.post(
+            deal.urls["update"],
+            data | {"project": "", WarningsForm.ignore_warnings_id: ""},
+        )
+        self.assertContains(response, 'value="deal-accepted"')
+
     @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
     def test_dates_after_midnight(self):
         """Creation dates are local: after midnight it's the next day"""
