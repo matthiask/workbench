@@ -46,6 +46,58 @@ gets only the deals in the Monday mail, the closing task keeps projects
 with future planned work open, existing projections of closed projects
 stay editable (reopening counts them again).
 
+Round 35 (2026-12-13, everything: invoices, reports, lifecycle, time,
+contacts, the API and `wb`) fixed its verified bugs: correcting the
+closing date of a closed project declined deals again, merging
+organizations dropped notes, merging recent duplicates didn't keep the
+contacts kept from being archived, the warning about unbudgeted work
+without projections included third party costs, the API showed cost
+centers without labor costs, the absence calendar's year missed its last
+days and crashed on a single week (not checked in a browser), key data
+details of invalid months failed, invoicing an unsent offer preselected
+services with nothing to invoice, and sending invoices of recurring
+invoices by hand ignored their configured mail.
+
+Open decisions of round 35:
+
+- Contacts: `organization_postal_addresses()` includes private (Home)
+  addresses: copying from colleagues, the organization page, the API's
+  `postal_addresses` and changing an address for all people.
+- Invoices: payment and cancellation dates after today are accepted
+  without a warning; such invoices stay open and overdue in the cash data
+  and open items until then.
+- Invoices: services of service groups default to "as offered", the help
+  and AGENTS.md say sent offers or services without offer.
+- Clean-up: "Projected invoices missing" counts invoices until today,
+  the other sections invoices dated later this month.
+- Recurring invoices: "Release and send" dates invoices today, not on the
+  start of their period.
+- API: unknown query parameters are ignored (`?dry-run=true` saves).
+- API tokens stay valid when a user is deactivated and reactivated.
+- Projects: reopening doesn't restore or point to deals closing declined.
+- Absences: the calendar of a past year lists active users only.
+- Wrapped's buddy counts shared internal projects.
+- Organization page: "Sold" includes budget transfers.
+- Search: organization notes aren't searchable, sites are searched with
+  `icontains` and without archived ones.
+- Contacts: merging organizations drops the duplicate's central details
+  when the kept one has its own.
+- `docs/metrics.md`: maintenance without deal defers logged third party
+  costs until something is invoiced (the floor), the doc says they're
+  deducted in the month they're logged.
+
+Untested risks of round 35: the notes digest with audit rows without
+user name, the changes mail to personnel administration stopping at a
+failing recipient, ZIP entries of people with the same name, the closing
+task declining offers without `valid_until`, backdated closing dates
+before offers were sent, the clean-up's offer actions for accepted
+offers put back into preparation, `{total}` in mails of credits, the
+amount help on sent invoices, the accepted deals chart with more than six
+value types, old invoices in preparation not keeping their contact, the
+audit trigger's excluded columns depending on migration order
+(`projects_service` with `fts_document`), the deleted milestone missing
+in the API's planned work deletion.
+
 ## Decided
 
 ### Users
