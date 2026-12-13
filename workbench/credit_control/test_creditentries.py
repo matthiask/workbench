@@ -660,6 +660,46 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.closed_on, in_days(-1))
 
+    def test_correct_value_date_and_ledger(self):
+        """Correcting the value date and the ledger at once updates both in
+        the invoice's payment notice"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            liable_to_vat=False,
+            status=Invoice.PAID,
+            due_on=in_days(30),
+            closed_on=in_days(-2),
+        )
+        entry = factories.CreditEntryFactory.create(
+            total=100, invoice=invoice, value_date=in_days(-2)
+        )
+        invoice.payment_notice = (
+            f"{local_date_format(in_days(-2))}, bank account, 100.00: Rechnung"
+        )
+        invoice.save()
+        other = factories.LedgerFactory.create(name="other account")
+        self.client.force_login(factories.UserFactory.create())
+
+        response = self.client.post(
+            entry.urls["update"],
+            {
+                "ledger": other.pk,
+                "reference_number": entry.reference_number,
+                "value_date": in_days(-3),
+                "total": entry.total,
+                "payment_notice": entry.payment_notice,
+                "invoice": invoice.pk,
+                "notes": "",
+            },
+        )
+        self.assertRedirects(response, entry.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.closed_on, in_days(-3))
+        self.assertEqual(
+            invoice.payment_notice,
+            f"{local_date_format(in_days(-3))}, other account, 100.00: Rechnung",
+        )
+
     def test_delete(self):
         """Only pending credit entries can be deleted; they warn that entries
         of account statements come back with the next upload containing them"""
