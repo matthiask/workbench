@@ -1,6 +1,15 @@
 from decimal import Decimal
 
 
+# .wb-series-1 to -8 in frontend/styles/main.scss
+SERIES_COLORS = 8
+
+
+def series_color(index):
+    """The color of the series ``index`` (from 1), repeating after eight"""
+    return f"wb-series-{(index - 1) % SERIES_COLORS + 1}"
+
+
 def nice_step(maximum, ticks=4):
     """A round step (1, 2, 2.5 or 5 times a power of ten) dividing ``maximum``
     into about ``ticks`` parts"""

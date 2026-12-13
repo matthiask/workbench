@@ -1118,6 +1118,21 @@ class DealsTest(TestCase):
         self.assertIn("Target: 760.00", october["title"])
         self.assertIn(f"{vt}: 400.00", october["title"])
 
+    @travel("2026-10-31 12:00")
+    def test_accepted_deals_chart_colors(self):
+        """More value types than colors reuse the colors"""
+        deal = factories.DealFactory.create(
+            status=Deal.ACCEPTED, closed_on=dt.date(2026, 9, 15)
+        )
+        for _i in range(9):
+            factories.ValueTypeFactory.create(weekly_target=70)
+        self.client.force_login(deal.owned_by)
+        response = self.client.get(
+            "/report/accepted-deals/?date_from=2026-08-01&date_until=2026-10-15"
+        )
+        self.assertContains(response, "wb-series-8")
+        self.assertNotContains(response, "wb-series-9")
+
     def test_deal_reporting(self):
         """Deal reporting: Accepted and declined deals, history of deals"""
         deal = factories.DealFactory.create(

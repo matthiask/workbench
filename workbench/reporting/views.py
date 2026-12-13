@@ -33,7 +33,7 @@ from workbench.reporting import (
 )
 from workbench.reporting.cash_data_api import is_overdue
 from workbench.reporting.utils import date_ranges
-from workbench.tools.charts import bar_chart
+from workbench.tools.charts import bar_chart, series_color
 from workbench.tools.formats import Z0, Z2, currency, local_date_format
 from workbench.tools.forms import DateInput, Form
 from workbench.tools.validation import (
@@ -272,7 +272,7 @@ def _years_chart(labels, years, *, projected=None, height=280):
             ),
         ],
         lines=[
-            {"label": str(year), "values": values, "color": f"wb-series-{index}"}
+            {"label": str(year), "values": values, "color": series_color(index)}
             for index, (year, values) in enumerate(reversed(previous), 2)
         ],
         fmt=currency,
@@ -791,7 +791,7 @@ def _accepted_deals_chart(stats, date_range):
                 "values": list(
                     accumulate(values.get(month, {}).get(type, Z2) for month in months)
                 ),
-                "color": f"wb-series-{index}",
+                "color": series_color(index),
             }
             for index, type in enumerate(stats["valuetypes"], 1)
         ]
@@ -802,7 +802,7 @@ def _accepted_deals_chart(stats, date_range):
                     "values": list(
                         accumulate(offers.get(month, Z2) for month in months)
                     ),
-                    "color": f"wb-series-{len(stats['valuetypes']) + 1}",
+                    "color": series_color(len(stats["valuetypes"]) + 1),
                 }
             ]
             if stats["offers_sum"]
@@ -815,7 +815,7 @@ def _accepted_deals_chart(stats, date_range):
                     "values": list(
                         accumulate(maintenance.get(month, Z2) for month in months)
                     ),
-                    "color": f"wb-series-{len(stats['valuetypes']) + 2}",
+                    "color": series_color(len(stats["valuetypes"]) + 2),
                 }
             ]
             if stats["maintenance_sum"]
