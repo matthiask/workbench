@@ -418,6 +418,7 @@ def possible_organization_duplicates():
     for organization in (
         Organization.objects
         .filter(pk__in=pks)
+        .select_related("primary_contact")
         .prefetch_related(Prefetch("people", queryset=Person.objects.active()))
         .order_by("is_archived", "pk")
     ):

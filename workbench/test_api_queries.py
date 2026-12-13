@@ -275,3 +275,12 @@ class APIQueriesTest(TestCase):
 
         self.value_type = factories.ValueTypeFactory.create()
         self.assert_constant("/api/me/overview/", actionable)
+
+    def test_organization_duplicates(self):
+        def duplicate():
+            factories.OrganizationFactory.create(
+                name="Beispiel AG", primary_contact=factories.UserFactory.create()
+            )
+
+        duplicate()
+        self.assert_constant("/api/contacts/organizations/duplicates/", duplicate)
