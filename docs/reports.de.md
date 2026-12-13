@@ -73,7 +73,9 @@ Daten.
   werden dann gelöscht.
 - **Planung vs Logbuch**: geplante und erfasste Stunden pro Kundschaft;
   «Zuteilung» ist der Anteil einer Kundschaft an den erfassten Stunden
-  geteilt durch ihren Anteil an den geplanten Stunden.
+  geteilt durch ihren Anteil an den geplanten Stunden. Mit den Stunden für
+  Verrechnung vergleicht der Bericht die geplante Zeit mit dem Wert der
+  Arbeit, nicht mit der aufgewendeten Zeit.
 - **Grüne Stunden**: Stunden innerhalb des Budgets von Aufträgen,
   darüber hinaus, Wartung und intern. Das Budget ist das ganze Budget
   des Projekts, nicht das des Zeitraums, und sagt nichts darüber, ob die

@@ -66,7 +66,8 @@ computed: which records count, which fields and dates.
   of people who left are deleted then.
 - **Planning vs logbook**: planned and logged hours per customer;
   "allocation" is a customer's share of the logged hours divided by its
-  share of the planned hours.
+  share of the planned hours. With the hours for invoicing it compares
+  the planned time with the value of the work, not with the time spent.
 - **Green hours**: hours within the budget of orders, beyond it,
   maintenance and internal. The budget is the project's whole budget,
   not the period's, and it says nothing about whether the hours are

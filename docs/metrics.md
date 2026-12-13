@@ -897,7 +897,7 @@ Code: `workbench/logbook/reporting.py:logbook_stats`, `mean_logging_delay`, `cla
 | Figure | Computation |
 |---|---|
 | Planned | `PlannedWork` of the users (provisional included, any project state). `planned_hours / n_weeks / 5` per weekday, times the number of weekdays of that week inside the period, so partial first and last weeks are prorated. Grouped by `project.customer` and week. |
-| Logged | `Σ hours` of the users' logged hours in the period by `project.customer` and week (internal projects included); `?hours=invoicing` (`wb --for-invoicing`): `Σ HOURS_FOR_INVOICING` |
+| Logged | `Σ hours` of the users' logged hours in the period by `project.customer` and week (internal projects included); `?hours=invoicing` (`wb --for-invoicing`): `Σ HOURS_FOR_INVOICING`, then diff, allocation and the overall ratio compare planned time with the value of the work |
 | Diff | `logged − planned`. Red if `|diff| ≥ 16 h` or `≥ 20%` of `max(planned, logged)`, orange if `≥ 8 h` or `≥ 10%`, and orange if one side is zero. Rows are sorted by `|diff|`. |
 | Allocation | `(logged_c / total_logged) / (planned_c / total_planned) × 100`, rounded to an integer. It is ∞ (None) if there are logged hours without planned hours, and 0 if nothing was logged. Red at ≥ 20 points from 100, orange at ≥ 10. Rows are faded if `planned_c < 0.25 × √total_planned`. |
 | overall ratio (`logged_percentage`) | `total_logged / total_planned × 100`, rounded to an integer |
