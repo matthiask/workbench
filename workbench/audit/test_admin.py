@@ -99,3 +99,27 @@ WHERE t.tgname LIKE 'audit_trigger%%'
         pruned = [table for tables in PRUNED.values() for table in tables]
         self.assertEqual(len(pruned), len(set(pruned)))
         self.assertEqual(audited, set(pruned) | set(KEPT))
+
+    def test_search_documents_are_not_audited(self):
+        """Search documents are excluded from the audit log, they'd bloat
+        every change; the trigger arguments mustn't depend on the order in
+        which migrations ran"""
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+SELECT c.relname, encode(t.tgargs, 'escape'), array_agg(a.attname::text)
+FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_attribute a ON a.attrelid = c.oid
+WHERE t.tgname LIKE 'audit_trigger_row%%'
+AND a.attname IN ('fts_document', '_fts')
+GROUP BY c.relname, t.tgargs
+"""
+            )
+            audited = {
+                table: column
+                for table, arguments, columns in cursor
+                for column in columns
+                if column not in arguments
+            }
+        self.assertEqual(audited, {})
