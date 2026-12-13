@@ -1827,6 +1827,15 @@ class ProjectsAPITest(TestCase):
         response = patch({"owned_by": "nobody"})
         self.assertEqual(response.status_code, 422)
 
+    @override_settings(FEATURES={FEATURES.LABOR_COSTS: F.NEVER})
+    def test_cost_center_needs_labor_costs(self):
+        """Like the web interface, the cost center needs labor costs"""
+        cost_center = factories.CostCenterFactory.create(title="Development")
+        project = factories.ProjectFactory.create(cost_center=cost_center)
+        self.client.force_login(project.owned_by)
+        response = self.client.get(f"/api/projects/{project.pk}/")
+        self.assertIsNone(response.json()["cost_center"])
+
     @override_settings(
         FEATURES={
             FEATURES.CAMPAIGNS: F.ALWAYS,

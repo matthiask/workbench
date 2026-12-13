@@ -892,7 +892,9 @@ def project_budget_transfers(project, request):
 
 
 class ProjectDetail(ProjectOut):
-    cost_center: str | None = Field(description="Title of the cost center.")
+    cost_center: str | None = Field(
+        description="Title of the cost center; null without the labor costs feature."
+    )
     deals: list[DealRef] | None = Field(
         description="Deals linked to the project, directly or through one of"
         " its offers; null without the deals feature."
@@ -912,7 +914,10 @@ def project_detail_out(project, request):
     return (
         project_out(project, request)
         | {
-            "cost_center": project.cost_center.title if project.cost_center else None,
+            # Like the web interface
+            "cost_center": project.cost_center.title
+            if project.cost_center and request.user.features[FEATURES.LABOR_COSTS]
+            else None,
             "deals": deal_refs(
                 Deal.objects
                 .filter(
