@@ -677,17 +677,28 @@ def open_items(date, as_csv, as_json):
     )
 
 
+for_invoicing_option = click.option(
+    "--for-invoicing",
+    is_flag=True,
+    help="Hours for invoicing instead of the worked hours.",
+)
+
+
 @reports.command("hours-per-customer")
 @period_options("defaults to this week")
 @users_options
+@for_invoicing_option
 @click.option("--csv", "as_csv", is_flag=True, help="The rows of the main table.")
 @click.option("--json", "as_json", is_flag=True)
-def hours_per_customer(period, since, until, users, team, as_csv, as_json):
+def hours_per_customer(
+    period, since, until, users, team, for_invoicing, as_csv, as_json
+):
     """Logged hours per customer and user"""
     data = request(
         "GET",
         "reports/hours-per-customer/",
-        params=period_params(period, since, until, users=users, team=team),
+        params=period_params(period, since, until, users=users, team=team)
+        | ({"hours": "invoicing"} if for_invoicing else {}),
     )
     if as_csv:
         echo_csv(
@@ -813,9 +824,12 @@ def green_hours(period, since, until, users, team, as_csv, as_json):
 @reports.command("planning-vs-logbook")
 @period_options("defaults to this week")
 @users_options
+@for_invoicing_option
 @click.option("--csv", "as_csv", is_flag=True, help="The rows of the main table.")
 @click.option("--json", "as_json", is_flag=True)
-def planning_vs_logbook(period, since, until, users, team, as_csv, as_json):
+def planning_vs_logbook(
+    period, since, until, users, team, for_invoicing, as_csv, as_json
+):
     """Planned and logged hours per customer
 
     The allocation is the customer's share of the logged hours relative to
@@ -823,7 +837,8 @@ def planning_vs_logbook(period, since, until, users, team, as_csv, as_json):
     data = request(
         "GET",
         "reports/planning-vs-logbook/",
-        params=period_params(period, since, until, users=users, team=team),
+        params=period_params(period, since, until, users=users, team=team)
+        | ({"hours": "invoicing"} if for_invoicing else {}),
     )
     if as_csv:
         echo_csv(

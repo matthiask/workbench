@@ -170,6 +170,35 @@ class ReportsAPITest(TestCase):
         data = self.get("/api/reports/planning-vs-logbook/", team="empty")
         self.assertEqual((data["planned"], data["logged"]), ("0.0", "0.0"))
 
+    def test_hours_for_invoicing(self):
+        """Hours per customer and planning vs logbook count the worked hours,
+        or the hours for invoicing on request, also in the web interface"""
+        service = factories.ServiceFactory.create()
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_by=self.user, hours=3, hours_for_invoicing=1
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_by=self.user, hours=2, hours_for_invoicing=None
+        )
+
+        for hours, expected in [({}, "5.0"), ({"hours": "invoicing"}, "3.0")]:
+            with self.subTest(hours=hours):
+                data = self.get("/api/reports/hours-per-customer/", **hours)
+                self.assertEqual(data["total_hours"], expected)
+                self.assertEqual(data["customers"][0]["users"], {"ab": expected})
+                data = self.get("/api/reports/planning-vs-logbook/", user="ab", **hours)
+                self.assertEqual(data["logged"], expected)
+
+        response = self.client.get("/api/reports/hours-per-customer/?hours=billed")
+        self.assertEqual(response.status_code, 422)
+
+        for url in ["/report/hours-per-customer/", "/report/planning-vs-logbook/"]:
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "5.0h")
+                response = self.client.get(url + "?hours=invoicing")
+                self.assertContains(response, "3.0h")
+                self.assertContains(response, 'name="hours" value="invoicing"')
+
     def test_controlling(self):
         """Budget statistics, third party costs, open items and planned
         invoicing"""

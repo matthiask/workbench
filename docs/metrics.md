@@ -848,7 +848,7 @@ Code: `workbench/reporting/green_hours.py:green_hours`, `green_hours_by_month`.
 
 - Where: `/report/hours-per-customer/` (`report_hours_per_customer`), `GET /api/reports/hours-per-customer/`. No feature, any logged-in user.
 - Answers: who logged how many hours for which customer in the period.
-- `Σ hours` grouped by `service.project.customer` and `rendered_by`, with `rendered_on` in the period and optional user filter. Internal projects count under their customer (usually the own organization). Customers are sorted by total, descending. The users columns are those with hours in the period. Totals: per customer, per user and overall.
+- `Σ hours` (`?hours=invoicing`, `wb --for-invoicing`: `Σ HOURS_FOR_INVOICING`, chosen in a quiet dropdown) grouped by `service.project.customer` and `rendered_by`, with `rendered_on` in the period and optional user filter. Internal projects count under their customer (usually the own organization). Customers are sorted by total, descending. The users columns are those with hours in the period. Totals: per customer, per user and overall.
 - Code: `workbench/projects/reporting.py:hours_per_customer`.
 
 ---
@@ -897,7 +897,7 @@ Code: `workbench/logbook/reporting.py:logbook_stats`, `mean_logging_delay`, `cla
 | Figure | Computation |
 |---|---|
 | Planned | `PlannedWork` of the users (provisional included, any project state). `planned_hours / n_weeks / 5` per weekday, times the number of weekdays of that week inside the period, so partial first and last weeks are prorated. Grouped by `project.customer` and week. |
-| Logged | `Σ hours` of the users' logged hours in the period by `project.customer` and week (internal projects included) |
+| Logged | `Σ hours` of the users' logged hours in the period by `project.customer` and week (internal projects included); `?hours=invoicing` (`wb --for-invoicing`): `Σ HOURS_FOR_INVOICING` |
 | Diff | `logged − planned`. Red if `|diff| ≥ 16 h` or `≥ 20%` of `max(planned, logged)`, orange if `≥ 8 h` or `≥ 10%`, and orange if one side is zero. Rows are sorted by `|diff|`. |
 | Allocation | `(logged_c / total_logged) / (planned_c / total_planned) × 100`, rounded to an integer. It is ∞ (None) if there are logged hours without planned hours, and 0 if nothing was logged. Red at ≥ 20 points from 100, orange at ≥ 10. Rows are faded if `planned_c < 0.25 × √total_planned`. |
 | overall ratio (`logged_percentage`) | `total_logged / total_planned × 100`, rounded to an integer |

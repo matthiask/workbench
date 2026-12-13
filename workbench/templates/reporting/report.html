@@ -43,6 +43,30 @@
               </div>
             </span>
           {% endif %}
+          {% if form.hours_choices %}
+            {# Quiet: worked hours are the default, the alternative stands out #}
+            <span class="dropdown">
+              <button
+                class="btn btn-quiet dropdown-toggle{% if form.for_invoicing %} text-primary{% endif %}"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                {% for value, label, active in form.hours_choices %}
+                  {% if active %}{{ label }}{% endif %}
+                {% endfor %}
+              </button>
+              <div class="dropdown-menu">
+                {% for value, label, active in form.hours_choices %}
+                  <a
+                    class="dropdown-item{% if active %} active{% endif %}"
+                    href="{% querystring hours=value %}"
+                  >{{ label }}</a>
+                {% endfor %}
+              </div>
+            </span>
+          {% endif %}
         </form>
       {% endif %}
     {% endblock filters %}

@@ -253,7 +253,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   the other. Project-based figures leave out internal projects.
 - Value and invoice logged work with `HOURS_FOR_INVOICING`
   (`workbench/logbook/models.py`); everything about time (utilization,
-  planning, budgets in hours) uses `hours`.
+  planning, budgets in hours) uses `hours`. Hours per customer and
+  planning vs logbook can switch to `HOURS_FOR_INVOICING` (`?hours=invoicing`).
 - Services invoices: services default to the offer if something has been
   offered (sent and not declined, or budgeted without offer or in a service
   group), otherwise to

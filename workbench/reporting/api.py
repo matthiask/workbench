@@ -434,6 +434,14 @@ class PeriodFilter(DateRangeFilter, UsersFilter):
     pass
 
 
+class HoursPeriodFilter(PeriodFilter):
+    hours: Literal["worked", "invoicing"] = Field(
+        "worked",
+        description="worked (default) or invoicing: the hours for invoicing"
+        " (hours_for_invoicing, else the worked hours).",
+    )
+
+
 class Period(Schema):
     since: dt.date
     until: dt.date
@@ -457,10 +465,14 @@ class HoursPerCustomer(Period):
 
 # Not restricted in the web interface either
 @router.get("/reports/hours-per-customer/", response=HoursPerCustomer, auth=user_auth())
-def hours_per_customer_api(request, filters: Query[PeriodFilter]):
+def hours_per_customer_api(request, filters: Query[HoursPeriodFilter]):
     """Logged hours per customer and user, this week by default"""
     period = date_range(filters, default=_this_week())
-    stats = hours_per_customer(period, users=filter_users(filters))
+    stats = hours_per_customer(
+        period,
+        users=filter_users(filters),
+        for_invoicing=filters.hours == "invoicing",
+    )
     return {
         "since": period[0],
         "until": period[1],
@@ -600,14 +612,16 @@ class PlanningVsLogbook(Period):
 @router.get(
     "/reports/planning-vs-logbook/", response=PlanningVsLogbook, auth=user_auth()
 )
-def planning_vs_logbook_api(request, filters: Query[PeriodFilter]):
+def planning_vs_logbook_api(request, filters: Query[HoursPeriodFilter]):
     """Planned and logged hours per customer and week, this week by default.
     ``allocation`` is the customer's share of the logged hours relative to its
     share of the planned hours in percent."""
     period = date_range(filters, default=_this_week())
     users = filter_users(filters)
     stats = planning_vs_logbook(
-        period, users=User.objects.all() if users is None else users
+        period,
+        users=User.objects.all() if users is None else users,
+        for_invoicing=filters.hours == "invoicing",
     )
 
     def _week(week):

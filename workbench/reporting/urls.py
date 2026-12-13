@@ -20,6 +20,7 @@ from workbench.reporting.views import (
     birthdays_view,
     date_range_and_users_filter_view,
     date_range_filter_view,
+    hours_filter_view,
     key_data_gross_profit,
     key_data_third_party_costs,
     key_data_view,
@@ -58,7 +59,7 @@ urlpatterns = [
     ),
     path(
         "hours-per-customer/",
-        date_range_and_users_filter_view,
+        hours_filter_view,
         {
             "template_name": "reporting/hours_per_customer.html",
             "stats_fn": hours_per_customer,
@@ -77,7 +78,7 @@ urlpatterns = [
     ),
     path(
         "planning-vs-logbook/",
-        date_range_and_users_filter_view,
+        hours_filter_view,
         {
             "template_name": "reporting/planning_vs_logbook.html",
             "stats_fn": planning_vs_logbook,

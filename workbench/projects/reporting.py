@@ -10,13 +10,15 @@ from workbench.accounts.anonymize import ANONYMIZE_AFTER_YEARS, complete_since
 from workbench.accounts.models import User
 from workbench.awt.reporting import employment_percentages
 from workbench.contacts.models import Organization
-from workbench.logbook.models import LoggedHours
+from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedHours
 from workbench.projects.models import InternalType, InternalTypeUser, Project
 from workbench.tools.formats import Z1, Z2, local_date_format
 from workbench.tools.forms import querystring
 
 
-def hours_per_customer(date_range, *, users=None):
+def hours_per_customer(date_range, *, users=None, for_invoicing=False):
+    """Logged hours per customer and user; worked hours, or hours for
+    invoicing (``HOURS_FOR_INVOICING``) with ``for_invoicing``"""
     hours = defaultdict(lambda: defaultdict(lambda: Z1))
     user_hours = defaultdict(lambda: Z1)
     seen_organizations = set()
@@ -27,7 +29,7 @@ def hours_per_customer(date_range, *, users=None):
         queryset = queryset.filter(rendered_by__in=users)
 
     for row in queryset.values("rendered_by", "service__project__customer").annotate(
-        Sum("hours")
+        hours__sum=Sum(HOURS_FOR_INVOICING if for_invoicing else "hours")
     ):
         hours[row["service__project__customer"]][row["rendered_by"]] = row["hours__sum"]
         user_hours[row["rendered_by"]] += row["hours__sum"]

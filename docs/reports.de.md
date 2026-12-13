@@ -65,7 +65,9 @@ Daten.
 ## Logbuch
 
 - **Stunden pro Kundschaft**: Stunden pro Kundschaft und Person in einem
-  Zeitraum.
+  Zeitraum. Wie Planung vs Logbuch zählt der Bericht die gearbeiteten
+  Stunden; das Menü «Gearbeitete Stunden» neben dem Zeitraum wechselt zu
+  den Stunden für Verrechnung.
 - **Stunden pro Typ**: pro Person externe und interne Stunden gegenüber
   den Richtwerten. Der Bericht reicht höchstens zehn Jahre zurück: Die internen Typen von Mitarbeiter:innen, die gegangen sind,
   werden dann gelöscht.

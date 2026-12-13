@@ -836,6 +836,43 @@ def _accepted_deals_chart(stats, date_range):
     )
 
 
+class HoursFilterForm(DateRangeAndTeamFilterForm):
+    """Worked hours by default, or the hours for invoicing (chosen in a
+    quiet dropdown of ``reporting/report.html``, kept in a hidden field)"""
+
+    HOURS = [("", _("Worked hours")), ("invoicing", _("Hours for invoicing"))]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hours"] = forms.ChoiceField(
+            choices=self.HOURS, required=False, widget=forms.HiddenInput
+        )
+
+    def hours_choices(self):
+        """The choices with whether they're active, for the dropdown"""
+        current = self.data.get("hours") or ""
+        return [(value, label, value == current) for value, label in self.HOURS]
+
+    def for_invoicing(self):
+        return self.cleaned_data.get("hours") == "invoicing"
+
+
+@filter_form(HoursFilterForm)
+def hours_filter_view(request, form, *, template_name, stats_fn):
+    """Reports of logged hours, worked or for invoicing"""
+    date_range = [form.cleaned_data["date_from"], form.cleaned_data["date_until"]]
+    return render(
+        request,
+        template_name,
+        {
+            "form": form,
+            "stats": stats_fn(
+                date_range, users=form.users(), for_invoicing=form.for_invoicing()
+            ),
+        },
+    )
+
+
 @filter_form(DateRangeAndTeamFilterForm)
 def date_range_and_users_filter_view(
     request, form, *, template_name, stats_fn, too_far_back=None

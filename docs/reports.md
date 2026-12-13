@@ -59,6 +59,8 @@ computed: which records count, which fields and dates.
 ## Logbook
 
 - **Hours per customer**: hours per customer and person in a period.
+  Like planning vs logbook, it counts the worked hours; the "Worked
+  hours" menu next to the period switches to the hours for invoicing.
 - **Hours per type**: per person external and internal hours against
   the target shares. It goes back ten years at most: the internal types
   of people who left are deleted then.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:18+0100\n"
+"POT-Creation-Date: 2026-12-13 21:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2139,6 +2139,7 @@ msgstr "Valuta"
 #: workbench/templates/reporting/_budget_statistics_table.html
 #: workbench/templates/reporting/accepted_deals.html
 #: workbench/templates/reporting/green_hours.html
+#: workbench/templates/reporting/hours_per_customer.html
 #: workbench/templates/reporting/key_data_gross_profit.html
 #: workbench/templates/reporting/labor_costs.html
 #: workbench/templates/reporting/labor_costs_by_user.html
@@ -5991,6 +5992,14 @@ msgid "target"
 msgstr "Ziel"
 
 #: workbench/reporting/views.py
+msgid "Worked hours"
+msgstr "Gearbeitete Stunden"
+
+#: workbench/reporting/views.py workbench/templates/reporting/squeeze.html
+msgid "Hours for invoicing"
+msgstr "Stunden für Verrechnung"
+
+#: workbench/reporting/views.py
 #, python-format
 msgid "Invoices for the selected period may not be complete yet (cutoff: %(cutoff)s)."
 msgstr "Die Rechnungen für den gewählten Zeitraum sind möglicherweise noch nicht vollständig (Stichtag: %(cutoff)s)."
@@ -8062,6 +8071,11 @@ msgstr "Geburtstag"
 msgid "Age on birthday"
 msgstr "Alter am Geburtstag"
 
+#: workbench/templates/reporting/hours_per_customer.html
+#: workbench/templates/reporting/planning_vs_logbook.html
+msgid "Customer"
+msgstr "Kundschaft"
+
 #: workbench/templates/reporting/hours_per_type.html
 msgid "Target value"
 msgstr "Richtwert"
@@ -8197,10 +8211,6 @@ msgstr ""
 "          Das gesamte Erfasst/Geplant-Verhältnis für diesen Zeitraum beträgt <strong>%(ratio)s%%</strong> (%(logged)s erfasst / %(planned)s geplant), was die Grundlage für die Normalisierung dieser Zuteilungen ist."
 
 #: workbench/templates/reporting/planning_vs_logbook.html
-msgid "Customer"
-msgstr "Kundschaft"
-
-#: workbench/templates/reporting/planning_vs_logbook.html
 msgid "Planned"
 msgstr "Geplant"
 
@@ -8267,10 +8277,6 @@ msgstr "Bis heute"
 #: workbench/templates/reporting/squeeze.html
 msgid "Squeeze"
 msgstr "Squeeze"
-
-#: workbench/templates/reporting/squeeze.html
-msgid "Hours for invoicing"
-msgstr "Stunden für Verrechnung"
 
 #: workbench/templates/reporting/squeeze.html
 #, python-format

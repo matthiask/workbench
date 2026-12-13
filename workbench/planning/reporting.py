@@ -812,7 +812,9 @@ def _diff_css_class(p, lo, diff):
     return ""
 
 
-def planning_vs_logbook(date_range, *, users):
+def planning_vs_logbook(date_range, *, users, for_invoicing=False):
+    """Planned and logged hours per customer; the logged hours are the
+    worked hours, or the hours for invoicing with ``for_invoicing``"""
     planned = defaultdict(dict)
     logged = defaultdict(dict)
 
@@ -861,7 +863,7 @@ group by customer_id, weeks.week
 select
     p.customer_id,
     date_trunc('week', rendered_on) as week,
-    sum(hours) as hours
+    sum({}) as hours
 from logbook_loggedhours lh
 left join projects_service ps on lh.service_id = ps.id
 left join projects_project p on ps.project_id = p.id
@@ -869,7 +871,10 @@ where
     rendered_by_id = any(%s)
     and rendered_on between %s::date and %s::date
 group by customer_id, week
-        """,
+        """.format(
+            # Constant SQL, no user input
+            "coalesce(hours_for_invoicing, hours)" if for_invoicing else "hours"
+        ),
         [user_ids, *date_range],
     ):
         seen_weeks.add(week)

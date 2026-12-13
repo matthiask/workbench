@@ -3941,6 +3941,17 @@ planned_work:
                 result = self.wb("reports", *args, "--json")
                 self.assertEqual(result.exit_code, 0, result.output)
                 self.assertTrue(result.output.startswith("{"))
+
+        # The hours for invoicing instead of the worked hours
+        LoggedHours.objects.update(hours_for_invoicing=1)
+        for report in ["hours-per-customer", "planning-vs-logbook"]:
+            with self.subTest(report=report):
+                result = self.wb("reports", report, "--for-invoicing", "--json")
+                self.assertEqual(result.exit_code, 0, result.output)
+                data = json.loads(result.output)
+                self.assertEqual(
+                    data.get("total_hours", data.get("logged")), "1.0", data
+                )
                 result = self.wb("reports", *args, "--csv")
                 self.assertEqual(result.exit_code, 0, result.output)
                 lines = result.output.splitlines()
