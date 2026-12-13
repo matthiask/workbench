@@ -84,6 +84,40 @@ deleted milestones missing in the planning API. Can't happen: audit rows
 without user name, offers declined by the closing task without
 `valid_until`.
 
+Round 36 (2026-12-13, money over time, reports, lifecycle and planning,
+time and users, contacts, the API and `wb`) verified these bugs:
+
+- Contacts: `postal_address_choices()` offers colleagues' private
+  addresses for organizations without contact (web, API default for
+  invoices and recurring invoices, copying offers).
+- Hosting API: null for `domains` crashes, null for text fields empties
+  them instead of being refused.
+- Search: the "all results" link of sites leaves out the archived ones
+  counted (`LIST_ALL`).
+- People API: duplicates with surrounding whitespace and new
+  organizations named like archived ones (or with whitespace) aren't
+  caught.
+- Planning API: the batch route doesn't report the milestones it deletes;
+  the import computes `deleted_milestones` before its own changes.
+- Projects: reopening misses the declined deals when the closing date was
+  corrected in between.
+- Credit control: payments dated after today mark invoices as paid; the
+  debtors export freezes dates after today.
+- Workload report: the workload is a fraction instead of a percentage.
+
+Open decisions and risks of round 36: the hours prefill counting last
+evening's activity, recurring invoices keeping the old customer's
+recipient and address, accepting offers of open deals, logging in frozen
+months, profitability counting invoices dated after today, logging for
+people who left, the weekly balance chart without vacation correction,
+archived sites unmarked in the API search, reactivating sites and their
+contacts, moving site contacts to another organization, offers of deals
+decided later in the clean-up, editing declined deals warning every
+time, closed projects linked to deals, the open items chart without due
+date, budget transfers backed by invoices dated after today, declining
+offers with invoiced services, the workload report's last four-week
+group.
+
 ## Decided
 
 ### Round 35 (2026-12-13)
