@@ -1634,6 +1634,10 @@ class ProjectsTest(TestCase):
         )
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.DECLINED)
+        # Correcting the closing date settles nothing again
+        self.client.post(
+            project.urls["update"], data | {"closed_on": in_days(-2).isoformat()}
+        )
 
         response = self.client.post(
             project.urls["update"], data | {"closed_on": ""}, follow=True

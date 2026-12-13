@@ -688,15 +688,13 @@ class ProjectForm(ModelForm):
             )
         )
         # Deals closing declined stay declined, reopening points to them
-        reopened_from = (
-            Project.objects
-            .filter(pk=self.instance.pk)
-            .values_list("closed_on", flat=True)
-            .first()
-            if self.instance.pk
+        reopening = bool(
+            self.instance.pk
             and "closed_on" in self.changed_data
             and not instance.closed_on
-            else None
+            and Project.objects.filter(
+                pk=self.instance.pk, closed_on__isnull=False
+            ).exists()
         )
         if self.instance.pk and self.instance.flat_rate is not None:
             with override(settings.WORKBENCH.PDF_LANGUAGE):
@@ -743,13 +741,13 @@ class ProjectForm(ModelForm):
                 )
         from workbench.deals.models import ClosingType, Deal
 
-        if reopened_from and (
+        # Not by the closing date: correcting it doesn't move theirs
+        if reopening and (
             deals := Deal.objects
             .filter(
                 Q(related_projects=instance) | Q(related_offers__project=instance),
                 status=Deal.DECLINED,
                 closing_type__key=ClosingType.PROJECT_CLOSED,
-                closed_on=reopened_from,
             )
             .distinct()
             .order_by("pk")
