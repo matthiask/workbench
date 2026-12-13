@@ -23,12 +23,10 @@ def contact_emails(invoice):
 
 
 def suggested_emails(invoice):
-    """The accounts payable address of the organization, the contact's
-    addresses and the central address of the organization, like the payment
-    reminders"""
-    organization = (
-        invoice.contact.organization if invoice.contact else None
-    ) or invoice.customer
+    """The accounts payable address of the customer, the contact's addresses
+    and the central address of the customer, like the payment reminders
+    (the contact may have moved to another organization since)"""
+    organization = invoice.customer
     return list(
         dict.fromkeys(
             filter(

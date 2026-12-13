@@ -3453,6 +3453,33 @@ class InvoicesTest(TestCase):
             response, f'href="/invoices/reminders/{new.pk}/{person.pk}/"'
         )
 
+    def test_send_to_the_customer_of_a_contact_who_moved(self):
+        """Sending invoices suggests the addresses of the invoice's customer,
+        not those of the organization its contact moved to, like reminders
+        (also the proposal of recurring invoices)"""
+        old = factories.OrganizationFactory.create(
+            accounts_payable_email="kreditoren@alt.example.com"
+        )
+        new = factories.OrganizationFactory.create(
+            accounts_payable_email="kreditoren@neu.example.com"
+        )
+        person = factories.PersonFactory.create(organization=old)
+        invoice = factories.InvoiceFactory.create(
+            customer=old, contact=person, subtotal=100, postal_address="A\nB\nC"
+        )
+        person.organization = new
+        person.save()
+        self.client.force_login(invoice.owned_by)
+
+        response = self.client.get(invoice.urls["send"], headers=MODAL)
+        self.assertContains(response, 'value="kreditoren@alt.example.com"')
+        self.assertNotContains(response, "kreditoren@neu.example.com")
+        data = self.client.get(
+            "/recurring-invoices/mail-proposal/",
+            {"customer": old.pk, "contact": person.pk, "title": "Hosting"},
+        ).json()
+        self.assertEqual(data["send_to"], "kreditoren@alt.example.com")
+
     @override_settings(FEATURES={"CONTROLLING": F.NEVER, "BOOKKEEPING": F.NEVER})
     def test_credit_entries_require_controlling(self):
         """Credit entries and the invoice autocomplete require controlling"""
