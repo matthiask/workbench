@@ -22,14 +22,14 @@
           <tr>
             <td class="wb-hours-per-customer-name">
               <a
-                href="{% url 'logbook_loggedhours_list' %}?organization={{ row.organization.id }}"
+                href="{% url 'logbook_loggedhours_list' %}?organization={{ row.organization.id }}&amp;date_from={{ form.cleaned_data.date_from|date:'Y-m-d' }}&amp;date_until={{ form.cleaned_data.date_until|date:'Y-m-d' }}"
               >{{ row.organization }}</a>
             </td>
             {% for user, hours in row.user_hours %}
               <td class="text-end">
                 {% if hours %}
                   <a
-                    href="{% url 'logbook_loggedhours_list' %}?organization={{ row.organization.id }}&amp;rendered_by={{ user.pk }}"
+                    href="{% url 'logbook_loggedhours_list' %}?organization={{ row.organization.id }}&amp;rendered_by={{ user.pk }}&amp;date_from={{ form.cleaned_data.date_from|date:'Y-m-d' }}&amp;date_until={{ form.cleaned_data.date_until|date:'Y-m-d' }}"
                   >{{ hours|hours }}</a>
                 {% endif %}
               </td>
@@ -51,7 +51,9 @@
           <th>{% translate 'total'|capfirst %}</th>
           {% for user, hours in stats.user_hours %}
             <th class="text-end">
-              <a href="{% url 'logbook_loggedhours_list' %}?rendered_by={{ user.pk }}">{{ hours|hours }}</a>
+              <a
+                href="{% url 'logbook_loggedhours_list' %}?rendered_by={{ user.pk }}&amp;date_from={{ form.cleaned_data.date_from|date:'Y-m-d' }}&amp;date_until={{ form.cleaned_data.date_until|date:'Y-m-d' }}"
+              >{{ hours|hours }}</a>
             </th>
           {% endfor %}
           <th class="text-end">{{ stats.total_hours|hours }}</th>

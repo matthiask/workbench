@@ -634,3 +634,20 @@ class ReportingTest(TestCase):
             headers=MODAL,
         )
         self.assertContains(response, "March 2026")
+
+    def test_hours_per_customer_links_keep_the_period(self):
+        """The logbook behind a figure lists the report's period, not all time"""
+        hours = factories.LoggedHoursFactory.create(rendered_on=dt.date(2026, 3, 2))
+        self.client.force_login(hours.rendered_by)
+        response = self.client.get(
+            "/report/hours-per-customer/?date_from=2026-03-01&date_until=2026-03-31"
+        )
+        period = "date_from=2026-03-01&amp;date_until=2026-03-31"
+        organization = hours.service.project.customer_id
+        user = hours.rendered_by_id
+        for query in [
+            f"?organization={organization}&amp;{period}",
+            f"?organization={organization}&amp;rendered_by={user}&amp;{period}",
+            f"?rendered_by={user}&amp;{period}",
+        ]:
+            self.assertContains(response, f'href="/logbook/hours/{query}"')
