@@ -333,6 +333,26 @@ class OfferForm(PostalAddressSelectionForm):
                 code="declined-deal",
             )
 
+        if (
+            data["status"] == Offer.ACCEPTED
+            and "status" in self.changed_data
+            and self.instance.pk
+            and (open_deals := list(self.instance.deals.filter(status=Deal.OPEN)))
+        ):
+            self.add_warning(
+                _(
+                    "The deal of this offer is still open: %(deals)s. The"
+                    " accepted deals report counts the offer only once the deal"
+                    " has been accepted, close the deal too."
+                )
+                % {
+                    "deals": ", ".join(
+                        f"{deal.code} {deal.title}" for deal in open_deals
+                    )
+                },
+                code="open-deal",
+            )
+
         accepting_without_deal = (
             data["status"] == Offer.ACCEPTED
             and "status" in self.changed_data

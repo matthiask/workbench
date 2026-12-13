@@ -64,7 +64,9 @@ eines Geschäfts, mit dem das Projekt verbunden ist: Die Offerte zählt danach s
 im Monat, in dem sie akzeptiert wurde. Akzeptierte Offerten, deren Geschäfte alle
 abgelehnt wurden, zählen wie Offerten ohne Geschäft; Workbench warnt beim
 Akzeptieren einer solchen Offerte. Wurde das Geschäft doch gewonnen,
-öffne und akzeptiere stattdessen das Geschäft. Workbench warnt auch beim
+öffne und akzeptiere stattdessen das Geschäft. Auch das Akzeptieren einer
+Offerte eines offenen Geschäfts warnt: Sie zählt, sobald das Geschäft
+akzeptiert ist. Workbench warnt auch beim
 Akzeptieren einer Offerte ohne Geschäft, wenn andere Offerten ihres
 Projekts mit einem offenen oder akzeptierten Geschäft verbunden sind:
 verbinde sie mit dem Geschäft, ausser sie ist ein eigener Verkauf.

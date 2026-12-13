@@ -52,6 +52,7 @@ way round: the offer then counts on its
 own in the month it was accepted. Accepted offers whose deals have all been declined
 count like offers without deal; accepting such an offer warns, reopen and
 accept the deal instead if it has been won after all. Accepting an offer
+of an open deal warns too: it counts once the deal is accepted. Accepting an offer
 without deal also warns when other offers of its project are linked to an
 open or accepted deal: link it to the deal, unless it's a separate sale.
 
