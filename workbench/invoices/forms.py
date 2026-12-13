@@ -232,9 +232,16 @@ class SendInvoiceForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         emails = sending.suggested_emails(self.instance)
+        # Invoices of recurring invoices propose their recipient, subject and
+        # text (e.g. after sending them automatically failed)
+        mail = (
+            sending.automatic_mail(self.instance.recurring_invoice, self.instance)
+            if self.instance.recurring_invoice
+            else None
+        )
         self.fields["email"] = forms.EmailField(
             label=_("recipient"),
-            initial=emails[0] if emails else "",
+            initial=mail["to"] if mail else emails[0] if emails else "",
             widget=SuggestionsInput(emails),
             help_text=_("The owner of the invoice gets a copy and the replies."),
         )
@@ -242,7 +249,11 @@ class SendInvoiceForm(ModelForm):
         self.fields["due_on"].required = True
         self.initial["invoiced_on"] = dt.date.today()
         self.initial["due_on"] = in_days(self.DUE_DAYS)
-        subject, body = sending.proposal(self.instance, self.fields["email"].initial)
+        subject, body = (
+            (mail["subject"], mail["body"])
+            if mail
+            else sending.proposal(self.instance, self.fields["email"].initial)
+        )
         self.fields["subject"] = forms.CharField(
             label=_("subject"), initial=subject, max_length=200
         )

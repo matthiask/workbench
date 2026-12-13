@@ -17,7 +17,7 @@ from workbench.reporting.models import FreezeDate
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.models import default_tax_rate
-from workbench.tools.testing import check_code, html_mail, messages
+from workbench.tools.testing import MODAL, check_code, html_mail, messages
 from workbench.tools.validation import in_days
 
 
@@ -1108,6 +1108,28 @@ class RecurringTest(TestCase):
         self.assertIn("Liebe Anna", data["body"])
 
         self.assertEqual(self.client.get(url, {"customer": "x"}).status_code, 400)
+
+    def test_send_by_hand_configured(self):
+        """Invoices which weren't sent automatically are sent by hand with
+        the recipient, subject and text of their recurring invoice"""
+        r = factories.RecurringInvoiceFactory.create(
+            subtotal=100,
+            postal_address="Name\nStreet\nCity",
+            new_invoices="send",
+            send_to="other@example.com",
+            mail_subject="Rechnung {code}",
+            mail_body="Bis {due_on}.",
+        )
+        r.contact.emailaddresses.create(email="contact@example.com")
+        invoice = r.create_single_invoice(
+            period_starts_on=in_days(0), period_ends_on=in_days(30)
+        )
+        self.client.force_login(r.owned_by)
+        response = self.client.get(invoice.urls["send"], headers=MODAL)
+        form = response.context["form"]
+        self.assertEqual(form["email"].value(), "other@example.com")
+        self.assertEqual(form["subject"].value(), "Rechnung {code}")
+        self.assertEqual(form["body"].value(), "Bis {due_on}.")
 
     def test_send_automatically_manually(self):
         """Creating the invoices by hand shows what has been sent"""
