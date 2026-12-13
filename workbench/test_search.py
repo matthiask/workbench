@@ -7,6 +7,7 @@ from workbench import factories
 from workbench.accounts.features import F
 from workbench.contacts.models import Organization, Person
 from workbench.deals.models import Deal
+from workbench.hosting.models import Site
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
@@ -66,17 +67,37 @@ class SearchTest(TestCase):
             self.assertContains(self.client.get("/search/?q=Test"), deals)
 
     def test_hosting(self):
-        """Active sites and servers are searched with the hosting feature"""
-        site = factories.SiteFactory.create(title="www.example.com")
+        """Sites and active servers are searched with the hosting feature;
+        archived sites are found after active ones and marked, like
+        contacts"""
+        site = factories.SiteFactory.create(
+            title="www.example.com",
+            domains="shop.beispiel.ch",
+            notes="Läuft auf Wagtail",
+        )
         archived = factories.SiteFactory.create(
             title="old.example.com", server=site.server, is_archived=True
         )
         self.client.force_login(factories.UserFactory.create())
 
+        for term in ["shop.beispiel.ch", "beispiel", "Wagtail", "lauft"]:
+            with self.subTest(term=term):
+                self.assertEqual(list(Site.objects.search(term)), [site])
+        self.assertIn(site, Site.objects.search(site.customer.name))
+        site.customer.name = "Muster Holding"
+        site.customer.save()
+        self.assertEqual(list(Site.objects.search("Muster Holding")), [site])
+
         with override_settings(FEATURES={"HOSTING": F.ALWAYS}):
             response = self.client.get("/search/?q=example")
             self.assertContains(response, site.urls["detail"])
-            self.assertNotContains(response, archived.urls["detail"])
+            self.assertContains(response, archived.urls["detail"])
+            content = response.content.decode()
+            self.assertLess(
+                content.index(site.urls["detail"]),
+                content.index(archived.urls["detail"]),
+            )
+            self.assertContains(response, "archived</span>")
 
             response = self.client.get(f"/search/?q={site.server.title}")
             self.assertContains(response, site.server.urls["detail"])

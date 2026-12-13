@@ -306,6 +306,7 @@ class Organization(Model):
         refresh_fts(Offer.objects.filter(project__customer=self))
         refresh_fts(Deal.objects.filter(customer=self))
         refresh_fts(Invoice.objects.filter(customer=self))
+        refresh_fts(self.sites.all())
 
     @classmethod
     def allow_delete(cls, instance, request):

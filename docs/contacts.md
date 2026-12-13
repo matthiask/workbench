@@ -101,7 +101,9 @@ Installations which host websites list them under "Sites" (only if the
 hosting feature is enabled). A site is one website on one server, with
 its customer, further domains, the person at our end who knows it best
 and a link to its credentials in the password manager (never the
-credentials themselves).
+credentials themselves). The search finds sites by their domains, notes,
+customer and server, archived ones marked as such after the active
+ones.
 
 - **Contacts** of a site: whom to inform about **outages and
   maintenance**, and whom to ask about **IT** matters like DNS records,

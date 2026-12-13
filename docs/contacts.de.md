@@ -112,7 +112,9 @@ Installationen, die Websites hosten, führen sie unter «Sites» (nur mit
 dem Feature Hosting). Eine Site ist eine Website auf einem Server, mit
 ihrer Kundschaft, weiteren Domains, der Person bei uns, die sie am besten
 kennt, und einem Link zu den Zugangsdaten im Passwortmanager (nie die
-Zugangsdaten selbst).
+Zugangsdaten selbst). Die Suche findet Sites über ihre Domains, Notizen,
+Kundschaft und ihren Server, archivierte als solche markiert nach den
+aktiven.
 
 - **Kontakte** einer Site: wen wir über **Störungen und Wartungen**
   informieren und wen wir bei **IT**-Fragen wie DNS-Einträgen fragen,

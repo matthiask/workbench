@@ -3,11 +3,13 @@ import datetime as dt
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
 from django.db.models.functions import Lower
-from django.utils.translation import gettext_lazy as _
+from django.utils.html import format_html
+from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.models import User
 from workbench.contacts.models import Organization, Person
 from workbench.tools.models import Model, SearchQuerySet
+from workbench.tools.search import refresh_fts
 from workbench.tools.urls import model_urls
 
 
@@ -44,6 +46,18 @@ class Server(Model):
     def __str__(self):
         return self.title
 
+    def save(self, *args, **kwargs):
+        renamed = (
+            self.pk
+            and Server.objects.filter(pk=self.pk).exclude(title=self.title).exists()
+        )
+        super().save(*args, **kwargs)
+        if renamed:
+            # The search texts of sites contain the server's title
+            refresh_fts(self.sites.all())
+
+    save.alters_data = True
+
     def active_sites(self):
         return self.sites.active().with_problem_flags().select_related("customer")
 
@@ -73,17 +87,6 @@ class Server(Model):
 
 
 class SiteQuerySet(SearchQuerySet):
-    def search(self, terms):
-        queryset = self
-        for term in terms.split():
-            queryset = queryset.filter(
-                Q(title__icontains=term)
-                | Q(domains__icontains=term)
-                | Q(customer__name__icontains=term)
-                | Q(server__title__iexact=term)
-            )
-        return queryset
-
     def active(self):
         return self.filter(is_archived=False)
 
@@ -162,6 +165,7 @@ class Site(Model):
     )
     notes = models.TextField(_("notes"), blank=True)
     is_archived = models.BooleanField(_("is archived"), default=False)
+    _fts = models.TextField(editable=False, blank=True)
 
     objects = SiteQuerySet.as_manager()
 
@@ -172,6 +176,27 @@ class Site(Model):
 
     def __str__(self):
         return self.title
+
+    def fts_text(self):
+        """The customer and the server are searchable too"""
+        return f"{self.customer.name} {self.server.title}"
+
+    def save(self, *args, **kwargs):
+        self._fts = self.fts_text()
+        if (update_fields := kwargs.get("update_fields")) is not None:
+            kwargs["update_fields"] = {*update_fields, "_fts"}
+        super().save(*args, **kwargs)
+
+    save.alters_data = True
+
+    @property
+    def status_badge(self):
+        """Archived sites are marked in the search, like contacts"""
+        if not self.is_archived:
+            return ""
+        return format_html(
+            '<span class="badge text-bg-secondary">{}</span>', gettext("archived")
+        )
 
     def host_names(self):
         """The title and the further domains, lowercased"""

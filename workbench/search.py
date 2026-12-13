@@ -82,7 +82,8 @@ def search_sources(user):
         )
     if user.features[FEATURES.HOSTING]:
         sources.extend([
-            Site.objects.active().select_related("customer"),
+            # Archived sites are marked (``status_badge``), after active ones
+            open_first(Site.objects.select_related("customer"), Q(is_archived=False)),
             Server.objects.active(),
         ])
     return sources
