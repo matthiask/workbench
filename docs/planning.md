@@ -49,10 +49,10 @@ Planning is available where your installation has enabled it.
 
 Workbench warns when work is planned after its milestone or belongs to
 a declined offer, also in the batch update. Closed projects don't get
-new planned work. Closing a project, declining an
-offer or losing a deal asks whether to delete the planned work after the
-current week; past work stays. Winning a deal doesn't change the
-planning: make provisional work definite yourself. Whenever planned or
+new planned work. Closing a project or declining an
+offer asks whether to delete the planned work after the
+current week; past work stays. Winning or losing a deal doesn't change
+the planning: make provisional work definite yourself. Whenever planned or
 external work is deleted, or planned work is moved to another project,
 milestones after the current week go with it when no work is left on
 them.

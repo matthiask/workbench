@@ -56,7 +56,8 @@ def receivables_by_due_week(invoices):
 def planned_invoicing(cutoff_date, pgm):
     """
     Projected gross margin not yet invoiced per month, starting with the month
-    of the cutoff date. Same values as in the key data report.
+    of the cutoff date: external projects only, invoices counted up to the
+    cutoff date (see ``docs/metrics.md``, unlike the key data report).
     """
     this = (cutoff_date.year, cutoff_date.month)
     months = [this]

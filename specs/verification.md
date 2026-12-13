@@ -685,10 +685,10 @@ by another within the hour, the planning's "inactive users" filter,
   hours per type and squeeze but in no type column; the form requires a
   type with `INTERNAL_TYPES` and workbench-fhag has none (checked
   2026-12-07, old data was converted to an internal type).
-- The key data's open offers total leaves out offers of accepted deals:
-  they may keep their status, but they've been won (decided 2026-12-08).
-- Left as they are (decided 2026-12-09): the open offers total keeps
-  offered offers on projects an accepted deal links directly; the funnel
+- The key data's open offers total leaves out the offers of projects with
+  an open or accepted deal: they're in the funnel with their deal (since
+  deals belong to one project, December 2026).
+- Left as they are (decided 2026-12-09): the funnel
   counts open deals of closed projects; deals whose decision date is long
   past stay in "next 4 weeks".
 
@@ -851,10 +851,9 @@ by another within the hour, the planning's "inactive users" filter,
   milestone, they belong to the other project.
 - `GET /api/projects/stats/` doesn't check `PLANNING`: the feature is per
   installation, without it there's no planned work.
-- Declining offers and deals and closing projects delete only the planned
-  work after the current week (full-year reservations may have to be
-  redone); declining a deal only asks about planned work of the offers
-  declined.
+- Declining offers and closing projects delete only the planned work
+  after the current week (full-year reservations may have to be redone);
+  deals don't change the planning.
 - Planning capacity outside an employment is minus the planned work; the
   warning (`weeks-outside-employment`) is only for people who have
   employments.

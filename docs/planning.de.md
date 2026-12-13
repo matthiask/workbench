@@ -56,10 +56,10 @@ deine Installation sie eingeschaltet hat.
 Workbench warnt, wenn Arbeit nach ihrem Meilenstein geplant ist oder zu
 einer abgelehnten Offerte gehört, auch in der Batch-Bearbeitung.
 Geschlossene Projekte erhalten keine neue geplante Arbeit. Beim
-Schliessen eines Projekts, Ablehnen einer Offerte oder Verlieren eines
-Geschäfts fragt Workbench, ob die geplante Arbeit nach der laufenden
-Woche gelöscht werden soll; vergangene Arbeit bleibt. Ein gewonnenes
-Geschäft ändert die Planung nicht: Mache provisorische Arbeit selbst
+Schliessen eines Projekts oder Ablehnen einer Offerte fragt Workbench,
+ob die geplante Arbeit nach der laufenden Woche gelöscht werden soll;
+vergangene Arbeit bleibt. Ein gewonnenes oder verlorenes Geschäft ändert
+die Planung nicht: Mache provisorische Arbeit selbst
 fest. Wann immer geplante Arbeit oder Kundenarbeit gelöscht oder
 geplante Arbeit in ein anderes Projekt verschoben wird, werden
 Meilensteine nach der laufenden Woche mitgelöscht, wenn ihnen keine
