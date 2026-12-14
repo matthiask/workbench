@@ -876,7 +876,7 @@ class InvoiceServiceFields(InputSchema):
     """Fields which aren't given are left alone, ``null`` clears values"""
 
     title: str | None = Field(default=None, max_length=200)
-    description: str | None = Field(default=None, description="Null removes it.")
+    description: str | None = Field(default=None, description='"" removes it.')
     service_type: str | None = Field(
         default=None,
         description="Title of a service type. Fills in the effort type and the"

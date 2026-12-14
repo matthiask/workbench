@@ -1527,11 +1527,11 @@ class ServiceFields(InputSchema):
     """Fields which aren't given are left alone, ``null`` clears values"""
 
     title: str | None = Field(default=None, max_length=200)
-    description: str | None = Field(default=None, description="Null removes it.")
+    description: str | None = Field(default=None, description='"" removes it.')
     external_reference: str | None = Field(
         default=None,
         max_length=500,
-        description="E.g. the URL of an issue, null removes it.",
+        description='E.g. the URL of an issue, "" removes it.',
     )
     service_type: str | None = Field(
         default=None,

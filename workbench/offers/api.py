@@ -744,7 +744,8 @@ def offer_replace(request, offer_id: int, data: OfferIn, *, dry_run: DryRun = Fa
 
 
 class OfferPatch(InputSchema):
-    """Fields which aren't given are left alone, null empties a field"""
+    """Fields which aren't given are left alone, "" empties text, null other
+    fields (e.g. dates)"""
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
