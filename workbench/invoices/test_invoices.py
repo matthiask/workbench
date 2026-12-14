@@ -3212,6 +3212,67 @@ class InvoicesTest(TestCase):
         final.refresh_from_db()
         self.assertEqual(final.down_payment_total, 0)
 
+    def test_settle_down_payment_of_sent_invoice(self):
+        """Down payments deducted by a sent final invoice can't be cancelled
+        in the settle modal, the final invoice has to be cancelled first"""
+        project = factories.ProjectFactory.create()
+        kwargs = {"project": project, "customer": project.customer}
+        down_payment = factories.InvoiceFactory.create(
+            type=Invoice.DOWN_PAYMENT,
+            subtotal=100,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+            **kwargs,
+        )
+        final = factories.InvoiceFactory.create(
+            subtotal=2500,
+            status=Invoice.SENT,
+            invoiced_on=in_days(0),
+            due_on=in_days(15),
+            **kwargs,
+        )
+        down_payment.down_payment_applied_to = final
+        down_payment.save()
+
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            down_payment.urls["settle"],
+            {"modal-status": Invoice.CANCELED, "modal-payment_notice": "Oops"},
+            headers=MODAL,
+        )
+        self.assertContains(response, "cancel that invoice first")
+        down_payment.refresh_from_db()
+        self.assertEqual(down_payment.status, Invoice.SENT)
+        self.assertEqual(down_payment.down_payment_applied_to, final)
+
+    def test_settle_paid_long_ago(self):
+        """Payment dates over six months ago warn"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-300),
+            due_on=in_days(-270),
+        )
+        self.client.force_login(invoice.owned_by)
+        data = {
+            "modal-status": Invoice.PAID,
+            "modal-closed_on": in_days(-200).isoformat(),
+            "modal-payment_notice": "Paid in cash",
+        }
+        response = self.client.post(invoice.urls["settle"], data, headers=MODAL)
+        self.assertContains(response, 'value="paid-in-past"')
+        response = self.client.post(
+            invoice.urls["settle"],
+            data | {WarningsForm.ignore_warnings_id: "paid-in-past"},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        invoice.refresh_from_db()
+        self.assertEqual(
+            (invoice.status, invoice.closed_on), (Invoice.PAID, in_days(-200))
+        )
+
     def test_services_invoice_with_ineligible_down_payment(self):
         """Saving releases down payments which can't be applied anymore"""
         project = factories.ProjectFactory.create()
@@ -3841,6 +3902,29 @@ class InvoicesTest(TestCase):
             headers=MODAL,
         )
         self.assertContains(response, "The total of the invoice is negative")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_send_dates(self):
+        """Sending with an invoice date in the past warns, due dates before
+        the invoice date are refused"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(invoiced_on=in_days(-10).isoformat()),
+            headers=MODAL,
+        )
+        self.assertContains(response, 'value="invoiced-in-past"')
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(due_on=in_days(-1).isoformat()),
+            headers=MODAL,
+        )
+        self.assertContains(response, "Due date has to be after invoice date.")
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
         self.assertEqual(len(mail.outbox), 0)
