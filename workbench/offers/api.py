@@ -404,8 +404,9 @@ def offer_pdf(
     return response
 
 
-def _decimal(value, exp):
-    return None if value is None else Decimal(str(value)).quantize(Decimal(exp))
+def _decimal(value):
+    """Not rounded: more decimal places are refused by the validation"""
+    return None if value is None else Decimal(str(value))
 
 
 # Model fields and their names in the API
@@ -424,13 +425,14 @@ def _apply_service(service, values, *, service_types, loc, errors, warnings):
             setattr(service, field, values[field] or "")
     if "is_optional" in values:
         service.is_optional = bool(values["is_optional"])
-    for field, model_field, exp in [
-        ("hours", "effort_hours", "0.0"),
-        ("cost", "cost", "0.00"),
-        ("third_party_costs", "third_party_costs", "0.00"),
+    # More decimal places are refused by the model's validation, not rounded
+    for field, model_field in [
+        ("hours", "effort_hours"),
+        ("cost", "cost"),
+        ("third_party_costs", "third_party_costs"),
     ]:
         if field in values:
-            setattr(service, model_field, _decimal(values[field], exp))
+            setattr(service, model_field, _decimal(values[field]))
 
     # The logbook of invoiced work would be valued differently
     invoiced = service.is_invoiced
@@ -449,7 +451,7 @@ def _apply_service(service, values, *, service_types, loc, errors, warnings):
     if "effort_type" in values:
         service.effort_type = values["effort_type"] or ""
     if "hourly_rate" in values:
-        service.effort_rate = _decimal(values["hourly_rate"], "0.00")
+        service.effort_rate = _decimal(values["hourly_rate"])
     if service.project.flat_rate is not None and not invoiced:
         with override(settings.WORKBENCH.PDF_LANGUAGE):
             service.effort_type = _("flat rate")
@@ -825,8 +827,11 @@ def offer_update(
         field_map={
             "owned_by": active_user_or(offer.owned_by),
             "status": api_key("offer_status"),
-            "discount": lambda value: _decimal(value, "0.00"),
-            "tax_rate": lambda value: _decimal(value, "0.00"),
+            "discount": _decimal,
+            # A choice: 7.7 is 7.70
+            "tax_rate": lambda value: (
+                None if value is None else _decimal(value).quantize(Decimal("0.00"))
+            ),
             "delete_planned_work": int,
         },
         form_kwargs={"with_items": False},

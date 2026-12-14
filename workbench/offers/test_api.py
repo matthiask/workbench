@@ -185,6 +185,39 @@ class OffersAPITest(TestCase):
         )
         self.assertFalse(Offer.objects.exists())
 
+    def test_create_refuses_more_decimal_places(self):
+        """Hours and amounts with more decimal places are refused like the
+        services' route does, not rounded"""
+        factories.service_types()
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        response = self.client.post(
+            f"/api/projects/{project.pk}/offers/",
+            self.offer(
+                postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+                services=[
+                    {
+                        "title": "Concept",
+                        "service_type": "consulting",
+                        "hours": "2.25",
+                        "cost": "10.005",
+                        "hourly_rate": "150.001",
+                    }
+                ],
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [
+                (error["loc"][-1], "decimal place" in error["msg"])
+                for error in response.json()["detail"]
+            ],
+            [("hours", True), ("hourly_rate", True), ("cost", True)],
+        )
+        self.assertFalse(Offer.objects.exists())
+
     def test_create_service_group(self):
         """Service groups may be created without services, with references"""
         project = factories.ProjectFactory.create()
