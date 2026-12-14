@@ -75,6 +75,10 @@ def prune_audit():
         LoggedAction.objects.filter(
             table_name__in=tables, created_at__lt=in_days(-years * 366)
         ).delete()
+    # Tables dropped since (neither pruned nor kept) after the longest period
+    LoggedAction.objects.filter(created_at__lt=in_days(-max(PRUNED) * 366)).exclude(
+        table_name__in=[table for tables in PRUNED.values() for table in tables] + KEPT
+    ).delete()
     # The admin's log names people in its descriptions, also those of rows
     # deleted since: gone before users are anonymized
     LogEntry.objects.filter(action_time__lt=in_days(-ADMIN_LOG_YEARS * 366)).delete()

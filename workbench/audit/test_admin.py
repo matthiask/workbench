@@ -85,6 +85,19 @@ class AuditTest(TestCase):
         )
         self.assertEqual(list(LogEntry.objects.all()), [recent])
 
+    def test_prune_audit_of_dropped_tables(self):
+        """Rows of tables dropped since are pruned after the longest period"""
+        factories.ProjectFactory.create()
+        LoggedAction.objects.update(table_name="planning_planningrequest")
+        prune_audit()
+        self.assertTrue(LoggedAction.objects.exists())
+
+        LoggedAction.objects.update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 366)
+        )
+        prune_audit()
+        self.assertFalse(LoggedAction.objects.exists())
+
     def test_all_audited_tables_are_pruned_or_kept(self):
         """New audited tables need an entry in prune_audit() (or KEPT)"""
         with connection.cursor() as cursor:
