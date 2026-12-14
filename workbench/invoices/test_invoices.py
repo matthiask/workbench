@@ -4283,6 +4283,56 @@ class InvoicesTest(TestCase):
         )
         self.assertContains(response, "The discount is larger than the subtotal.")
 
+        # Invoices without project are fixed amount invoices too
+        url = f"/invoices/create/?contact={project.contact_id}"
+        data = {
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "title": "Without project",
+            "owned_by": project.owned_by_id,
+            "liable_to_vat": "1",
+            "tax_rate": "8.10",
+            "postal_address": "Anything\nStreet\nCity",
+            "third_party_costs": 0,
+        }
+        response = self.client.post(url, data | {"subtotal": -2500, "discount": 0})
+        self.assertContains(
+            response, "A negative subtotal is almost certainly an error."
+        )
+        response = self.client.post(url, data | {"subtotal": 100, "discount": 500})
+        self.assertContains(response, "The discount is larger than the subtotal.")
+        self.assertEqual(Invoice.objects.count(), 0)
+        response = self.client.post(url, data | {"subtotal": 100, "discount": 0})
+        self.assertEqual(response.status_code, 302)
+
+    def test_tax_rate_by_service_period(self):
+        """The old tax rate for service periods extending into 2024 and the
+        new one for those ending before warn"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        for tax_rate, until, warns in [
+            ("7.70", "2024-01-31", True),
+            ("8.10", "2024-01-31", False),
+            ("8.10", "2023-12-31", True),
+            ("7.70", "2023-12-31", False),
+        ]:
+            with self.subTest(tax_rate=tax_rate, until=until):
+                response = self.client.post(
+                    invoice.urls["update"],
+                    invoice_to_dict(
+                        invoice,
+                        tax_rate=tax_rate,
+                        service_period_from="2023-12-01",
+                        service_period_until=until,
+                    ),
+                )
+                if warns:
+                    self.assertContains(response, 'value="tax-rate"')
+                else:
+                    self.assertRedirects(response, invoice.urls["detail"])
+
     def test_invoice_date_validation(self):
         """Warn when invoice date is too far in the future"""
         project = factories.ProjectFactory.create()
