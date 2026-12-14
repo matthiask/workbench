@@ -224,6 +224,8 @@ class SendInvoiceForm(ModelForm):
     of recurring invoices keep the dates of their period)"""
 
     DUE_DAYS = 15
+    # The proposed text states the total of when the dialog has been opened
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Invoice

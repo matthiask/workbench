@@ -24,15 +24,22 @@ def weekday(day=None):
 
 def loaded_form_data(response, **kwargs):
     """The data of the form in the response like the browser posts it, with
-    the state the form has been loaded with (``LoadedStateField``)"""
+    the state the form has been loaded with (``LoadedStateField``); fields
+    of ``kwargs`` are named without the form's prefix"""
     from workbench.tools.api import form_data
 
     form = response.context["form"]
-    data = form_data(form)
+    # Fields are named with the form's prefix (e.g. of dialogs), their hidden
+    # initial values are already
+    data = {
+        form.add_prefix(key) if key in form.fields else key: value
+        for key, value in (form_data(form) | kwargs).items()
+    }
     if "loaded_state" in form.fields:
-        assert 'name="loaded_state"' in response.content.decode(), "Not rendered"
-        data["loaded_state"] = form["loaded_state"].value()
-    return data | kwargs
+        name = form.add_prefix("loaded_state")
+        assert f'name="{name}"' in response.content.decode(), "Not rendered"
+        data[name] = form["loaded_state"].value()
+    return data
 
 
 def html_mail(message):

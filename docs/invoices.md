@@ -111,7 +111,9 @@ payment and there's no QR bill.
 | Canceled | Needs a payment notice saying why. |
 
 - **Release and send** mails the PDF to the recipient, marks the invoice
-  as sent and sends its owner a copy.
+  as sent and sends its owner a copy. If the invoice changed since the
+  dialog was opened (e.g. in another tab), it warns: the proposed text
+  states the total of then.
 - **Mark as paid** in the invoice's menu, or by assigning a payment (see
   below). Payments and cancellations can't be dated after today.
 - Invoices **in preparation** are deleted, sent ones are **cancelled**

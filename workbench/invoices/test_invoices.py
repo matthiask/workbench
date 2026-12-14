@@ -3837,6 +3837,23 @@ class InvoicesTest(TestCase):
             "modal-body": "Anbei die Rechnung.",
         } | {f"modal-{key}": value for key, value in kwargs.items()}
 
+    def test_send_changed_since_opened(self):
+        """The proposed text states the total of when the dialog has been
+        opened: changes since then (e.g. in another tab) warn"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.get(invoice.urls["send"], headers=MODAL)
+        Invoice.objects.filter(pk=invoice.pk).update(subtotal=200)
+
+        response = self.client.post(
+            invoice.urls["send"], loaded_form_data(response), headers=MODAL
+        )
+        self.assertContains(response, 'value="changed-since-loaded"')
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+
     @mock.patch.object(
         settings.WORKBENCH, "BOOKKEEPING_EMAIL", "bookkeeping@example.com"
     )
