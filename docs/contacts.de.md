@@ -104,7 +104,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   Geschäfte oder laufender Stapelrechnungen archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
   archiviert (offene Rechnungen und solche in Vorbereitung behalten sie, egal wie alt
-  sie sind).
+  sie sind; Änderungen zählen, wenn Mitarbeiter:innen sie gemacht haben,
+  nicht jene von Updates von Workbench oder seinen nächtlichen Aufgaben).
   Ebenso jene, deren Hauptkontakt vor zehn Jahren gegangen ist und
   anonymisiert wird (ausser Organisationen mit aktiven Personen anderer).
 - Organisationen mit verknüpften Einträgen (Personen, Projekte, Rechnungen

@@ -94,7 +94,9 @@ fields follow for sorting and filtering.
   organization archives it, and so does archiving the contact of open
   projects or deals or of running recurring invoices.
 - Contacts unused for five years are archived automatically (open
-  invoices and those in preparation keep them however old they are). So are those whose primary
+  invoices and those in preparation keep them however old they are;
+  changes count when people made them, not those of updates of Workbench
+  or of its nightly tasks). So are those whose primary
   contact left ten years ago and is anonymized (organizations with
   active people of others excepted).
 - Organizations with related records (people, projects, invoices and

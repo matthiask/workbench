@@ -18,6 +18,7 @@ from openpyxl import load_workbook
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.accounts.middleware import set_user_name
 from workbench.audit.models import LoggedAction
 from workbench.contacts import tasks
 from workbench.contacts.forms import GroupSearchForm
@@ -2752,6 +2753,8 @@ class ArchiveContactsTest(TestCase):
         )
         duplicate = factories.PersonFactory.create()
         duplicate.emailaddresses.create(email="new@example.com")
+        self.addCleanup(set_user_name, "")
+        set_user_name(factories.UserFactory.create())
         merge_people(duplicate=duplicate, keep=keep)
         cutoff = timezone.now() - dt.timedelta(days=5 * 365)
         self.assertNotIn(keep, set(tasks.unused_people(cutoff)))
@@ -2805,6 +2808,34 @@ class ArchiveContactsTest(TestCase):
         self.assertTrue(organization.is_archived)
         self.assertFalse(Person.objects.get(pk=contact.pk).is_archived)
         self.assertFalse(Person.objects.get(pk=user.person.pk).is_archived)
+
+    def test_changes_by_people_keep_contacts(self):
+        """Changes by people keep contacts, those of data migrations and
+        tasks don't (creating contacts does, whoever did it)"""
+        self.addCleanup(set_user_name, "")
+        cutoff = timezone.now() - dt.timedelta(days=5 * 365)
+        user = factories.UserFactory.create()
+        person = factories.PersonFactory.create()
+        email = person.emailaddresses.create(email="hans@example.com")
+        LoggedAction.objects.update(
+            created_at=timezone.now() - dt.timedelta(days=6 * 365)
+        )
+
+        set_user_name("Migrations")
+        PersonDetail = type(email)
+        PersonDetail.objects.filter(pk=email.pk).update(position=7)
+        Person.objects.filter(pk=person.pk).update(notes="Migrated")
+        set_user_name("Fairy tasks")
+        Person.objects.filter(pk=person.pk).update(notes="Tidied")
+        self.assertIn(person, set(tasks.unused_people(cutoff)))
+
+        set_user_name(user)
+        PersonDetail.objects.filter(pk=email.pk).update(email="muster@example.com")
+        self.assertNotIn(person, set(tasks.unused_people(cutoff)))
+
+        set_user_name("Fairy tasks")
+        created = factories.PersonFactory.create()
+        self.assertNotIn(created, set(tasks.unused_people(cutoff)))
 
     def test_deals_closed_recently_keep_contacts(self):
         """Deals count by their closing date, like projects"""

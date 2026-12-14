@@ -89,6 +89,11 @@ def upload_contacts_to_brevo():
             print(err)
 
 
+# Changes by people (also through the API), not those of data migrations or
+# tasks (``set_user_name()``); creating contacts counts, whoever did it
+BY_PEOPLE = Q(action="I") | Q(user_name__regex=r"^user-[0-9]+-")
+
+
 def _changed_since(cutoff, model, *, key="id"):
     """IDs of the instances changed since the cutoff according to the audit
     log (which keeps contact changes for five years); rows moved to another
@@ -96,7 +101,7 @@ def _changed_since(cutoff, model, *, key="id"):
     return {
         int(data[key])
         for row_data, changed_fields in LoggedAction.objects.filter(
-            table_name=model._meta.db_table, created_at__gte=cutoff
+            BY_PEOPLE, table_name=model._meta.db_table, created_at__gte=cutoff
         ).values_list("row_data", "changed_fields")
         for data in (row_data, changed_fields or {})
         if data.get(key)
@@ -193,6 +198,7 @@ def unused_organizations(cutoff):
     changed = _changed_since(cutoff, Organization) | {
         int(organization_id)
         for organization_id in LoggedAction.objects.filter(
+            BY_PEOPLE,
             table_name=Person._meta.db_table,
             action="U",
             created_at__gte=cutoff,
