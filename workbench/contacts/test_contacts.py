@@ -1925,6 +1925,32 @@ class ContactsTest(TestCase):
         organization.refresh_from_db()
         self.assertFalse(organization.is_archived)
 
+        # Also when preselected on the organization's page ("New person"),
+        # and choosing another one there leaves the preselected one alone
+        organization.is_archived = True
+        organization.save()
+        empty = factories.OrganizationFactory.create()
+        for preselected, chosen in [
+            (organization, organization),
+            (empty, organization),
+        ]:
+            response = self.client.post(
+                Person.urls["create"] + f"?organization={preselected.pk}",
+                person_to_dict(
+                    person,
+                    given_name="Cleo",
+                    family_name="X",
+                    organization=chosen.pk,
+                    salutation="Liebe Cleo",
+                    groups=[],
+                ),
+            )
+            self.assertEqual(response.status_code, 302)
+            organization.refresh_from_db()
+            self.assertFalse(organization.is_archived)
+        empty.refresh_from_db()
+        self.assertFalse(empty.is_archived)
+
         Person.objects.update(is_archived=True)
         organization.is_archived = True
         organization.save()

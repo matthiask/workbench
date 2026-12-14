@@ -998,9 +998,11 @@ class PersonForm(ModelForm):
 
     def save(self, *, commit=True):
         created = not self.instance.pk
+        # New people have no previous organization, the one preselected
+        # through ?organization= is only initial
         previous = (
             Organization.objects.filter(pk=self.initial.get("organization")).first()
-            if "organization" in self.changed_data
+            if not created and "organization" in self.changed_data
             else None
         )
         instance = super().save()
@@ -1021,7 +1023,7 @@ class PersonForm(ModelForm):
         refresh_fts(Person.objects.filter(pk=instance.pk))
         if "is_archived" in self.changed_data:
             organizations = [update_organization_archival(instance)]
-        elif "organization" in self.changed_data:
+        elif created or "organization" in self.changed_data:
             organizations = [unarchive_organization(instance)]
         else:
             organizations = []
