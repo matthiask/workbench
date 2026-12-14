@@ -25,6 +25,9 @@ do it twice.
   (the notes of timestamps are what the user said they were doing).
   If one slice covers work on several services, `wb timestamps split T3 2`
   splits it into parts (whole tenths of an hour) to log each one.
+  Timestamps are points in time, not a timer: "Running since 19:21" only
+  says how much time has passed since the last one, which is the work not
+  logged yet. There is nothing to start or stop.
 - `wb hours` lists the user's hours of this week, `wb hours search
   --period this-month --rendered-by <short name>` more. Don't log work twice.
 
