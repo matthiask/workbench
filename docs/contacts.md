@@ -10,7 +10,8 @@ organizations; for a private person create an organization and tick
 - An organization's **central email address** (e.g. info@) and **phone
   number** (the reception) belong to the organization, so does its
   accounts payable address; its people show
-  them too, they can't be added to the people.
+  them too, they can't be added to the people. Setting them on the
+  organization removes the people's copies.
 - A person's phone numbers, email addresses and postal addresses can be
   added once the person has been saved. "Copy from colleague" takes over
   a colleague's address. Addresses of a type like "Home", "Privat" or

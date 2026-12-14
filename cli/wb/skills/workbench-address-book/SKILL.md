@@ -132,8 +132,9 @@ on people. Sort them:
 
 - Generic addresses (info@, kontakt@, contact@, office@, hello@, mail@,
   sekretariat@, empfang@) belong to the organization: set them as its
-  central address if it has none, then remove them from the people. The
-  central address is shown on every person of the organization.
+  central address if it has none, which removes them from its people (the
+  central address is shown on every person of the organization). Copies of
+  a central address set earlier are removed by hand.
 
       wb organizations update <organization_id> --email info@example.com --dry-run
       wb people update <person_id> --remove-email info@example.com --dry-run
@@ -146,7 +147,8 @@ on people. Sort them:
   or a couple or family; ask.
 
 Phone numbers work the same way: the reception's number belongs to the
-organization (its central number, shown on every person), mobile numbers
+organization (its central number, shown on every person, setting it
+removes it from the people), mobile numbers
 on several people are usually duplicates or mistakes; ask. A typo or an
 outdated value of a single person's email address or phone number is fixed
 in place (IDs from `wb people show`), not removed and added again (an email

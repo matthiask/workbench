@@ -267,6 +267,37 @@ class ContactsTest(TestCase):
         )
         self.assertRedirects(response, person.urls["detail"])
 
+    def test_central_details_set_later_remove_copies(self):
+        """Central details set later are removed from the organization's
+        people (they're shown on them), like when merging"""
+        organization = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=organization)
+        person.emailaddresses.create(type="Work", email="info@example.com")
+        person.emailaddresses.create(type="Work", email="hans@example.com")
+        person.phonenumbers.create(type="Work", phone_number="+41441111111")
+        other = factories.PersonFactory.create()
+        other.emailaddresses.create(type="Work", email="info@example.com")
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.post(
+            organization.urls["update"],
+            {
+                "name": organization.name,
+                "primary_contact": organization.primary_contact_id,
+                "email": "INFO@example.com",
+                "phone_number": "044 111 11 11",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(person.emailaddresses.values_list("email", flat=True)),
+            ["hans@example.com"],
+        )
+        self.assertFalse(person.phonenumbers.exists())
+        # People of other organizations keep theirs
+        self.assertTrue(other.emailaddresses.exists())
+
     def test_central_details_and_duplicates(self):
         """The person form refuses the central phone number and email address
         of the person's organization and phone numbers it has already"""

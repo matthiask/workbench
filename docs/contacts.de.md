@@ -11,7 +11,8 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   (der Empfang) einer Organisation gehören zur Organisation, ebenso ihre
   Emailadresse Kreditoren; ihre
   Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
-  Personen erfassen.
+  Personen erfassen. Sie bei der Organisation zu setzen, entfernt die
+  Kopien bei ihren Personen.
 - Telefonnummern, Emailadressen und Postadressen einer Person lassen sich
   hinzufügen, sobald die Person gespeichert ist. «Von Kolleg:in
   übernehmen» übernimmt die Adresse einer Kolleg:in. Adressen eines Typs wie

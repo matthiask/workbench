@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:15+0100\n"
+"POT-Creation-Date: 2026-12-14 16:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1595,6 +1595,11 @@ msgid "%(count)s person has been archived with the organization."
 msgid_plural "%(count)s people have been archived with the organization."
 msgstr[0] "%(count)s Person wurde mit der Organisation archiviert."
 msgstr[1] "%(count)s Personen wurden mit der Organisation archiviert."
+
+#: workbench/contacts/forms.py
+#, python-format
+msgid "Removed from the organization's people, it's shown on them now: %(details)s."
+msgstr "Bei den Personen der Organisation entfernt, sie zeigen es jetzt so an: %(details)s."
 
 #: workbench/contacts/forms.py
 msgid "This organization has related objects. It is therefore not possible to delete it, but you may merge it into a different organization. Alternatively, you can also archive the organization."

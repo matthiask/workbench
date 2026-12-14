@@ -2141,34 +2141,20 @@ planned_work:
         )
         self.assertIn("Anna", self.wb("people", "shared-emails").output)
 
-        self.wb(
-            "organizations", "update", organization.pk, "--email", "info@example.com"
-        )
+        # Set on the organization, it's removed from its people
         result = self.wb(
-            "people", "update", anna.pk, "--remove-email", "INFO@example.com"
+            "organizations", "update", organization.pk, "--email", "info@example.com"
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(list(anna.emailaddresses.all()), [])
-        # Bea still has the organization's address
-        result = self.wb("people", "shared-emails", "--json")
-        self.assertEqual(
-            [
-                (row["is_organization_email"], [p["id"] for p in row["people"]])
-                for row in json.loads(result.output)["items"]
-            ],
-            [(True, [bea.pk])],
-        )
-        result = self.wb("people", "update", bea.pk, "--remove-email", "x@example.com")
-        self.assertEqual(result.exit_code, 1)
-        result = self.wb(
-            "people", "update", bea.pk, "--remove-email", "info@example.com"
-        )
         self.assertEqual(
             [e.email for e in bea.emailaddresses.all()], ["bea@example.com"]
         )
         self.assertEqual(
             json.loads(self.wb("people", "shared-emails", "--json").output)["count"], 0
         )
+        result = self.wb("people", "update", bea.pk, "--remove-email", "x@example.com")
+        self.assertEqual(result.exit_code, 1)
 
         # The central address isn't added to people again
         result = self.wb(
@@ -2216,28 +2202,19 @@ planned_work:
         )
         self.assertIn("Beispiel AG", self.wb("people", "shared-phones").output)
 
-        self.wb(
+        # Set on the organization, it's removed from its people, also when
+        # stored before numbers were normalized
+        result = self.wb(
             "organizations", "update", organization.pk, "--phone-number", "+41441234567"
         )
-        result = self.wb("people", "update", anna.pk, "--remove-phone", "044 123 45 67")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(list(anna.phonenumbers.all()), [])
-        # Bea still has the organization's number
-        result = self.wb("people", "shared-phones", "--json")
         self.assertEqual(
-            [
-                (row["is_organization_phone_number"], [p["id"] for p in row["people"]])
-                for row in json.loads(result.output)["items"]
-            ],
-            [(True, [bea.pk])],
+            [p.phone_number for p in bea.phonenumbers.all()], ["+41791234567"]
         )
         result = self.wb("people", "update", bea.pk, "--remove-phone", "+41790000000")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("no phone number", result.output)
-        self.wb("people", "update", bea.pk, "--remove-phone", "+41441234567")
-        self.assertEqual(
-            [p.phone_number for p in bea.phonenumbers.all()], ["+41791234567"]
-        )
         # Numbers saved before they were normalized are found too
         bea.phonenumbers.create(phone_number="+410318501026")
         result = self.wb("people", "update", bea.pk, "--remove-phone", "+410318501026")

@@ -453,6 +453,8 @@ class OrganizationForm(ModelForm):
     def save(self, *, commit=True):
         archiving = self._archiving()
         instance = super().save(commit=commit)
+        if {"email", "accounts_payable_email", "phone_number"} & set(self.changed_data):
+            self._remove_central_copies(instance)
         if archiving and (count := instance.archive_people()):
             messages.info(
                 self.request,
@@ -464,6 +466,45 @@ class OrganizationForm(ModelForm):
                 % {"count": count},
             )
         return instance
+
+    def _remove_central_copies(self, instance):
+        """Central details set later are removed from the people, they're
+        shown on them (``central_detail_error()``, like merging)"""
+        removed = [
+            detail
+            for person in instance.people.prefetch_related(
+                "emailaddresses", "phonenumbers"
+            )
+            for detail in [
+                *(
+                    email
+                    for email in person.emailaddresses.all()
+                    if central_detail_error(instance, email=email.email)
+                ),
+                *(
+                    phone
+                    for phone in person.phonenumbers.all()
+                    # Also numbers stored before they were normalized
+                    if central_detail_error(
+                        instance,
+                        phone_number=normalize_phone_number(
+                            phone.phone_number, "phone_number", {}
+                        ),
+                    )
+                ),
+            ]
+        ]
+        for detail in removed:
+            detail.delete()
+        if removed:
+            messages.info(
+                self.request,
+                _(
+                    "Removed from the organization's people, it's shown on them"
+                    " now: %(details)s."
+                )
+                % {"details": ", ".join(sorted({str(detail) for detail in removed}))},
+            )
 
 
 def _offered_groups(current):
