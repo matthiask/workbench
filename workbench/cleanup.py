@@ -515,7 +515,8 @@ def _maintenance_not_invoiced(project):
 
 
 # Projects without hours for this long and nothing left to invoice can be
-# closed (old projects are closed after 60 days by themselves); internal
+# closed (the closing task closes orders and maintenance after 120 days
+# without activity, closing.py); internal
 # projects are often used rarely, they get more time
 READY_TO_CLOSE_DAYS = 21
 READY_TO_CLOSE_INTERNAL_DAYS = 42
@@ -889,7 +890,9 @@ def refresh_count(user, sections):
     return value
 
 
-# Old projects have their own Monday mail (closing.py), with the closing date
+# Old projects (60 days without hours, ``Project.objects.old_projects()``)
+# stay on the page only: the closing task's Monday mail (closing.py) announces
+# those it closes after 120 days, with the closing date (decided 2026-12-14)
 NOT_MAILED = {"old-projects"}
 
 
