@@ -505,7 +505,8 @@ class InvoiceIn(InputSchema):
     subtotal: Decimal | None = Field(
         default=None,
         description="Required for fixed amount, down payment and credit"
-        " invoices, calculated from the services otherwise.",
+        " invoices (credits positive or negative, as output), calculated from"
+        " the services otherwise.",
     )
     third_party_costs: Decimal | None = Field(
         default=None,
@@ -618,6 +619,9 @@ def _invoice_form(request, data, error):  # noqa: C901
             # invoices), don't ignore them silently
             if field not in form.fields or form.fields[field].disabled:
                 error([field], _("Not available for this type of invoice."))
+            # Credits are output negative, the form takes them positive
+            if field == "subtotal" and type == Invoice.CREDIT:
+                value = abs(value)
             values[field] = value
     if "third_party_costs" in form.fields and data.third_party_costs is None:
         values["third_party_costs"] = Z2

@@ -950,6 +950,13 @@ class InvoicesAPITest(TestCase):
         credit = Invoice.objects.get(pk=response.json()["id"])
         self.assertEqual(credit.type, Invoice.CREDIT)
         self.assertEqual(credit.subtotal, Decimal("-100.00"))
+        # Also negative, as output
+        response = create(
+            {"project": project.pk, "type": "credit", "subtotal": -100},
+            "?ignore_warnings=already-one-in-preparation",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["subtotal"], "-100.00")
         # Services invoices calculate their subtotal
         service = factories.ServiceFactory.create(project=project, cost=500)
         response = create(
