@@ -26,9 +26,10 @@ class AbsencesCheck:
             messages.warning(request, message)
 
 
-def warn_about_cut_off_employments(request, deleted):
+def warn_about_cut_off_employments(request, deleted, *, moved=False):
     """Saving an employment cut the previous one off the day before it
-    started; deleting it doesn't extend the previous one again"""
+    started; deleting it or moving its start later (``moved``, the
+    employments as they were) doesn't extend the previous one again"""
     for employment in deleted:
         previous = models.Employment.objects.filter(
             user=employment.user_id,
@@ -41,10 +42,20 @@ def warn_about_cut_off_employments(request, deleted):
         ):
             messages.warning(
                 request,
-                _(
-                    "The employment %(employment)s of %(user)s ended the day"
-                    " before the deleted one started and isn't extended:"
-                    " %(user)s isn't employed from %(date)s anymore."
+                (
+                    _(
+                        "The employment %(employment)s of %(user)s ended the"
+                        " day before the changed one started and isn't"
+                        " extended: %(user)s isn't employed from %(date)s"
+                        " anymore."
+                    )
+                    if moved
+                    else _(
+                        "The employment %(employment)s of %(user)s ended the"
+                        " day before the deleted one started and isn't"
+                        " extended: %(user)s isn't employed from %(date)s"
+                        " anymore."
+                    )
                 )
                 % {
                     "employment": previous,
@@ -172,6 +183,8 @@ class EmploymentAdmin(admin.WithoutAnonymizedUsers, admin.ReadWriteModelAdmin):
         super().save_model(request, obj, form, change)
         check.warn(request)
         warn_about_planned_work(request, obj.user)
+        if old and obj.date_from > old.date_from:
+            warn_about_cut_off_employments(request, [old], moved=True)
 
     def delete_model(self, request, obj):
         check = AbsencesCheck(lambda: employment_absences(obj))

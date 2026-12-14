@@ -2191,6 +2191,31 @@ class AbsenceChangesByOthersTest(TestCase):
         )
         self.assertNotContains(response, "isn&#x27;t extended")
 
+    def test_moving_employments_warns_about_gaps(self):
+        """Moving the start of an employment which cut the previous one off
+        later warns that the previous one isn't extended"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        later = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 7, 1), percentage=50
+        )
+        admin = factories.UserFactory.create(is_admin=True)
+        self.client.force_login(admin)
+
+        data = {
+            "user": user.pk,
+            "date_from": "2026-08-01",
+            "date_until": later.date_until.isoformat(),
+            "percentage": "50",
+            "vacation_weeks": "5",
+            "notes": "",
+        }
+        response = self.client.post(
+            f"/admin/awt/employment/{later.pk}/change/", data, follow=True
+        )
+        self.assertContains(response, "The employment 01.01.2026 - 30.06.2026 of")
+        self.assertContains(response, "isn&#x27;t extended")
+
     @travel("2026-12-09 12:00")
     def test_leaving_warns_about_planned_work(self):
         """Ending an employment or deactivating someone warns about their
