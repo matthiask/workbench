@@ -472,6 +472,24 @@ class ViewsTest(TestCase):
         self.assertFalse(person.is_archived)
         self.assertFalse(person.organization.is_archived)
 
+    def test_reactivating_on_archived_server_warns(self):
+        """Sites active again on an archived server warn, the site would run
+        on a server which doesn't run anymore"""
+        site = factories.SiteFactory.create(is_archived=True)
+        site.server.is_archived = True
+        site.server.save()
+        self.client.force_login(site.owned_by)
+        response = self.client.post(
+            site.urls["update"],
+            {
+                "title": site.title,
+                "server": site.server.pk,
+                "customer": site.customer.pk,
+                "owned_by": site.owned_by.pk,
+            },
+        )
+        self.assertContains(response, 'value="archived-server"')
+
     def test_archiving_servers_with_active_sites_warns(self):
         """Archiving a server with active sites warns"""
         site = factories.SiteFactory.create()

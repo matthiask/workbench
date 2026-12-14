@@ -200,6 +200,18 @@ class SiteForm(ModelForm):
             ]
             if warnings:
                 self.add_warning(" ".join(warnings), code="duplicate-site")
+        # Active sites run on a server
+        if (
+            not data.get("is_archived")
+            and (server := data.get("server"))
+            and server.is_archived
+            # New or reactivated (the instance isn't updated yet)
+            and (not self.instance.pk or self.instance.is_archived)
+        ):
+            self.add_warning(
+                _("The server %(server)s has been archived.") % {"server": server},
+                code="archived-server",
+            )
         # Archived sites have no problems and the recurring invoices keep
         # billing the customer
         if (
