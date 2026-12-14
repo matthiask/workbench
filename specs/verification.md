@@ -237,26 +237,47 @@ organization by the usual rule, `create_services(skip_empty=True)` is a
 test helper.
 
 Round 42 (2026-12-14, money over time, reports and lifecycle, time
-and planning, contacts and the audit log, the API and `wb`) found, open
-until fixed:
+and planning, contacts and the audit log, the API and `wb`) fixed its
+verified bugs: the working time API returned anonymized users' annual
+working time (refused now, like the web), the report, planning and deal
+filters refused `#17`, closing through the API left the declined sent
+offers out of `settled_offers`, the Gantt chart's start and end held the
+range twice (dates now, with their year), creating a person from an
+organization's page didn't unarchive it and choosing another one
+archived it, a failing mail stopped the unsent projected invoices
+reminders and the coffee invitations. Decided and done: reopening or
+accepting a declined deal and moving an open deal off a project warn
+`counted-on-own`, offers of closed projects can't be put back into
+preparation or offered again, credits accept their subtotal as output
+(negative) in the API.
 
-- The working time API returns anonymized users' annual working time
-  (`?user=#17`), the web view leaves them out.
-- The report and planning filters (`filter_users()`) refuse `#17`,
-  which the same reports output for anonymized users.
-- Closing a project through the API leaves the sent offers it declines
-  out of `settled_offers` (also `wb projects update --close`, the docs).
-- The Gantt chart's "Start" and "End" columns both hold the range.
-- Creating a person from an organization's page (`?organization=`)
-  doesn't unarchive it, and choosing another organization there archives
-  the preselected one.
-- A failing mail stops the unsent projected invoices reminders and the
-  coffee invitations for the recipients after it.
-- Decided: reopening or accepting a declined deal warns `counted-on-own`
-  like linking, and so does moving an open deal off a project whose
-  offers then count on their own; offers on closed projects can't be put
-  back to offered or in preparation; the API accepts a credit's subtotal
-  as read (negative).
+Untested risks of round 42, open:
+
+- Closing by hand declines sent offers (round 41), their services stop
+  being budgeted: green hours of past months move from profitable to
+  overdrawn. `docs/metrics.md` (green hours) doesn't say so.
+- The `offers-declined` warning calls offers accepted before and sent
+  again "sent offers nobody answered" (`projects/forms.py`).
+- The planning changes mail (`_absence_change()`, `planning/updates.py`)
+  says nothing when a sickness absence becomes a working time correction
+  and is deleted in the same week.
+- The planning capacity counts absences as days × planning hours per
+  day, holidays weighted with the employment percentage: consistent only
+  if part-timers enter weighted days (documented nowhere).
+- The API's default postal address of new invoices comes from the
+  contact's organization, also when it isn't the project's customer
+  (`_invoice_form()`): compare with the web form.
+- `person_create` accepts anonymized users (`#17`) as primary contact,
+  also for a new organization created in the same call.
+- Merging people drops a duplicate's private address matching the kept
+  person's work address (`_detail_keys()` ignores the type).
+- The audit log admin's "<no value>" user filter finds nothing (NULL,
+  not `""`).
+- The recurring invoices mail renders in the active language, not
+  explicitly in `PDF_LANGUAGE` (the decision of 2026-12-09).
+- Recurring invoices marked as sent with a strongly negative
+  `create_invoice_on_day` create invoices dated far ahead without the
+  `invoiced-in-future` warning.
 
 ## Decided
 
