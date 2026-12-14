@@ -387,14 +387,14 @@ def update_contact(site, contact, role, person, dry_run, as_json):
 @click.option(
     "--role", type=click.Choice(ROLES), help="Only this role, all of them otherwise."
 )
-@click.option("--dry-run", is_flag=True, help="Validate only.")
-@click.option("--json", "as_json", is_flag=True)
-def remove_contact(site, person, role, dry_run, as_json):
-    """Remove a person (ID) from the contacts of the site (ID or title)"""
+@change_options()
+def remove_contact(site, person, role, ignore_warnings, dry_run, as_json):
+    """Remove a person (ID) from the contacts of the site (ID or title);
+    removing the last contact for outages of an active site warns"""
     data = request(
         "POST",
         _site_path(site) + "contacts/remove/",
         json={"person": person, "role": role},
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
     )
     echo_json(data) if as_json else _echo_site(data)

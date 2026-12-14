@@ -135,7 +135,8 @@ ones.
 - Archive sites which don't run anymore instead of deleting them, and end
   their recurring invoices: archiving or deleting a site with running
   recurring invoices warns, so does moving it to another customer (the invoices
-  keep billing the old one), archiving a server with active sites and
-  unarchiving a site on an archived server.
+  keep billing the old one), archiving a server with active sites,
+  unarchiving a site on an archived server and removing the last contact
+  for outages of an active site.
   A title which another site has already is a
   warning: unarchive the site instead if it runs again.

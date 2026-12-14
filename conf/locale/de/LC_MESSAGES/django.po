@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:52+0100\n"
+"POT-Creation-Date: 2026-12-14 16:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2925,6 +2925,11 @@ msgstr "Site-Kontakt"
 #: workbench/hosting/models.py
 msgid "site contacts"
 msgstr "Site-Kontakte"
+
+#: workbench/hosting/models.py
+#, python-format
+msgid "This is the last active contact for outages of %(site)s."
+msgstr "Dies ist die letzte aktive Kontaktperson für Störungen von %(site)s."
 
 #: workbench/invoices/api.py workbench/invoices/forms.py
 msgid "Reminders can only be postponed for sent invoices."

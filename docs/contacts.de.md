@@ -148,7 +148,8 @@ aktiven.
   Stapelrechnungen beenden: Das Archivieren oder Löschen einer Site mit
   laufenden Stapelrechnungen warnt, ebenso der Wechsel zu einer anderen Kundschaft
   (die Rechnungen gehen weiter an die bisherige) und das Archivieren
-  eines Servers mit aktiven Sites oder das Aufheben der Archivierung einer
-  Site auf einem archivierten Server. Ein Titel, den schon eine andere Site hat, gibt
+  eines Servers mit aktiven Sites, das Aufheben der Archivierung einer
+  Site auf einem archivierten Server oder das Entfernen der letzten
+  Kontaktperson für Störungen einer aktiven Site. Ein Titel, den schon eine andere Site hat, gibt
   eine Warnung: Läuft eine Site wieder, hebe stattdessen ihre Archivierung
   auf.

@@ -3,7 +3,12 @@ from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 
 from workbench.contacts.models import Organization, Person, unarchive_organization
-from workbench.hosting.models import Server, Site, SiteContact
+from workbench.hosting.models import (
+    Server,
+    Site,
+    SiteContact,
+    removing_last_outage_contact,
+)
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
 
 
@@ -315,3 +320,22 @@ class SiteContactForm(ModelForm):
                 _("This person is already a contact of the site with this role.")
             )
         return data
+
+
+class SiteContactDeleteForm(ModelForm):
+    """Removing the last contact for outages of an active site warns"""
+
+    class Meta:
+        model = SiteContact
+        fields = []
+
+    def clean(self):
+        data = super().clean()
+        if warning := removing_last_outage_contact(
+            self.instance.site, [self.instance.pk]
+        ):
+            self.add_warning(warning, code="last-outage-contact")
+        return data
+
+    def delete(self):
+        self.instance.delete()

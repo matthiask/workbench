@@ -27,7 +27,12 @@ from workbench.hosting.forms import (
     SiteForm,
     SiteSearchForm,
 )
-from workbench.hosting.models import Server, Site, SiteContact
+from workbench.hosting.models import (
+    Server,
+    Site,
+    SiteContact,
+    removing_last_outage_contact,
+)
 from workbench.invoices.models import RecurringInvoice
 from workbench.tools.api import (
     IGNORE_WARNINGS,
@@ -36,6 +41,7 @@ from workbench.tools.api import (
     OrganizationID,
     SearchQuery,
     Serialized,
+    check_warning,
     delete_with_form,
     form_data,
     is_user,
@@ -566,9 +572,16 @@ class SiteContactRemove(InputSchema):
 
 @router.post("/hosting/sites/{site_id}/contacts/remove/", response=SiteOut)
 def site_contact_remove(
-    request, site_id: str, data: SiteContactRemove, *, dry_run: DryRun = False
+    request,
+    site_id: str,
+    data: SiteContactRemove,
+    *,
+    dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
-    """Remove a person (or one of their roles) from the site's contacts"""
+    """Remove a person (or one of their roles) from the site's contacts;
+    removing the last active contact for outages of an active site warns
+    (``last-outage-contact``)"""
     site = _site(site_id)
     contacts = site.contacts.filter(person=data.person)
     if data.role:
@@ -581,6 +594,12 @@ def site_contact_remove(
                 "msg": _("%s isn't a contact of this site.") % (person or data.person),
             }
         ])
+    if warning := removing_last_outage_contact(
+        site, list(contacts.values_list("pk", flat=True))
+    ):
+        check_warning(
+            warning, "last-outage-contact", ignore_warnings, ["body", "data", "person"]
+        )
     with transaction.atomic():
         contacts.delete()
         result = _site_out(_sites().get(pk=site.pk), request)

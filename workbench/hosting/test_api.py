@@ -181,7 +181,8 @@ class HostingAPITest(TestCase):
         )
 
         response = self.client.post(
-            f"/api/hosting/sites/{site.pk}/contacts/remove/",
+            f"/api/hosting/sites/{site.pk}/contacts/remove/"
+            "?ignore_warnings=last-outage-contact",
             {"person": person.pk},
             content_type="application/json",
         )

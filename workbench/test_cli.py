@@ -3338,6 +3338,16 @@ planned_work:
         self.assertIn("www.beispiel.ch beispiel.ch", result.output)
 
         result = self.wb("sites", "contacts", "remove", "www.beispiel.ch", person.pk)
+        self.assertIn("--ignore-warning last-outage-contact", result.output)
+        result = self.wb(
+            "sites",
+            "contacts",
+            "remove",
+            "www.beispiel.ch",
+            person.pk,
+            "--ignore-warning",
+            "last-outage-contact",
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         # The recurring invoice keeps running
         result = self.wb("sites", "update", "www.beispiel.ch", "--archived")

@@ -274,3 +274,26 @@ class SiteContact(Model):
 
     def get_absolute_url(self):
         return self.site.get_absolute_url()
+
+    @classmethod
+    def allow_delete(cls, instance, request):
+        # The delete form warns about the last contact for outages
+        if removing_last_outage_contact(instance.site, [instance.pk]):
+            return None
+        return super().allow_delete(instance, request)
+
+
+def removing_last_outage_contact(site, contact_ids):
+    """Warning (``last-outage-contact``) when removing these contacts leaves
+    the active site without active contact for outages, like archiving the
+    person, or None"""
+    active = site.contacts.filter(role=SiteContact.OUTAGE, person__is_archived=False)
+    if (
+        site.is_archived
+        or not active.filter(pk__in=contact_ids).exists()
+        or active.exclude(pk__in=contact_ids).exists()
+    ):
+        return None
+    return gettext("This is the last active contact for outages of %(site)s.") % {
+        "site": site.title
+    }

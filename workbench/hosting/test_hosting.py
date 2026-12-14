@@ -293,7 +293,11 @@ class ViewsTest(TestCase):
         self.assertContains(response, site.urls["detail"])
 
         contact = SiteContact.objects.get()
-        response = self.client.post(contact.urls["delete"], headers=MODAL)
+        response = self.client.post(
+            contact.urls["delete"],
+            {WarningsForm.ignore_warnings_id: "last-outage-contact"},
+            headers=MODAL,
+        )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(SiteContact.objects.count(), 0)
 
@@ -489,6 +493,37 @@ class ViewsTest(TestCase):
             },
         )
         self.assertContains(response, 'value="archived-server"')
+
+    def test_removing_last_outage_contact_warns(self):
+        """Removing the last active contact for outages of an active site
+        warns, like archiving them; in the web and the API"""
+        site = factories.SiteFactory.create()
+        person = factories.PersonFactory.create()
+        contact = SiteContact.objects.create(
+            site=site, person=person, role=SiteContact.OUTAGE
+        )
+        self.client.force_login(site.owned_by)
+        url = contact.urls["delete"]
+
+        response = self.client.post(url, headers=MODAL)
+        self.assertContains(response, 'value="last-outage-contact"')
+        self.assertTrue(SiteContact.objects.filter(pk=contact.pk).exists())
+
+        api = f"/api/hosting/sites/{site.pk}/contacts/remove/"
+        response = self.client.post(
+            api, {"person": person.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "last-outage-contact")
+
+        # Another one is left
+        SiteContact.objects.create(
+            site=site,
+            person=factories.PersonFactory.create(),
+            role=SiteContact.OUTAGE,
+        )
+        response = self.client.post(url, headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
     def test_archiving_servers_with_active_sites_warns(self):
         """Archiving a server with active sites warns"""
