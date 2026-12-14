@@ -113,6 +113,21 @@ WHERE t.tgname LIKE 'audit_trigger%%'
         self.assertEqual(len(pruned), len(set(pruned)))
         self.assertEqual(audited, set(pruned) | set(KEPT))
 
+    def test_excluded_columns_are_not_stored(self):
+        """Updates don't store the excluded columns either, e.g. users'
+        password hashes and timer tokens"""
+        user = factories.UserFactory.create()
+        user._full_name = "Hans Muster"
+        user.save()
+
+        action = LoggedAction.objects.filter(
+            table_name="accounts_user", action="U"
+        ).latest("pk")
+        self.assertEqual(action.changed_fields, {"_full_name": "Hans Muster"})
+        self.assertNotIn("password", action.row_data)
+        self.assertNotIn("token", action.row_data)
+        self.assertNotIn("last_login", action.row_data)
+
     def test_search_documents_are_not_audited(self):
         """Search documents are excluded from the audit log, they'd bloat
         every change; the trigger arguments mustn't depend on the order in

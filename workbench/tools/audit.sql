@@ -72,8 +72,8 @@ BEGIN
     END IF;
 
     IF (TG_OP = 'UPDATE' AND TG_LEVEL = 'ROW') THEN
-        audit_row.row_data = hstore(OLD.*);
-        audit_row.changed_fields =  (hstore(NEW.*) - audit_row.row_data) - excluded_cols;
+        audit_row.row_data = hstore(OLD.*) - excluded_cols;
+        audit_row.changed_fields =  (hstore(NEW.*) - hstore(OLD.*)) - excluded_cols;
         IF audit_row.changed_fields = hstore('') THEN
             -- All changed fields are ignored. Skip this update.
             RETURN NULL;
@@ -102,7 +102,7 @@ Optional parameters to trigger in CREATE TRIGGER call:
 
 param 0: text[], columns to ignore in updates. Default [].
 
-         Updates to ignored cols are omitted from changed_fields.
+         Ignored cols are omitted from row_data and changed_fields.
 
          Updates with only ignored cols changed are not inserted
          into the audit log.
