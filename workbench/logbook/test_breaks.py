@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -469,6 +470,8 @@ class BreaksTest(TestCase):
             self.assertIsNotNone(user.take_a_break_warning(add=3))
             self.assertIsNotNone(user.take_a_break_warning(add=1))
             self.assertIsNone(user.take_a_break_warning(add=0))
+            # More than 5.5 hours, like the law says
+            self.assertIsNone(user.take_a_break_warning(add=Decimal("0.5")))
 
             self.assertIsNone(user.take_a_break_warning(add=1, day=in_days(-1)))
 

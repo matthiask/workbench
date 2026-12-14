@@ -99,4 +99,9 @@ class ReportingTest(TestCase):
         )
 
         self.assertEqual(insufficient_breaks([day, day])[user.id]["days_count"], 0)
+        # More than 5.5 hours without break, like the law says
+        other = factories.LoggedHoursFactory.create(rendered_on=day, hours=5.5)
+        self.assertEqual(
+            insufficient_breaks([day, day])[other.rendered_by_id]["days_count"], 0
+        )
         self.assertAlmostEqual(mean_logging_delay([day, day])[user.id]["delay"], 8)

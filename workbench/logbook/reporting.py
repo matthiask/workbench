@@ -104,9 +104,9 @@ insufficient_breaks as (
         break_seconds
     from combined
     where
-        hours >= 9 and break_seconds < 3600
-        or hours >= 7 and break_seconds < 1800
-        or hours >= 5.5 and break_seconds < 900
+        hours > 9 and break_seconds < 3600
+        or hours > 7 and break_seconds < 1800
+        or hours > 5.5 and break_seconds < 900
 )
 select
     user_id,

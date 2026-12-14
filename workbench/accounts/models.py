@@ -518,11 +518,11 @@ select max(created_at) from sq
             " when working more than %(hours)s hours."
         )
 
-        if hours + add >= 9 and break_seconds < 3600:
+        if hours + add > 9 and break_seconds < 3600:
             msg = msg % {"minutes": 60, "hours": 9}
-        elif hours + add >= 7 and break_seconds < 1800:
+        elif hours + add > 7 and break_seconds < 1800:
             msg = msg % {"minutes": 30, "hours": 7}
-        elif hours + add >= 5.5 and break_seconds < 900:
+        elif hours + add > 5.5 and break_seconds < 900:
             msg = msg % {"minutes": 15, "hours": 5.5}
         else:
             msg = None
