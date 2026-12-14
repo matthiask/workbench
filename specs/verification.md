@@ -209,31 +209,73 @@ a project's schedule), deleting offers accepted before falls under the
 decision about such offers.
 
 Round 41 (2026-12-14, money over time, reports and lifecycle, time
-and planning, contacts and the audit log, the API and `wb`) found, open
-until fixed:
+and planning, contacts and the audit log, the API and `wb`) fixed its
+verified bugs: archiving unused contacts counted data migrations and
+tasks as use (`contacts/0026`–`0038` rewrote nearly all details; only
+changes by people count now, creating counts always), `prune_audit()`
+kept the rows of dropped tables forever, a failing mail stopped the
+planning changes mail (also other languages), the annual working time
+warnings and the closing task's mails, the API refused unchanged values
+sent back (`are_expenses` without EXPENSES, services of sent or accepted
+offers, anonymized users' `#17` in filters and logbook entries) and
+promised null for text. Decided and done: closing by hand declines sent
+offers nobody answered like the task (warning `offers-declined`),
+linking a deal to a project whose accepted offers or maintenance count
+on their own warns again (`counted-on-own`), the clean-up's "Old
+projects" stay on the page only (docs corrected).
 
-- Archiving unused contacts counts every audit row as use, also data
-  migrations (`contacts/0026`, `0027`, `0030`, `0038` rewrote nearly all
-  contact details) and the fairy tasks: only changes by people
-  (`user-<id>-…`) should count.
-- `prune_audit()` never prunes rows of audited tables dropped since
-  (`planning_planningrequest`, `planning_publicholiday`,
-  `projects_effort`, `projects_cost`, …).
-- A failing mail stops the remaining recipients of the planning changes
-  mail, the annual working time warnings and the closing task's mails to
-  owners and PRODUCTIVITY.
-- The API refuses unchanged values sent back: `are_expenses` without
-  EXPENSES, the fields of services of sent or accepted offers, and
-  anonymized users' `#17` in filters and logbook `rendered_by`.
-- The API's descriptions promise null for text of services, invoice
-  services and offers.
-- Decided: closing projects by hand declines offered offers like the
-  task (the record below said so, the code didn't); linking a deal to a
-  project whose accepted offers count on their own warns again
-  (`counted-on-own`); the clean-up's "Old projects" stay as they are,
-  the comment in `cleanup.py` and `specs/cleanup.md` get corrected.
+Untested risks and questions of round 41, open:
+
+- Tests to add: cancelling a down payment deducted by a sent final
+  invoice (works, untested), the settle dialog's paid-in-past warning,
+  `SendInvoiceForm`'s `invoiced-in-past` and due date errors, the tax rate
+  warnings by service period, `CreatePersonInvoiceForm`'s negative
+  subtotal and discount errors; `create_services(skip_empty=True)` is only
+  used by a test helper.
+- Breaks: the API outputs `starts_at`/`ends_at` as datetimes but accepts
+  times, sending them back fails (`time_parsing`).
+- `PUT /api/offers/{id}/` validates with `full_clean()` and
+  `_build_services()`, not `OfferForm`, and takes no `ignore_warnings`:
+  are the service form's warnings skipped there?
+- Sickness absences entered for a colleague: the author may change them
+  the same day but doesn't see the description, sending back the `""`
+  read would empty it (not verified).
+- The Gantt chart colors planned work by service type only, the planning
+  uses the milestone's color first.
+- Moving a person to a new organization while archiving them may archive
+  the new organization (`update_organization_archival()`), rare.
+- Decisions to ask: turning `applies_to_organizations` off drops the
+  memberships of organizations without people for good; organization
+  forms offer groups which don't apply to organizations; frozen paid
+  invoices can only be corrected with a credit (undocumented); the
+  accepted deals report credits the current owners of offers and
+  maintenance projects (only the current project type is documented);
+  the `deals-declined` warning says "none of their offers is pursued
+  anymore", also with accepted offers; milestones of closed projects can
+  still move into the future (planned work can't); the API outputs
+  `service`/`offer` as titles or codes but takes IDs under the same keys,
+  deals' `values`/`contributions` as lists but takes dicts, services'
+  `effort_rate`/`service_hours` but takes `hourly_rate`/`hours`.
 
 ## Decided
+
+### Round 41 (2026-12-14)
+
+- Archiving unused contacts counts changes by people (`user-<id>-…`,
+  also through the API) and creations by anyone, not changes of data
+  migrations or tasks.
+- Rows of audited tables which were dropped are pruned after the longest
+  period (five years).
+- Closing projects by hand declines sent offers nobody answered, like
+  the closing task, after a warning (`offers-declined`).
+- Open deals without decision date, or with one in the past, don't keep
+  a project open: the closing announcement lists the deals it will
+  decline, that's enough (pinned by `test_announcement_lists_deals`).
+- Linking a deal to a project whose accepted offers or invoiced
+  maintenance count on their own warns (`counted-on-own`), not for
+  declined deals nor while another open deal makes the offers wait.
+- The clean-up's "Old projects" (60 days without hours) stay on the page,
+  out of the Monday mail; the closing task mails those it closes.
 
 ### Round 40 (2026-12-13)
 
