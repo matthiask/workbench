@@ -144,19 +144,26 @@ def coffee_invites():
     # pprint(previous)
     # pprint(rated_candidates)
 
+    error = None
     for group, pairs in best_pairing:
         for pair in pairs:
             CoffeePairings.objects.create(users=pair)
-        render_mail(
-            "accounts/coffee_mail",
-            {
-                "group": group,
-                "names": ", ".join(user.get_full_name() for user in group),
-                "wish": random_wish(),
-            },
-            to=[user.email for user in group],
-            reply_to=[user.email for user in group],
-        ).send()
+        try:
+            render_mail(
+                "accounts/coffee_mail",
+                {
+                    "group": group,
+                    "names": ", ".join(user.get_full_name() for user in group),
+                    "wish": random_wish(),
+                },
+                to=[user.email for user in group],
+                reply_to=[user.email for user in group],
+            ).send()
+        except Exception as exc:  # noqa: BLE001
+            # Invite the others, fail afterwards
+            error = error or exc
+    if error:
+        raise error
 
 
 def _first_of_month(day, months):

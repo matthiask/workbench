@@ -1,7 +1,9 @@
 import random
 from collections import Counter
+from unittest import mock
 
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from time_machine import travel
 
@@ -56,6 +58,33 @@ class CoffeeTest(TestCase):
         with travel("2021-05-17"):
             coffee_invites()
             self.assertEqual(len(mail.outbox), 4)
+
+    @travel("2021-05-10")
+    def test_failing_mail(self):
+        """A failing invitation doesn't keep the other groups from theirs,
+        the task fails afterwards"""
+        users = [
+            factories.UserFactory.create(_features=[FEATURES.COFFEE]) for _ in range(4)
+        ]
+        send = EmailMessage.send
+        failed = []
+
+        def fail_first(message, *args, **kwargs):
+            if not failed:
+                failed.append(message.to)
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_first),
+            self.assertRaises(OSError),
+        ):
+            coffee_invites()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(
+            sorted([*failed[0], *mail.outbox[0].to]),
+            sorted(user.email for user in users),
+        )
 
     def test_every_other_week_across_years(self):
         """Invites go out every other Monday, also after years with 53 ISO

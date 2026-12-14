@@ -1,7 +1,9 @@
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
@@ -62,6 +64,30 @@ class ProjectedInvoicesTest(TestCase):
         self.assertEqual(mail.outbox[0].to, [obj.project.owned_by.email])
         self.assertEqual(mail.outbox[0].reply_to, [manager.email])
         self.assertIn(obj.project.get_absolute_url(), html_mail(mail.outbox[0]))
+
+    @travel("2021-11-28")
+    def test_failing_reminder_mail(self):
+        """A failing mail doesn't keep the other owners from their reminders,
+        the task fails afterwards"""
+        failed = factories.ProjectedInvoiceFactory.create(
+            invoiced_on=dt.date(2021, 11, 15), gross_margin=1000
+        )
+        sent = factories.ProjectedInvoiceFactory.create(
+            invoiced_on=dt.date(2021, 11, 15), gross_margin=1000
+        )
+        send = EmailMessage.send
+
+        def fail_for_failed(message, *args, **kwargs):
+            if message.to == [failed.project.owned_by.email]:
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_for_failed),
+            self.assertRaises(OSError),
+        ):
+            send_unsent_projected_invoices_reminders()
+        self.assertEqual([m.to for m in mail.outbox], [[sent.project.owned_by.email]])
 
     @travel("2021-11-28")
     @override_settings(

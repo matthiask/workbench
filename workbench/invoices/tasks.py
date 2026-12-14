@@ -107,6 +107,7 @@ def send_unsent_projected_invoices_reminders():
         user for user in User.objects.active() if user.features[FEATURES.PRODUCTIVITY]
     ]
 
+    error = None
     for user, projects in by_user.items():
         rows = [
             {
@@ -133,22 +134,28 @@ def send_unsent_projected_invoices_reminders():
             }
             for project in projects
         ]
-        # In the recipient's language
-        with override(user.language):
-            render_mail(
-                "invoices/unsent_projected_invoices_mail",
-                {
-                    "user": user,
-                    "rows": rows,
-                    "eom": eom,
-                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
-                    if user in via_admins
-                    else "",
-                },
-                to=[user.email],
-                reply_to=[manager.email for manager in managers if manager != user]
-                or [user.email],
-            ).send()
+        try:
+            # In the recipient's language
+            with override(user.language):
+                render_mail(
+                    "invoices/unsent_projected_invoices_mail",
+                    {
+                        "user": user,
+                        "rows": rows,
+                        "eom": eom,
+                        "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                        if user in via_admins
+                        else "",
+                    },
+                    to=[user.email],
+                    reply_to=[manager.email for manager in managers if manager != user]
+                    or [user.email],
+                ).send()
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards
+            error = error or exc
+    if error:
+        raise error
 
 
 def autodunning():
