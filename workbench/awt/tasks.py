@@ -82,24 +82,34 @@ def annual_working_time_warnings_mails():
         user for user in active_users if user.features[FEATURES.AWT_WARNING_INDIVIDUAL]
     ]
 
+    error = None
     if warning_all:
-        render_mail(
-            "awt/awt_warning_mail",
-            {"stats": stats},
-            to=[user.email for user in warning_all],
-            reply_to=[user.email for user in warning_all],
-        ).send()
+        try:
+            render_mail(
+                "awt/awt_warning_mail",
+                {"stats": stats},
+                to=[user.email for user in warning_all],
+                reply_to=[user.email for user in warning_all],
+            ).send()
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards
+            error = exc
 
     for row in stats["warnings"]:
         if row["user"] in warning_individual:
             # In the recipient's language, like the notes digest
             with override(row["user"].language):
-                render_mail(
-                    "awt/individual_awt_warning_mail",
-                    row | {"month": stats["month"]},
-                    to=[row["user"].email],
-                    reply_to=[user.email for user in warning_all],
-                ).send()
+                try:
+                    render_mail(
+                        "awt/individual_awt_warning_mail",
+                        row | {"month": stats["month"]},
+                        to=[row["user"].email],
+                        reply_to=[user.email for user in warning_all],
+                    ).send()
+                except Exception as exc:  # noqa: BLE001
+                    error = error or exc
+    if error:
+        raise error
 
 
 def clear_sickness_descriptions():

@@ -1288,6 +1288,47 @@ class AWTTest(TestCase):
         self.assertEqual(mail.outbox[1].subject, "Arbeitszeit-Warnung - August 2021")
 
     @travel("2021-09-06 12:00")
+    @override_settings(
+        FEATURES={
+            FEATURES.DISABLE_AWT_MONITORING: F.NEVER,
+            FEATURES.AWT_WARNING_ALL: F.USER,
+            FEATURES.AWT_WARNING_INDIVIDUAL: F.USER,
+        }
+    )
+    def test_awt_warning_failing_mail(self):
+        """A failing warning mail doesn't keep the others from being sent"""
+        User.objects.update(_features=[])
+        for _i in range(2):
+            user = factories.UserFactory.create(
+                _features=[FEATURES.AWT_WARNING_ALL, FEATURES.AWT_WARNING_INDIVIDUAL]
+            )
+            factories.YearFactory.create(working_time_model=user.working_time_model)
+            Employment.objects.create(
+                user=user,
+                percentage=100,
+                vacation_weeks=5,
+                date_from=dt.date(2018, 1, 1),
+                date_until=dt.date.max,
+            )
+        send = EmailMessage.send
+        failed = []
+
+        def fail_once(message, *args, **kwargs):
+            if not failed:
+                failed.append(message.to)
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_once),
+            self.assertRaises(OSError),
+        ):
+            annual_working_time_warnings_mails()
+        # The mail to all failed, the individual warnings are sent
+        self.assertEqual(len(failed[0]), 2)
+        self.assertEqual(len(mail.outbox), 2)
+
+    @travel("2021-09-06 12:00")
     @override_settings(FEATURES={FEATURES.DISABLE_AWT_MONITORING: F.NEVER})
     def test_awt_warning_after_leaving(self):
         """People who weren't employed in the reported month get no warning,
