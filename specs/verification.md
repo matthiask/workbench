@@ -288,17 +288,14 @@ until fixed:
 - `/api/projects/stats/` runs about 13 queries per project.
 - `docs/metrics.md` names `third_party_costs` (now
   `third_party_costs_components()`) and the clean-up's features wrongly.
-- To decide: declining an open deal (by hand, closing, the task) moves
-  waiting offers and maintenance into past months without
-  `counted-on-own`; declined offers of closed projects can become service
-  groups; invoices not liable to VAT round the total without showing it
-  (reports count 100.02, the customer pays 100.00); work moved to a
-  project with `suppress_planning_update_mails` is mailed to nobody;
-  merging people of another organization brings their old work address
-  to the kept person's organization (billing address proposals); PATCH
-  of projects, offers, deals and `postpone-reminders` refuses codes which
-  GET accepts; creating credits refuses the negative subtotal which
-  updates accept.
+- Decided, to do: declining an open deal by hand and closing by hand
+  warn `counted-on-own` when waiting offers or maintenance then count on
+  their own (the closing task stays silent); declined offers of closed
+  projects can't become service groups; work moved to a project with
+  `suppress_planning_update_mails` is reported on the old project's
+  side; merging people of another organization warns about their work
+  addresses; PATCH accepts codes like GET; creating credits accepts the
+  negative subtotal.
 - Untested risks: setting an organization's central email or phone later
   keeps people's copies; archiving an organization archives people of
   active users without warning; site domains aren't checked for
@@ -317,6 +314,11 @@ until fixed:
   `organizations change-address`, `planning external-work`).
 
 ## Decided
+
+### Round 43 (2026-12-14)
+
+- Invoices not liable to VAT round the total to 5 cents without a
+  rounding line; reports count the subtotal (left alone).
 
 ### Round 42 (2026-12-14)
 
