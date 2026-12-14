@@ -1926,7 +1926,54 @@ class CreateProjectInvoiceForm(InvoiceForm):
                     % {"services": ", ".join(service.title for service in invoiced)},
                     code="services-invoiced-already",
                 )
+            if changed := self.logbook_changed_since_loaded(sources):
+                self.add_warning(
+                    _(
+                        "Logged hours or costs of %(services)s have been changed"
+                        " since you opened the form, e.g. by someone else. The"
+                        " invoice would show the amounts of then but link the"
+                        " entries as they are now. Open the form again."
+                    )
+                    % {"services": ", ".join(service.title for service in changed)},
+                    code="logbook-changed",
+                )
         return data
+
+    def logbook_changed_since_loaded(self, sources):
+        """Services whose entries have been changed, deleted or moved onto
+        them since the form has been loaded (``created_before`` only leaves
+        out new entries)"""
+        if not sources or not (loaded_at := self.loaded_at()):
+            return []
+        ids = [str(id) for id in sources]
+        actions = LoggedAction.objects.filter(
+            Q(action="D")
+            | Q(
+                action="U",
+                changed_fields__has_any_keys=[
+                    "hours",
+                    "hours_for_invoicing",
+                    "cost",
+                    "service_id",
+                    "rendered_on",
+                    "archived_at",
+                ],
+            ),
+            table_name__in=[LoggedHours._meta.db_table, LoggedCost._meta.db_table],
+            created_at__gt=loaded_at,
+        ).filter(
+            Q(row_data__service_id__in=ids) | Q(changed_fields__service_id__in=ids)
+        )
+        changed = {
+            int(service_id)
+            for action in actions
+            for service_id in (
+                action.row_data.get("service_id"),
+                (action.changed_fields or {}).get("service_id"),
+            )
+            if service_id in ids
+        }
+        return list(self.project.services.filter(id__in=changed))
 
     def save(self):
         if self.request.GET.get("type") == "services":

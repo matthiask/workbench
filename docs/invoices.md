@@ -50,6 +50,9 @@ something to invoice are listed, "List all services of the project"
 shows the rest. A service invoiced with 0 still links its open entries,
 which writes them off. Hours logged on services without hourly rate
 warn when invoicing them as logged: set a rate to invoice them.
+Entries logged after opening the form stay for the next invoice; entries
+changed, deleted or moved onto a service meanwhile warn, open the form
+again.
 
 Lines show their third party costs, the totals the services excl. third
 party costs. If offers of the project have a discount, the discount's

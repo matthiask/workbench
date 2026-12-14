@@ -906,6 +906,35 @@ class InvoicesTest(TestCase):
         later.refresh_from_db()
         self.assertIsNone(later.archived_at)
 
+    def test_logbook_changed_since_loaded(self):
+        """Entries changed, deleted or moved onto a service after loading the
+        form would be linked as they are now, but the line shows the hours of
+        then: warn"""
+        service = factories.ServiceFactory.create(effort_type="Dev", effort_rate=100)
+        project = service.project
+        other = factories.ServiceFactory.create(project=project)
+        entry = factories.LoggedHoursFactory.create(service=service, hours=2)
+        elsewhere = factories.LoggedHoursFactory.create(service=other, hours=7)
+        self.client.force_login(project.owned_by)
+        url = project.urls["createinvoice"] + "?type=services"
+        form = self.client.get(url).context["form"]
+        data = self.services_invoice_data(
+            project,
+            selected_services=[service.pk],
+            loaded_at=form["loaded_at"].value(),
+            **{f"effort_hours_{service.pk}": "2.0", f"cost_{service.pk}": "0.00"},
+        )
+
+        for change in [
+            lambda: LoggedHours.objects.filter(pk=entry.pk).update(hours=4),
+            lambda: LoggedHours.objects.filter(pk=elsewhere.pk).update(service=service),
+            lambda: LoggedHours.objects.filter(pk=entry.pk).delete(),
+        ]:
+            with self.subTest(change=change):
+                change()
+                response = self.client.post(url, data)
+                self.assertContains(response, 'value="logbook-changed"')
+
     def test_offered_lines_respect_the_cutoff_date(self):
         """Lines invoiced as offered only take the entries up to the logbook
         cutoff date, later ones stay for the next invoice"""

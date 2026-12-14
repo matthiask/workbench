@@ -56,6 +56,10 @@ zeigt den Rest. Eine mit 0 verrechnete Leistung verknüpft trotzdem ihre
 offenen Einträge und schreibt sie so ab. Stunden auf Leistungen ohne
 Stundenansatz warnen, wenn sie wie erfasst verrechnet werden: Setze einen
 Ansatz, um sie zu verrechnen.
+Einträge, die nach dem Öffnen des Formulars erfasst wurden, bleiben für
+die nächste Rechnung; wurden Einträge inzwischen geändert, gelöscht oder
+auf eine Leistung verschoben, gibt es eine Warnung: Öffne das Formular
+erneut.
 
 Die Positionen zeigen ihre Fremdkosten, die Totale die Leistungen ohne
 Fremdkosten. Haben Offerten des Projekts einen Rabatt, führt die Hilfe
