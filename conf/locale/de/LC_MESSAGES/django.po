@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 09:13+0100\n"
+"POT-Creation-Date: 2026-12-14 13:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -617,6 +617,10 @@ msgstr "Wenn für dieses Jahr gesetzliche oder betriebliche Feiertage konfigurie
 #: workbench/awt/api.py
 msgid "Unknown user."
 msgstr "Unbekannte:r Mitarbeiter:in."
+
+#: workbench/awt/api.py
+msgid "Anonymized users have no annual working time, their absences are gone."
+msgstr "Anonymisierte Mitarbeiter:innen haben keine Jahresarbeitszeit, ihre Absenzen sind gelöscht."
 
 #: workbench/awt/api.py workbench/awt/views.py
 #, python-format

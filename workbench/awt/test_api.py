@@ -200,6 +200,26 @@ class WorkingTimeAPITest(TestCase):
         )
 
     @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS})
+    def test_anonymized_user(self):
+        """Anonymized users' #17 gets no annual working time, like the web
+        interface: their absences are gone"""
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today()
+        )
+        factories.EmploymentFactory.create(
+            user=anonymized, date_from=dt.date(2026, 1, 1)
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(
+            "/api/reports/working-time/", {"user": f"#{anonymized.pk}"}
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["msg"],
+            "Anonymized users have no annual working time, their absences are gone.",
+        )
+
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.ALWAYS})
     def test_permissions_personnel_administration(self):
         """Personnel administration sees everyone's annual working time"""
         user = factories.UserFactory.create()

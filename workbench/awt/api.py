@@ -409,6 +409,17 @@ def working_time(request, filters: Query[WorkingTimeFilter]):
             raise ValidationError([
                 {"loc": ["query", "filters", "user"], "msg": _("Unknown user.")}
             ])
+        # Like the web interface (#17 identifies them elsewhere)
+        if any(user.anonymized_on for user in users):
+            raise ValidationError([
+                {
+                    "loc": ["query", "filters", "user"],
+                    "msg": _(
+                        "Anonymized users have no annual working time,"
+                        " their absences are gone."
+                    ),
+                }
+            ])
     else:
         users = [request.user]
 
