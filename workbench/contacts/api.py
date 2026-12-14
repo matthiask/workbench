@@ -1281,7 +1281,13 @@ def person_create(
     errors.extend(_duplicates(data, allow_duplicates=allow_duplicates))
     primary_contact = request.user
     if data.primary_contact:
-        primary_contact = User.objects.by_short_name(data.primary_contact).first()
+        # People who left are fine, anonymized users are left out of selects
+        primary_contact = (
+            User.objects
+            .by_short_name(data.primary_contact)
+            .filter(anonymized_on=None)
+            .first()
+        )
         if not primary_contact:
             errors.append({
                 "loc": ["body", "data", "primary_contact"],

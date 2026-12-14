@@ -1265,6 +1265,29 @@ class ContactsAPITest(TestCase):
         organization.refresh_from_db()
         self.assertEqual(organization.primary_contact, other)
 
+    def test_create_person_anonymized_primary_contact(self):
+        """Anonymized users can't become primary contacts, those who left
+        can"""
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today(), _short_name=""
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/api/contacts/people/",
+            {
+                "given_name": "Hans",
+                "family_name": "Muster",
+                "address": "Herr",
+                "salutation": "Lieber Hans",
+                "primary_contact": f"#{anonymized.pk}",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "primary_contact"]
+        )
+
     def test_reassign_newer_deal(self):
         """The newer of the person's own project and deal wins"""
         former = factories.UserFactory.create(_short_name="old", is_active=False)
