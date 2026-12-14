@@ -236,7 +236,35 @@ project. Fine: moving a person while archiving them archives the new
 organization by the usual rule, `create_services(skip_empty=True)` is a
 test helper.
 
+Round 42 (2026-12-14, money over time, reports and lifecycle, time
+and planning, contacts and the audit log, the API and `wb`) found, open
+until fixed:
+
+- The working time API returns anonymized users' annual working time
+  (`?user=#17`), the web view leaves them out.
+- The report and planning filters (`filter_users()`) refuse `#17`,
+  which the same reports output for anonymized users.
+- Closing a project through the API leaves the sent offers it declines
+  out of `settled_offers` (also `wb projects update --close`, the docs).
+- The Gantt chart's "Start" and "End" columns both hold the range.
+- Creating a person from an organization's page (`?organization=`)
+  doesn't unarchive it, and choosing another organization there archives
+  the preselected one.
+- A failing mail stops the unsent projected invoices reminders and the
+  coffee invitations for the recipients after it.
+- Decided: reopening or accepting a declined deal warns `counted-on-own`
+  like linking, and so does moving an open deal off a project whose
+  offers then count on their own; offers on closed projects can't be put
+  back to offered or in preparation; the API accepts a credit's subtotal
+  as read (negative).
+
 ## Decided
+
+### Round 42 (2026-12-14)
+
+- Merging a recent duplicate which brings nothing (no details, notes,
+  groups or people) doesn't count as use of the contact kept: it may
+  still be archived as unused (left alone).
 
 ### Untested risks of round 41 (2026-12-14)
 
