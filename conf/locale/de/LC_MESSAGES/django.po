@@ -5286,8 +5286,8 @@ msgstr "Das Schliessen des Projekts lehnt diese versandten Offerten ohne Antwort
 
 #: workbench/projects/forms.py
 #, python-format
-msgid "Closing the project declines these deals, none of their offers is pursued anymore: %(deals)s."
-msgstr "Das Schliessen des Projekts lehnt diese Geschäfte ab, keine ihrer Offerten wird mehr verfolgt: %(deals)s."
+msgid "Closing the project declines its open deals: %(deals)s."
+msgstr "Das Schliessen des Projekts lehnt seine offenen Geschäfte ab: %(deals)s."
 
 #: workbench/projects/forms.py
 #, python-format

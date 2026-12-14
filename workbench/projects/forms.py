@@ -673,10 +673,7 @@ class ProjectForm(ModelForm):
             )
         if deals:
             self.add_warning(
-                _(
-                    "Closing the project declines these deals, none of their"
-                    " offers is pursued anymore: %(deals)s."
-                )
+                _("Closing the project declines its open deals: %(deals)s.")
                 % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
                 code="deals-declined",
             )
