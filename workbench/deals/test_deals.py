@@ -100,8 +100,9 @@ class DealsTest(TestCase):
 
     def test_status_counted_on_own(self):
         """Reopening or accepting a declined deal of a project whose accepted
-        offers count on their own warns like linking it, and so does moving
-        an open deal off a project whose offers then count on their own"""
+        offers count on their own warns like linking it, and so do declining
+        an open deal (also by closing the project) and moving it off a
+        project whose offers then count on their own"""
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project)
         factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
@@ -134,6 +135,23 @@ class DealsTest(TestCase):
             {WarningsForm.ignore_warnings_id: "counted-on-own"},
         )
         self.assertRedirects(response, deal.urls["detail"])
+
+        # Declined, the offers waiting for the open deal count on their own,
+        # also when closing the project declines it
+        lost = factories.ClosingTypeFactory.create(represents_a_win=False)
+        response = self.client.post(
+            deal.urls["set_status"] + f"?status={Deal.DECLINED}",
+            {"closed_on": dt.date.today().isoformat(), "closing_type": lost.pk},
+        )
+        self.assertContains(response, 'value="counted-on-own"')
+        response = self.client.post(
+            project.urls["update"],
+            loaded_form_data(
+                self.client.get(project.urls["update"]),
+                closed_on=dt.date.today().isoformat(),
+            ),
+        )
+        self.assertIn("counted-on-own", response.context["form"].warnings)
 
         # Moved off the project, the offers count on their own again
         deal.refresh_from_db()

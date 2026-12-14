@@ -188,13 +188,18 @@ def _initial_from_query(request):
     return {}
 
 
-def counted_on_own(project, *, exclude):
+def counted_on_own(project, *, exclude=None, without_open=False):
     """Whether the accepted deals report counts the project's accepted offers
     beyond its deals or its invoiced maintenance without deal on their own
-    (``deals/reporting.py``), not counting the deal ``exclude``"""
+    (``deals/reporting.py``), not counting the deal ``exclude`` nor, with
+    ``without_open``, the open deals (e.g. closing declines them)"""
     from workbench.invoices.models import Invoice
 
-    deals = project.deals.exclude(pk=exclude.pk)
+    deals = project.deals.all()
+    if exclude is not None:
+        deals = deals.exclude(pk=exclude.pk)
+    if without_open:
+        deals = deals.exclude(status=Deal.OPEN)
     if deals.filter(status=Deal.OPEN).exists():
         return False  # The offers wait for the open deal
     offers = list(
@@ -214,6 +219,22 @@ def counted_on_own(project, *, exclude):
         and not deals.filter(status=Deal.ACCEPTED).exists()
         and Invoice.objects.invoiced().filter(project=project).exists()
     )
+
+
+def waiting_counted_on_own_warning(form, project, **kwargs):
+    """Moving or declining open deals: the project's accepted offers or
+    invoiced maintenance waiting for them count on their own"""
+    if counted_on_own(project, **kwargs):
+        form.add_warning(
+            _(
+                "The accepted deals report counts the accepted offers or"
+                " the invoiced maintenance of %(project)s on their own"
+                " without this open deal: they enter their months, also"
+                " past ones."
+            )
+            % {"project": project.code},
+            code="counted-on-own",
+        )
 
 
 def counted_on_own_warning(form, project, *, reopened=False):
@@ -447,21 +468,11 @@ class DealForm(ModelForm):
         if "project" not in self.changed_data:
             return
         # The previous project's offers waited for this open deal
-        if (
-            self.instance.status == Deal.OPEN
-            and self.instance.project_id
-            and (previous := Project.objects.get(pk=self.instance.project_id))
-            and counted_on_own(previous, exclude=self.instance)
-        ):
-            self.add_warning(
-                _(
-                    "The accepted deals report counts the accepted offers or"
-                    " the invoiced maintenance of %(project)s on their own"
-                    " without this open deal: they enter their months, also"
-                    " past ones."
-                )
-                % {"project": previous.code},
-                code="counted-on-own",
+        if self.instance.status == Deal.OPEN and self.instance.project_id:
+            waiting_counted_on_own_warning(
+                self,
+                Project.objects.get(pk=self.instance.project_id),
+                exclude=self.instance,
             )
         if not (project := data.get("project")):
             return
@@ -642,6 +653,12 @@ class SetStatusForm(ModelForm):
             and (project := self.instance.project)
         ):
             counted_on_own_warning(self, project, reopened=True)
+        if (
+            data["status"] == Deal.DECLINED
+            and self.status_before == Deal.OPEN
+            and (project := self.instance.project)
+        ):
+            waiting_counted_on_own_warning(self, project, exclude=self.instance)
         if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
             self.add_warning(
                 _(

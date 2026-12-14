@@ -677,6 +677,9 @@ class ProjectForm(ModelForm):
                 % {"deals": ", ".join(f"{deal.code} {deal.title}" for deal in deals)},
                 code="deals-declined",
             )
+            from workbench.deals.forms import waiting_counted_on_own_warning
+
+            waiting_counted_on_own_warning(self, self.instance, without_open=True)
         from workbench.reporting.key_data import projected_gross_margin
 
         # Like the key data: projections not invoiced yet, also overdue ones

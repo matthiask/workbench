@@ -59,7 +59,8 @@ beim Verbinden eines Geschäfts mit einem Projekt, dessen akzeptierte
 Offerten oder verrechnete Wartung separat zählen (sie verlassen ihre
 Monate, auch vergangene), beim Wiedereröffnen oder Akzeptieren eines
 abgelehnten Geschäfts eines solchen Projekts und beim Verschieben eines
-offenen Geschäfts weg von einem Projekt, dessen Offerten dann separat
+offenen Geschäfts weg von einem Projekt oder beim Ablehnen (auch durch
+das Schliessen des Projekts von Hand), wenn dessen Offerten dann separat
 zählen (sie kommen in ihre Monate). Das Projekt zeigt seine Geschäfte im
 Kopf der Seite.
 
