@@ -127,9 +127,10 @@ class PlanningXLSXDocument:
             service_type_id = work_info.get("service_type_id")
             service_type_info = service_types.get(service_type_id, {})
             service_type_title = service_type_info.get("title", "")
-            service_type_color = service_type_info.get(
+            # The milestone's color wins, like in the planning; default blue
+            service_type_color = work_info.get("color") or service_type_info.get(
                 "color", "#3498db"
-            )  # Default blue
+            )
 
             # Remove # from color if present, colors may have three digits
             service_type_color = service_type_color.removeprefix("#")
