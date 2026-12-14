@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:40+0100\n"
+"POT-Creation-Date: 2026-12-14 15:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1706,6 +1706,11 @@ msgid "%(keep)s doesn't belong to the organization of %(duplicate)s. The %(relat
 msgstr "%(keep)s gehört nicht zur Organisation von %(duplicate)s. Die %(related)s von %(duplicate)s brauchen einen neuen Kontakt, wenn ihr Kunde oder Kontakt geändert wird."
 
 #: workbench/contacts/merge.py
+#, python-format
+msgid "The work addresses of %(duplicate)s become addresses of %(organization)s, e.g. proposed for its invoices: %(addresses)s. Delete or change them before merging if they don't belong there."
+msgstr "Die Geschäftsadressen von %(duplicate)s werden zu Adressen von %(organization)s und z.B. für deren Rechnungen vorgeschlagen: %(addresses)s. Lösche oder ändere sie vor dem Zusammenführen, falls sie nicht dorthin gehören."
+
+#: workbench/contacts/merge.py
 msgid "An organization cannot be merged with itself."
 msgstr "Eine Organisation kann nicht mit sich selbst zusammengeführt werden."
 
@@ -2343,6 +2348,11 @@ msgstr "Dieses Geschäft ist schon geschlossen. Ich gehe davon aus, dass Du weis
 
 #: workbench/deals/forms.py
 #, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this open deal: they enter their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses offene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
+
+#: workbench/deals/forms.py
+#, python-format
 msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. With this deal reopened or accepted, they count with it instead and leave their months, also past ones."
 msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Mit diesem Geschäft wiedereröffnet oder akzeptiert zählen sie stattdessen mit ihm und verlassen ihre Monate, auch vergangene."
 
@@ -2405,11 +2415,6 @@ msgstr "Wer Owner ist, muss zum Geschäft beitragen."
 #: workbench/deals/forms.py
 msgid "This deal has been accepted, the accepted deals report counts its values and contributions, also in past months. Change them only to correct them."
 msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt seine Werte und Beiträge, auch in vergangenen Monaten. Ändere sie nur, um sie zu korrigieren."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this open deal: they enter their months, also past ones."
-msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses offene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 msgid "Internal projects can't be linked to deals."

@@ -1314,6 +1314,28 @@ class ContactsTest(TestCase):
         )
         self.assertEqual([code for _message, code in warnings], ["other-organization"])
 
+    def test_merge_warnings_work_addresses(self):
+        """Work addresses of someone of another organization would become
+        addresses of the organization of the person kept (e.g. its billing
+        address), private ones don't"""
+        duplicate = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        keep = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        factories.PostalAddressFactory.create(person=duplicate, type="Home")
+        self.assertEqual(
+            merge_warnings(duplicate=duplicate, keep=keep, user=keep.primary_contact),
+            [],
+        )
+
+        factories.PostalAddressFactory.create(person=duplicate, type="work")
+        warnings = merge_warnings(
+            duplicate=duplicate, keep=keep, user=keep.primary_contact
+        )
+        self.assertEqual([code for _message, code in warnings], ["work-addresses"])
+
     def test_merge_into_archived_person(self):
         """The person kept is only archived if both were archived"""
         for duplicate_archived, archived in [(False, False), (True, True)]:

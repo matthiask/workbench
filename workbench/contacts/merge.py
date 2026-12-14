@@ -72,10 +72,9 @@ def merge_warnings(*, duplicate, keep, user):
     """``(message, code)`` of things to confirm before merging"""
     if duplicate.organization_id == keep.organization_id:
         return []
-    if not (related := contact_of(duplicate, user=user)):
-        return []
-    return [
-        (
+    warnings = []
+    if related := contact_of(duplicate, user=user):
+        warnings.append((
             _(
                 "%(keep)s doesn't belong to the organization of %(duplicate)s."
                 " The %(related)s of %(duplicate)s will need a new contact when"
@@ -83,8 +82,34 @@ def merge_warnings(*, duplicate, keep, user):
             )
             % {"keep": keep, "duplicate": duplicate, "related": ", ".join(related)},
             "other-organization",
-        )
-    ]
+        ))
+    # Moved work addresses become addresses of the other organization, e.g.
+    # proposed for its invoices (details the person kept has are dropped)
+    if keep.organization and not keep.organization.is_private_person:
+        existing = _detail_keys(keep.postaladdresses.all(), ADDRESS_FIELDS)
+        if addresses := [
+            address
+            for address in duplicate.postaladdresses.all()
+            if not address.is_private
+            and _detail_keys([address], ADDRESS_FIELDS).pop() not in existing
+        ]:
+            warnings.append((
+                _(
+                    "The work addresses of %(duplicate)s become addresses of"
+                    " %(organization)s, e.g. proposed for its invoices:"
+                    " %(addresses)s. Delete or change them before merging if"
+                    " they don't belong there."
+                )
+                % {
+                    "duplicate": duplicate,
+                    "organization": keep.organization,
+                    "addresses": "; ".join(
+                        ", ".join(address.address_lines()) for address in addresses
+                    ),
+                },
+                "work-addresses",
+            ))
+    return warnings
 
 
 def _take_primary_contact(*, duplicate, keep):
