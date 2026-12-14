@@ -322,6 +322,19 @@ class TimestampQuerySet(models.QuerySet):
             if entry.logged_hours and entry.logged_hours.rendered_on != day
         )
 
+        # The START of such hours belongs to them, too
+        by_time = sorted(entries, key=lambda entry: entry.created_at)
+        starts_elsewhen = {
+            start.id
+            for start, stop in itertools.pairwise(by_time)
+            if start.id is not None
+            and start.type == start.START
+            and not start.logged_hours
+            and not start.logged_break
+            and stop.logged_hours
+            and stop.logged_hours.rendered_on != day
+        }
+
         # Prefer the ends_at timestamp of breaks to the created_at value. The
         # created_at value of automatically created timestamps may be too
         # recent.
@@ -329,7 +342,8 @@ class TimestampQuerySet(models.QuerySet):
             (
                 entry
                 for entry in entries
-                if (
+                if entry.id not in starts_elsewhen
+                and (
                     not entry.logged_break
                     or timezone.localdate(entry.logged_break.starts_at) == day
                 )

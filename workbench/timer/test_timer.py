@@ -471,6 +471,33 @@ class TimestampsTest(TestCase):
         self.assertIsNone(slices[0].get("starts_at"))
         self.assertEqual(slices[0].elapsed_hours, 0)
 
+    def test_start_of_hours_logged_for_the_evening_before(self):
+        """The START of work after midnight logged for the evening before
+        belongs to it, it doesn't start the next morning's first slice"""
+        user = factories.UserFactory.create()
+        today = localtime(timezone.now()).replace(
+            hour=0, minute=10, second=0, microsecond=0
+        )
+        hours = factories.LoggedHoursFactory.create(
+            rendered_by=user,
+            rendered_on=today.date() - dt.timedelta(days=1),
+            hours=1,
+        )
+        user.timestamp_set.create(type=Timestamp.START, created_at=today)
+        night = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=today.replace(hour=1), logged_hours=hours
+        )
+        morning = user.timestamp_set.create(
+            type=Timestamp.STOP, created_at=today.replace(hour=9)
+        )
+
+        slices = Timestamp.objects.slices(user, day=today.date())
+        self.assertEqual(
+            [s.get("timestamp_id") for s in slices], [morning.pk, night.pk]
+        )
+        self.assertIsNone(slices[0].get("starts_at"))
+        self.assertEqual(slices[0].elapsed_hours, 0)
+
     def test_day_total_without_hours_moved_to_another_day(self):
         """A timestamp linked to hours moved to another day shows on both
         days, but the hours only count on the day they were rendered on"""

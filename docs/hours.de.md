@@ -119,7 +119,8 @@ Zeitmarke erfassten.
 An einem anderen Tag für diesen Tag erfasste Stunden stehen am Ende, ohne
 Zeiten, wie Zeitmarken, deren Pause auf einen anderen Tag verschoben wurde,
 und solche von Stunden für einen anderen Tag, z.B. nach Mitternacht für
-den Abend davor erfasst. Mit den Pfeilen siehst du frühere Tage. Workbench erinnert dich,
+den Abend davor erfasst (ihr Start fällt weg, der nächste Abschnitt
+beginnt nicht dort). Mit den Pfeilen siehst du frühere Tage. Workbench erinnert dich,
 wenn viele Zeitmarken der laufenden Woche noch nicht erfasst sind.
 
 ## Pausen
