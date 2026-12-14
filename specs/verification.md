@@ -224,40 +224,41 @@ linking a deal to a project whose accepted offers or maintenance count
 on their own warns again (`counted-on-own`), the clean-up's "Old
 projects" stay on the page only (docs corrected).
 
-Untested risks and questions of round 41, open:
+The untested risks of round 41 have been tested (2026-12-14): fixed were
+breaks not accepting their times as output (datetimes on the break's
+day now), hidden sickness descriptions emptied when sent back as read
+(`""`), the Gantt chart ignoring milestone colors, and the
+`deals-declined` warning claiming no offer is pursued. Pinned by tests:
+cancelling a down payment deducted by a sent invoice, `paid-in-past`,
+`invoiced-in-past` and due dates when sending, the tax rate warnings by
+service period, negative subtotals and discounts of invoices without
+project. Fine: moving a person while archiving them archives the new
+organization by the usual rule, `create_services(skip_empty=True)` is a
+test helper.
 
-- Tests to add: cancelling a down payment deducted by a sent final
-  invoice (works, untested), the settle dialog's paid-in-past warning,
-  `SendInvoiceForm`'s `invoiced-in-past` and due date errors, the tax rate
-  warnings by service period, `CreatePersonInvoiceForm`'s negative
-  subtotal and discount errors; `create_services(skip_empty=True)` is only
-  used by a test helper.
-- Breaks: the API outputs `starts_at`/`ends_at` as datetimes but accepts
-  times, sending them back fails (`time_parsing`).
-- `PUT /api/offers/{id}/` validates with `full_clean()` and
-  `_build_services()`, not `OfferForm`, and takes no `ignore_warnings`:
-  are the service form's warnings skipped there?
-- Sickness absences entered for a colleague: the author may change them
-  the same day but doesn't see the description, sending back the `""`
-  read would empty it (not verified).
-- The Gantt chart colors planned work by service type only, the planning
-  uses the milestone's color first.
-- Moving a person to a new organization while archiving them may archive
-  the new organization (`update_organization_archival()`), rare.
-- Decisions to ask: turning `applies_to_organizations` off drops the
-  memberships of organizations without people for good; organization
-  forms offer groups which don't apply to organizations; frozen paid
-  invoices can only be corrected with a credit (undocumented); the
-  accepted deals report credits the current owners of offers and
-  maintenance projects (only the current project type is documented);
-  the `deals-declined` warning says "none of their offers is pursued
-  anymore", also with accepted offers; milestones of closed projects can
-  still move into the future (planned work can't); the API outputs
-  `service`/`offer` as titles or codes but takes IDs under the same keys,
-  deals' `values`/`contributions` as lists but takes dicts, services'
-  `effort_rate`/`service_hours` but takes `hourly_rate`/`hours`.
+Open question: creating and replacing offers with services through the
+API (`POST /api/projects/{id}/offers/`, `PUT /api/offers/{id}/`) uses
+its own rules (`_apply_service()`), not `ServiceForm`: its warnings
+(`unspecific-service`, descriptions which are only a URL) aren't
+checked there, the response lists only its own non-blocking warnings.
 
 ## Decided
+
+### Untested risks of round 41 (2026-12-14)
+
+- Turning off `applies_to_organizations` drops the memberships of
+  organizations without people: left alone, such organizations are
+  archived when unused anyway.
+- Paid invoices in frozen months can only be corrected with a credit: it
+  has never been needed, not documented.
+- The accepted deals report credits the current owners: changing data
+  changes past months, attribution isn't what matters most (left alone).
+- The API's `service`/`offer` keys are titles or codes in the output but
+  IDs in the input (deals' `values`/`contributions`, services' rate and
+  hours names differ too): inconsistent, left alone for now; sending
+  them back fails loudly, renaming breaks clients.
+- Milestones of closed projects can move into the future (planned work
+  can't): harmless, left alone.
 
 ### Round 41 (2026-12-14)
 
