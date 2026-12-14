@@ -268,34 +268,29 @@ the recurring invoices mail language (the tasks activate
 `PDF_LANGUAGE`).
 
 Round 43 (2026-12-14, money over time, reports and lifecycle, time
-and planning, contacts and the audit log, the API and `wb`) found, open
-until fixed:
+and planning, contacts and the audit log, the API and `wb`) fixed its
+verified bugs: the audit trigger stored the excluded columns of updates
+(users' password hashes and timer tokens, removed from the stored rows
+too), services invoices linked entries changed, deleted or moved since
+loading the form (warning `logbook-changed`), the timer's START of hours
+logged after midnight for the evening before started the next morning's
+slice, the expenses error was a tuple, offers created through the API
+rounded hours and amounts, `/api/projects/stats/` queried per project,
+`docs/metrics.md` named `third_party_costs` and the clean-up's features
+wrongly. Decided and done: declining an open deal by hand or by closing
+the project by hand warns `counted-on-own`, offers of closed projects
+can't become service groups, work moved to a project without planning
+mails is reported on the old project, merging people of another
+organization warns about their work addresses (`work-addresses`), PATCH
+of projects, offers and deals, replacing offers, a deal's status and
+postponing reminders accept codes, creating credits accepts the negative
+subtotal.
 
-- The audit trigger stores the excluded columns in `row_data` of
-  updates (`tools/audit.sql`, `hstore(OLD.*)` without `- excluded_cols`):
-  users' password hashes and timer tokens are kept forever (`KEPT`) and
-  shown in the admin. Existing rows need cleaning (large table on
-  workbench-fhag).
-- Services invoices link and archive the entries as they are when saving,
-  but keep the hours shown when loading: entries corrected, deleted or
-  moved onto the service meanwhile are written off or invoiced without
-  hours behind them (`line_overrides()`, `create_services()`).
-- The timer keeps the START of work after midnight logged for the evening
-  before, and merges it with the next morning's STOP (`slices()`).
-- The logbook's expenses error is a tuple, shown as `('…',)`.
-- Creating and replacing offers through the API rounds hours and costs
-  (`_decimal()`) instead of refusing them like `/api/services/`.
-- `/api/projects/stats/` runs about 13 queries per project.
-- `docs/metrics.md` names `third_party_costs` (now
-  `third_party_costs_components()`) and the clean-up's features wrongly.
-- Decided, to do: declining an open deal by hand and closing by hand
-  warn `counted-on-own` when waiting offers or maintenance then count on
-  their own (the closing task stays silent); declined offers of closed
-  projects can't become service groups; work moved to a project with
-  `suppress_planning_update_mails` is reported on the old project's
-  side; merging people of another organization warns about their work
-  addresses; PATCH accepts codes like GET; creating credits accepts the
-  negative subtotal.
+Open from round 43:
+
+- Routes nested under a project (`/projects/{id}/offers/`, `…/offers/
+  context/`, `…/offers/renumber/`, `…/planning/…`) only accept IDs, not
+  codes.
 - Untested risks: setting an organization's central email or phone later
   keeps people's copies; archiving an organization archives people of
   active users without warning; site domains aren't checked for
