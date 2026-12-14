@@ -1496,6 +1496,11 @@ class InvoicesAPITest(TestCase):
         response = patch(credit, {"subtotal": "150.00"})
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["total_excl_tax"], "-150.00")
+        # Credits' subtotals are output negative and accepted like that too
+        self.assertEqual(response.json()["subtotal"], "-150.00")
+        response = patch(credit, {"subtotal": "-120.00"})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["subtotal"], "-120.00")
 
         response = patch(invoice, {"status": "canceled"})
         self.assertEqual(response.status_code, 422)

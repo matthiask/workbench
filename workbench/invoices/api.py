@@ -790,8 +790,9 @@ class InvoicePatch(InputSchema):
     postal_address: str | None = None
     subtotal: Decimal | None = Field(
         default=None,
-        description="Fixed amount, down payment and credit invoices (credits as"
-        " a positive amount), calculated from the services otherwise.",
+        description="Fixed amount, down payment and credit invoices (credits"
+        " positive or negative, as output), calculated from the services"
+        " otherwise.",
     )
     third_party_costs: Decimal | None = Field(
         default=None, description="Fixed amount and down payment invoices."
@@ -841,6 +842,12 @@ def invoice_update(
             "status": api_key("invoice_status"),
             "tax_rate": lambda value: Decimal(value).quantize(Z2),
             "down_payments": "apply_down_payment",
+            # Credits are output negative, the form takes them positive
+            **(
+                {"subtotal": lambda value: abs(Decimal(value))}
+                if invoice.type == Invoice.CREDIT
+                else {}
+            ),
         },
     )
 

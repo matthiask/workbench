@@ -439,7 +439,8 @@ DATE = click.DateTime(formats=["%Y-%m-%d"])
 @click.option(
     "--subtotal",
     type=NUMBER,
-    help="Fixed amount, down payment and credit invoices, excl. tax.",
+    help="Fixed amount, down payment and credit invoices, excl. tax (credits"
+    " positive or negative, as shown).",
 )
 @click.option("--third-party-costs", type=NUMBER)
 @click.option("--discount", type=NUMBER, help="Amount excl. tax.")
