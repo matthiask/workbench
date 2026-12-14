@@ -299,7 +299,7 @@ def _echo_saved_project(data, *, dry_run, as_json):
         ],
         url=data["url"],
     )
-    # Offers in preparation discarded or declined by closing the project
+    # Offers discarded or declined by closing the project
     for offer in data.get("settled_offers", ()):
         click.echo(f"{offer['status_label']}: {offer['code']} {offer['title']}")
     if dry_run:
@@ -390,7 +390,8 @@ def update_project(
 ):
     """Change, close or reopen a project, only the given fields
 
-    Closing a project discards its offers in preparation. Fields of features
+    Closing a project discards its offers in preparation and declines sent
+    offers nobody answered. Fields of features
     you don't have (campaigns, cost centers, flat rates) can't be changed."""
     if sum(map(bool, [close, closed_on, reopen])) > 1:
         terminate("Use only one of --close, --closed-on and --reopen.")

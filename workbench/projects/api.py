@@ -1126,8 +1126,9 @@ class SettledOfferOut(Schema):
 
 class ProjectUpdateOut(ProjectDetail):
     settled_offers: list[SettledOfferOut] = Field(
-        description="Offers in preparation which closing the project just"
-        " discarded, or declined if they have been sent before."
+        description="Offers which closing the project just settled: those in"
+        " preparation discarded, or declined if they have been sent before,"
+        " and sent offers nobody answered declined."
     )
 
 
@@ -1154,22 +1155,27 @@ def project_update(
     """Change or close a project, validated like in the web interface
 
     Closing a project discards its offers in preparation (or declines them
-    if they have been sent before), ``settled_offers`` lists them. Warnings
+    if they have been sent before) and declines sent offers nobody answered,
+    ``settled_offers`` lists them. Warnings
     of the web interface are errors here unless ignored by their code;
     nothing is saved if anything is invalid or with ``dry_run``."""
     project = get_object_or_404(Project, pk=project_id)
-    in_preparation = list(
-        project.offers.filter(status=Offer.IN_PREPARATION).values_list("pk", flat=True)
+    # Closing settles them (settle_offers())
+    unsettled = dict(
+        project.offers.filter(
+            status__in=[Offer.IN_PREPARATION, Offer.OFFERED]
+        ).values_list("pk", "status")
     )
 
     def out(project):
-        settled = (
-            project.offers
-            .filter(pk__in=in_preparation)
-            .exclude(status=Offer.IN_PREPARATION)
+        settled = [
+            offer
+            for offer in project.offers
+            .filter(pk__in=unsettled)
             .select_related("project", "owned_by")
             .order_by("pk")
-        )
+            if offer.status != unsettled[offer.pk]
+        ]
         return project_detail_out(project, request) | {
             "settled_offers": [settled_offer_out(offer, request) for offer in settled]
         }

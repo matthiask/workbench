@@ -86,7 +86,7 @@ Declining or discarding an offer asks whether to delete its planned work
 after the current week; kept planned work stays, later changes don't ask
 again. Closing a project discards its offers in
 preparation and declines those sent before; those accepted before are
-accepted again.
+accepted again. Sent offers nobody answered are declined too.
 
 **Work completed on** ends logging on the offer's services.
 

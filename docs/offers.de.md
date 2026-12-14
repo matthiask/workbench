@@ -96,6 +96,7 @@ geplante Arbeit nach der laufenden Woche gelöscht werden soll; behaltene
 geplante Arbeit bleibt, spätere Änderungen fragen nicht mehr. Beim
 Schliessen eines Projekts werden Offerten in Vorbereitung verworfen und
 schon versandte abgelehnt; schon akzeptierte sind wieder akzeptiert.
+Versandte Offerten ohne Antwort werden auch abgelehnt.
 
 **Arbeit abgeschlossen am** beendet die Erfassung auf den Leistungen der
 Offerte.

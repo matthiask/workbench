@@ -1758,7 +1758,8 @@ class ProjectsAPITest(TestCase):
 
     def test_close_settles_offers(self):
         """Closing reports the offers in preparation it discarded or declined
-        (the web interface shows messages)"""
+        and the sent offers nobody answered it declined (the web interface
+        shows messages)"""
         project = factories.ProjectFactory.create()
         draft = factories.OfferFactory.create(project=project, title="Draft")
         sent = factories.OfferFactory.create(
@@ -1767,10 +1768,16 @@ class ProjectsAPITest(TestCase):
         factories.OfferFactory.create(
             project=project, title="Accepted", status=Offer.ACCEPTED
         )
+        unanswered = factories.OfferFactory.create(
+            project=project,
+            title="Unanswered",
+            status=Offer.OFFERED,
+            offered_on=dt.date.today(),
+        )
         self.client.force_login(project.owned_by)
 
         response = self.client.patch(
-            f"/api/projects/{project.pk}/?dry_run=true",
+            f"/api/projects/{project.pk}/?dry_run=true&ignore_warnings=offers-declined",
             {"closed_on": dt.date.today().isoformat()},
             content_type="application/json",
         )
@@ -1780,7 +1787,11 @@ class ProjectsAPITest(TestCase):
                 (offer["id"], offer["status"])
                 for offer in response.json()["settled_offers"]
             ],
-            [(draft.pk, "discarded"), (sent.pk, "declined")],
+            [
+                (draft.pk, "discarded"),
+                (sent.pk, "declined"),
+                (unanswered.pk, "declined"),
+            ],
         )
 
         response = self.client.patch(

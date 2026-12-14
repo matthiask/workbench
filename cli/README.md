@@ -126,8 +126,10 @@ Projects are changed field by field, closed and reopened the same way:
     wb projects update 1234 --close --dry-run
     wb projects update 1234 --reopen
 
-Closing a project discards its offers in preparation; if they have planned
-work, decide with `--delete-planned-work` or `--keep-planned-work`.
+Closing a project discards its offers in preparation and declines sent
+offers nobody answered (`--ignore-warning offers-declined`), printing them;
+if they have planned work, decide with `--delete-planned-work` or
+`--keep-planned-work`.
 
 All fields of the project form can be changed, `--no-...` empties them. A
 flat rate overwrites the rates of the services which haven't been invoiced
