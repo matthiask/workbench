@@ -350,7 +350,7 @@ Sorted by `delta` descending (closed-filter: by `closed_on` descending).
 | Sold, Logbook, Invoiced, Discount, Third party costs, hours, … | same keys | plain sum of the per-project values |
 | Work not invoiced | `delta_positive` | Σ `delta` of projects with `delta > 0` |
 | Accruals | `delta_negative` | Σ `delta` of projects with `delta < 0` (negative number) |
-| Thereof planned (tooltip "Covered by projected gross margin which has not been invoiced yet (approximation)") | `delta_planned` | Σ over projects with `delta > 0` of `planned = max(min(delta, P, P − I), 0)`, `P` = `projected_gross_margin` (all projections, open projects only), `I` = invoiced gross margin from `gross_margin_components()["invoiced"]` = SENT/PAID invoices with `invoiced_on <= cutoff` − `max(third party costs on those invoices, logged third party costs with rendered_on <= cutoff)` (`gross_margin_components(invoiced_until=cutoff)`) (`workbench/reporting/squeeze.py:third_party_costs`). |
+| Thereof planned (tooltip "Covered by projected gross margin which has not been invoiced yet (approximation)") | `delta_planned` | Σ over projects with `delta > 0` of `planned = max(min(delta, P, P − I), 0)`, `P` = `projected_gross_margin` (all projections, open projects only), `I` = invoiced gross margin from `gross_margin_components()["invoiced"]` = SENT/PAID invoices with `invoiced_on <= cutoff` − `max(invoiced third party costs, logged third party costs with rendered_on <= cutoff)`, invoiced = max(Σ of down payments, Σ of the other invoices) (`gross_margin_components(invoiced_until=cutoff)`, `workbench/reporting/squeeze.py:third_party_costs_components`). |
 | Thereof beyond offers (tooltip "Logged beyond the accepted offers and the invoiced total, e.g. hours over the offer and discounts") | `delta_beyond_offer` | Σ over projects with `delta > 0` **and accepted offers or budget transfers** of `min(max(logbook − max(sold, invoiced + transferred), 0), delta − planned)`: the rest not covered by planned invoicing which was logged beyond the offers. Projects without accepted offers and without budget transfers contribute nothing; a project whose whole offer was transferred away (sold 0) counts all its work not invoiced. |
 
 The two "thereof" figures don't overlap: planned invoicing comes first because it may cover additional work which has been agreed, "beyond offers" is taken from the rest. Together they are at most `delta_positive`.
@@ -634,7 +634,7 @@ summaries to everyone who sees squeeze, also without the deals feature
   be linked to fixed amount invoices and adding both would double count.
 
 Code: `workbench/reporting/squeeze.py:squeeze_data`, `:outreach`, `:build_xlsx`,
-`:gross_margin_components`, `:hours_components`, `:third_party_costs`,
+`:gross_margin_components`, `:hours_components`, `:third_party_costs_components`,
 `:relevant_hours`, `:working_days_estimation`;
 `workbench/reporting/views.py:squeeze_view`;
 `workbench/templates/reporting/squeeze.html`;
@@ -688,7 +688,7 @@ happens outside of the accepted offers" (modal text).
 
 Squeeze uses the same overall rate; it has no accepted-offers rate.
 
-Code: `workbench/reporting/squeeze.py:project_gross_margin`;
+Code: `workbench/reporting/squeeze.py:project_gross_margin` (`:projects_gross_margin` for several projects, e.g. the API's project stats);
 `workbench/projects/views.py:ProjectProfitabilityView`, `:ProjectDetailView`;
 `workbench/templates/projects/project_profitability.html`;
 `workbench/projects/api.py:project_stats`; also used by
@@ -1041,7 +1041,7 @@ Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 
 Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. Mondays, active users with recommendations get them by mail (`send_cleanup_mails()`, fairy tasks), without the old projects, which have their own mail; the people with BOOKKEEPING (else the admins) also get those of inactive users. A failing mail doesn't stop the others (the task fails afterwards). `workbench/cleanup.py`
 Answers: what to settle next, with the action settling it.
 
-Sections need the feature of the viewer and of the user (CONTROLLING unless noted); projects of people who left go to "inactive users". In this order:
+Sections need the feature of the viewer and of the user (CONTROLLING unless noted: provisional planned work PLANNING, deals DEALS, unconfirmed paid leave PERSONNEL_ADMINISTRATION and not for everyone, ready to close and old projects none); projects of people who left go to "inactive users". In this order:
 
 | Section | Computation |
 |---|---|
