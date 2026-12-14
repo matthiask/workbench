@@ -640,16 +640,23 @@ def changes_mails():
     since = until - dt.timedelta(days=7)
     # The texts of the changes are in the recipient's language
     languages = sorted(set(User.objects.active().values_list("language", flat=True)))
+    error = None
     for language in languages:
         with override(language):
-            _send_changes_mails(
+            failed = _send_changes_mails(
                 changes(since=since, until=until),
                 absence_changes(since=since, until=until),
                 language=language,
             )
+            error = error or failed
+    if error:
+        raise error
 
 
 def _send_changes_mails(c, a, *, language):
+    """Mail the changes, a failing mail doesn't stop the others: returns
+    the first error"""
+    error = None
     for user in sorted(set(c) | set(a)):
         if not user.is_active or user.language != language:
             continue
@@ -676,4 +683,9 @@ def _send_changes_mails(c, a, *, language):
             to=[user.email],
             reply_to=by or [user.email],
         )
-        mail.send()
+        try:
+            mail.send()
+        except Exception as exc:  # noqa: BLE001
+            # Mail the others, fail afterwards
+            error = error or exc
+    return error

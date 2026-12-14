@@ -1,6 +1,8 @@
 import datetime as dt
+from unittest import mock
 
 from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.utils import timezone
 from django.utils.translation import deactivate_all
@@ -185,6 +187,38 @@ class ChangesTest(TestCase):
                 "18.10.2021 - 24.10.2021, 01.11.2021 - 07.11.2021",
             ),
         )
+
+    @travel("2021-10-18")
+    def test_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent, also not
+        those in other languages"""
+        self.set_current_user()
+        for language in ["en", "de"]:
+            factories.PlannedWorkFactory.create(
+                user=factories.UserFactory.create(language=language),
+                weeks=[in_days(7)],
+            )
+        self.into_last_week()
+        updates.changes_mails()
+        count = len(mail.outbox)
+        self.assertGreater(count, 2)
+
+        mail.outbox = []
+        send = EmailMessage.send
+        failed = []
+
+        def fail_once(message, *args, **kwargs):
+            if not failed:
+                failed.append(message.to)
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_once),
+            self.assertRaises(OSError),
+        ):
+            updates.changes_mails()
+        self.assertEqual(len(mail.outbox), count - 1)
 
     @travel("2021-10-18")
     def test_own_changes(self):
