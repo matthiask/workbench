@@ -31,7 +31,7 @@ from workbench.projects.models import (
     Service,
 )
 from workbench.projects.reporting import hours_per_type
-from workbench.reporting.utils import accepted_offers_by_project, sum_by, sum_of
+from workbench.reporting.utils import accepted_offers_by_project, sum_by
 from workbench.tools.formats import Z0, Z1, Z2, local_date_format
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
@@ -190,76 +190,113 @@ def project_gross_margin(project, *, without_transfer=None):
     """Compute the gross margin estimate and rate for a single project,
     using the same logic as the squeeze report. ``without_transfer`` leaves
     out a budget transfer (e.g. the one being changed)."""
+    return projects_gross_margin([project], without_transfer=without_transfer)[
+        project.id
+    ]
+
+
+def projects_gross_margin(projects, *, without_transfer=None):
+    """``project_gross_margin()`` of several projects as ``{project_id:
+    ...}``, with a constant number of queries"""
+    projects = list(projects)
+    ids = [project.id for project in projects]
     # offered and hours_offered are needed for offered_rate even on closed
     # projects, projections are only available for open projects.
-    gross_margins = gross_margin_components([project.id])[project.id]
-    offered = gross_margins["offered"]
-    projected = gross_margins["projected"]
-    invoiced = gross_margins["invoiced"]
-    accepted_offers = list(Offer.objects.accepted().filter(project=project))
-    project_hours = hours_components([project.id])[project.id]
-    hours_offered = project_hours["hours_offered"]
-    hours_logged = project_hours["hours_logged"]
-    hours_logged_budgeted = project_hours["hours_logged_budgeted"]
+    gross_margins = gross_margin_components(ids)
+    hours_by_project = hours_components(ids)
+    accepted_offers = defaultdict(list)
+    for offer in Offer.objects.accepted().filter(project__in=ids):
+        accepted_offers[offer.project_id].append(offer)
     # Only the hours of accepted offers match the offered amount (logged hours
     # are taken into account below). The budget of retainers pays for the
     # services added later without offers of their own.
-    accepted = Q(offer__in=accepted_offers)
-    if any(offer.is_budget_retainer for offer in accepted_offers):
-        accepted |= Q(offer__isnull=True)
-    hours_accepted_offered = sum_of(
-        Service.objects.budgeted().filter(accepted, project=project),
+    accepted = Q(
+        offer__in=[offer for offers in accepted_offers.values() for offer in offers]
+    ) | Q(
+        offer__isnull=True,
+        project__in=[
+            project
+            for project, offers in accepted_offers.items()
+            if any(offer.is_budget_retainer for offer in offers)
+        ],
+    )
+    accepted_services = Service.objects.filter(accepted, project__in=ids)
+    hours_accepted_offered_by_project = sum_by(
+        Service.objects.budgeted().filter(accepted, project__in=ids),
+        key="project",
         field="service_hours",
         default=Z1,
     )
-
-    # Including offered amounts and hours only makes sense for open projects;
-    # for closed projects the invoiced amount and the logged hours are ground
-    # truth.
-    is_open = project.closed_on is None
-    offered_for_margin = offered if is_open else Z2
-    hours_offered_for_rate = hours_offered if is_open else Z1
-
     budgeted = Q(service__in=Service.objects.budgeted())
-    accepted = Q(service__in=Service.objects.filter(accepted, project=project))
-    logged = LoggedHours.objects.filter(service__project=project).aggregate(
-        accepted=Sum("hours", filter=accepted),
-        accepted_budgeted=Sum("hours", filter=accepted & budgeted),
-    )
-    hours_accepted_logged = logged["accepted"] or Z1
-    gross_margin = max(offered_for_margin, projected, invoiced)
-    hours = relevant_hours(hours_offered_for_rate, hours_logged, hours_logged_budgeted)
-    hours_accepted = relevant_hours(
-        hours_accepted_offered,
-        hours_accepted_logged,
-        logged["accepted_budgeted"] or Z1,
-    )
-
+    accepted = Q(service__in=accepted_services)
+    logged_by_project = {
+        row["service__project"]: row
+        for row in LoggedHours.objects
+        .filter(service__project__in=ids)
+        .order_by()
+        .values("service__project")
+        .annotate(
+            accepted=Sum("hours", filter=accepted),
+            accepted_budgeted=Sum("hours", filter=accepted & budgeted),
+        )
+    }
     # Budget which was invoiced here but is worked off elsewhere (or reserved
     # for that) has to follow the hours it paid for.
     transfers = BudgetTransfer.objects.all()
     if without_transfer is not None:
         transfers = transfers.exclude(pk=without_transfer.pk)
-    budget_adjustment = transfers.adjustments(projects=[project])[project.id]
-    gross_margin = max(gross_margin + budget_adjustment, Z2)
+    adjustments = transfers.adjustments(projects=ids)
 
-    return {
-        "gross_margin": gross_margin,
-        "hours": hours,
-        "hours_offered": hours_offered,
-        "hours_logged": hours_logged,
-        "hours_logged_budgeted": hours_logged_budgeted,
-        "hours_logged_unbudgeted": hours_logged - hours_logged_budgeted,
-        "hours_accepted": hours_accepted,
-        "hours_accepted_offered": hours_accepted_offered,
-        "hours_accepted_logged": hours_accepted_logged,
-        "budget_adjustment": budget_adjustment,
-        "rate": gross_margin / hours if hours else Z2,
-        "offered_rate": offered / hours_accepted if hours_accepted else Z2,
-        "offered": offered,
-        "projected": projected,
-        "invoiced": invoiced,
-    }
+    result = {}
+    for project in projects:
+        offered = gross_margins[project.id]["offered"]
+        projected = gross_margins[project.id]["projected"]
+        invoiced = gross_margins[project.id]["invoiced"]
+        project_hours = hours_by_project[project.id]
+        hours_offered = project_hours["hours_offered"]
+        hours_logged = project_hours["hours_logged"]
+        hours_logged_budgeted = project_hours["hours_logged_budgeted"]
+        hours_accepted_offered = hours_accepted_offered_by_project[project.id]
+
+        # Including offered amounts and hours only makes sense for open
+        # projects; for closed projects the invoiced amount and the logged
+        # hours are ground truth.
+        is_open = project.closed_on is None
+        offered_for_margin = offered if is_open else Z2
+        hours_offered_for_rate = hours_offered if is_open else Z1
+
+        logged = logged_by_project.get(project.id, {})
+        hours_accepted_logged = logged.get("accepted") or Z1
+        gross_margin = max(offered_for_margin, projected, invoiced)
+        hours = relevant_hours(
+            hours_offered_for_rate, hours_logged, hours_logged_budgeted
+        )
+        hours_accepted = relevant_hours(
+            hours_accepted_offered,
+            hours_accepted_logged,
+            logged.get("accepted_budgeted") or Z1,
+        )
+        budget_adjustment = adjustments[project.id]
+        gross_margin = max(gross_margin + budget_adjustment, Z2)
+
+        result[project.id] = {
+            "gross_margin": gross_margin,
+            "hours": hours,
+            "hours_offered": hours_offered,
+            "hours_logged": hours_logged,
+            "hours_logged_budgeted": hours_logged_budgeted,
+            "hours_logged_unbudgeted": hours_logged - hours_logged_budgeted,
+            "hours_accepted": hours_accepted,
+            "hours_accepted_offered": hours_accepted_offered,
+            "hours_accepted_logged": hours_accepted_logged,
+            "budget_adjustment": budget_adjustment,
+            "rate": gross_margin / hours if hours else Z2,
+            "offered_rate": offered / hours_accepted if hours_accepted else Z2,
+            "offered": offered,
+            "projected": projected,
+            "invoiced": invoiced,
+        }
+    return result
 
 
 def outreach(date_range):

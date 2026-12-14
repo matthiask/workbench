@@ -284,3 +284,24 @@ class APIQueriesTest(TestCase):
 
         duplicate()
         self.assert_constant("/api/contacts/organizations/duplicates/", duplicate)
+
+    def test_project_stats(self):
+        def project():
+            project = factories.ProjectFactory.create(owned_by=self.user)
+            offer = factories.OfferFactory.create(
+                project=project, status=Offer.ACCEPTED, closed_on=in_days(-1)
+            )
+            service = factories.ServiceFactory.create(
+                project=project, offer=offer, effort_hours=10, effort_rate=100
+            )
+            factories.LoggedHoursFactory.create(service=service, hours=2)
+            factories.InvoiceFactory.create(
+                project=project,
+                customer=project.customer,
+                contact=project.contact,
+                status=Invoice.SENT,
+                invoiced_on=in_days(-1),
+                due_on=in_days(14),
+            )
+
+        self.assert_constant("/api/projects/stats/?open=true", project)

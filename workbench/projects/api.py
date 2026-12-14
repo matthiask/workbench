@@ -65,7 +65,7 @@ from workbench.projects.models import (
 )
 from workbench.reporting.models import CostCenter
 from workbench.reporting.project_budget_statistics import project_budget_statistics
-from workbench.reporting.squeeze import project_gross_margin
+from workbench.reporting.squeeze import projects_gross_margin
 from workbench.services.models import ServiceType
 from workbench.tools.api import (
     IGNORE_WARNINGS,
@@ -588,9 +588,11 @@ def project_stats(request, filters: Query[StatsFilter]):
     }
 
     services = defaultdict(list)
-    for project in projects:
-        for service in project.services.select_related("offer__project"):
-            services[project.id].append(service)
+    for service in Service.objects.filter(project__in=projects).select_related(
+        "offer__project"
+    ):
+        services[service.project_id].append(service)
+    gross_margins = projects_gross_margin(projects)
 
     invoices = defaultdict(list)
     for invoice in (
@@ -604,7 +606,7 @@ def project_stats(request, filters: Query[StatsFilter]):
 
     def project_stats(project):
         b = budget[project.id]
-        gm = project_gross_margin(project)
+        gm = gross_margins[project.id]
         return {
             "project": project_out(project, request),
             "hours": {
