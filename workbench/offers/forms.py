@@ -261,11 +261,13 @@ class OfferForm(PostalAddressSelectionForm):
 
         if not self.instance.pk and self.project.closed_on:
             raise forms.ValidationError(_("The project is closed."))
-        # Nothing would settle them (closing the project does)
+        # Nothing would settle them (closing the project does), service
+        # groups would budget their services again
         if (
             self.project.closed_on
             and "status" in self.changed_data
-            and data["status"] in {Offer.IN_PREPARATION, Offer.OFFERED}
+            and data["status"]
+            in {Offer.IN_PREPARATION, Offer.OFFERED, Offer.SERVICE_GROUP}
         ):
             self.add_error(None, _("The project is closed."))
 

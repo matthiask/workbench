@@ -74,8 +74,9 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
   Rechnungsplanung).
 
 Geschlossene Projekte erhalten keine neuen Offerten, und ihre Offerten
-können nicht zurück in Vorbereitung oder wieder offeriert werden (nichts
-würde sie erledigen); öffne das Projekt zuerst wieder.
+können nicht zurück in Vorbereitung, wieder offeriert oder zu
+Leistungsgruppen werden (nichts würde sie erledigen); öffne das Projekt
+zuerst wieder.
 
 Leere das Datum, um das Projekt wieder zu öffnen; seine noch nicht
 verrechneten geplanten Rechnungen zählen dann wieder, auch die für

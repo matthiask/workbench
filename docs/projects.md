@@ -66,8 +66,8 @@ project's form ("today" fills it in). Closing:
   (closed projects leave the planned invoicing).
 
 Closed projects get no new offers, and their offers can't be put back
-into preparation or offered again (nothing would settle them); reopen the
-project first.
+into preparation, offered again or turned into service groups (nothing
+would settle them); reopen the project first.
 
 Clear the date to reopen the project; its projected invoices not
 invoiced yet count again, also those planned for past months (with a

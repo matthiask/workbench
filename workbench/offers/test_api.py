@@ -218,6 +218,26 @@ class OffersAPITest(TestCase):
         )
         self.assertFalse(Offer.objects.exists())
 
+    def test_no_service_groups_on_closed_projects(self):
+        """Declined offers of closed projects can't become service groups,
+        which would budget their services again"""
+        offer = factories.OfferFactory.create(
+            status=Offer.DECLINED, closed_on=in_days(-5)
+        )
+        factories.ServiceFactory.create(project=offer.project, offer=offer)
+        offer.project.closed_on = in_days(-5)
+        offer.project.save()
+        self.client.force_login(offer.owned_by)
+
+        response = self.client.patch(
+            f"/api/offers/{offer.pk}/?ignore_warnings=status-change-but-already-closed",
+            {"status": "service_group"},
+            content_type="application/json",
+        )
+        self.assertContains(response, "The project is closed.", status_code=422)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.DECLINED)
+
     def test_create_service_group(self):
         """Service groups may be created without services, with references"""
         project = factories.ProjectFactory.create()
