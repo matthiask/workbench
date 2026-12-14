@@ -48,6 +48,56 @@ class DealsTest(TestCase):
         self.assertEqual(initial("contact=x"), (None, None))
         self.assertEqual(initial("customer=x"), (None, None))
 
+    def test_project_counted_on_own(self):
+        """Linking a project whose accepted offers or invoiced maintenance
+        count on their own in the accepted deals report warns: they count
+        with the deal instead and leave their months"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = dt.date.today() - dt.timedelta(days=60)
+        offer.save()
+        maintenance = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        factories.InvoiceFactory.create(
+            project=maintenance,
+            customer=maintenance.customer,
+            contact=maintenance.contact,
+            status=Invoice.SENT,
+            subtotal=500,
+        )
+        plain = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        data = {
+            "title": "Follow-up",
+            "probability": Deal.NORMAL,
+            "owned_by": project.owned_by_id,
+            f"user_{project.owned_by_id}_contribution": 100,
+        }
+
+        def post(project, **extra):
+            return self.client.post(
+                "/deals/create/",
+                data
+                | {
+                    "customer": project.customer_id,
+                    "contact": project.contact_id,
+                    "project": project.pk,
+                }
+                | extra,
+            )
+
+        for counted in [project, maintenance]:
+            with self.subTest(project=counted):
+                response = post(counted)
+                self.assertContains(response, 'value="counted-on-own"')
+        self.assertEqual(post(plain).status_code, 302)
+
+        response = post(project, **{WarningsForm.ignore_warnings_id: "counted-on-own"})
+        self.assertEqual(response.status_code, 302)
+        # Waiting for the open deal, the offers count on their own no more
+        self.assertEqual(post(project).status_code, 302)
+
     def test_project(self):
         """Deals belong to one project: created from a project, they take its
         customer and contact. Internal projects are refused, projects of

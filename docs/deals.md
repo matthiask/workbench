@@ -46,8 +46,10 @@ accepted offers where they exceed its accepted deals, so a deal
 value which is too low shows up there; the deal page counts them the same
 way. Offers with a negative gross margin (e.g. credits) count nothing:
 they don't take back what earlier offers counted. While a project has an open deal,
-its accepted offers wait for it; accepting such an offer warns. The
-project shows its deals in its header.
+its accepted offers wait for it; accepting such an offer warns, and so
+does linking a deal to a project whose accepted offers or invoiced
+maintenance count on their own (they leave their months, also past
+ones). The project shows its deals in its header.
 
 Until December 2026, deals were linked to offers and projects instead.
 These links were turned into the deal's project; deals linked to several

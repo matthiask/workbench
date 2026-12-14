@@ -18,6 +18,7 @@ from workbench.deals.models import (
     DealAttribute,
     Value,
     ValueType,
+    offers_beyond,
 )
 from workbench.projects.models import Project
 from workbench.tools.formats import Z2, local_date_format
@@ -185,6 +186,34 @@ def _initial_from_query(request):
         except Organization.DoesNotExist, TypeError, ValueError:
             return {}
     return {}
+
+
+def counted_on_own(project, *, exclude):
+    """Whether the accepted deals report counts the project's accepted offers
+    beyond its deals or its invoiced maintenance without deal on their own
+    (``deals/reporting.py``), not counting the deal ``exclude``"""
+    from workbench.invoices.models import Invoice
+
+    deals = project.deals.exclude(pk=exclude.pk)
+    if deals.filter(status=Deal.OPEN).exists():
+        return False  # The offers wait for the open deal
+    offers = list(
+        project.offers
+        .accepted()
+        .prefetch_related("services")
+        .order_by("closed_on", "pk")
+    )
+    if offers:
+        offers_beyond(
+            offers,
+            sum(deals.filter(status=Deal.ACCEPTED).values_list("value", flat=True), Z2),
+        )
+        return any(offer.won for offer in offers)
+    return (
+        project.type == Project.MAINTENANCE
+        and not deals.filter(status=Deal.ACCEPTED).exists()
+        and Invoice.objects.invoiced().filter(project=project).exists()
+    )
 
 
 class DealForm(ModelForm):
@@ -409,6 +438,19 @@ class DealForm(ModelForm):
             )
         if project.closed_on and self.instance.status == Deal.OPEN:
             project_closed_warning(self, project)
+        if self.instance.status != Deal.DECLINED and counted_on_own(
+            project, exclude=self.instance
+        ):
+            self.add_warning(
+                _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own."
+                    " Linked, they count with this deal instead and leave"
+                    " their months, also past ones."
+                )
+                % {"project": project.code},
+                code="counted-on-own",
+            )
 
     def save(self):
         instance = super().save(commit=False)

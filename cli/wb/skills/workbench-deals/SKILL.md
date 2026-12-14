@@ -78,6 +78,10 @@ project exists, by ID or code:
   `--ignore-warning other-customer` only after the user confirmed it.
 - Changing the project of an accepted deal warns (`deal-accepted`), see
   above.
+- A project whose accepted offers or invoiced maintenance count on their own
+  in the report warns (`counted-on-own`): linked, they count with the deal
+  instead and leave their months, also past ones. Tell the user which months
+  change and add `--ignore-warning counted-on-own` once they confirmed it.
 
 ### What the accepted deals report counts
 

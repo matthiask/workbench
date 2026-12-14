@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 08:46+0100\n"
+"POT-Creation-Date: 2026-12-14 08:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2400,6 +2400,11 @@ msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 #, python-format
 msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
 msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. Linked, they count with this deal instead and leave their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Verbunden zählen sie stattdessen mit diesem Geschäft und verlassen ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
@@ -8979,10 +8984,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 #, python-format
 #~ msgid "The project %(project)s is already linked to this deal."
 #~ msgstr "Das Projekt %(project)s ist bereits mit diesem Geschäft verbunden."
-
-#, python-format
-#~ msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. Linked, they count with this deal instead and leave their months, also past ones."
-#~ msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Verbunden zählen sie stattdessen mit diesem Geschäft und verlassen ihre Monate, auch vergangene."
 
 #, python-format
 #~ msgid "Successfully added the offer %(offer)s as a related offer."
