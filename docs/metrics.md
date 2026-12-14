@@ -828,6 +828,8 @@ Project factor, computed over **all time** rather than the period:
 
 This is intended: green hours only say whether the hours fit the planned budget, so projects without budgeted services count as profitable and offers which aren't accepted yet count as budget. Whether the hours are paid for is only known once they are invoiced, which is what squeeze looks at.
 
+Since the factor covers all time, past months change with the offers: closing a project (by hand or by the closing task) declines sent offers nobody answered, their services stop counting as budget and hours of past months move from profitable to overdrawn. Mark the offers accepted before closing if they were.
+
 | Figure | Computation (hours in the period, per user) |
 |---|---|
 | Profitable | `factor × hours` on Order projects |
