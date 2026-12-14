@@ -119,6 +119,15 @@ class OffersAPITest(TestCase):
         self.assertEqual(offer.owned_by, project.owned_by)
         self.assertEqual(offer.subtotal, Decimal("3000.00"))
         self.assertNotEqual(offer.postal_address, "")
+        # What can be changed is output too, to check it before changing it
+        self.assertEqual(
+            (
+                data["postal_address"],
+                data["is_budget_retainer"],
+                data["show_service_details"],
+            ),
+            (offer.postal_address, False, offer.show_service_details),
+        )
         self.assertEqual(
             [
                 (s.title, s.effort_type, s.effort_rate, s.service_cost)

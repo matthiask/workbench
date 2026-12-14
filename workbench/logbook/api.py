@@ -184,6 +184,12 @@ class LoggedCostOut(Schema):
     cost: Decimal
     third_party_costs: Decimal | None
     are_expenses: bool
+    expense_currency: str = Field(
+        description="Currency of expenses in foreign currencies, empty otherwise."
+    )
+    expense_cost: Decimal | None = Field(
+        description="Expenses in the foreign currency."
+    )
     description: str
     project: ProjectSummary
     service_id: int
@@ -212,6 +218,8 @@ def _cost_out(entry, request):
         "cost": entry.cost,
         "third_party_costs": entry.third_party_costs,
         "are_expenses": entry.are_expenses,
+        "expense_currency": entry.expense_currency,
+        "expense_cost": entry.expense_cost,
     }
 
 

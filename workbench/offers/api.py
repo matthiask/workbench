@@ -211,6 +211,9 @@ class OfferOut(Schema):
     liable_to_vat: bool
     tax_rate: Decimal
     total: Decimal
+    postal_address: str
+    is_budget_retainer: bool
+    show_service_details: bool
     services: list[OfferServiceOut]
     headings: list[OfferHeadingOut]
     deals: list[DealRef] | None = Field(
@@ -268,6 +271,9 @@ def offer_out(offer, services, request):
         "liable_to_vat": offer.liable_to_vat,
         "tax_rate": offer.tax_rate,
         "total": offer.total,
+        "postal_address": offer.postal_address,
+        "is_budget_retainer": offer.is_budget_retainer,
+        "show_service_details": offer.show_service_details,
         "services": services,
         "headings": list(offer.headings.all()) if offer.pk else [],
         "deals": deal_refs(

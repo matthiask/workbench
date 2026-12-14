@@ -1463,6 +1463,28 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["total"], "2900.00")
+        # What can be changed is output too, to check it before changing it
+        data = response.json()
+        self.assertEqual(data["contact"]["id"], project.contact.pk)
+        self.assertEqual(
+            {
+                field: data[field]
+                for field in [
+                    "postal_address",
+                    "payment_notice",
+                    "tax_rate",
+                    "liable_to_vat",
+                    "show_service_details",
+                ]
+            },
+            {
+                "postal_address": ADDRESS,
+                "payment_notice": invoice.payment_notice,
+                "tax_rate": f"{invoice.tax_rate:.2f}",
+                "liable_to_vat": False,
+                "show_service_details": invoice.show_service_details,
+            },
+        )
         invoice.refresh_from_db()
         self.assertFalse(invoice.liable_to_vat)
         self.assertEqual(invoice.down_payment_total, 1000)

@@ -564,6 +564,17 @@ class LogbookChangesAPITest(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
+        # The expenses in a foreign currency are output, and accepted back
+        output = response.json()
+        self.assertEqual(
+            (output["expense_currency"], output["expense_cost"]), ("", None)
+        )
+        response = self.client.patch(
+            f"/api/logbook/costs/{entry.pk}/",
+            {field: output[field] for field in ["expense_currency", "expense_cost"]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
         response = self.client.patch(
             f"/api/logbook/costs/{entry.pk}/",
             {"are_expenses": True},

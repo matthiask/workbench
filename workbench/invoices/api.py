@@ -173,6 +173,12 @@ class InvoiceDownPaymentOut(Schema):
 
 
 class InvoiceDetailOut(InvoiceOut):
+    contact: PersonSummary | None
+    postal_address: str
+    payment_notice: str
+    liable_to_vat: bool
+    tax_rate: Decimal
+    show_service_details: bool
     subtotal: Decimal = Field(description="Before the discount (credits negative).")
     discount: Decimal
     down_payment_total: Decimal = Field(
@@ -190,6 +196,14 @@ class InvoiceDetailOut(InvoiceOut):
 
 def _invoice_detail_out(invoice, request):
     return invoice_out(invoice, request) | {
+        "contact": person_summary(invoice.contact, request)
+        if invoice.contact
+        else None,
+        "postal_address": invoice.postal_address,
+        "payment_notice": invoice.payment_notice,
+        "liable_to_vat": invoice.liable_to_vat,
+        "tax_rate": invoice.tax_rate,
+        "show_service_details": invoice.show_service_details,
         "subtotal": invoice.subtotal,
         "discount": invoice.discount,
         "down_payment_total": invoice.down_payment_total,
@@ -758,7 +772,7 @@ def invoice_detail(request, invoice_id: str):
     """An invoice by its ID or code (2026-0042-0001, or 00042 without project)"""
     invoice = by_id_or_code(
         Invoice.objects.select_related(
-            "project", "recurring_invoice", "customer", "owned_by"
+            "project", "recurring_invoice", "customer", "contact", "owned_by"
         ),
         invoice_id,
     )
