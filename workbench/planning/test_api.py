@@ -1,7 +1,9 @@
 import datetime as dt
 import json
 import re
+from unittest import mock
 
+from django.contrib import messages
 from django.test import Client, TestCase
 from django.utils.translation import deactivate_all
 
@@ -9,13 +11,28 @@ from workbench import factories
 from workbench.accounts.anonymize import anonymize
 from workbench.awt.models import Holiday
 from workbench.offers.models import Offer
-from workbench.planning.models import ExternalWork
+from workbench.planning.models import ExternalWork, PlannedWork
 from workbench.tools.validation import in_days, monday
 
 
 class PlanningAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
+
+    def test_delete_checks_allow_delete(self):
+        """Deleting planned work asks allow_delete() like other deletions"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.client.force_login(pw.user)
+
+        def refuse(cls, instance, request):
+            messages.error(request, "Not now.")
+            return False
+
+        with mock.patch.object(PlannedWork, "allow_delete", classmethod(refuse)):
+            response = self.client.delete(f"/api/planning/work/{pw.pk}/")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["msg"], "Not now.")
+        self.assertTrue(PlannedWork.objects.filter(pk=pw.pk).exists())
 
     def test_anonymized_user_round_trip(self):
         """The user output for planned work of anonymized users can be sent
@@ -64,6 +81,7 @@ class PlanningAPITest(TestCase):
         self.assertEqual([o["code"] for o in data["offers"]], [offer.code])
         self.assertEqual(data["offers"][0]["services"][0]["title"], "Design")
         self.assertEqual(data["milestones"][0]["id"], milestone.pk)
+        self.assertEqual(data["milestones"][0]["color"], milestone.color)
         self.assertEqual(data["planned_work"][0]["milestone"], milestone.pk)
         self.assertEqual(data["planned_work"][0]["weeks"], [monday().isoformat()])
         self.assertEqual(

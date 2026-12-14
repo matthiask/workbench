@@ -51,6 +51,7 @@ from workbench.tools.api import (
     ProjectID,
     UsersFilter,
     active_user,
+    check_allow_delete,
     date_range,
     delete_with_form,
     filter_users,
@@ -122,6 +123,9 @@ class MilestoneOut(Schema):
     date: dt.date
     phase_starts_on: dt.date | None
     estimated_total_hours: Decimal
+    color: str = Field(
+        description="Color of its planned work, empty for the service type's."
+    )
 
 
 class PlannedWorkOut(Schema):
@@ -885,6 +889,7 @@ def planned_work_update(
 def planned_work_delete(request, work_id: int, *, dry_run: DryRun = False):
     """Delete planned work"""
     pw = _planned_work(work_id)
+    check_allow_delete(pw, request, ["path", "work_id"])
     # Future milestones left without work are deleted too
     emptied = list(
         emptied_milestones({pw.milestone_id}, deleted_work=[pw.pk]).values_list(
@@ -1225,6 +1230,9 @@ class ExportedMilestone(Schema):
     date: dt.date
     phase_starts_on: dt.date | None
     estimated_total_hours: Hours
+    color: str = Field(
+        description="Color of its planned work, empty for the service type's."
+    )
 
 
 class ExportedExternalWork(Schema):
@@ -1402,6 +1410,7 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
                 "date": milestone.date,
                 "phase_starts_on": milestone.phase_starts_on,
                 "estimated_total_hours": milestone.estimated_total_hours,
+                "color": milestone.color,
             }
             for milestone in milestones.order_by("date", "pk")
         ],
