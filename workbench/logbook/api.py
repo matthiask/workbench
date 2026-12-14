@@ -5,7 +5,7 @@ from typing import Any, Literal
 from django.db import transaction
 from django.db.models import F, Sum
 from django.shortcuts import get_object_or_404
-from django.utils.timezone import localtime
+from django.utils.timezone import is_aware, localtime
 from django.utils.translation import gettext as _
 from ninja import Field, Query, Router, Schema
 from ninja.errors import ValidationError
@@ -31,7 +31,7 @@ from workbench.tools.api import (
     DateRangeFilter,
     DryRun,
     InputSchema,
-    LocalTime,
+    LocalTimeOrMoment,
     Number,
     OrganizationID,
     ProjectID,
@@ -774,16 +774,39 @@ def break_list(request, filters: Query[BreakFilter]):
 
 class BreakFields(InputSchema):
     day: dt.date | None = Field(default=None, description="Defaults to today.")
-    starts_at: LocalTime | None = Field(default=None, description="Time of the day.")
-    ends_at: LocalTime | None = Field(
+    starts_at: LocalTimeOrMoment | None = Field(
+        default=None,
+        description="Time of the day, or a date and time as output (on the day).",
+    )
+    ends_at: LocalTimeOrMoment | None = Field(
         default=None, description="Time of the day, the same day as the start."
     )
     description: str | None = None
 
 
 class BreakCreate(BreakFields):
-    starts_at: LocalTime = Field(description="Time of the day.")
-    ends_at: LocalTime = Field(description="Time of the day.")
+    starts_at: LocalTimeOrMoment = Field(description="Time of the day.")
+    ends_at: LocalTimeOrMoment = Field(description="Time of the day.")
+
+
+def _break_times(data, day):
+    """Dates and times as output are accepted on the break's day (``day``
+    unless given), as times of the day"""
+    days = set()
+    for field in ["starts_at", "ends_at"]:
+        if isinstance(value := getattr(data, field), dt.datetime):
+            value = localtime(value) if is_aware(value) else value
+            days.add(value.date())
+            setattr(data, field, value.time())
+    if days and days != {data.day or day}:
+        if "day" in data.model_fields_set or len(days) > 1:
+            raise ValidationError([
+                {
+                    "loc": ["body", "data", "starts_at"],
+                    "msg": _("The times aren't on the day of the break."),
+                }
+            ])
+        data.day = days.pop()
 
 
 class BreakPatch(BreakFields):
@@ -803,6 +826,7 @@ def break_create(
 
     The ID and the URL are null with ``dry_run``."""
     request = without_query(request)
+    _break_times(data, dt.date.today())
     # validate_form() refuses null where it isn't valid
     values = {"day": dt.date.today(), "description": ""} | data.model_dump(
         exclude_unset=True
@@ -835,6 +859,7 @@ def break_update(
     """Change a break of your own, validated like in the web interface"""
     brk = _own_break(request, break_id, update=True)
     request = without_query(request)
+    _break_times(data, localtime(brk.starts_at).date())
     return patch_with_form(
         BreakForm.__wrapped__,
         brk,

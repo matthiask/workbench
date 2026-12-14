@@ -18,6 +18,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    WrapValidator,
     field_validator,
 )
 from pydantic_core import PydanticCustomError
@@ -502,6 +503,22 @@ def _naive_time(value):
 
 # Times of the day are combined with a day in the local time zone
 LocalTime = Annotated[dt.time, AfterValidator(_naive_time)]
+
+
+def _time_or_moment(value, handler):
+    if isinstance(value, str) and "T" in value:
+        try:
+            return dt.datetime.fromisoformat(value)
+        except ValueError:
+            raise PydanticCustomError(
+                "datetime_parsing", _("Enter a valid date and time.")
+            ) from None
+    return handler(value)
+
+
+# A time of the day, or a date and time as output (a ``datetime``, the
+# endpoint checks its date)
+LocalTimeOrMoment = Annotated[LocalTime, WrapValidator(_time_or_moment)]
 
 
 # Common filters, with descriptions for the OpenAPI document

@@ -857,6 +857,36 @@ class BreaksAPITest(TestCase):
             **kwargs,
         )
 
+    def test_round_trip(self):
+        """The output can be sent back: the times as output (with their
+        date) are accepted on the break's day"""
+        user = factories.UserFactory.create()
+        brk = self._break(user, description="Lunch")
+        self.client.force_login(user)
+        url = f"/api/logbook/breaks/{brk.pk}/"
+        (row,) = self.client.get("/api/logbook/breaks/").json()["items"]
+
+        def patch(data):
+            return self.client.patch(url, data, content_type="application/json")
+
+        response = patch({
+            key: row[key] for key in ["day", "starts_at", "ends_at", "description"]
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["starts_at"], row["starts_at"])
+        self.assertEqual(response.json()["ends_at"], row["ends_at"])
+
+        # Without the day, the times' date is the day
+        response = patch({"starts_at": row["starts_at"]})
+        self.assertEqual(response.status_code, 200, response.content)
+        # Times of another day are refused, not moved silently
+        yesterday = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+        response = patch({
+            "day": dt.date.today().isoformat(),
+            "starts_at": row["starts_at"].replace(row["day"], yesterday),
+        })
+        self.assertEqual(response.status_code, 422, response.content)
+
     def test_list(self):
         """Breaks of everyone, filtered like logged hours; the total includes
         all matches"""
