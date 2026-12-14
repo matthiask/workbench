@@ -7,6 +7,7 @@ from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.anonymize import anonymize
 from workbench.accounts.features import FEATURES, F
 from workbench.expenses.models import ExpenseReport
 from workbench.invoices.models import Invoice
@@ -610,6 +611,42 @@ class LogbookChangesAPITest(TestCase):
         response = self.client.delete(url)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(LoggedCost.objects.filter(pk=entry.pk).exists())
+
+
+class AnonymizedUsersAPITest(TestCase):
+    def tearDown(self):
+        deactivate_all()
+
+    def test_anonymized_short_names(self):
+        """Anonymized users are output as #17, which filters and logbook
+        entries accept too"""
+        hours = factories.LoggedHoursFactory.create(rendered_on=in_days(-400))
+        user = hours.rendered_by
+        user.is_active = False
+        user.save()
+        anonymize(user)
+        user.refresh_from_db()
+        name = user.get_short_name()
+        self.assertEqual(name, f"#{user.pk}")
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/api/logbook/hours/", {"rendered_by": name})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual([item["id"] for item in response.json()["items"]], [hours.pk])
+        response = self.client.get(
+            "/api/projects/", {"owned_by": f"#{hours.service.project.owned_by.pk}"}
+        )
+        self.assertEqual(response.status_code, 422)
+
+        response = self.client.patch(
+            f"/api/logbook/hours/{hours.pk}/?dry_run=1",
+            {"rendered_by": name},
+            content_type="application/json",
+        )
+        self.assertNotIn(
+            "rendered_by",
+            [error["loc"][-1] for error in response.json().get("detail", [])],
+        )
 
 
 class LogbookMoveAPITest(TestCase):

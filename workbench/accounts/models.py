@@ -1,5 +1,6 @@
 import datetime as dt
 import hashlib
+import re
 import secrets
 from decimal import ROUND_UP, Decimal
 from functools import total_ordering
@@ -155,7 +156,10 @@ class UserManager(BaseUserManager):
 
     def by_short_name(self, short_name):
         """Users with this short name (case-insensitive, unique); a blank
-        short name identifies nobody"""
+        short name identifies nobody, anonymized users are ``#17`` (as
+        output by ``get_short_name()``)"""
+        if match := re.fullmatch(r"#([0-9]+)", short_name):
+            return self.filter(pk=match[1], anonymized_on__isnull=False)
         return self.exclude(_short_name="").filter(_short_name__iexact=short_name)
 
 
