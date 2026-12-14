@@ -6,7 +6,6 @@ from typing import Annotated, get_args
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import transaction
-from django.db.models import Q
 from django.http import Http404, QueryDict
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
@@ -697,19 +696,20 @@ def filter_users(filters):
             ]) from None
         users = users.filter(teams=team)
     if filters.user:
-        q = Q()
+        # Short names, anonymized users by #17 (as output)
+        pks = set()
         for short_name in filters.user:
-            q |= Q(_short_name__iexact=short_name)
-        users = users.exclude(_short_name="").filter(q)
+            pks.update(
+                User.objects.by_short_name(short_name).values_list("pk", flat=True)
+            )
+        users = users.filter(pk__in=pks)
         found = {user.get_short_name().casefold() for user in users}
         if missing := [name for name in filters.user if name.casefold() not in found]:
-            q = Q()
-            for short_name in missing:
-                q |= Q(_short_name__iexact=short_name)
-            existing = {
-                user.get_short_name().casefold() for user in User.objects.filter(q)
-            }
-            unknown = [name for name in missing if name.casefold() not in existing]
+            unknown = [
+                name
+                for name in missing
+                if not User.objects.by_short_name(name).exists()
+            ]
             raise NinjaValidationError([
                 {
                     "loc": ["query", "filters", "user"],

@@ -117,6 +117,22 @@ class ReportsAPITest(TestCase):
             response.json()["detail"][0]["msg"], "Not in the team Design: ab"
         )
 
+    def test_anonymized_users(self):
+        """Anonymized users are filtered by #17, as output"""
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today(), _short_name=""
+        )
+        factories.LoggedHoursFactory.create(rendered_by=anonymized, hours=2)
+        factories.LoggedHoursFactory.create(rendered_by=self.user, hours=3)
+
+        url = "/api/reports/hours-per-customer/"
+        name = f"#{anonymized.pk}"
+        self.assertEqual(self.get(url)["users"], {"ab": "3.0", name: "2.0"})
+        self.assertEqual(self.get(url, user=name)["users"], {name: "2.0"})
+        # Not active users' IDs
+        response = self.client.get(url, {"user": f"#{self.user.pk}"})
+        self.assertEqual(response.status_code, 422)
+
     def test_hours(self):
         """Hours per customer and type, green hours, planning and logging"""
         service = factories.ServiceFactory.create()
