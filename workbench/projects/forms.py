@@ -658,6 +658,19 @@ class ProjectForm(ModelForm):
                 },
                 code="closed-before-offered",
             )
+        if offered := [offer for offer in settled if offer.status == offer.OFFERED]:
+            self.add_warning(
+                _(
+                    "Closing the project declines these sent offers nobody"
+                    " answered: %(offers)s."
+                )
+                % {
+                    "offers": ", ".join(
+                        f"{offer.code} {offer.title}" for offer in offered
+                    )
+                },
+                code="offers-declined",
+            )
         if deals:
             self.add_warning(
                 _(
@@ -750,7 +763,7 @@ class ProjectForm(ModelForm):
         if closing:
             from workbench.projects.closing import deals_settled_by, decline_deals
 
-            discard_offers_in_preparation(
+            settle_offers(
                 instance,
                 request=self.request,
                 delete_planned_work=self.cleaned_data.get("delete_planned_work"),
@@ -825,23 +838,23 @@ def add_delete_planned_work_field(form, project):
 
 
 def offers_settled_by_closing(project):
-    """The offers ``discard_offers_in_preparation()`` discards or declines"""
+    """The offers ``settle_offers()`` discards or declines"""
     from workbench.offers.models import Offer
 
     return [
         offer
         for offer in project.offers.filter(status=Offer.IN_PREPARATION)
         if not ((last := offer.last_closed()) and last[0] == Offer.ACCEPTED)
-    ]
+    ] + list(project.offers.filter(status=Offer.OFFERED))
 
 
-def discard_offers_in_preparation(project, *, request, delete_planned_work):
-    """Offers in preparation can't lead anywhere once the project is
-    closed. Those which have never been sent are discarded, those which
-    have been accepted before (and put back into preparation for editing)
-    are accepted again, other ones which have been sent before are
-    declined. Returns them; the web interface (``request``) gets messages
-    too."""
+def settle_offers(project, *, request, delete_planned_work):
+    """Open offers can't lead anywhere once the project is closed. Offers in
+    preparation which have never been sent are discarded, those which have
+    been accepted before (and put back into preparation for editing) are
+    accepted again, other ones which have been sent before are declined;
+    sent offers nobody answered are declined too. Returns them; the web
+    interface (``request``) gets messages too."""
     from workbench.offers.models import Offer
 
     if delete_planned_work:
@@ -869,9 +882,19 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
             discarded.append(offer)
         offer.closed_on = project.closed_on
         offer.save()
+    unanswered = []
+    for offer in project.offers.filter(status=Offer.OFFERED):
+        offer.status = Offer.DECLINED
+        offer.closed_on = project.closed_on
+        offer.save()
+        unanswered.append(offer)
     # Closing old projects lists them in its mails instead
     if request is None:
-        return {"discarded": discarded, "declined": declined, "accepted": accepted}
+        return {
+            "discarded": discarded,
+            "declined": declined + unanswered,
+            "accepted": accepted,
+        }
     if discarded:
         messages.info(
             request,
@@ -887,6 +910,12 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
             )
             % {"offers": ", ".join(str(offer) for offer in declined)},
         )
+    if unanswered:
+        messages.info(
+            request,
+            _("Sent offers nobody answered have been declined: %(offers)s.")
+            % {"offers": ", ".join(str(offer) for offer in unanswered)},
+        )
     if accepted:
         messages.info(
             request,
@@ -896,7 +925,11 @@ def discard_offers_in_preparation(project, *, request, delete_planned_work):
             )
             % {"offers": ", ".join(str(offer) for offer in accepted)},
         )
-    return {"discarded": discarded, "declined": declined, "accepted": accepted}
+    return {
+        "discarded": discarded,
+        "declined": declined + unanswered,
+        "accepted": accepted,
+    }
 
 
 class ServiceForm(ModelForm):

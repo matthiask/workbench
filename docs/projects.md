@@ -56,6 +56,7 @@ project's form ("today" fills it in). Closing:
 - discards offers in preparation and declines those sent before
   (those accepted before and put back into preparation for editing are
   accepted again; service groups stay as they are),
+- declines sent offers nobody answered (with a warning first),
 - declines the open deals of the project (with a warning first),
 - asks whether to delete the planned work after the current week,
 - keeps logging possible for 14 days, with a warning, then locks it,
@@ -80,9 +81,8 @@ announced to their owner on Mondays and closed two weeks later. Projects
 paid in advance with down payments for a service period are announced as
 soon as the period has ended without activity since; the mail says
 until when they were paid. The mail
-lists what closing does: offers in preparation are settled like above,
-sent offers nobody answered are declined and the project's open deals
-too. Work not invoiced of CHF 500 or more stands out:
+lists what closing does, like above: offers in preparation are settled,
+sent offers nobody answered and the project's open deals are declined. Work not invoiced of CHF 500 or more stands out:
 invoice it in time, else it's written off. Any activity stops the
 closing: log the time you spend on the project (also a short follow-up
 mail or a call), invoice what's left or check the open to-dos.

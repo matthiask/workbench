@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:40+0100\n"
+"POT-Creation-Date: 2026-12-14 08:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4783,6 +4783,11 @@ msgstr "Farbe der Leistungsart"
 msgid "The following work is planned after the new milestone date: %(work)s."
 msgstr "Die folgenden Arbeiten sind geplant nach dem neuen Meilenstein-Datum: %(work)s."
 
+#: workbench/planning/forms.py
+#, python-format
+msgid "The following work has weeks before this week, they are reassigned too: %(work)s"
+msgstr "Die folgenden Arbeiten haben Wochen vor dieser Woche, sie werden auch zugewiesen: %(work)s"
+
 #: workbench/planning/forms.py workbench/planning/models.py
 #: workbench/templates/planning/planning_import.html
 #: workbench/templates/reporting/accepted_deals.html
@@ -4818,11 +4823,6 @@ msgstr "Geplante Arbeit löschen?"
 #, python-format
 msgid "The following work would be planned in or after the week of its milestone: %(work)s"
 msgstr "Die folgenden Arbeiten würden in oder nach der Woche ihres Meilensteins geplant: %(work)s"
-
-#: workbench/planning/forms.py
-#, python-format
-msgid "The following work has weeks before this week, they are reassigned too: %(work)s"
-msgstr "Die folgenden Arbeiten haben Wochen vor dieser Woche, sie werden auch zugewiesen: %(work)s"
 
 #: workbench/planning/forms.py
 #, python-format
@@ -5272,6 +5272,11 @@ msgstr "Offerten wurden nach dem %(closed_on)s versandt oder Geschäfte erstellt
 
 #: workbench/projects/forms.py
 #, python-format
+msgid "Closing the project declines these sent offers nobody answered: %(offers)s."
+msgstr "Das Schliessen des Projekts lehnt diese versandten Offerten ohne Antwort ab: %(offers)s."
+
+#: workbench/projects/forms.py
+#, python-format
 msgid "Closing the project declines these deals, none of their offers is pursued anymore: %(deals)s."
 msgstr "Das Schliessen des Projekts lehnt diese Geschäfte ab, keine ihrer Offerten wird mehr verfolgt: %(deals)s."
 
@@ -5308,6 +5313,11 @@ msgstr "Offerten in Vorbereitung wurden verworfen: %(offers)s."
 #, python-format
 msgid "Offers in preparation which have been sent before have been declined: %(offers)s."
 msgstr "Offerten in Vorbereitung, welche bereits verschickt wurden, wurden abgelehnt: %(offers)s."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Sent offers nobody answered have been declined: %(offers)s."
+msgstr "Versandte Offerten ohne Antwort wurden abgelehnt: %(offers)s."
 
 #: workbench/projects/forms.py
 #, python-format

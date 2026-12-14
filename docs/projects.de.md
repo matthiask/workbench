@@ -61,6 +61,7 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
 - verwirft Offerten in Vorbereitung und lehnt schon versandte ab
   (schon akzeptierte, die zum Bearbeiten wieder in Vorbereitung sind,
   sind wieder akzeptiert; Leistungsgruppen bleiben, wie sie sind),
+- lehnt versandte Offerten ohne Antwort ab (mit einer Warnung vorher),
 - lehnt die offenen Geschäfte des Projekts ab (mit einer Warnung vorher),
 - fragt, ob die geplante Arbeit nach der laufenden Woche gelöscht werden
   soll,
@@ -90,9 +91,9 @@ werden ihrem Owner montags angekündigt und zwei Wochen später
 geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
 Aktivität seither abgelaufen ist; das Mail sagt, bis wann sie bezahlt
-sind. Das Mail führt auf, was das Schliessen bewirkt: Offerten in
-Vorbereitung werden wie oben erledigt, versandte Offerten ohne Antwort
-abgelehnt und die offenen Geschäfte des Projekts auch.
+sind. Das Mail führt auf, was das Schliessen wie oben bewirkt: Offerten
+in Vorbereitung werden erledigt, versandte Offerten ohne Antwort und die
+offenen Geschäfte des Projekts abgelehnt.
 Nicht verrechnete Arbeit ab CHF 500 wird hervorgehoben: Verrechne sie
 rechtzeitig, sonst wird sie abgeschrieben. Jede Aktivität hält das
 Schliessen auf: Erfasse die Zeit, die du auf dem Projekt verbringst (auch

@@ -1530,7 +1530,8 @@ class ProjectsTest(TestCase):
     def test_closing_discards_offers_in_preparation(self):
         """Offers in preparation of closed projects are discarded, they can't
         lead anywhere anymore, or declined if they have been sent before;
-        offers which have been sent are left alone"""
+        sent offers nobody answered are declined after a warning, like the
+        closing task does"""
         project = factories.ProjectFactory.create()
         preparing = factories.OfferFactory.create(project=project)
         revised = factories.OfferFactory.create(
@@ -1559,6 +1560,22 @@ class ProjectsTest(TestCase):
                 "closed_on": in_days(-1).isoformat(),
             },
         )
+        self.assertContains(response, 'value="offers-declined"')
+        self.assertContains(response, offered.code)
+        self.assertNotContains(response, f"{preparing.code} ")
+
+        response = self.client.post(
+            project.urls["update"],
+            {
+                "customer": project.customer_id,
+                "contact": project.contact_id,
+                "title": project.title,
+                "owned_by": project.owned_by_id,
+                "type": project.type,
+                "closed_on": in_days(-1).isoformat(),
+                WarningsForm.ignore_warnings_id: "offers-declined",
+            },
+        )
         self.assertRedirects(response, project.urls["detail"])
         self.assertIn(
             f"Offers in preparation have been discarded: {preparing}.",
@@ -1573,7 +1590,12 @@ class ProjectsTest(TestCase):
             preparing.pretty_status,
             f"Discarded on {local_date_format(in_days(-1))}",
         )
-        self.assertEqual(offered.status, Offer.OFFERED)
+        self.assertEqual(offered.status, Offer.DECLINED)
+        self.assertEqual(offered.closed_on, in_days(-1))
+        self.assertIn(
+            f"Sent offers nobody answered have been declined: {offered}.",
+            messages(response),
+        )
         # Discarded offers don't count, like declined ones
         self.assertTrue(preparing.is_declined)
 

@@ -86,11 +86,12 @@ are exactly two weeks.
 3. **Closing**: projects which are still to be closed and whose
    announcement is current and 14 or more days old are closed:
    - `closed_on` = the day of closing,
-   - offers in preparation are settled like when closing by hand
-     (`discard_offers_in_preparation()`: accepted again if accepted before,
-     else declined if sent before, else discarded),
-   - offers sent and not answered (OFFERED) are declined too, unlike
-     closing by hand: after 120 days their chance has passed (offers of
+   - offers are settled like when closing by hand (`settle_offers()`):
+     offers in preparation are accepted again if accepted before, else
+     declined if sent before, else discarded,
+   - offers sent and not answered (OFFERED) are declined too, like
+     closing by hand (since 2026-12-14): after 120 days their chance has
+     passed (offers of
      open deals with offers still pursued on other projects or with their
      decision expected today or later keep the project open instead, the
      deal decides; decided 2026-12-02; service groups linked to open deals

@@ -23,7 +23,7 @@ from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork, PlannedWork
-from workbench.projects.forms import discard_offers_in_preparation
+from workbench.projects.forms import settle_offers
 from workbench.projects.models import BudgetTransfer, Project
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
@@ -387,21 +387,12 @@ def is_announced(row):
 
 
 def close(project, today):
-    """Close the project like by hand, decline offers nobody answered and
-    deals whose offers aren't pursued anymore; returns what has been
-    settled"""
+    """Close the project like by hand (which settles its offers) and decline
+    its deals; returns what has been settled"""
     with transaction.atomic():
         project.closed_on = today
         project.save()
-        settled = discard_offers_in_preparation(
-            project, request=None, delete_planned_work=False
-        )
-        # After 120 days the chance has passed, unlike when closing by hand
-        for offer in project.offers.filter(status=Offer.OFFERED):
-            offer.status = Offer.DECLINED
-            offer.closed_on = today
-            offer.save()
-            settled["declined"].append(offer)
+        settled = settle_offers(project, request=None, delete_planned_work=False)
         settled["deals"] = decline_deals(deals_settled_by([project]), today)
     return settled
 
