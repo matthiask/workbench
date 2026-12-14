@@ -121,8 +121,9 @@ class ExpensesTest(TestCase):
             },
             headers=MODAL,
         )
-        self.assertContains(
-            response, "Providing third party costs is necessary for expenses."
+        self.assertEqual(
+            response.context["form"].errors["third_party_costs"],
+            ["Providing third party costs is necessary for expenses."],
         )
 
         response = self.client.post(

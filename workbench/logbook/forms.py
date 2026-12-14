@@ -984,8 +984,8 @@ class LoggedCostForm(ModelForm):
             else self.instance.are_expenses
         )
         if are_expenses and not data.get("third_party_costs"):
-            errors["third_party_costs"] = (
-                _("Providing third party costs is necessary for expenses."),
+            errors["third_party_costs"] = _(
+                "Providing third party costs is necessary for expenses."
             )
         if (
             data.get("cost")
