@@ -303,15 +303,14 @@ contact of an active site warns (`last-outage-contact`, web, API and `wb`;
 active users (it only hides them from contact selections), the `wb`
 commands listed were tested already under other names.
 
-Open from round 43:
-
-- Routes nested under a project (`/projects/{id}/offers/`, `…/offers/
-  context/`, `…/offers/renumber/`, `…/planning/…`) only accept IDs, not
-  codes.
-
 ## Decided
 
 ### Untested risks of round 43 (2026-12-14)
+
+- Codes are accepted where people and agents type an identifier (lookups,
+  deletions, `wb` arguments, project fields in request bodies) and on the
+  routes of an object's own URL; routes nested under a project take IDs
+  (`wb` passes IDs there): once looked up, everything works with the ID.
 
 - Site domains aren't compared with other sites' titles and domains,
   only titles warn (`duplicate-site`): left alone.
