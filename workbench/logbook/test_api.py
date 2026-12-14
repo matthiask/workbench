@@ -553,6 +553,23 @@ class LogbookChangesAPITest(TestCase):
         )
         self.assertEqual(LoggedCost.objects.count(), 0)
 
+        # Unchanged values are fine, like the output sent back
+        entry = factories.LoggedCostFactory.create(
+            service=service, rendered_by=service.project.owned_by
+        )
+        response = self.client.patch(
+            f"/api/logbook/costs/{entry.pk}/",
+            {"description": "Hosting", "are_expenses": False},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.client.patch(
+            f"/api/logbook/costs/{entry.pk}/",
+            {"are_expenses": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+
     def test_update_and_delete_cost(self):
         """Costs of expense reports keep their expenses and aren't deleted"""
         entry = factories.LoggedCostFactory.create(

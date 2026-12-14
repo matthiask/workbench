@@ -358,12 +358,12 @@ def unchangeable_errors(form, values, *, names, current, instance=None):
         or (
             not field
             and value not in ("", [], ())
-            and not _unchanged_attribute(instance, name, value)
+            and not unchanged_attribute(instance, name, value)
         )
     ]
 
 
-def _unchanged_attribute(instance, name, value):
+def unchanged_attribute(instance, name, value):
     """Whether the value given for a model field which the form leaves out
     is the instance's current value"""
     try:

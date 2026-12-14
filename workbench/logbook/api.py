@@ -45,6 +45,7 @@ from workbench.tools.api import (
     filter_date_range,
     form_data,
     patch_with_form,
+    unchanged_attribute,
     unchanged_value,
     user_by_short_name,
     validate_form,
@@ -290,8 +291,11 @@ def _check_fields(form, fields, message):
             "loc": ["body", "data", field],
             "msg": _("This field isn't available to you."),
         }
-        for field in fields
-        if field != "service" and field not in form.fields
+        for field, value in fields.items()
+        if field != "service"
+        and field not in form.fields
+        # Unchanged values are fine (e.g. the output sent back)
+        and not unchanged_attribute(form.instance, field, value)
     ]
     if errors:
         raise ValidationError(errors)
