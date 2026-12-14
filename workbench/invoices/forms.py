@@ -2627,6 +2627,23 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 % {"day": day},
                 code="recurring-invoice-overdue",
             )
+        # Like invoices, sent ones dated more than three months ahead
+        if (
+            {"new_invoices", "create_invoice_on_day"} & set(self.changed_data)
+            and data.get("new_invoices")
+            in {RecurringInvoice.SEND, RecurringInvoice.MARK_AS_SENT}
+            and (day := data.get("create_invoice_on_day")) is not None
+            and day < -90
+        ):
+            self.add_warning(
+                _(
+                    "Invoices are dated on the day their period starts. Sent"
+                    " invoices created %(days)s days earlier are dated more"
+                    " than three months in the future."
+                )
+                % {"days": -day},
+                code="invoiced-in-future",
+            )
 
         return data
 

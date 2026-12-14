@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:08+0100\n"
+"POT-Creation-Date: 2026-12-14 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3421,6 +3421,11 @@ msgstr "Die Kundschaft wurde ge채ndert, aber Empf채nger:in oder Postadresse geh�
 #, python-format
 msgid "Invoices are due 15 days after their period starts. Sent invoices created on day %(day)s are overdue at once."
 msgstr "Rechnungen sind 15 Tage nach Beginn ihrer Periode f채llig. Versandte Rechnungen, die am Tag %(day)s erstellt werden, sind sofort 체berf채llig."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "Invoices are dated on the day their period starts. Sent invoices created %(days)s days earlier are dated more than three months in the future."
+msgstr "Rechnungen sind auf den Beginn ihrer Periode datiert. Versandte Rechnungen, die %(days)s Tage fr체her erstellt werden, sind mehr als drei Monate in der Zukunft datiert."
 
 #: workbench/invoices/forms.py
 #, python-format

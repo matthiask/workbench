@@ -598,6 +598,18 @@ class RecurringTest(TestCase):
                 ["recurring-invoice-overdue"],
             )
 
+            # Sent invoices created more than three months before their
+            # period are dated more than three months ahead
+            response = self.client.post(
+                ri.urls["update"], data | {"create_invoice_on_day": -91}
+            )
+            self.assertContains(response, 'value="invoiced-in-future"')
+            response = self.client.post(
+                ri.urls["update"],
+                data | {"create_invoice_on_day": -91, "new_invoices": "prepare"},
+            )
+            self.assertRedirects(response, ri.urls["detail"])
+
     def test_site_of_new_customer(self):
         """Sites are validated against the customer posted, not the one the
         recurring invoice had before"""
