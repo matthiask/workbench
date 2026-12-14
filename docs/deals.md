@@ -49,7 +49,9 @@ they don't take back what earlier offers counted. While a project has an open de
 its accepted offers wait for it; accepting such an offer warns, and so
 does linking a deal to a project whose accepted offers or invoiced
 maintenance count on their own (they leave their months, also past
-ones). The project shows its deals in its header.
+ones), reopening or accepting a declined deal of such a project, and
+moving an open deal off a project whose offers then count on their own
+(they enter their months). The project shows its deals in its header.
 
 Until December 2026, deals were linked to offers and projects instead.
 These links were turned into the deal's project; deals linked to several

@@ -98,6 +98,54 @@ class DealsTest(TestCase):
         # Waiting for the open deal, the offers count on their own no more
         self.assertEqual(post(project).status_code, 302)
 
+    def test_status_counted_on_own(self):
+        """Reopening or accepting a declined deal of a project whose accepted
+        offers count on their own warns like linking it, and so does moving
+        an open deal off a project whose offers then count on their own"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = in_days(-60)
+        offer.save()
+        deal = factories.DealFactory.create(
+            project=project,
+            customer=project.customer,
+            status=Deal.DECLINED,
+            closed_on=in_days(-70),
+            closing_type=factories.ClosingTypeFactory.create(represents_a_win=False),
+        )
+        won = factories.ClosingTypeFactory.create(represents_a_win=True)
+        self.client.force_login(deal.owned_by)
+
+        for status, data in [
+            (Deal.OPEN, {}),
+            (
+                Deal.ACCEPTED,
+                {"closed_on": dt.date.today().isoformat(), "closing_type": won.pk},
+            ),
+        ]:
+            with self.subTest(status=status):
+                url = deal.urls["set_status"] + f"?status={status}"
+                response = self.client.post(url, data)
+                self.assertContains(response, 'value="counted-on-own"')
+        response = self.client.post(
+            deal.urls["set_status"] + f"?status={Deal.OPEN}",
+            {WarningsForm.ignore_warnings_id: "counted-on-own"},
+        )
+        self.assertRedirects(response, deal.urls["detail"])
+
+        # Moved off the project, the offers count on their own again
+        deal.refresh_from_db()
+        response = self.client.post(
+            deal.urls["update"],
+            loaded_form_data(
+                self.client.get(deal.urls["update"]),
+                project=factories.ProjectFactory.create(customer=project.customer).pk,
+            ),
+        )
+        self.assertContains(response, 'value="counted-on-own"')
+
     def test_project(self):
         """Deals belong to one project: created from a project, they take its
         customer and contact. Internal projects are refused, projects of

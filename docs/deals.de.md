@@ -57,7 +57,11 @@ offenes Geschäft hat, warten seine akzeptierten Offerten darauf;
 Workbench warnt beim Akzeptieren einer solchen Offerte, und ebenso
 beim Verbinden eines Geschäfts mit einem Projekt, dessen akzeptierte
 Offerten oder verrechnete Wartung separat zählen (sie verlassen ihre
-Monate, auch vergangene). Das Projekt zeigt seine Geschäfte im Kopf der Seite.
+Monate, auch vergangene), beim Wiedereröffnen oder Akzeptieren eines
+abgelehnten Geschäfts eines solchen Projekts und beim Verschieben eines
+offenen Geschäfts weg von einem Projekt, dessen Offerten dann separat
+zählen (sie kommen in ihre Monate). Das Projekt zeigt seine Geschäfte im
+Kopf der Seite.
 
 Bis Dezember 2026 wurden Geschäfte stattdessen mit Offerten und Projekten
 verbunden. Aus diesen Verbindungen wurde das Projekt des Geschäfts;

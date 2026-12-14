@@ -80,8 +80,11 @@ project exists, by ID or code:
   above.
 - A project whose accepted offers or invoiced maintenance count on their own
   in the report warns (`counted-on-own`): linked, they count with the deal
-  instead and leave their months, also past ones. Tell the user which months
-  change and add `--ignore-warning counted-on-own` once they confirmed it.
+  instead and leave their months, also past ones. Reopening or accepting a
+  declined deal of such a project warns the same way, and so does moving
+  an open deal off a project whose offers then count on their own (they
+  enter their months). Tell the user which months change and add
+  `--ignore-warning counted-on-own` once they confirmed it.
 
 ### What the accepted deals report counts
 

@@ -216,6 +216,31 @@ def counted_on_own(project, *, exclude):
     )
 
 
+def counted_on_own_warning(form, project, *, reopened=False):
+    """Linking, reopening or accepting a deal: the project's accepted offers
+    or invoiced maintenance counting on their own count with it instead"""
+    if counted_on_own(project, exclude=form.instance):
+        form.add_warning(
+            (
+                _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own."
+                    " With this deal reopened or accepted, they count with it"
+                    " instead and leave their months, also past ones."
+                )
+                if reopened
+                else _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own."
+                    " Linked, they count with this deal instead and leave"
+                    " their months, also past ones."
+                )
+            )
+            % {"project": project.code},
+            code="counted-on-own",
+        )
+
+
 class DealForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
     warn_if_changed_since_loaded = True
@@ -419,7 +444,26 @@ class DealForm(ModelForm):
 
     def _check_project(self, data):
         """Deals sell work on one project (``specs/deals-projects.md``)"""
-        if not (project := data.get("project")) or "project" not in self.changed_data:
+        if "project" not in self.changed_data:
+            return
+        # The previous project's offers waited for this open deal
+        if (
+            self.instance.status == Deal.OPEN
+            and self.instance.project_id
+            and (previous := Project.objects.get(pk=self.instance.project_id))
+            and counted_on_own(previous, exclude=self.instance)
+        ):
+            self.add_warning(
+                _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own"
+                    " without this open deal: they enter their months, also"
+                    " past ones."
+                )
+                % {"project": previous.code},
+                code="counted-on-own",
+            )
+        if not (project := data.get("project")):
             return
         if project.type == Project.INTERNAL:
             self.add_error("project", _("Internal projects can't be linked to deals."))
@@ -438,19 +482,8 @@ class DealForm(ModelForm):
             )
         if project.closed_on and self.instance.status == Deal.OPEN:
             project_closed_warning(self, project)
-        if self.instance.status != Deal.DECLINED and counted_on_own(
-            project, exclude=self.instance
-        ):
-            self.add_warning(
-                _(
-                    "The accepted deals report counts the accepted offers or"
-                    " the invoiced maintenance of %(project)s on their own."
-                    " Linked, they count with this deal instead and leave"
-                    " their months, also past ones."
-                )
-                % {"project": project.code},
-                code="counted-on-own",
-            )
+        if self.instance.status != Deal.DECLINED:
+            counted_on_own_warning(self, project)
 
     def save(self):
         instance = super().save(commit=False)
@@ -603,6 +636,12 @@ class SetStatusForm(ModelForm):
             and project.closed_on
         ):
             project_closed_warning(self, project)
+        if (
+            data["status"] in {Deal.OPEN, Deal.ACCEPTED}
+            and self.status_before == Deal.DECLINED
+            and (project := self.instance.project)
+        ):
+            counted_on_own_warning(self, project, reopened=True)
         if data["status"] == Deal.OPEN and self.status_before == Deal.ACCEPTED:
             self.add_warning(
                 _(

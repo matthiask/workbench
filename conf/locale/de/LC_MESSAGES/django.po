@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:55+0100\n"
+"POT-Creation-Date: 2026-12-14 14:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2342,6 +2342,16 @@ msgid "This deal is already closed. I assume you know what you're doing and wont
 msgstr "Dieses Geschäft ist schon geschlossen. Ich gehe davon aus, dass Du weisst was Du tust und werde nicht im Weg stehen."
 
 #: workbench/deals/forms.py
+#, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. With this deal reopened or accepted, they count with it instead and leave their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Mit diesem Geschäft wiedereröffnet oder akzeptiert zählen sie stattdessen mit ihm und verlassen ihre Monate, auch vergangene."
+
+#: workbench/deals/forms.py
+#, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. Linked, they count with this deal instead and leave their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Verbunden zählen sie stattdessen mit diesem Geschäft und verlassen ihre Monate, auch vergangene."
+
+#: workbench/deals/forms.py
 msgid "archived value type"
 msgstr "archivierter Werttyp"
 
@@ -2397,6 +2407,11 @@ msgid "This deal has been accepted, the accepted deals report counts its values 
 msgstr "Dieses Geschäft wurde gewonnen, die Auswertung der gewonnenen Geschäfte zählt seine Werte und Beiträge, auch in vergangenen Monaten. Ändere sie nur, um sie zu korrigieren."
 
 #: workbench/deals/forms.py
+#, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this open deal: they enter their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses offene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
+
+#: workbench/deals/forms.py
 msgid "Internal projects can't be linked to deals."
 msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 
@@ -2404,11 +2419,6 @@ msgstr "Interne Projekte lassen sich nicht mit Geschäften verbinden."
 #, python-format
 msgid "The project %(project)s belongs to %(customer)s, not to the deal's customer %(deal_customer)s."
 msgstr "Das Projekt %(project)s gehört zu %(customer)s, nicht zum Kunden des Geschäfts, %(deal_customer)s."
-
-#: workbench/deals/forms.py
-#, python-format
-msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. Linked, they count with this deal instead and leave their months, also past ones."
-msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Verbunden zählen sie stattdessen mit diesem Geschäft und verlassen ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 #: workbench/templates/reporting/accepted_deals_for_user.html
