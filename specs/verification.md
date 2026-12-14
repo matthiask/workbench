@@ -251,33 +251,21 @@ accepting a declined deal and moving an open deal off a project warn
 preparation or offered again, credits accept their subtotal as output
 (negative) in the API.
 
-Untested risks of round 42, open:
-
-- Closing by hand declines sent offers (round 41), their services stop
-  being budgeted: green hours of past months move from profitable to
-  overdrawn. `docs/metrics.md` (green hours) doesn't say so.
-- The `offers-declined` warning calls offers accepted before and sent
-  again "sent offers nobody answered" (`projects/forms.py`).
-- The planning changes mail (`_absence_change()`, `planning/updates.py`)
-  says nothing when a sickness absence becomes a working time correction
-  and is deleted in the same week.
-- The planning capacity counts absences as days × planning hours per
-  day, holidays weighted with the employment percentage: consistent only
-  if part-timers enter weighted days (documented nowhere).
-- The API's default postal address of new invoices comes from the
-  contact's organization, also when it isn't the project's customer
-  (`_invoice_form()`): compare with the web form.
-- `person_create` accepts anonymized users (`#17`) as primary contact,
-  also for a new organization created in the same call.
-- Merging people drops a duplicate's private address matching the kept
-  person's work address (`_detail_keys()` ignores the type).
-- The audit log admin's "<no value>" user filter finds nothing (NULL,
-  not `""`).
-- The recurring invoices mail renders in the active language, not
-  explicitly in `PDF_LANGUAGE` (the decision of 2026-12-09).
-- Recurring invoices marked as sent with a strongly negative
-  `create_invoice_on_day` create invoices dated far ahead without the
-  `invoiced-in-future` warning.
+The untested risks of round 42 have been tested (2026-12-14): fixed
+were absences changed into working time corrections and deleted
+afterwards missing in the planning changes mail, anonymized users
+accepted as primary contact of new people in the API, and sent recurring
+invoices created more than three months ahead without the
+`invoiced-in-future` warning; documented: green hours of past months
+change when closing declines sent offers. Fine: the `offers-declined`
+wording for offers sent again (nobody answered them), the planning
+capacity's absences (days are entered at full time, `docs/absences.md`),
+the API's default invoice address (the contact belongs to the customer,
+others are refused), merging people dropping a duplicate's private copy
+of the kept work address (offered to colleagues before already), the
+audit admin's "<no value>" filter (the trigger stores `""`, never NULL),
+the recurring invoices mail language (the tasks activate
+`PDF_LANGUAGE`).
 
 ## Decided
 
