@@ -210,6 +210,7 @@ class Planning:
                 else None,
                 "hours": milestone.estimated_total_hours,
                 "phase_starts_on": start if milestone.phase_starts_on else None,
+                "date_value": milestone.date,
                 "weekday": milestone.date.isocalendar()[2],
                 "url": milestone.urls["detail"],
                 "creatework": project.urls["creatework"] + f"?milestone={milestone.pk}",

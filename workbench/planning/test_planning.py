@@ -835,6 +835,42 @@ class PlanningTest(TestCase):
             ["Gantt-Chart", "Übersicht", "Kapazität"],
         )
 
+    def test_gantt_chart_start_and_end(self):
+        """Start and end are dates (with their year), milestones start with
+        their phase"""
+        work = factories.PlannedWorkFactory.create(
+            weeks=[monday(), monday() + dt.timedelta(days=7)]
+        )
+        factories.MilestoneFactory.create(
+            project=work.project,
+            date=monday() + dt.timedelta(days=9),
+            phase_starts_on=monday() + dt.timedelta(days=1),
+        )
+        self.client.force_login(work.user)
+        response = self.client.get(
+            reverse(
+                "projects_project_planning_gantt_xlsx", kwargs={"pk": work.project.pk}
+            )
+        )
+        ws = load_workbook(BytesIO(response.content))["Gantt Chart"]
+        rows = list(ws.iter_rows(values_only=True))
+        start, end = rows[0].index("Start"), rows[0].index("End")
+        self.assertEqual(
+            [(row[0], row[start], row[end]) for row in rows[1:]],
+            [
+                (
+                    "Milestone",
+                    dt.datetime.combine(monday() + dt.timedelta(days=1), dt.time()),
+                    dt.datetime.combine(monday() + dt.timedelta(days=9), dt.time()),
+                ),
+                (
+                    "Planned Work",
+                    dt.datetime.combine(monday(), dt.time()),
+                    dt.datetime.combine(monday() + dt.timedelta(days=13), dt.time()),
+                ),
+            ],
+        )
+
     def test_gantt_chart_short_colors(self):
         """Service types may have colors with three digits, milestones' colors
         replace them"""

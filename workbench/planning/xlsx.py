@@ -95,7 +95,9 @@ class PlanningXLSXDocument:
 
         def write(row, values):
             for col, (key, _label) in enumerate(columns, 1):
-                ws.cell(row=row, column=col, value=values.get(key, ""))
+                cell = ws.cell(row=row, column=col, value=values.get(key, ""))
+                if key in {"start", "end"}:
+                    cell.number_format = "DD.MM.YYYY"
 
         # Add week headers
         week_start_col = len(headers) + 1
@@ -146,8 +148,8 @@ class PlanningXLSXDocument:
                     "responsible": work_info["user"],
                     "service_type": service_type_title,
                     "hours": hours(work_info["planned_hours"]),
-                    "start": work_info["range"],
-                    "end": work_info["range"],
+                    "start": work_info["date_from"],
+                    "end": work_info["date_until"],
                     "status": status,
                 },
             )
@@ -182,8 +184,8 @@ class PlanningXLSXDocument:
                     "type": _("External Work"),
                     "title": ext_work["title"],
                     "responsible": ext_work["provided_by"],
-                    "start": ext_work["range"],
-                    "end": ext_work["range"],
+                    "start": ext_work["date_from"],
+                    "end": ext_work["date_until"],
                     "status": _("External"),
                 },
             )
@@ -222,8 +224,9 @@ class PlanningXLSXDocument:
                         "hours": hours(milestone["hours"])
                         if milestone["hours"]
                         else "",
-                        "start": milestone["dow"],
-                        "end": milestone["dow"],
+                        "start": milestone["phase_starts_on"]
+                        or milestone["date_value"],
+                        "end": milestone["date_value"],
                         "status": _("Milestone"),
                     },
                 )
