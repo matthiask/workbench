@@ -236,12 +236,6 @@ project. Fine: moving a person while archiving them archives the new
 organization by the usual rule, `create_services(skip_empty=True)` is a
 test helper.
 
-Open question: creating and replacing offers with services through the
-API (`POST /api/projects/{id}/offers/`, `PUT /api/offers/{id}/`) uses
-its own rules (`_apply_service()`), not `ServiceForm`: its warnings
-(`unspecific-service`, descriptions which are only a URL) aren't
-checked there, the response lists only its own non-blocking warnings.
-
 ## Decided
 
 ### Untested risks of round 41 (2026-12-14)
@@ -259,6 +253,11 @@ checked there, the response lists only its own non-blocking warnings.
   them back fails loudly, renaming breaks clients.
 - Milestones of closed projects can move into the future (planned work
   can't): harmless, left alone.
+- Creating and replacing offers with services through the API uses its
+  own rules (`_apply_service()`), not `ServiceForm`: the warnings about
+  unspecific titles and descriptions which are only a URL aren't checked
+  there. Left alone: forms are preferred where it makes sense, but
+  educating machines about titles matters less than a simple call.
 
 ### Round 41 (2026-12-14)
 
