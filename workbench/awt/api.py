@@ -215,6 +215,13 @@ def absence_update(
     ignored by their code; nothing is saved if anything is invalid or with
     ``dry_run``."""
     absence = _absence(request, absence_id)
+    if (
+        data.description is not None
+        and not data.description
+        and not absence.details_visible_to(request.user)
+    ):
+        # Hidden descriptions are output as "", sent back they stay
+        data.model_fields_set.discard("description")
     try:
         return patch_with_form(
             # The web interface shows the form in a modal

@@ -535,6 +535,11 @@ class AbsenceChangeAPITest(TestCase):
         response = self.patch(flu, {"days": "0.5"})
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["description"], "")
+        # Sending back the hidden description as read keeps it
+        response = self.patch(flu, {"days": "1", "description": ""})
+        self.assertEqual(response.status_code, 200, response.content)
+        flu.refresh_from_db()
+        self.assertEqual(flu.description, "Flu")
         response = self.client.delete(f"/api/absences/{flu.pk}/?dry_run=true")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["description"], "")
