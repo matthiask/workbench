@@ -368,7 +368,7 @@ class PostponeReminders(InputSchema):
 @router.post("/invoices/{invoice_id}/postpone-reminders/", response=InvoiceOut)
 def postpone_reminders(
     request,
-    invoice_id: int,
+    invoice_id: str,
     data: PostponeReminders,
     *,
     dry_run: DryRun = False,
@@ -377,11 +377,11 @@ def postpone_reminders(
     """Leave a sent invoice out of the reminders until a date, e.g. while a
     question of the customer is being clarified; more than 30 days warn
     (``postpone-reminders-far-out``), like in the web interface"""
-    invoice = get_object_or_404(
+    invoice = by_id_or_code(
         Invoice.objects.select_related(
             "project", "recurring_invoice", "customer", "owned_by"
         ),
-        pk=invoice_id,
+        invoice_id,
     )
     if invoice.status != Invoice.SENT:
         raise HttpError(409, _("Reminders can only be postponed for sent invoices."))

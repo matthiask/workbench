@@ -6,7 +6,6 @@ from typing import Literal
 from django.db import transaction
 from django.db.models.functions import Coalesce
 from django.http import Http404
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
@@ -826,7 +825,7 @@ class DealPatch(InputSchema):
 @router.patch("/deals/{deal_id}/", response=DealOut)
 def deal_update(
     request,
-    deal_id: int,
+    deal_id: str,
     data: DealPatch,
     *,
     dry_run: DryRun = False,
@@ -837,7 +836,7 @@ def deal_update(
     Warnings of the web interface are errors here unless ignored by their
     code; nothing is saved if anything is invalid or with ``dry_run``. Use the status endpoint
     to close or reopen deals."""
-    deal = get_object_or_404(Deal, pk=deal_id)
+    deal = by_id_or_code(Deal.objects.all(), deal_id)
     errors = []
 
     def error(loc, msg):
@@ -910,7 +909,7 @@ class DealStatusIn(InputSchema):
 @router.post("/deals/{deal_id}/status/", response=DealOut)
 def deal_status(
     request,
-    deal_id: int,
+    deal_id: str,
     data: DealStatusIn,
     *,
     dry_run: DryRun = False,
@@ -921,7 +920,7 @@ def deal_status(
 
     Warnings of the web interface (e.g. ``closed-in-future``) are errors
     unless they are ignored."""
-    deal = get_object_or_404(Deal, pk=deal_id)
+    deal = by_id_or_code(Deal.objects.all(), deal_id)
     deal.status = STATUSES[data.status]
     form = SetStatusForm(instance=deal, request=request, status=deal.status)
     values = form_data(form)

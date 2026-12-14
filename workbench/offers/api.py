@@ -674,11 +674,11 @@ def offer_create(
 
 
 def _offer_in_preparation(offer_id, message):
-    offer = get_object_or_404(
+    offer = by_id_or_code(
         Offer.objects.select_related(
             "project__customer", "project__contact", "owned_by"
         ),
-        pk=offer_id,
+        str(offer_id),
     )
     if offer.status != Offer.IN_PREPARATION:
         raise HttpError(409, message)
@@ -690,7 +690,7 @@ def _has_logbook(service):
 
 
 @router.put("/offers/{offer_id}/", response=OfferOut)
-def offer_replace(request, offer_id: int, data: OfferIn, *, dry_run: DryRun = False):
+def offer_replace(request, offer_id: str, data: OfferIn, *, dry_run: DryRun = False):
     """Replace an offer in preparation and all its services
 
     Nothing is saved if anything is invalid or with ``dry_run``."""
@@ -792,7 +792,7 @@ class OfferPatch(InputSchema):
 @router.patch("/offers/{offer_id}/", response=OfferOut)
 def offer_update(
     request,
-    offer_id: int,
+    offer_id: str,
     data: OfferPatch,
     *,
     dry_run: DryRun = False,
@@ -808,11 +808,11 @@ def offer_update(
         return _update_external_reference(
             request, offer_id, patch["external_reference"], dry_run=dry_run
         )
-    offer = get_object_or_404(
+    offer = by_id_or_code(
         Offer.objects.select_related(
             "project__customer", "project__contact", "owned_by"
         ),
-        pk=offer_id,
+        offer_id,
     )
     if "discount" in patch and patch["discount"] is None:
         patch["discount"] = 0
@@ -841,11 +841,11 @@ def offer_update(
 def _update_external_reference(request, offer_id, value, *, dry_run):
     """Only the external references, also of offers which have been sent or
     accepted (like in the web interface, which only warns)"""
-    offer = get_object_or_404(
+    offer = by_id_or_code(
         Offer.objects.select_related(
             "project__customer", "project__contact", "owned_by"
         ),
-        pk=offer_id,
+        offer_id,
     )
     if value is None:
         raise ValidationError([null_error(["body", "data", "external_reference"])])

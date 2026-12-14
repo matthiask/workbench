@@ -493,13 +493,38 @@ class CodesTest(TestCase):
                     self.assertEqual(response.json()["id"], obj.pk)
         self.assertEqual(self.client.get("/api/projects/1999-9999/").status_code, 404)
         self.assertEqual(self.client.get("/api/offers/nope/").status_code, 404)
-        # Changing still works
+        # Changing still works, also by code
         response = self.client.patch(
             f"/api/projects/{project.pk}/",
             {"title": "Renamed"},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
+        for method, url, data in [
+            ("patch", f"/api/projects/{project.code}/", {"title": "Renamed"}),
+            ("patch", f"/api/offers/{offer.code}/", {"title": "Renamed"}),
+            ("put", f"/api/offers/{offer.code}/", {"title": "Renamed"}),
+            ("patch", f"/api/deals/{deal.code}/", {"title": "Renamed"}),
+            ("post", f"/api/deals/{deal.code}/status/", {"status": "open"}),
+            (
+                "post",
+                f"/api/invoices/{invoice.code}/postpone-reminders/",
+                {"until": None},
+            ),
+        ]:
+            with self.subTest(method=method, url=url):
+                response = getattr(self.client, method)(
+                    f"{url}?dry_run=true", data, content_type="application/json"
+                )
+                self.assertNotIn(
+                    "path",
+                    [
+                        error["loc"][0]
+                        for error in response.json().get("detail", [])
+                        if error["loc"]
+                    ],
+                    response.content,
+                )
 
 
 class ErrorsTest(TestCase):

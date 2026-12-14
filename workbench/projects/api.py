@@ -1148,7 +1148,7 @@ def settled_offer_out(offer, request):
 @router.patch("/projects/{project_id}/", response=ProjectUpdateOut)
 def project_update(
     request,
-    project_id: int,
+    project_id: str,
     data: ProjectPatch,
     *,
     dry_run: DryRun = False,
@@ -1161,7 +1161,7 @@ def project_update(
     ``settled_offers`` lists them. Warnings
     of the web interface are errors here unless ignored by their code;
     nothing is saved if anything is invalid or with ``dry_run``."""
-    project = get_object_or_404(Project, pk=project_id)
+    project = by_id_or_code(Project.objects.all(), project_id)
     # Closing settles them (settle_offers())
     unsettled = dict(
         project.offers.filter(
