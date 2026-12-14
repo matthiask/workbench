@@ -4,6 +4,7 @@ from unittest import mock
 
 from django.core import mail
 from django.core.cache import cache
+from django.core.mail import EmailMessage
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -458,6 +459,35 @@ class ClosingMailsTest(TestCase):
         factories.LoggedHoursFactory.create()
         close_old_projects(today=MONDAY)
         self.assertEqual(mail.outbox, [])
+
+    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    def test_failing_mail(self):
+        """A failing mail doesn't keep the others from being sent, also not
+        the digest of closed projects"""
+        factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        old_project()
+        old_project()
+        close_old_projects(today=MONDAY)
+        self.assertEqual(len(mail.outbox), 2)
+        mail.outbox.clear()
+
+        send = EmailMessage.send
+        failed = []
+
+        def fail_once(message, *args, **kwargs):
+            if not failed:
+                failed.append(message.to)
+                raise OSError("Connection refused")
+            return send(message, *args, **kwargs)
+
+        with (
+            mock.patch.object(EmailMessage, "send", fail_once),
+            self.assertRaises(OSError),
+        ):
+            close_old_projects(today=TWO_WEEKS_LATER)
+        self.assertEqual(Project.objects.closed().count(), 2)
+        # One of the owners and the digest
+        self.assertEqual(len(mail.outbox), 2)
 
     def test_links_to_be_closed_filter(self):
         """The mail links the project list filtered by "To be closed" too"""

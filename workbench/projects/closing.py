@@ -456,8 +456,13 @@ def close_old_projects(*, today=None):
         row["deals"] = deals_settled_by([row["project"]])
     cache.set(_cache_key(today), _summary(rows), CACHE_TIMEOUT)
 
-    _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"])
-    _mail_productivity(closed)
+    # A failing mail doesn't keep the others from being sent
+    errors = [
+        _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"]),
+        _mail_productivity(closed),
+    ]
+    if error := next(filter(None, errors), None):
+        raise error
 
 
 def _mail_owners(*, closed, to_close, stale):
@@ -472,37 +477,47 @@ def _mail_owners(*, closed, to_close, stale):
                 if User.objects.via_admins(owner):
                     via_admins.add(user)
 
+    error = None
     for user, sections in by_user.items():
         with override(user.language):
-            render_mail(
-                "projects/old_projects_mail",
-                sections
-                | {
-                    "user": user,
-                    "heads_up": settings.CLOSING_HEADS_UP,
-                    "admin_fallback_note": ADMIN_FALLBACK_NOTE
-                    if user in via_admins
-                    else "",
-                },
-                to=[user.email],
-                reply_to=[user.email],
-            ).send()
+            try:
+                render_mail(
+                    "projects/old_projects_mail",
+                    sections
+                    | {
+                        "user": user,
+                        "heads_up": settings.CLOSING_HEADS_UP,
+                        "admin_fallback_note": ADMIN_FALLBACK_NOTE
+                        if user in via_admins
+                        else "",
+                    },
+                    to=[user.email],
+                    reply_to=[user.email],
+                ).send()
+            except Exception as exc:  # noqa: BLE001
+                error = error or exc
+    return error
 
 
 def _mail_productivity(closed):
+    error = None
     if not closed:
-        return
+        return error
     for user in User.objects.with_feature(FEATURES.PRODUCTIVITY):
         with override(user.language):
-            render_mail(
-                "projects/closed_projects_digest",
-                {
-                    "user": user,
-                    "closed": sorted(
-                        closed, key=lambda row: str(row["project"].owned_by)
-                    ),
-                    "total": sum((row["work"]["value"] for row in closed), Z2),
-                    "heads_up": settings.CLOSING_HEADS_UP,
-                },
-                to=[user.email],
-            ).send()
+            try:
+                render_mail(
+                    "projects/closed_projects_digest",
+                    {
+                        "user": user,
+                        "closed": sorted(
+                            closed, key=lambda row: str(row["project"].owned_by)
+                        ),
+                        "total": sum((row["work"]["value"] for row in closed), Z2),
+                        "heads_up": settings.CLOSING_HEADS_UP,
+                    },
+                    to=[user.email],
+                ).send()
+            except Exception as exc:  # noqa: BLE001
+                error = error or exc
+    return error
