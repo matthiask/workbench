@@ -1025,7 +1025,13 @@ class ProjectsAPITest(TestCase):
         their offer, also of services without offer"""
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project)
-        service = factories.ServiceFactory.create(project=project, offer=offer)
+        service = factories.ServiceFactory.create(
+            project=project,
+            offer=offer,
+            effort_type="Programming",
+            effort_hours=10,
+            effort_rate=150,
+        )
         Offer.objects.filter(pk=offer.pk).update(
             status=Offer.ACCEPTED, closed_on=dt.date.today()
         )
@@ -1057,6 +1063,23 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(response.json()["detail"][0]["code"], "null")
         response = patch({"external_reference": ""})
         self.assertEqual(response.json()["external_reference"], "")
+
+        # The other fields can be sent back unchanged, not changed
+        service.refresh_from_db()
+        response = patch({
+            "title": service.title,
+            "hours": str(service.effort_hours),
+            "hourly_rate": str(service.effort_rate),
+            "is_optional": service.is_optional,
+            "offer": offer.pk,
+            "external_reference": "https://example.com/issues/2",
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        response = patch({"title": "Changed", "hours": "1000"})
+        self.assertEqual(
+            [error["loc"][-1] for error in response.json()["detail"]],
+            ["title", "hours"],
+        )
 
         response = patch({"external_reference": "x" * 501})
         self.assertEqual(response.status_code, 422)

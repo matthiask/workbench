@@ -84,6 +84,7 @@ from workbench.tools.api import (
     object_pk,
     patch_with_form,
     unchangeable_errors,
+    unchanged_value,
     user_by_short_name,
     validate_form,
     without_query,
@@ -1659,6 +1660,20 @@ def _check_offer_changeable(form, fields, current):
         ])
 
 
+def _unchanged_service_value(form, field, value):
+    """Whether the API's value is the service's current value"""
+    if field == "offer":
+        return value == form.instance.offer_id
+    if field == "service_type":
+        return False
+    name = SERVICE_FORM_FIELDS[field]
+    return name in form.fields and unchanged_value(
+        form.fields[name],
+        form_data(form).get(name),
+        _service_values({}, {field: value})[name],
+    )
+
+
 def _check_unchangeable(form, fields):
     """E.g. the effort type and rate of projects with a flat rate: the form
     keeps them, the API rejects other values"""
@@ -1762,15 +1777,20 @@ def service_update(
     of the web interface
 
     Services of offers which have been sent or accepted can't be changed
-    anymore, only their external reference and whether logging is allowed
-    can. Warnings of the web
+    anymore (unchanged values are fine), only their external reference and
+    whether logging is allowed can. Warnings of the web
     interface about the changed fields (e.g. ``unspecific-service``) are
     errors unless they are ignored."""
     service = get_object_or_404(Service.objects.select_related("offer"), pk=service_id)
     fields = data.model_dump(exclude_unset=True)
+    form = ServiceForm(instance=service, request=request)
     if service.offer and service.offer.status > Offer.SERVICE_GROUP:
         if locked := [
-            f for f in fields if f not in {"external_reference", "allow_logging"}
+            f
+            for f, value in fields.items()
+            if f not in {"external_reference", "allow_logging"}
+            # Unchanged values are fine (e.g. the service sent back)
+            and not _unchanged_service_value(form, f, value)
         ]:
             raise ValidationError([
                 {
@@ -1782,7 +1802,6 @@ def service_update(
                 }
                 for field in locked
             ])
-    form = ServiceForm(instance=service, request=request)
     _check_offer_changeable(form, fields, service.offer_id)
     _check_unchangeable(form, fields)
     values = _service_values(form_data(form), fields)
