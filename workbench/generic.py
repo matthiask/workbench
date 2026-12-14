@@ -10,7 +10,7 @@ from django.utils.text import capfirst
 from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.services.models import ServiceType
-from workbench.tools.modals import is_modal, modal_saved, refused
+from workbench.tools.modals import is_modal, modal_saved, modal_saved_object, refused
 
 
 class ToolsMixin:
@@ -210,7 +210,7 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
             ),
         )
         if is_modal(self.request):
-            return modal_saved()
+            return modal_saved_object(self.request, self.object)
         return redirect(self.get_success_url())
 
 

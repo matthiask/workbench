@@ -59,6 +59,36 @@ class ModalsTest(TestCase):
         self.assertEqual(response["HX-Refresh"], "true")
         self.assertFalse(Service.objects.exists())
 
+    def test_saved_hash(self):
+        """Saving an object shown on the page behind the dialog changes the
+        page's hash to it, the page doesn't highlight what was there before"""
+        service = factories.ServiceFactory.create()
+        other = factories.ServiceFactory.create(project=service.project)
+        self.client.force_login(service.project.owned_by)
+        url = service.project.get_absolute_url()
+        data = {
+            "title": "Other",
+            "effort_type": "Consulting",
+            "effort_rate": "180",
+            "allow_logging": True,
+        }
+
+        response = self.client.post(
+            service.urls["update"],
+            data,
+            headers=MODAL
+            | {"HX-Current-URL": f"http://testserver{url}?a=1#service{other.pk}"},
+        )
+        self.assertEqual(response["HX-Redirect"], f"{url}?a=1#service{service.pk}")
+
+        # Elsewhere (e.g. the timer) the page reloads
+        response = self.client.post(
+            service.urls["update"],
+            data,
+            headers=MODAL | {"HX-Current-URL": "http://testserver/"},
+        )
+        self.assertEqual(response["HX-Refresh"], "true")
+
     def test_saved_without_modal(self):
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)

@@ -163,6 +163,12 @@ Consider a few Playwright tests for these flows, like Governance's
   `.modal-dialog` are wrapped, `HX-Redirect` and `HX-Refresh` of requests
   without `HX-Modal` become redirects (to the URL, or back to the dialog's
   page). Their close buttons are hidden.
+- Updating an object shown on the page behind the dialog (its URL has a
+  hash, e.g. `#service123`, and `HX-Current-URL` is its page) answers with
+  `HX-Redirect` to the current page with the object's hash
+  (`modal_saved_object()`): the page reloads at the saved object instead of
+  highlighting the one from the previous hash. `modal.js` reloads redirects
+  to the same path.
 
 ## Verified
 

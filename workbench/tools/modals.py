@@ -24,6 +24,23 @@ def modal_saved():
     return response
 
 
+def modal_saved_object(request, obj):
+    """The answer to a saved object: the page reloads, and when the object is
+    shown on the page behind the dialog (its URL has a hash) the hash points
+    to it, not to what was highlighted before"""
+    url = urlsplit(obj.get_absolute_url())
+    current = urlsplit(request.headers.get("HX-Current-URL", ""))
+    if (
+        url.fragment
+        and current.netloc == request.get_host()
+        and current.path == url.path
+    ):
+        return modal_redirect(
+            urlunsplit(("", "", current.path, current.query, url.fragment))
+        )
+    return modal_saved()
+
+
 def modal_redirect(url):
     """The answer to a form which sends the user elsewhere"""
     response = HttpResponse()
