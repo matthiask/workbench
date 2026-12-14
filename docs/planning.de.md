@@ -105,4 +105,5 @@ erscheint als gelöscht; bezahlten Urlaub zu bestätigen ist keine
 Änderung, ebensowenig die Notizen oder der Leistungstyp geplanter
 Arbeit). Niemand erhält eine Mail,
 die nur eigene Änderungen aufführt. Ein Projekt kann diese Mails für
-alle abschalten.
+alle abschalten (dorthin verschobene Arbeit erscheint beim Projekt, von
+dem sie kommt).

@@ -312,9 +312,20 @@ def changes(*, since, until=None):
 
     for key, actions in without_changed_back(actions_by_object):
         type = change_type(actions)
-        # Work moved to another project is reported there
-        project = project_for_action(actions[-1], current=True)
-        if project.suppress_planning_update_mails:
+        # Work moved to another project is reported there, or on the project
+        # it has been moved from if the other one has no planning mails
+        project = next(
+            (
+                project
+                for project in [
+                    project_for_action(actions[-1], current=True),
+                    *(project_for_action(action) for action in reversed(actions)),
+                ]
+                if not project.suppress_planning_update_mails
+            ),
+            None,
+        )
+        if project is None:
             continue
         # Changes without a user (migrations, the shell) aren't attributed
         by = set(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))

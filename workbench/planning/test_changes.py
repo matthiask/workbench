@@ -159,6 +159,28 @@ class ChangesTest(TestCase):
         self.assertEqual(changed["project_id"], (old_project, new_project))
 
     @travel("2021-10-18")
+    def test_moved_to_suppressed_project(self):
+        """Work moved to a project without planning mails is reported on the
+        project it has been moved from"""
+        self.set_current_user()
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(0)])
+        old_project = pw.project
+        new_project = factories.ProjectFactory.create(
+            suppress_planning_update_mails=True
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+
+        pw.project = new_project
+        pw.save()
+
+        c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
+        self.assertEqual(set(c), {pw.user, old_project.owned_by})
+        for user in c:
+            self.assertEqual(set(c[user]), {old_project})
+
+    @travel("2021-10-18")
     def test_pretty_offer_provisional_and_gaps(self):
         """Offers and booleans are shown readably, weeks with a gap too"""
         self.set_current_user()
