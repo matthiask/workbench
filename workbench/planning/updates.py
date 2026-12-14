@@ -524,7 +524,8 @@ def _absence_change(actions, *, users, today):
     # the person and HR)
     deleted_as_correction = None
     if final["reason"] == Absence.CORRECTION:
-        if type != UPDATE or actions[0].row_data["reason"] == Absence.CORRECTION:
+        # Also if deleted afterwards
+        if type == CREATE or actions[0].row_data["reason"] == Absence.CORRECTION:
             return None
         deleted_as_correction = actions[0].row_data
     if not absence_touches_future(actions, today=today):
@@ -539,8 +540,10 @@ def _absence_change(actions, *, users, today):
     by = sorted(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))
     if deleted_as_correction:
         return {
-            "type": DELETE,
-            "pretty_type": _("Deleted"),
+            "type": DELETE if type != CREATE_AND_DELETE else type,
+            "pretty_type": _("Deleted")
+            if type != CREATE_AND_DELETE
+            else _("Created and deleted"),
             "final": deleted_as_correction,
             "object": pretty_absence(
                 deleted_as_correction, users=users, hide_description=was_sickness

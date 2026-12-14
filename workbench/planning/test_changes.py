@@ -396,6 +396,17 @@ class ChangesTest(TestCase):
             f"{pw.user.get_short_name()}: vacation, 25.10.2021 - 29.10.2021 (5.00d)",
         )
 
+        # Also when deleted afterwards
+        absence.delete()
+        [change] = updates.absence_changes(since=timezone.now() - dt.timedelta(days=1))[
+            pw.project.owned_by
+        ]
+        self.assertEqual(change["type"], updates.DELETE)
+        self.assertEqual(
+            change["object"],
+            f"{pw.user.get_short_name()}: vacation, 25.10.2021 - 29.10.2021 (5.00d)",
+        )
+
     @travel("2021-10-18")
     def test_absences_are_not_reported_for_suppressed_projects(self):
         self.set_current_user()
