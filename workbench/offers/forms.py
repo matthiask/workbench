@@ -261,6 +261,13 @@ class OfferForm(PostalAddressSelectionForm):
 
         if not self.instance.pk and self.project.closed_on:
             raise forms.ValidationError(_("The project is closed."))
+        # Nothing would settle them (closing the project does)
+        if (
+            self.project.closed_on
+            and "status" in self.changed_data
+            and data["status"] in {Offer.IN_PREPARATION, Offer.OFFERED}
+        ):
+            self.add_error(None, _("The project is closed."))
 
         if self.instance.closed_on and data["status"] < Offer.ACCEPTED:
             self.add_warning(

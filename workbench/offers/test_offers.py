@@ -663,6 +663,49 @@ class OffersTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(project.offers.count(), 0)
 
+    def test_no_open_offers_on_closed_projects(self):
+        """Closed offers of closed projects can't be put back into
+        preparation nor offered again, nothing would settle them"""
+        offer = factories.OfferFactory.create(
+            status=Offer.DECLINED,
+            offered_on=in_days(-30),
+            valid_until=in_days(30),
+            closed_on=in_days(-5),
+        )
+        offer.project.closed_on = in_days(-5)
+        offer.project.save()
+        self.client.force_login(offer.owned_by)
+        for status in [Offer.OFFERED, Offer.IN_PREPARATION]:
+            with self.subTest(status=status):
+                response = self.client.post(
+                    f"{offer.urls['set_status']}?status={status}",
+                    {
+                        "offered_on": in_days(-30).isoformat(),
+                        "valid_until": in_days(30).isoformat(),
+                        WarningsForm.ignore_warnings_id: (
+                            "status-change-but-already-closed"
+                        ),
+                    },
+                    headers=MODAL,
+                )
+                self.assertContains(response, "The project is closed.")
+                offer.refresh_from_db()
+                self.assertEqual(offer.status, Offer.DECLINED)
+
+        # Accepting stays possible
+        response = self.client.post(
+            f"{offer.urls['set_status']}?status={Offer.ACCEPTED}",
+            {
+                "offered_on": in_days(-30).isoformat(),
+                "valid_until": in_days(30).isoformat(),
+                "closed_on": in_days(-5).isoformat(),
+                WarningsForm.ignore_warnings_id: "status-change-but-already-closed",
+            },
+            headers=MODAL,
+        )
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, Offer.ACCEPTED)
+
     def test_postal_address_validation(self):
         """Postal addresses are validated (a bit)"""
         project = factories.ProjectFactory.create()

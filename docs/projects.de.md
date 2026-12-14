@@ -73,6 +73,10 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
   die noch nicht verrechnet wurden (geschlossene Projekte fallen aus der
   Rechnungsplanung).
 
+Geschlossene Projekte erhalten keine neuen Offerten, und ihre Offerten
+können nicht zurück in Vorbereitung oder wieder offeriert werden (nichts
+würde sie erledigen); öffne das Projekt zuerst wieder.
+
 Leere das Datum, um das Projekt wieder zu öffnen; seine noch nicht
 verrechneten geplanten Rechnungen zählen dann wieder, auch die für
 vergangene Monate (mit einer Warnung). Geschäfte, die das Schliessen
