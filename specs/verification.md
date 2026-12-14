@@ -208,6 +208,31 @@ Left alone: moving work with past weeks by weeks doesn't warn (shifting
 a project's schedule), deleting offers accepted before falls under the
 decision about such offers.
 
+Round 41 (2026-12-14, money over time, reports and lifecycle, time
+and planning, contacts and the audit log, the API and `wb`) found, open
+until fixed:
+
+- Archiving unused contacts counts every audit row as use, also data
+  migrations (`contacts/0026`, `0027`, `0030`, `0038` rewrote nearly all
+  contact details) and the fairy tasks: only changes by people
+  (`user-<id>-…`) should count.
+- `prune_audit()` never prunes rows of audited tables dropped since
+  (`planning_planningrequest`, `planning_publicholiday`,
+  `projects_effort`, `projects_cost`, …).
+- A failing mail stops the remaining recipients of the planning changes
+  mail, the annual working time warnings and the closing task's mails to
+  owners and PRODUCTIVITY.
+- The API refuses unchanged values sent back: `are_expenses` without
+  EXPENSES, the fields of services of sent or accepted offers, and
+  anonymized users' `#17` in filters and logbook `rendered_by`.
+- The API's descriptions promise null for text of services, invoice
+  services and offers.
+- Decided: closing projects by hand declines offered offers like the
+  task (the record below said so, the code didn't); linking a deal to a
+  project whose accepted offers count on their own warns again
+  (`counted-on-own`); the clean-up's "Old projects" stay as they are,
+  the comment in `cleanup.py` and `specs/cleanup.md` get corrected.
+
 ## Decided
 
 ### Round 40 (2026-12-13)
