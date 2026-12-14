@@ -286,29 +286,42 @@ of projects, offers and deals, replacing offers, a deal's status and
 postponing reminders accept codes, creating credits accepts the negative
 subtotal.
 
+The untested risks of round 43 have been tested (2026-12-14): fixed were
+unarchiving sites on archived servers without warning (`archived-server`),
+the send dialog's text keeping the total of when it was opened (now
+`changed-since-loaded`; `loaded_form_data()` handles dialog prefixes),
+moving an employment's start later in the admin without warning about the
+gap, break warnings at exactly 5.5, 7 and 9 hours (more than, like the law),
+fields the API accepted but didn't output (invoices' contact, postal
+address, payment notice, tax rate, VAT and service details; offers' postal
+address, retainer and service details; milestone colors; expenses in
+foreign currencies), deleting planned work without `allow_delete()`.
+Decided and done: setting an organization's central email address or
+phone number removes its people's copies, removing the last outage
+contact of an active site warns (`last-outage-contact`, web, API and `wb`;
+`MINIMUM` raised). Fine: archiving an organization archives people of
+active users (it only hides them from contact selections), the `wb`
+commands listed were tested already under other names.
+
 Open from round 43:
 
 - Routes nested under a project (`/projects/{id}/offers/`, `…/offers/
   context/`, `…/offers/renumber/`, `…/planning/…`) only accept IDs, not
   codes.
-- Untested risks: setting an organization's central email or phone later
-  keeps people's copies; archiving an organization archives people of
-  active users without warning; site domains aren't checked for
-  duplicates; sites on archived servers; the send dialog's mail text
-  keeps the total of when it opened; two invoices deducting the same down
-  payment at once; moving an employment's start in the admin doesn't
-  warn; planning vs logbook counts provisional and declined work;
-  project planning without current weeks; break thresholds at exactly
-  5.5, 7 and 9 hours (`>=`, the law says "more than"); fields the API
-  accepts but doesn't output (invoice contact, payment notice, tax rate,
-  offers' retainer, milestone colors, expense currency); planned work
-  deletion skips `allow_delete()`; removing the last outage contact of a
-  site doesn't warn; `wb` commands without test (`hours move`, `costs
-  move`, `costs create`, `absences create`, `sites create`, `services
-  create`, `invoices services create`, `offers headings create`,
-  `organizations change-address`, `planning external-work`).
 
 ## Decided
+
+### Untested risks of round 43 (2026-12-14)
+
+- Site domains aren't compared with other sites' titles and domains,
+  only titles warn (`duplicate-site`): left alone.
+- Project planning shows the weeks of the project's work only: projects
+  whose work lies in the past show no current weeks (new work is added
+  with the form), else old projects would show every week since (pinned
+  by `test_this_week_index`).
+- Two invoices deducting the same down payment at the same moment: each
+  form checks again when saving, only a true race gets through, left
+  alone.
 
 ### Round 43 (2026-12-14)
 
