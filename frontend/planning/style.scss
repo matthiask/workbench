@@ -301,16 +301,14 @@
     opacity: 0.7;
   }
 
-  &.is-pw {
-    span {
-      position: absolute;
-      color: var(--bs-secondary-color);
-      font-size: 85%;
-      left: 100%;
-      text-align: left;
-      text-indent: 4px;
-      white-space: nowrap;
-    }
+  .planning--work-label {
+    position: absolute;
+    color: var(--bs-secondary-color);
+    font-size: 85%;
+    left: 100%;
+    text-align: left;
+    text-indent: 4px;
+    white-space: nowrap;
   }
 
   &.is-pw.is-provisional {

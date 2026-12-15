@@ -370,6 +370,11 @@ class PlannedWorkQuerySet(SearchQuerySet):
         )
 
 
+def hours_for_weeks(hours_per_week, weeks):
+    """Count each selected week once, just as when storing the weeks."""
+    return Decimal(str(hours_per_week)) * len(set(weeks))
+
+
 @model_urls
 class PlannedWork(AbstractPlannedWork):
     open_in_modal = True
@@ -397,6 +402,12 @@ class PlannedWork(AbstractPlannedWork):
     planned_hours = HoursField(
         _("planned hours"), validators=[MinValueValidator(Decimal("0.1"))]
     )
+    hours_per_week = HoursField(
+        _("Hours per week"),
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(Decimal("0.1"))],
+    )
     is_provisional = models.BooleanField(_("is provisional"), default=False)
 
     objects = PlannedWorkQuerySet.as_manager()
@@ -405,6 +416,16 @@ class PlannedWork(AbstractPlannedWork):
         ordering = ["-pk"]
         verbose_name = _("planned work")
         verbose_name_plural = _("planned work")
+
+    def save(self, *, update_fields=None, **kwargs):
+        """Keep the total used by reports in sync with a fixed weekly value."""
+        if self.hours_per_week is not None:
+            self.planned_hours = hours_for_weeks(self.hours_per_week, self.weeks)
+            if update_fields and {"weeks", "hours_per_week"}.intersection(
+                update_fields
+            ):
+                update_fields = {*update_fields, "planned_hours"}
+        super().save(update_fields=update_fields, **kwargs)
 
     def __str__(self):
         u = self.user.get_short_name()

@@ -75,6 +75,7 @@ class Planning:
         milestones_qs,
         external_work_qs=None,
     ):
+        """Build the planning rows and sum planned hours by week and project."""
         for pw in planned_work_qs.filter(weeks__overlap=self.weeks).select_related(
             "user",
             "project__owned_by",
@@ -106,6 +107,7 @@ class Planning:
                     "text": pw.user.get_short_name(),
                     "user": pw.user.get_short_name(),
                     "planned_hours": pw.planned_hours,
+                    "hours_per_week": pw.hours_per_week,
                     "url": pw.get_absolute_url(),
                     "date_from": date_from,
                     "date_until": date_until,

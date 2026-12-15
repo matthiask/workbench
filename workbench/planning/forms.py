@@ -16,6 +16,7 @@ from workbench.planning.models import (
     PlannedWork,
     delete_emptied_milestones,
     future_weeks_on_closed_project,
+    hours_for_weeks,
     outside_employment_message,
     too_far_ahead_message,
     weeks_outside_employment,
@@ -179,14 +180,17 @@ class PlannedWorkForm(ModelForm):
             "service_type",
             "notes",
             "planned_hours",
+            "hours_per_week",
             "is_provisional",
             "milestone",
         )
         widgets = {
             "notes": Textarea,
+            "hours_per_week": forms.NumberInput(attrs={"min": "0.1"}),
         }
 
     def __init__(self, *args, **kwargs):  # noqa: C901
+        """Prefill the original hours input when editing or copying work."""
         self.project = kwargs.pop("project", None)
         if not self.project:  # Updating
             self.project = kwargs["instance"].project
@@ -250,6 +254,7 @@ class PlannedWorkForm(ModelForm):
                     "title": pw.title,
                     "notes": pw.notes,
                     "planned_hours": pw.planned_hours,
+                    "hours_per_week": pw.hours_per_week,
                     "weeks": pw.weeks,
                     "is_provisional": pw.is_provisional,
                     "service_type": pw.service_type_id,
@@ -258,6 +263,11 @@ class PlannedWorkForm(ModelForm):
 
         super().__init__(*args, **kwargs)
         self.instance.project = self.project
+
+        self.fields["planned_hours"].label = _("Total hours")
+        self.fields["planned_hours"].required = False
+        if self.initial.get("hours_per_week") is not None:
+            self.initial["planned_hours"] = None
 
         # Declined offers are valid (with a warning), not offered as choices
         self.fields["offer"].queryset = self.project.offers.all()
@@ -302,9 +312,20 @@ class PlannedWorkForm(ModelForm):
         )
 
     def clean(self):
+        """Validate the schedule and convert weekly hours to a total."""
         data = super().clean()
         if not self.instance.pk and self.project.closed_on:
             raise forms.ValidationError(_("The project is closed."))
+        if {"planned_hours", "hours_per_week"} <= data.keys():
+            total = data["planned_hours"]
+            weekly = data["hours_per_week"]
+            if (total is None) == (weekly is None):
+                self.add_error(
+                    "hours_per_week", _("Enter either total hours or hours per week.")
+                )
+            elif weekly is not None and (weeks := data.get("weeks")):
+                # Validate the calculated total against the model's limits too.
+                data["planned_hours"] = hours_for_weeks(weekly, weeks)
         if (weeks := data.get("weeks")) and future_weeks_on_closed_project(
             self.project, self.instance.weeks or [], weeks
         ):

@@ -1,4 +1,5 @@
 gettext("%s weeks")
+gettext("%sh in total")
 gettext("%sh per week")
 gettext("(closed)")
 gettext("(declined)")

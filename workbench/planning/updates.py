@@ -70,7 +70,7 @@ def changed_back(actions, *, ignore=()):
 
 # Fields whose changes alone aren't mailed (``pretty_changes_work()`` leaves
 # them out)
-NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id"}}
+NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id", "hours_per_week"}}
 
 
 def without_changed_back(actions_by_object):
@@ -91,6 +91,7 @@ def change_obj(
     pretty_changes=lambda x: x,
     pretty_deleted_object=lambda x: x,
 ):
+    """Summarize all changes to one object for the planning digest."""
     if type in {CREATE_AND_DELETE, DELETE}:
         return (
             {
@@ -114,14 +115,16 @@ def change_obj(
 
     if type == UPDATE:
         updates = updated_fields(actions)
+        # An older snapshot may predate a nullable field such as hours_per_week.
+        original = actions[0].row_data
         return {
             "type": type,
             "pretty_type": _("Updated"),
             "changes": pretty_changes([
-                {"field": field, "old": actions[0].row_data[field], "new": updated}
+                {"field": field, "old": original.get(field), "new": updated}
                 for field, updated in updates.items()
                 # Changed back to what it was
-                if actions[0].row_data[field] != updated
+                if original.get(field) != updated
             ]),
         } | aux
 

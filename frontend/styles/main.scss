@@ -405,9 +405,14 @@ small > a.active {
   background: transparent;
 }
 
-.table tbody th > a:not(.btn) /* override */,
-.table tbody td > a:not(.btn) /* override */,
-tbody th > a {
+.table tbody th>a:not(.btn)
+/* override */
+,
+.table tbody td>a:not(.btn)
+
+/* override */
+,
+tbody th>a {
   display: block;
   margin: -8px;
   padding: 8px;
@@ -872,6 +877,7 @@ textarea:not(.wb-no-autogrow) {
 .widget--checkboxselectmultiple .my-2 {
   /* column-width: 15rem; */
 }
+
 .widget--checkboxselectmultiple .my-2 .form-check {
   display: flex;
   align-items: flex-start;
@@ -879,6 +885,7 @@ textarea:not(.wb-no-autogrow) {
   margin: 0 0 0.25rem 0;
   padding-left: 0;
 }
+
 .widget--checkboxselectmultiple input:checked ~ label {
   font-weight: bold;
 }
@@ -985,14 +992,17 @@ a:hover {
     opacity: 0;
     transform: scale(0.3);
   }
+
   35% {
     opacity: 1;
     transform: scale(1.25);
   }
+
   60% {
     opacity: 1;
     transform: scale(1);
   }
+
   100% {
     opacity: 0;
     transform: scale(1) translateY(-1.5rem);
@@ -1009,6 +1019,7 @@ a:hover {
     60% {
       opacity: 1;
     }
+
     100% {
       opacity: 0;
     }
@@ -1066,11 +1077,13 @@ a:hover {
     opacity: 0;
     transform: translateY(1rem);
   }
+
   15%,
   80% {
     opacity: 1;
     transform: translateY(0);
   }
+
   100% {
     opacity: 0;
     transform: translateY(0);
@@ -1092,6 +1105,7 @@ a:hover {
     opacity: 1;
     transform: translate(0, 0) rotate(0);
   }
+
   100% {
     opacity: 0;
     transform: translate(var(--x), calc(var(--y) + 4rem)) rotate(var(--r));
@@ -2776,6 +2790,7 @@ details.card:not([open]) > summary.card-header {
 }
 
 .wb-weeks-summary {
+  margin-top: 8px;
   min-height: 1.5em;
 }
 
@@ -2913,24 +2928,31 @@ body:has(dialog.wb-modal[open]) {
 .wb-wrapped-1 {
   background: linear-gradient(160deg, #1d3f73, #2a78d6 60%, #39b5e0);
 }
+
 .wb-wrapped-2 {
   background: linear-gradient(160deg, #6b2d5c, #c2416b 60%, #f47c3c);
 }
+
 .wb-wrapped-3 {
   background: linear-gradient(160deg, #1f5f4a, #2e9a6a 60%, #93c54b);
 }
+
 .wb-wrapped-4 {
   background: linear-gradient(160deg, #3b2a73, #7048c8 60%, #c27ae8);
 }
+
 .wb-wrapped-5 {
   background: linear-gradient(160deg, #7a3412, #e0612f 60%, #f1b53b);
 }
+
 .wb-wrapped-6 {
   background: linear-gradient(160deg, #0f2f3f, #1f6f7f 60%, #3fc1b0);
 }
+
 .wb-wrapped-7 {
   background: linear-gradient(160deg, #2b2b2b, #4a4a5a 60%, #8a7ad0);
 }
+
 .wb-wrapped-8 {
   background: linear-gradient(160deg, #5a1f1f, #b33a3a 60%, #f08a5d);
 }

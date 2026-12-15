@@ -794,15 +794,18 @@ const offerClassName = (offer) =>
       ? "is-not-accepted"
       : ""
 
+/** Render a planning row, including the total for a bar being resized. */
 function Work({ work, hours_per_week, absences, isEven }) {
   const ctx = useContext(RowContext)
   const row = ctx.next()
   const { drag, editable, mondays } = useContext(DragContext)
   const dragged = drag?.kind === "work" && drag.id === work.id
+  let total = work.planned_hours
 
   if (dragged) {
     // Preview of the new weeks while dragging
     const weeks = new Set(drag.weeks)
+    if (work.hours_per_week) total = work.hours_per_week * weeks.size
     hours_per_week = mondays.map((monday) => (weeks.has(monday) ? 1 : 0))
   }
   // Edges of work continuing outside the visible weeks cannot be dragged
@@ -851,9 +854,9 @@ function Work({ work, hours_per_week, absences, isEven }) {
       >
         {work.range}
       </Cell>
-      {work.planned_hours > 0 && (
+      {total > 0 && (
         <Cell row={row} column={4} className={"planning--small text-end is-pr"}>
-          {`${fixed(work.planned_hours, 0)}h`}
+          {`${fixed(total, 0)}h`}
         </Cell>
       )}
       <Cell
@@ -892,7 +895,7 @@ function Work({ work, hours_per_week, absences, isEven }) {
             {resizable(range).start ? (
               <span className="planning--resize is-start" data-resize="start" />
             ) : null}
-            <span className="no-pr">{work.text}</span>
+            <span className="planning--work-label no-pr">{work.text}</span>
             {resizable(range).end ? (
               <span className="planning--resize is-end" data-resize="end" />
             ) : null}

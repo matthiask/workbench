@@ -79,6 +79,11 @@ msgstr "%s Wochen"
 msgid "%sh per week"
 msgstr "%sh pro Woche"
 
+#: frontend/weeks.js
+#, javascript-format
+msgid "%sh in total"
+msgstr "%sh insgesamt"
+
 #: conf/strings.js planning/drag.js
 msgid "Ignore warnings"
 msgstr "Warnungen ignorieren"

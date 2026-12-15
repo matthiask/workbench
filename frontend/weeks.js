@@ -81,6 +81,18 @@ export function describeSelection(weeks, selected) {
   ].join(", ")
 }
 
+/** Show the hours that change when the selection is resized. */
+export function describeHours(count, total, weekly) {
+  if (!count) return ""
+  if (weekly > 0) {
+    return interpolate(gettext("%sh in total"), [(weekly * count).toFixed(1)])
+  }
+  if (total > 0) {
+    return interpolate(gettext("%sh per week"), [(total / count).toFixed(1)])
+  }
+  return ""
+}
+
 function monthLabel(month) {
   return new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
     month: "short",
@@ -89,6 +101,7 @@ function monthLabel(month) {
   }).format(utc(`${month}-01`))
 }
 
+/** Bind the week calendar and any hours inputs to the form's week selection. */
 function initWeeks(select) {
   const options = [...select.options]
   const weeks = options.map((option) => option.value)
@@ -137,18 +150,22 @@ function initWeeks(select) {
   })
 
   const hoursInput = select.form?.querySelector("[name$='planned_hours']")
+  const weeklyInput = select.form?.querySelector("[name$='hours_per_week']")
 
+  /** Show the selected weeks and the hours calculated from the active field. */
   const render = () => {
     cells.forEach((cell, i) => {
       cell.setAttribute("aria-pressed", selected[i] ? "true" : "false")
     })
     const text = describeSelection(weeks, selected)
     const count = selected.filter(Boolean).length
-    const hours = Number.parseFloat(hoursInput?.value)
+    const hours = describeHours(
+      count,
+      hoursInput?.valueAsNumber,
+      weeklyInput?.valueAsNumber,
+    )
     summary.textContent =
-      text && hours > 0
-        ? `${text}, ${interpolate(gettext("%sh per week"), [(hours / count).toFixed(1)])}`
-        : text || gettext("No weeks selected.")
+      [text, hours].filter(Boolean).join(", ") || gettext("No weeks selected.")
   }
 
   const commit = () => {
@@ -234,7 +251,16 @@ function initWeeks(select) {
     focusCell(Math.max(0, Math.min(target, cells.length - 1)))
   })
 
-  hoursInput?.addEventListener("input", render)
+  /** Leave one hours value to submit when either field is edited. */
+  const updateHours = (event) => {
+    const other = event.target === hoursInput ? weeklyInput : hoursInput
+    if (other && (event.target.value || event.target.validity.badInput)) {
+      other.value = ""
+    }
+    render()
+  }
+  hoursInput?.addEventListener("input", updateHours)
+  weeklyInput?.addEventListener("input", updateHours)
 
   // The first selected week or else the current week can be tabbed to
   const start = Math.max(

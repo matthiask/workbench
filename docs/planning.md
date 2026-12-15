@@ -20,8 +20,8 @@ Planning is available where your installation has enabled it.
 ## What's planned
 
 - **Planned work**: a person, a title, the weeks (they need not be
-  consecutive, at most two years ahead) and the **total** hours, spread
-  evenly over the weeks.
+  consecutive, at most two years ahead) and either total hours or hours
+  per week.
   Optionally an offer and a milestone. **Provisional** work is planned
   but not definite, e.g. before an offer is accepted.
 - **Milestones**: a date, optionally the start of their phase and a
@@ -33,8 +33,7 @@ Planning is available where your installation has enabled it.
 
 - Drag across weeks in the row of the project, an offer or a milestone,
   or click a single week: the form opens with those weeks.
-- Drag a bar to move it, or its edges to make it longer or shorter. The
-  total hours stay the same, so the hours per week change. Changes are
+- Drag a bar to move it, or its edges to make it longer or shorter. Changes are
   saved right away; if there are warnings (e.g. weeks after the
   milestone), "Ignore warnings" saves them anyway.
 - "Plan work" in the menu of an offer or a service on the project page
@@ -42,7 +41,12 @@ Planning is available where your installation has enabled it.
 - In the form, the weeks are a calendar with a row per month: drag across
   weeks to select them (starting on a selected week deselects), click a
   week to add or remove it, shift-click to extend the last selection.
-  Below, the weeks and the hours per week.
+- Enter either "Total hours" or "Hours per week". The calculated value
+  appears below the calendar. When you edit or copy the work, the field
+  you used stays filled in. Changing the selected weeks or resizing the
+  bar spreads a fixed total evenly across the weeks. With fixed weekly
+  hours, the total changes. For example, 5 hours per week add up to
+  15 hours over 3 weeks and 20 hours over 4 weeks.
 - "Batch update" in the project's menu moves, reassigns or deletes
   several entries at once, or makes them definite. Across projects, e.g.
   to hand over the future work of someone who leaves, use

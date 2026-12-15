@@ -664,6 +664,125 @@ class PlanningTest(TestCase):
         response = update([this_week - dt.timedelta(days=14)])
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    def test_planned_work_hours_per_week(self):
+        """Weekly hours stay fixed when editing, copying and resizing work."""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        first_week = monday()
+        third_week = first_week + dt.timedelta(weeks=2)
+        response = self.client.post(
+            project.urls["creatework"],
+            {
+                "modal-user": project.owned_by_id,
+                "modal-title": "Content planning",
+                "modal-hours_per_week": "2.3",
+                "modal-weeks": [
+                    first_week.isoformat(),
+                    third_week.isoformat(),
+                    third_week.isoformat(),
+                ],
+                "modal-service_type": factories.service_types().consulting.pk,
+            },
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        work = PlannedWork.objects.get(project=project)
+        self.assertEqual(work.planned_hours, Decimal("4.6"))
+        self.assertEqual(work.hours_per_week, Decimal("2.3"))
+        self.assertEqual(work.weeks, [first_week, third_week])
+
+        for url in [
+            work.urls["update"],
+            project.urls["creatework"] + f"?copy={work.pk}",
+        ]:
+            form = self.client.get(url, headers=MODAL).context["form"]
+            self.assertEqual(form["hours_per_week"].value(), Decimal("2.3"))
+            self.assertIsNone(form["planned_hours"].value())
+
+        # Dragging a bar sends only the new weeks.
+        weeks = [first_week + dt.timedelta(weeks=i) for i in range(3)]
+        for query in ["?dry_run=true", ""]:
+            response = self.client.patch(
+                f"/api/planning/work/{work.pk}/{query}",
+                {"weeks": weeks},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            result = response.json()["planned_work"][0]
+            self.assertEqual(result["planned_hours"], "6.9")
+            work.refresh_from_db()
+            self.assertEqual(work.planned_hours, Decimal("4.6" if query else "6.9"))
+
+    def test_switch_planned_hours_input(self):
+        """Changing the input also changes which hours a resize preserves."""
+        work = factories.PlannedWorkFactory.create(
+            weeks=[monday()],
+            planned_hours=5,
+            service_type=factories.service_types().consulting,
+        )
+        self.client.force_login(work.project.owned_by)
+        url = work.urls["update"]
+        data = {
+            "modal-user": work.user_id,
+            "modal-title": work.title,
+            "modal-service_type": work.service_type_id,
+        }
+        weeks = [monday(), monday() + dt.timedelta(weeks=1)]
+        for count, total, weekly, expected in [
+            (1, None, 5, 5),
+            (2, None, 5, 10),
+            (2, 10, None, 10),
+        ]:
+            response = self.client.post(
+                url,
+                data
+                | {
+                    "modal-weeks": weeks[:count],
+                    "modal-planned_hours": total or "",
+                    "modal-hours_per_week": weekly or "",
+                },
+                headers=MODAL,
+            )
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
+            work.refresh_from_db()
+            self.assertEqual(work.planned_hours, expected)
+            form = self.client.get(url, headers=MODAL).context["form"]
+            self.assertEqual(form["planned_hours"].value(), total)
+            self.assertEqual(form["hours_per_week"].value(), weekly)
+
+        response = self.client.patch(
+            f"/api/planning/work/{work.pk}/",
+            {"weeks": [monday()]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        work.refresh_from_db()
+        self.assertEqual(work.planned_hours, 10)
+
+    def test_planned_work_requires_one_hours_value(self):
+        """Total and weekly hours are mutually exclusive and one is required."""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.client.force_login(pw.project.owned_by)
+        for total, weekly in [("", ""), ("10", "2")]:
+            with self.subTest(total=total, weekly=weekly):
+                response = self.client.post(
+                    pw.urls["update"],
+                    {
+                        "modal-user": pw.user_id,
+                        "modal-title": pw.title,
+                        "modal-planned_hours": total,
+                        "modal-hours_per_week": weekly,
+                        "modal-weeks": [monday().isoformat()],
+                        "modal-service_type": factories.service_types().consulting.pk,
+                    },
+                    headers=MODAL,
+                )
+                self.assertFormError(
+                    response.context["form"],
+                    "hours_per_week",
+                    "Enter either total hours or hours per week.",
+                )
+
     def test_planned_work_far_ahead(self):
         """Planned work far ahead (e.g. imported) can be edited too"""
         service_types = factories.service_types()
