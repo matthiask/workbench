@@ -7218,8 +7218,8 @@ msgstr "auf Rechnungen"
 
 #: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt
-msgid "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged. Logged third party costs which haven't been invoiced yet therefore lower the invoiced gross margin."
-msgstr "Der bereinigte Umsatz ist das Rechnungstotal exkl. MwSt. abzüglich der Fremdkosten. Als Fremdkosten zählt der grössere Betrag: die Fremdkosten auf den Rechnungen oder die erfassten Fremdkosten. Erfasste Fremdkosten, welche noch nicht weiterverrechnet wurden, verringern deshalb den verrechneten bereinigten Umsatz."
+msgid "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged up to the last invoice. Third party costs logged later will be invoiced with the next invoice."
+msgstr "Der bereinigte Umsatz ist das Rechnungstotal exkl. MwSt. abzüglich der Fremdkosten. Als Fremdkosten zählt der grössere Betrag: die Fremdkosten auf den Rechnungen oder die bis zur letzten Rechnung erfassten Fremdkosten. Später erfasste Fremdkosten werden mit der nächsten Rechnung verrechnet."
 
 #: workbench/templates/invoices/unsent_projected_invoices_mail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.txt

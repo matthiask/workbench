@@ -2482,8 +2482,9 @@ class ProjectedInvoicesTimelineTest(TestCase):
         )
 
     def test_projected_vs_invoiced_logged_costs_and_credits(self):
-        """Logged third party costs lower the invoiced gross margin on their
-        day, also after the last invoice; decreases have no plus sign"""
+        """Logged third party costs lower the invoiced gross margin with the
+        next invoice, those after the last invoice not yet (like the projected
+        gross margin); decreases have no plus sign"""
         project = factories.ProjectFactory.create()
         common = {
             "project": project,
@@ -2507,9 +2508,17 @@ class ProjectedInvoicesTimelineTest(TestCase):
             subtotal=-500,
         )
 
+        factories.LoggedCostFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=dt.date(2026, 4, 1),
+            cost=200,
+            third_party_costs=200,
+        )
+
         chart = projected_vs_invoiced_chart(project, today=dt.date(2026, 4, 15))
         points = chart["invoiced"]["points"]
-        self.assertEqual([point["total"] for point in points], [10000, 7000, 6500])
-        self.assertEqual(points[-1]["total"], project_gross_margin(project)["invoiced"])
-        self.assertTrue(points[1]["title"].startswith("10.03.2026: -3’000.00 = "))
-        self.assertTrue(points[2]["title"].startswith("20.03.2026: -500.00 = "))
+        self.assertEqual([point["total"] for point in points], [10000, 6500])
+        self.assertEqual(
+            points[-1]["total"], project_gross_margin(project)["invoiced"] + 200
+        )
+        self.assertTrue(points[1]["title"].startswith("20.03.2026: -3’500.00 = "))

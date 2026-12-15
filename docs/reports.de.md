@@ -53,7 +53,9 @@ Daten.
 - **Geplanter Umsatz**: die geplante Verrechnung offener Projekte, die
   noch nicht verrechnet ist, pro Monat, ohne Fremdkosten. Rechnungen
   brauchen die ältesten Planungen zuerst auf; nicht rechtzeitig
-  verrechnete bleiben als überfällig in ihrem Monat. Die Seite
+  verrechnete bleiben als überfällig in ihrem Monat. Nach der letzten
+  Rechnung erfasste Fremdkosten zählen zur nächsten Rechnung, nicht zu
+  vergangenen Planungen. Die Seite
   «Aufräumen» führt überfällige Prognosen auf und akzeptierte Offerten,
   die weder verrechnet noch prognostiziert sind (ab 500).
 - **Bank spielen**: pro Projekt die offerierten, erfassten und

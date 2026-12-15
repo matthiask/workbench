@@ -15,7 +15,7 @@
 {% translate "Invoiced gross margin" %}: {{ row.gross_margin|currency }}
 {% translate "Delta" %}: {{ row.unsent|currency }}
 {% endfor %}
-{% translate "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged. Logged third party costs which haven't been invoiced yet therefore lower the invoiced gross margin." %}
+{% translate "The gross margin is the invoice total excl. tax less the third party costs. The larger amount counts as third party costs: those on the invoices or those logged up to the last invoice. Third party costs logged later will be invoiced with the next invoice." %}
 
 {% translate "If you can't send the invoices, please update the projected invoices or close the project." %}
 {% endautoescape %}

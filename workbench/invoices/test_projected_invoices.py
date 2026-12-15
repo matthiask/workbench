@@ -215,6 +215,45 @@ class ProjectedInvoicesTest(TestCase):
         self.assertEqual(row["gross_margin"], 700)
         self.assertEqual(row["delta"], 300)
 
+    @travel("2021-11-30")
+    def test_third_party_costs_logged_after_the_last_invoice(self):
+        """Third party costs logged after the last invoice will be invoiced
+        with the next one, they don't make earlier projections overdue"""
+        service = factories.ServiceFactory.create()
+        project = service.project
+        factories.ProjectedInvoiceFactory.create(
+            project=project, gross_margin=1000, invoiced_on="2021-09-30"
+        )
+        factories.ProjectedInvoiceFactory.create(
+            project=project, gross_margin=500, invoiced_on="2021-12-31"
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            invoiced_on="2021-09-30",
+            subtotal=1100,
+            third_party_costs=100,
+            status=Invoice.SENT,
+        )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on="2021-09-15",
+            cost=100,
+            third_party_costs=100,
+        )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on="2021-10-15",
+            cost=300,
+            third_party_costs=300,
+        )
+
+        [row] = projected_gross_margin()["projects"]
+        self.assertEqual(row["gross_margin"], 1000)
+        self.assertEqual(row["monthly"], {(2021, 12): 500})
+
     @travel("2021-11-28")
     def test_reminder_explains_delta(self):
         """The reminder mail explains how the delta comes about"""

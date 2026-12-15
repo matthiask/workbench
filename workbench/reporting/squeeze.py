@@ -7,7 +7,10 @@ from django.db.models import (
     DecimalField,
     ExpressionWrapper,
     F,
+    Max,
+    OuterRef,
     Q,
+    Subquery,
     Sum,
     Value,
     When,
@@ -56,14 +59,18 @@ def relevant_hours(hours_offered, hours_logged, hours_logged_budgeted):
     )
 
 
-def third_party_costs_components(projects, *, until=None):
+def third_party_costs_components(projects, *, until=None, planned=False):
     """Third party costs on invoices and logged third party costs per project
     as two ``{project_id: amount}`` dicts, optionally only those invoiced or
     logged ``until`` a date.
 
     Final invoices contain the third party costs of down payments again, but
     down payments (e.g. of recurring invoices) may also be the only invoices,
-    so the larger of both counts."""
+    so the larger of both counts.
+
+    ``planned`` leaves out third party costs logged after the project's last
+    invoice: they will be invoiced with the next one, and the planned
+    invoicing would otherwise count them against past projections."""
     invoices = Invoice.objects.invoiced().filter(project__in=projects)
     logged_costs = LoggedCost.objects.filter(
         service__project__in=projects, third_party_costs__isnull=False
@@ -71,6 +78,17 @@ def third_party_costs_components(projects, *, until=None):
     if until:
         invoices = invoices.filter(invoiced_on__lte=until)
         logged_costs = logged_costs.filter(rendered_on__lte=until)
+    if planned:
+        logged_costs = logged_costs.filter(
+            rendered_on__lte=Subquery(
+                invoices
+                .filter(project=OuterRef("service__project"))
+                .order_by()
+                .values("project")
+                .annotate(last=Max("invoiced_on"))
+                .values("last")
+            )
+        )
     down_payments = sum_by(
         invoices.filter(type=Invoice.DOWN_PAYMENT),
         key="project",
@@ -92,12 +110,16 @@ def third_party_costs_components(projects, *, until=None):
     return invoiced, logged
 
 
-def gross_margin_components(projects, *, invoiced_until=None):
+def gross_margin_components(projects, *, invoiced_until=None, planned=False):
     """Offered, projected and invoiced gross margin per project as
     ``{project_id: {"offered": ..., "projected": ..., "invoiced": ...}}``.
 
     ``invoiced_until`` limits invoices and third party costs to a cutoff
     date. Offers and projections aren't versioned, they are always today's.
+    ``planned`` doesn't deduct third party costs logged after the last
+    invoice from the invoiced gross margin, for comparisons with the
+    projections (``third_party_costs_components()``); offered gross margin
+    still deducts them.
 
     Projections are only taken into account for open projects. Third party
     costs are deducted from offers and invoices: the larger of those on
@@ -118,6 +140,12 @@ def gross_margin_components(projects, *, invoiced_until=None):
     invoiced_tpc, logged_tpc = third_party_costs_components(
         projects, until=invoiced_until
     )
+    if planned:
+        invoiced_tpc, invoiced_logged_tpc = third_party_costs_components(
+            projects, until=invoiced_until, planned=True
+        )
+    else:
+        invoiced_logged_tpc = logged_tpc
     # Logged costs are the actual costs, invoices know what has been passed
     # on to the customer. Logged costs can't be linked to fixed amount
     # invoices, and may be logged after a services invoice has been created
@@ -125,8 +153,8 @@ def gross_margin_components(projects, *, invoiced_until=None):
     # the larger of the two still subtracts logged costs which haven't been
     # invoiced yet.
     invoiced_costs = {
-        project: max(invoiced_tpc[project], logged_tpc[project])
-        for project in {*invoiced_tpc, *logged_tpc}
+        project: max(invoiced_tpc[project], invoiced_logged_tpc[project])
+        for project in {*invoiced_tpc, *invoiced_logged_tpc}
     }
     return defaultdict(
         lambda: {"offered": Z2, "projected": Z2, "invoiced": Z2},

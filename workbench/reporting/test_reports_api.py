@@ -316,9 +316,11 @@ class ReportsAPITest(TestCase):
 
         data = self.get("/api/reports/projected-gross-margin/")
         month = f"{in_days(30):%Y-%m}"
-        # The invoice's gross margin (200 - 120) uses up the projection
-        self.assertEqual(data["monthly"], {month: "920.00"})
-        self.assertEqual(data["projects"][0]["not_invoiced"], "920.00")
+        # The third party costs logged after the invoice will be invoiced with
+        # the next invoice, the invoice's gross margin (200) uses up the
+        # projection
+        self.assertEqual(data["monthly"], {month: "800.00"})
+        self.assertEqual(data["projects"][0]["not_invoiced"], "800.00")
 
     def test_key_data_month(self):
         """Key data of a given month"""

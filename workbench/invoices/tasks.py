@@ -88,7 +88,7 @@ def send_unsent_projected_invoices_reminders():
         key="project",
     )
     invoiced_costs, logged_costs = third_party_costs_components(
-        project_ids, until=end_of_month
+        project_ids, until=end_of_month, planned=True
     )
     eom = local_date_format(end_of_month)
     by_user = defaultdict(list)

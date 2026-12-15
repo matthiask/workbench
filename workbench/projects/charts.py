@@ -5,10 +5,8 @@ from decimal import Decimal
 from itertools import accumulate
 
 from django.utils import timezone
-from django.utils.translation import gettext
 
 from workbench.invoices.models import Invoice
-from workbench.logbook.models import LoggedCost
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.tools.charts import nice_step
 from workbench.tools.formats import Z2, currency, local_date_format
@@ -26,11 +24,11 @@ def _months_between(first, last):
 
 
 def _invoiced_gross_margin(project, *, today):
-    """Changes of the invoiced gross margin per invoice date and per day with
-    logged third party costs, as computed by the reports: third party costs
-    are deducted once (the larger of invoiced and logged), also when final
-    invoices repeat those of down payments; nothing after today, it hasn't
-    been invoiced yet (like in the projected gross margin)"""
+    """Changes of the invoiced gross margin per invoice date, as computed by
+    the projected gross margin: third party costs are deducted once (the
+    larger of invoiced and logged), also when final invoices repeat those of
+    down payments, and logged ones with the next invoice; nothing after
+    today, it hasn't been invoiced yet"""
     days = defaultdict(list)
     for invoice in (
         Invoice.objects
@@ -39,29 +37,12 @@ def _invoiced_gross_margin(project, *, today):
         .order_by("invoiced_on", "pk")
     ):
         days[invoice.invoiced_on].append(invoice.title)
-    for day in (
-        LoggedCost.objects
-        .filter(
-            service__project=project,
-            third_party_costs__isnull=False,
-            rendered_on__lte=today,
-        )
-        .values_list("rendered_on", flat=True)
-        .distinct()
-    ):
-        days.setdefault(day, [])
     entries, previous = [], Z2
     for day, titles in sorted(days.items()):
-        total = gross_margin_components([project.pk], invoiced_until=day)[project.pk][
-            "invoiced"
-        ]
-        # Logged costs only matter when they exceed the invoiced ones
-        if titles or total != previous:
-            entries.append((
-                day,
-                total - previous,
-                "\n".join(titles) or gettext("third party costs"),
-            ))
+        total = gross_margin_components([project.pk], invoiced_until=day, planned=True)[
+            project.pk
+        ]["invoiced"]
+        entries.append((day, total - previous, "\n".join(titles)))
         previous = total
     return entries
 

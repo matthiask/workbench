@@ -90,8 +90,9 @@ def planned_invoicing_overdue(cutoff_date, pgm):
 def not_in_planned_invoicing(projects, pgm, *, invoiced_until):
     """The offered gross margin of accepted offers neither invoiced nor
     projected per project (``pgm``: ``projected_gross_margin()``)"""
+    # Like the projections' delta
     gross_margins = gross_margin_components(
-        list(projects), invoiced_until=invoiced_until
+        list(projects), invoiced_until=invoiced_until, planned=True
     )
     planned = {row["project"].id: row["delta"] for row in pgm["projects"]}
     result = {}

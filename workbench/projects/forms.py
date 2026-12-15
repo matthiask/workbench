@@ -580,7 +580,7 @@ class ProjectForm(ModelForm):
             field="gross_margin",
         )
         invoiced = gross_margin_components(
-            [self.instance.pk], invoiced_until=dt.date.today()
+            [self.instance.pk], invoiced_until=dt.date.today(), planned=True
         )[self.instance.pk]["invoiced"]
         if (delta := projected - invoiced) > 0:
             self.add_warning(

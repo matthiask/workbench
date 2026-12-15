@@ -187,6 +187,7 @@ def projected_gross_margin(projects=None, *, invoiced_until=None):
     gross_margins = gross_margin_components(
         [project.id for project in projects],
         invoiced_until=invoiced_until or dt.date.today(),
+        planned=True,
     )
     for project, data in projects.items():
         data["projected_total"] = gross_margins[project.id]["projected"]

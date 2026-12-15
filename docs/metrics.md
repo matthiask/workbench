@@ -100,7 +100,7 @@ third party costs instead, `workbench/reporting/squeeze.py`:
 | Helper | Computes |
 |---|---|
 | Third party costs deducted (`third_party_costs_components(projects)`, the max in `gross_margin_components()`) | per project max(invoiced, Σ `LoggedCost.third_party_costs`), all time, with invoiced = max(Σ `Invoice.third_party_costs` of invoiced down payment invoices, Σ of the other invoiced invoices). Logged costs can't be linked to fixed amount invoices, so adding both would count them twice; final invoices repeat the third party costs of down payments, which may also be the only invoices (recurring invoices). `third_party_costs_components()` returns invoiced and logged separately. |
-| `gross_margin_components(projects, invoiced_until=None)` | `offered` = total − max(third party costs of the non-optional services of the accepted offers, logged third party costs) per project (see `accepted_offers_by_project()`; 0 without accepted offers), so costs logged beyond the offered ones are deducted too; `projected` = Σ `ProjectedInvoice.gross_margin` (open projects only); `invoiced` = max(Σ `total_excl_tax` of invoiced invoices − the larger of invoiced and logged third party costs, 0), so third party costs logged before anything has been invoiced don't inflate the remaining gross margin (cash data's `not_in_planned_invoicing_excl_tax`, the projected gross margin's delta). All time, or invoices and third party costs up to `invoiced_until` (the budget statistics' cutoff date). |
+| `gross_margin_components(projects, invoiced_until=None)` | `offered` = total − max(third party costs of the non-optional services of the accepted offers, logged third party costs) per project (see `accepted_offers_by_project()`; 0 without accepted offers), so costs logged beyond the offered ones are deducted too; `projected` = Σ `ProjectedInvoice.gross_margin` (open projects only); `invoiced` = max(Σ `total_excl_tax` of invoiced invoices − the larger of invoiced and logged third party costs, 0), so third party costs logged before anything has been invoiced don't inflate the remaining gross margin. All time, or invoices and third party costs up to `invoiced_until` (the budget statistics' cutoff date). `planned=True` (comparisons with projections: the projected gross margin's delta, cash data's `not_in_planned_invoicing_excl_tax`, the budget statistics' "thereof planned", the projected vs. invoiced chart, the reminder of unsent projected invoices, reopening projects) leaves out of `invoiced` the third party costs logged after the project's last invoice (up to `invoiced_until`): they're invoiced with the next invoice, whose projection is gross margin without them, and would otherwise make past projections overdue. `offered` still deducts them. |
 | `hours_components(projects)` | `hours_offered` = Σ `service_hours` of budgeted services; `hours_logged` = Σ `hours`; `hours_logged_budgeted` = Σ `hours` on budgeted services. |
 | `relevant_hours(offered, logged, logged_budgeted)` | max(offered, logged_budgeted) + (logged − logged_budgeted): hours on unbudgeted services are added on top, so rates rather underestimate. |
 | `BudgetTransfer.objects.adjustments(projects)` | per project Σ transfers in − Σ transfers out. A transfer without target project leaves the source immediately and arrives nowhere. Only money moves, hours stay. The budget statistics' delta uses it on the transfers with a target project created on or before the cutoff date only (`transferred`). |
@@ -124,7 +124,9 @@ freeze date.
 **Projected invoices** (`ProjectedInvoice.gross_margin`) are gross margin:
 invoice total excl. tax minus third party costs. The projected gross margin
 not yet invoiced of a project (`workbench/reporting/key_data.py:projected_gross_margin`)
-is Σ projections − invoiced gross margin, if positive. Invoices dated in the
+is Σ projections − invoiced gross margin, if positive; third party costs
+logged after the last invoice don't lower the invoiced gross margin here,
+they're invoiced with the next invoice (`planned=True`). Invoices dated in the
 future (after today, in the cash data after the cutoff date) aren't invoiced
 yet: their projections stay planned. It is put on the
 projections newest first, each at most its own amount, i.e. invoiced gross
@@ -270,7 +272,7 @@ Projects: all open projects (internal not excluded) with at least one ProjectedI
 | Column | Computation |
 |---|---|
 | Projected | Σ ProjectedInvoice.gross_margin of the project (all dates). |
-| Gross margin | Invoiced gross margin (invoices dated up to today, minus max(invoice TPC, logged TPC)). |
+| Gross margin | Invoiced gross margin (invoices dated up to today, minus max(invoice TPC, TPC logged up to the last invoice), `gross_margin_components(planned=True)`). |
 | Delta | Projected − gross margin (API: `not_invoiced`). |
 | Month columns | Delta allocated to the projections newest-first (see definitions), summed per month of `ProjectedInvoice.invoiced_on`. Only months with any allocation are shown. |
 | Total row | `monthly_overall` per month. |
@@ -279,7 +281,7 @@ Sorting (web): by the list of monthly values descending (i.e. by the earliest mo
 
 Chart (web, `_projected_gross_margin_chart`): `monthly_overall` per month; months before the current month (projections not invoiced in time) as "overdue".
 
-Projected vs. invoiced chart of a project (projected invoices modal, `workbench/projects/charts.py:projected_vs_invoiced_chart`): cumulative Σ ProjectedInvoice.gross_margin by `invoiced_on`, and the cumulative invoiced gross margin at each invoice date and each day with logged third party costs which change it (`gross_margin_components(invoiced_until=date)["invoiced"]`, so third party costs are deducted once, also those of down payments repeated on the final invoice; its end matches the profitability's "Invoiced" unless invoices are dated after today); invoices and costs dated after today aren't drawn yet, the profitability counts them already.
+Projected vs. invoiced chart of a project (projected invoices modal, `workbench/projects/charts.py:projected_vs_invoiced_chart`): cumulative Σ ProjectedInvoice.gross_margin by `invoiced_on`, and the cumulative invoiced gross margin at each invoice date (`gross_margin_components(invoiced_until=date, planned=True)["invoiced"]`, so third party costs are deducted once, also those of down payments repeated on the final invoice; logged costs count with the next invoice, so its end is above the profitability's "Invoiced" by the costs logged after the last invoice); invoices dated after today aren't drawn yet, the profitability counts them already.
 
 ---
 
@@ -350,7 +352,7 @@ Sorted by `delta` descending (closed-filter: by `closed_on` descending).
 | Sold, Logbook, Invoiced, Discount, Third party costs, hours, … | same keys | plain sum of the per-project values |
 | Work not invoiced | `delta_positive` | Σ `delta` of projects with `delta > 0` |
 | Accruals | `delta_negative` | Σ `delta` of projects with `delta < 0` (negative number) |
-| Thereof planned (tooltip "Covered by projected gross margin which has not been invoiced yet (approximation)") | `delta_planned` | Σ over projects with `delta > 0` of `planned = max(min(delta, P, P − I), 0)`, `P` = `projected_gross_margin` (all projections, open projects only), `I` = invoiced gross margin from `gross_margin_components()["invoiced"]` = SENT/PAID invoices with `invoiced_on <= cutoff` − `max(invoiced third party costs, logged third party costs with rendered_on <= cutoff)`, invoiced = max(Σ of down payments, Σ of the other invoices) (`gross_margin_components(invoiced_until=cutoff)`, `workbench/reporting/squeeze.py:third_party_costs_components`). |
+| Thereof planned (tooltip "Covered by projected gross margin which has not been invoiced yet (approximation)") | `delta_planned` | Σ over projects with `delta > 0` of `planned = max(min(delta, P, P − I), 0)`, `P` = `projected_gross_margin` (all projections, open projects only), `I` = invoiced gross margin from `gross_margin_components()["invoiced"]` = SENT/PAID invoices with `invoiced_on <= cutoff` − `max(invoiced third party costs, logged third party costs with rendered_on <= the last invoice up to cutoff)`, invoiced = max(Σ of down payments, Σ of the other invoices) (`gross_margin_components(invoiced_until=cutoff, planned=True)`, `workbench/reporting/squeeze.py:third_party_costs_components`). |
 | Thereof beyond offers (tooltip "Logged beyond the accepted offers and the invoiced total, e.g. hours over the offer and discounts") | `delta_beyond_offer` | Σ over projects with `delta > 0` **and accepted offers or budget transfers** of `min(max(logbook − max(sold, invoiced + transferred), 0), delta − planned)`: the rest not covered by planned invoicing which was logged beyond the offers. Projects without accepted offers and without budget transfers contribute nothing; a project whose whole offer was transferred away (sold 0) counts all its work not invoiced. |
 
 The two "thereof" figures don't overlap: planned invoicing comes first because it may cover additional work which has been agreed, "beyond offers" is taken from the rest. Together they are at most `delta_positive`.

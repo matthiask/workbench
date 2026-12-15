@@ -3919,7 +3919,7 @@ planned_work:
         for args, expected in zip(
             reports,
             [
-                "920.00",
+                "800.00",  # The costs come after the last invoice
                 project.code,
                 "120.00",
                 "Kick-off",
