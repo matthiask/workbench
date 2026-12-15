@@ -34,6 +34,23 @@ class ChangesTest(TestCase):
             created_at=updates.start_of_monday() - dt.timedelta(hours=1)
         )
 
+    def test_weekly_hours_with_earlier_changes(self):
+        """A weekly digest can include updates from before the weekly field existed."""
+        before = LoggedAction(
+            row_data={"planned_hours": "5.0"},
+            changed_fields={"planned_hours": "6.0"},
+        )
+        after = LoggedAction(changed_fields={"hours_per_week": "3.0"})
+        change = updates.change_obj(
+            updates.UPDATE,
+            [before, after],
+            aux={},
+            pretty_changes=updates.pretty_changes_work(
+                users={}, milestones={}, offers={}, projects={}
+            ),
+        )
+        self.assertEqual([row["field"] for row in change["changes"]], ["planned_hours"])
+
     def test_deleted_project_changes(self):
         """Deleted projects and work still appears in the view"""
 

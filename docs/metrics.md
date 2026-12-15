@@ -930,7 +930,7 @@ capacity = working_days × planning_hours_per_day
 ```
 
 - `planning_hours_per_day` is a per-user field (default 8), separate from the WTM's `working_time_per_day`.
-- Planned work counts whether it is provisional or not and whatever state the project has, distributed evenly over its weeks.
+- Planned work counts whether it is provisional or not and whatever state the project has, distributed evenly over its weeks. With fixed weekly hours, `planned_hours = hours_per_week × number of distinct weeks`. Resizing this work changes the total. For work entered as a total, resizing changes the share per week.
 - Absences of all reasons count (including `other`) except working time corrections (`correction`), which aren't absences. Their days are not scaled by the percentage (days as entered) and are distributed over their weeks by the weekdays (Monday to Friday, holidays not left out) they cover in each week, from `starts_on` to `ends_on` (`starts_on` if there is no end date): an absence from a Friday to the Monday two weeks later takes 1/7, 5/7 and 1/7 of its hours. Absences only on a weekend count in their week, in the shown absences too (`absence_week_shares()`).
 - Holidays: those of the user's WTM on the weekdays of an employment (both kinds), scaled by that employment's percentage. A public and a company holiday on the same day free it only once, like in the annual working time.
 - Weeks without an employment (e.g. after someone left) have no working days: their capacity is minus the planned work, so it shows as overbooked. Employments starting or ending during a week count for their weekdays only, e.g. a change from 50% to 100% on Wednesday gives 2 days at 50% and 3 at 100%.

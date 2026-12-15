@@ -29,6 +29,7 @@ from workbench.planning.models import (
     PlannedWork,
     emptied_milestones,
     future_weeks_on_closed_project,
+    hours_for_weeks,
     outside_employment_message,
     weeks_outside_employment,
 )
@@ -461,8 +462,15 @@ def _apply_planned_work(  # noqa: C901
                 "msg": _("The project is closed."),
             })
         pw.weeks = weeks
+        if pw.hours_per_week is not None:
+            # Validation and dry runs need the resized total before save().
+            pw.planned_hours = hours_for_weeks(pw.hours_per_week, weeks)
     if "planned_hours" in values:
-        pw.planned_hours = _hours(values["planned_hours"])
+        total = _hours(values["planned_hours"])
+        # Sending the planning context back unchanged keeps the weekly input.
+        if total != pw.planned_hours:
+            pw.hours_per_week = None
+            pw.planned_hours = total
 
     if "user" in values:
         if pw.pk and values["user"].casefold() in {

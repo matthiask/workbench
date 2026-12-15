@@ -22,9 +22,8 @@ deine Installation sie eingeschaltet hat.
 ## Was geplant wird
 
 - **Geplante Arbeit**: eine Person, ein Titel, die Wochen (sie müssen
-  nicht aufeinander folgen, höchstens zwei Jahre voraus) und das
-  **Total** der Stunden, gleichmässig
-  auf die Wochen verteilt. Optional eine Offerte und ein Meilenstein.
+  nicht aufeinander folgen, höchstens zwei Jahre voraus) und die Stunden
+  insgesamt oder pro Woche. Optional eine Offerte und ein Meilenstein.
   **Provisorische** Arbeit ist geplant, aber nicht fest, z.B. bevor eine
   Offerte akzeptiert ist.
 - **Meilensteine**: ein Datum, optional der Beginn ihrer Phase und eine
@@ -38,8 +37,7 @@ deine Installation sie eingeschaltet hat.
   Meilensteins, oder klicke eine einzelne Woche an: Das Formular öffnet
   sich mit diesen Wochen.
 - Ziehe einen Balken, um ihn zu verschieben, oder seine Enden, um ihn zu
-  verlängern oder zu verkürzen. Das Total der Stunden bleibt gleich, die
-  Stunden pro Woche ändern sich also. Änderungen werden sofort
+  verlängern oder zu verkürzen. Änderungen werden sofort
   gespeichert; gibt es Warnungen (z.B. Wochen nach dem Meilenstein),
   speichert «Warnungen ignorieren» sie trotzdem.
 - «Arbeit planen» im Menü einer Offerte oder Leistung auf der
@@ -47,8 +45,13 @@ deine Installation sie eingeschaltet hat.
 - Im Formular sind die Wochen ein Kalender mit einer Zeile pro Monat:
   Ziehe über Wochen, um sie auszuwählen (beginnend auf einer
   ausgewählten Woche wird abgewählt), klicke eine Woche, um sie hinzuzufügen
-  oder zu entfernen, Shift-Klick erweitert die letzte Auswahl. Darunter
-  stehen die Wochen und die Stunden pro Woche.
+  oder zu entfernen, Shift-Klick erweitert die letzte Auswahl.
+- Gib «Stunden insgesamt» oder «Stunden pro Woche» ein. Unter dem Kalender
+  siehst du den berechneten Wert. Beim Bearbeiten und Kopieren bleibt das
+  Feld ausgefüllt, das du verwendet hast. Wenn du die Wochenauswahl änderst
+  oder am Balken ziehst, verteilt Workbench ein festes Total gleichmässig
+  auf die Wochen. Bei festen Wochenstunden ändert sich das Total. So ergeben
+  5 Stunden pro Woche über 3 Wochen 15 Stunden, über 4 Wochen 20 Stunden.
 - «Batch-Bearbeitung» im Menü des Projekts verschiebt, weist zu oder
   löscht mehrere Einträge auf einmal, oder macht sie fest. Über Projekte
   hinweg, z.B. um die künftige Arbeit von jemandem zu übergeben, der

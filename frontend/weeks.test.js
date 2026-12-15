@@ -3,11 +3,22 @@ import { test } from "node:test"
 
 import {
   applyRange,
+  describeHours,
   describeSelection,
   isoWeekNumber,
   mondayOf,
   monthOf,
 } from "./weeks.js"
+
+/** The dialog and the planning grid recalculate the same value on resize. */
+test("describeHours keeps the entered hours fixed", () => {
+  assert.equal(describeHours(3, 15), "5.0h per week")
+  assert.equal(describeHours(4, 15), "3.8h per week")
+  assert.equal(describeHours(4, undefined, 2.3), "9.2h in total")
+  assert.equal(describeHours(4, "6.9", "2.3"), "9.2h in total")
+  assert.equal(describeHours(0, 15, 5), "")
+  assert.equal(describeHours(3), "")
+})
 
 test("ISO week numbers and months follow the thursday", () => {
   assert.equal(isoWeekNumber("2026-12-28"), 53)

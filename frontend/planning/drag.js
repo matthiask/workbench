@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react"
 
+import { describeHours } from "../weeks.js"
+
 const gettext = window.gettext || ((t) => t)
 const interpolate =
   window.interpolate ||
@@ -41,8 +43,8 @@ export function draggedWeeks(state, delta, mondays) {
   ].sort()
 }
 
-// Pretty description of weeks, e.g. "KW 45–47, 3 weeks, 4.0h per week"
-export function describeWeeks(weeks, plannedHours) {
+/** Describe the new range and the hours calculated for it while dragging. */
+export function describeWeeks(weeks, work) {
   // ISO week number of a monday: the week of its thursday in that year
   const kw = (iso) => {
     const thursday = new Date(`${iso}T00:00:00Z`)
@@ -60,25 +62,22 @@ export function describeWeeks(weeks, plannedHours) {
       ? gettext("1 week")
       : interpolate(gettext("%s weeks"), [weeks.length]),
   ]
-  if (plannedHours) {
+  if (work) {
     parts.push(
-      interpolate(gettext("%sh per week"), [
-        (plannedHours / weeks.length).toFixed(1),
-      ]),
+      describeHours(weeks.length, work.planned_hours, work.hours_per_week),
     )
   }
   return parts.join(", ")
 }
 
-/*
+/**
  * Dragging in the planning grid:
  *
  * - Pressing on an empty cell in the row of a project, an offer or a
  *   milestone and dragging sideways selects weeks, releasing opens the form
  *   for new planned work with those weeks.
  * - Dragging planned work moves all its weeks, dragging the edges of a bar
- *   makes it longer or shorter. The planned hours stay the same and are
- *   spread over the new weeks.
+ *   makes it longer or shorter. The hours entered in the form stay fixed.
  *
  * Rows which accept new work contain an element with `data-create-url`,
  * bars of planned work have `data-work-id`, and the edges `data-resize`.
@@ -161,6 +160,7 @@ export function usePlanningDrag({
     e.preventDefault()
   }
 
+  /** Preview the selected weeks and the resulting hours until release. */
   const onPointerMove = (e) => {
     const state = stateRef.current
     if (!state || e.pointerId !== state.pointerId) return
@@ -186,10 +186,7 @@ export function usePlanningDrag({
       state.newWeeks = weeks
       setDrag({ kind: "work", id: state.work.id, weeks })
       setStatus({
-        text: `${state.work.title}: ${describeWeeks(
-          weeks,
-          Number.parseFloat(state.work.planned_hours),
-        )}`,
+        text: `${state.work.title}: ${describeWeeks(weeks, state.work)}`,
         level: "info",
       })
     }

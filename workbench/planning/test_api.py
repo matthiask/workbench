@@ -678,6 +678,20 @@ class PlanningAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    def test_weekly_hours_round_trip(self):
+        """An unchanged total keeps weekly hours, an explicit new total replaces them."""
+        work = factories.PlannedWorkFactory.create(weeks=[monday()], hours_per_week=5)
+        self.client.force_login(work.user)
+        url = f"/api/planning/work/{work.pk}/"
+        for total, weekly in [(5, 5), (7, None)]:
+            response = self.client.patch(
+                url, {"planned_hours": total}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            work.refresh_from_db()
+            self.assertEqual(work.hours_per_week, weekly)
+            self.assertEqual(work.planned_hours, total)
+
     def test_drag_csrf(self):
         """Dragging work in the planning saves it with the page's CSRF token"""
         pw = factories.PlannedWorkFactory.create(weeks=[monday()])
