@@ -333,6 +333,11 @@ def _work_options(fn):
             help="A day of a week of the work, can be repeated.",
         ),
         click.option("--hours", "planned_hours", type=NUMBER, help="Total hours."),
+        click.option(
+            "--hours-per-week",
+            type=NUMBER,
+            help="Hours every week instead of the total, the total follows the weeks.",
+        ),
         click.option("--provisional/--definitive", "is_provisional", default=None),
         click.option("--notes", help="The text, or - to read it from stdin."),
     ]):

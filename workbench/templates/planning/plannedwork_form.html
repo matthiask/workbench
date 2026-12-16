@@ -24,14 +24,14 @@
       </div>
       {% ff_field form.user %}
       <div class="row">
-        <div class="col-sm-6">{% ff_field form.planned_hours %}</div>
+        <div class="col-sm-6">{% ff_field form.total_hours %}</div>
         <div class="col-sm-6">{% ff_field form.hours_per_week %}</div>
       </div>
       <p class="form-text">{% translate "Enter either total hours or hours per week." %}</p>
       {% ff_field form.is_provisional %}
     </div>
     <div class="col-lg-5">
-      {% ff_fields form exclude='offer,title,milestone,service_type,notes,user,planned_hours,hours_per_week,is_provisional' %}
+      {% ff_fields form exclude='offer,title,milestone,service_type,notes,user,total_hours,hours_per_week,is_provisional' %}
     </div>
   </div>
 {% endblock body %}

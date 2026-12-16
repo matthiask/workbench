@@ -44,7 +44,7 @@ from workbench.offers.models import (
     reorder_services,
     save_positions,
 )
-from workbench.planning.models import PlannedWork
+from workbench.planning.models import PLANNED_HOURS, PlannedWork
 from workbench.projects.forms import (
     BudgetTransferForm,
     CampaignDeleteForm,
@@ -577,7 +577,7 @@ def project_stats(request, filters: Query[StatsFilter]):
         .filter(project__in=projects)
         .order_by()
         .values("project", "user", "is_provisional")
-        .annotate(planned_hours=Sum("planned_hours"))
+        .annotate(planned_hours=Sum(PLANNED_HOURS))
         .order_by("project", "user", "is_provisional")
     ):
         user_ids.add(row["user"])

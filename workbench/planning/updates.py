@@ -70,7 +70,7 @@ def changed_back(actions, *, ignore=()):
 
 # Fields whose changes alone aren't mailed (``pretty_changes_work()`` leaves
 # them out)
-NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id", "hours_per_week"}}
+NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id"}}
 
 
 def without_changed_back(actions_by_object):
@@ -185,13 +185,12 @@ def _object(objects, value):
 
 
 def pretty_changes_work(*, users, milestones, offers, projects):
+    # The audit log is keyed by column (total_hours is planned_hours)
+    fields = {field.column: field for field in PlannedWork._meta.concrete_fields}
+
     def prettifier(changes):
         def _row(row):
-            try:
-                field = PlannedWork._meta.get_field(row["field"])
-            except FieldDoesNotExist:
-                pass
-            else:
+            if field := fields.get(row["field"]):
                 row["pretty_field"] = field.verbose_name
 
             if row["field"] == "user_id":
@@ -218,6 +217,11 @@ def pretty_changes_work(*, users, milestones, offers, projects):
                 row["old"] = _bool(row["old"])
                 row["new"] = _bool(row["new"])
 
+            # Either the total or the hours per week
+            elif row["field"] in {"planned_hours", "hours_per_week"}:
+                row["old"] = row["old"] or _("<no value>")
+                row["new"] = row["new"] or _("<no value>")
+
             return row
 
         return [
@@ -233,7 +237,13 @@ def pretty_deleted_object_work(x, *, users):
     u = users.get(int(x["user_id"]))
     u = u.get_short_name() if u else x["user_id"]
     weeks = _weeks(x["weeks"])
-    return f"{x['title']} ({u}, {x['planned_hours']}h, {weeks})"
+    # Either the total or the hours per week (older rows have no such key)
+    h = (
+        f"{x['planned_hours']}h"
+        if x.get("planned_hours")
+        else _("%sh per week") % x.get("hours_per_week")
+    )
+    return f"{x['title']} ({u}, {h}, {weeks})"
 
 
 def _actions(since, until, **filters):

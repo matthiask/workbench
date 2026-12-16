@@ -1196,6 +1196,19 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         pw.refresh_from_db()
         self.assertFalse(pw.is_provisional)
+
+        # Hours per week instead of the total
+        week = monday() + dt.timedelta(days=7)
+        result = self.wb(
+            "planning", "work", "update", pw.pk, "--hours-per-week", 4, "--week", week
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        pw.refresh_from_db()
+        self.assertEqual((pw.total_hours, pw.hours_per_week), (None, 4))
+        result = self.wb("planning", "work", "update", pw.pk, "--hours", 8)
+        self.assertEqual(result.exit_code, 0, result.output)
+        pw.refresh_from_db()
+        self.assertEqual((pw.total_hours, pw.hours_per_week), (8, None))
         self.assertEqual(self.wb("planning", "work", "update", pw.pk).exit_code, 1)
 
         declined = factories.OfferFactory.create(project=project, status=Offer.DECLINED)

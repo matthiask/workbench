@@ -149,7 +149,7 @@ function initWeeks(select) {
     cells.push(cell)
   })
 
-  const hoursInput = select.form?.querySelector("[name$='planned_hours']")
+  const hoursInput = select.form?.querySelector("[name$='total_hours']")
   const weeklyInput = select.form?.querySelector("[name$='hours_per_week']")
 
   /** Show the selected weeks and the hours calculated from the active field. */

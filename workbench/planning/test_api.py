@@ -680,7 +680,9 @@ class PlanningAPITest(TestCase):
 
     def test_weekly_hours_round_trip(self):
         """An unchanged total keeps weekly hours, an explicit new total replaces them."""
-        work = factories.PlannedWorkFactory.create(weeks=[monday()], hours_per_week=5)
+        work = factories.PlannedWorkFactory.create(
+            weeks=[monday()], total_hours=None, hours_per_week=5
+        )
         self.client.force_login(work.user)
         url = f"/api/planning/work/{work.pk}/"
         for total, weekly in [(5, 5), (7, None)]:

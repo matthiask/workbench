@@ -4,6 +4,8 @@ from decimal import Decimal
 from io import BytesIO
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Sum
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils.translation import deactivate_all, override
@@ -15,7 +17,7 @@ from workbench.awt.models import Absence, Holiday
 from workbench.offers.models import Offer
 from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
-from workbench.planning.models import ExternalWork, PlannedWork
+from workbench.planning.models import PLANNED_HOURS, ExternalWork, PlannedWork
 from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, messages
@@ -600,7 +602,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by.id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [monday().isoformat()],
             },
             headers=headers,
@@ -697,7 +699,7 @@ class PlanningTest(TestCase):
         ]:
             form = self.client.get(url, headers=MODAL).context["form"]
             self.assertEqual(form["hours_per_week"].value(), Decimal("2.3"))
-            self.assertIsNone(form["planned_hours"].value())
+            self.assertIsNone(form["total_hours"].value())
 
         # Dragging a bar sends only the new weeks.
         weeks = [first_week + dt.timedelta(weeks=i) for i in range(3)]
@@ -738,7 +740,7 @@ class PlanningTest(TestCase):
                 data
                 | {
                     "modal-weeks": weeks[:count],
-                    "modal-planned_hours": total or "",
+                    "modal-total_hours": total or "",
                     "modal-hours_per_week": weekly or "",
                 },
                 headers=MODAL,
@@ -747,7 +749,7 @@ class PlanningTest(TestCase):
             work.refresh_from_db()
             self.assertEqual(work.planned_hours, expected)
             form = self.client.get(url, headers=MODAL).context["form"]
-            self.assertEqual(form["planned_hours"].value(), total)
+            self.assertEqual(form["total_hours"].value(), total)
             self.assertEqual(form["hours_per_week"].value(), weekly)
 
         response = self.client.patch(
@@ -770,7 +772,7 @@ class PlanningTest(TestCase):
                     {
                         "modal-user": pw.user_id,
                         "modal-title": pw.title,
-                        "modal-planned_hours": total,
+                        "modal-total_hours": total,
                         "modal-hours_per_week": weekly,
                         "modal-weeks": [monday().isoformat()],
                         "modal-service_type": factories.service_types().consulting.pk,
@@ -796,7 +798,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": pw.user_id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [far.isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
@@ -832,7 +834,7 @@ class PlanningTest(TestCase):
                 {
                     "modal-user": project.owned_by_id,
                     "modal-title": "bla",
-                    "modal-planned_hours": 50,
+                    "modal-total_hours": 50,
                     "modal-weeks": [week.isoformat() for week in weeks],
                     "modal-service_type": service_types.consulting.pk,
                     "modal-ignore_warnings": "weeks-outside-employment",
@@ -891,7 +893,7 @@ class PlanningTest(TestCase):
                 {
                     "modal-user": pw.user_id,
                     "modal-title": pw.title,
-                    "modal-planned_hours": pw.planned_hours,
+                    "modal-total_hours": pw.planned_hours,
                     "modal-weeks": [week.isoformat() for week in weeks],
                     "modal-milestone": milestone.pk,
                     "modal-service_type": service_types.consulting.pk,
@@ -917,7 +919,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by_id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [far.isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
@@ -1051,7 +1053,7 @@ class PlanningTest(TestCase):
                 {
                     "modal-user": pw.user_id,
                     "modal-title": "bla",
-                    "modal-planned_hours": 20,
+                    "modal-total_hours": 20,
                     "modal-weeks": [week.isoformat() for week in weeks],
                     "modal-service_type": service_types.consulting.pk,
                 },
@@ -1095,7 +1097,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by.id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [monday().isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
@@ -1109,7 +1111,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by.id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [monday().isoformat()],
                 "modal-service_type": service_types.consulting.pk,
             },
@@ -1122,7 +1124,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by.id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [
                     monday().isoformat(),
                     (monday() + dt.timedelta(days=7)).isoformat(),
@@ -1139,7 +1141,7 @@ class PlanningTest(TestCase):
         #     {
         #         "modal-user": project.owned_by.id,
         #         "modal-title": "bla",
-        #         "modal-planned_hours": 50,
+        #         "modal-total_hours": 50,
         #         "modal-weeks": [
         #             monday().isoformat(),
         #             (monday() + dt.timedelta(days=14)).isoformat(),
@@ -1196,7 +1198,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": offer.owned_by_id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [monday().isoformat()],
                 "modal-offer": offer.id,
             },
@@ -1215,7 +1217,7 @@ class PlanningTest(TestCase):
             {
                 "modal-user": project.owned_by_id,
                 "modal-title": "bla",
-                "modal-planned_hours": 50,
+                "modal-total_hours": 50,
                 "modal-weeks": [monday().isoformat()],
                 "modal-offer": offer.id,
                 "modal-service_type": factories.service_types().consulting.pk,
@@ -1466,7 +1468,7 @@ class PlanningTest(TestCase):
         data = {
             "modal-user": other.pk,
             "modal-title": pw.title,
-            "modal-planned_hours": pw.planned_hours,
+            "modal-total_hours": pw.planned_hours,
             "modal-weeks": [week.isoformat() for week in pw.weeks],
             "modal-service_type": service_types.consulting.pk,
         }
@@ -1639,6 +1641,71 @@ class CapacityTest(TestCase):
             weeks=[week, week + dt.timedelta(days=7)], users=[user]
         )
         self.assertEqual(planning.capacity()["total"], [30, -10])
+
+    def test_hours_per_week_computed_on_the_fly(self):
+        """Work with hours per week stores no total, everything computes it
+        from the weeks: queries, the capacity and the comparison with the
+        logbook (raw SQL), cutting off future weeks"""
+        week = monday()
+        weeks = [week + dt.timedelta(days=7 * i) for i in range(-1, 2)]
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), percentage=100
+        )
+        work = factories.PlannedWorkFactory.create(
+            user=user, total_hours=None, hours_per_week=5, weeks=weeks
+        )
+        work.refresh_from_db()
+        self.assertEqual((work.total_hours, work.planned_hours), (None, 15))
+        self.assertEqual(
+            PlannedWork.objects.aggregate(h=Sum(PLANNED_HOURS))["h"], Decimal(15)
+        )
+        self.assertEqual(
+            reporting.Planning(weeks=weeks, users=[user]).capacity()["total"],
+            [35, 35, 35],
+        )
+        report = reporting.planning_vs_logbook(
+            [weeks[0], weeks[-1] + dt.timedelta(days=6)], users=[user]
+        )
+        self.assertAlmostEqual(report["planned"], Decimal(15))
+
+        # Only one of both
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            PlannedWork.objects.filter(pk=work.pk).update(total_hours=10)
+
+        # The hours per week stay, the total shrinks with the weeks
+        PlannedWork.objects.all().delete_after_this_week()
+        work.refresh_from_db()
+        self.assertEqual(work.weeks, weeks[:2])
+        self.assertEqual((work.total_hours, work.planned_hours), (None, 10))
+
+        # The API: the computed total sent back keeps the hours per week, a
+        # different one contradicts them, null fixes the total
+        self.client.force_login(user)
+        url = f"/api/planning/work/{work.pk}/"
+        response = self.client.patch(
+            url,
+            {"planned_hours": "10.0", "hours_per_week": "5.0", "weeks": weeks},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        work.refresh_from_db()
+        self.assertEqual((work.total_hours, work.planned_hours), (None, 15))
+        response = self.client.patch(
+            url,
+            {"planned_hours": 7, "hours_per_week": 5},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "planned_hours"]
+        )
+        response = self.client.patch(
+            url, {"hours_per_week": None}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        work.refresh_from_db()
+        self.assertEqual((work.total_hours, work.hours_per_week), (15, None))
 
     def test_team_planning_members_who_left(self):
         """The team planning shows the capacity of members who left while

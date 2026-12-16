@@ -49,7 +49,16 @@ class ChangesTest(TestCase):
                 users={}, milestones={}, offers={}, projects={}
             ),
         )
-        self.assertEqual([row["field"] for row in change["changes"]], ["planned_hours"])
+        self.assertEqual(
+            [
+                (row["field"], row["pretty_field"], row["old"], row["new"])
+                for row in change["changes"]
+            ],
+            [
+                ("planned_hours", "total hours", "5.0", "6.0"),
+                ("hours_per_week", "hours per week", "<no value>", "3.0"),
+            ],
+        )
 
     def test_deleted_project_changes(self):
         """Deleted projects and work still appears in the view"""

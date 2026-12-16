@@ -14,7 +14,7 @@
     {% endfor %}
     <dt>{{ object|label:'notes' }}</dt>
     <dd>{{ object.notes|urlize|linebreaksbr }}</dd>
-    <dt>{{ object|label:'planned_hours' }}</dt>
+    <dt>{{ object|label:'total_hours' }}</dt>
     <dd>{{ object.pretty_planned_hours }}</dd>
     <dt>{{ object|label:'is_provisional' }}</dt>
     <dd>{{ object.is_provisional|yesno:_('yes,no') }}</dd>

@@ -569,12 +569,13 @@ join lateral (
 
 --
 -- Aggregate planned hours per week, distributing equally the planned_hours
--- value over all weeks in the planned work record
+-- value over all weeks in the planned work record (or its hours_per_week,
+-- the column planned_hours is null then)
 --
 left outer join lateral (
     select
         user_id as pw_user_id,
-        sum(planned_hours / cardinality(weeks)) as pw_hours,
+        sum(coalesce(planned_hours / cardinality(weeks), hours_per_week)) as pw_hours,
         unnest(weeks) as pw_week
     from planning_plannedwork
     where user_id = any (%s)
@@ -833,7 +834,7 @@ planned_per_week as (
     select
         p.customer_id,
         unnest(weeks) as week,
-        planned_hours / array_length(weeks, 1) / 5 as hours
+        coalesce(planned_hours / array_length(weeks, 1), hours_per_week) / 5 as hours
     from planning_plannedwork pw
     left join projects_project p on pw.project_id = p.id
     where user_id = any(%s)

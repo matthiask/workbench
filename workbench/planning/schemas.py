@@ -58,6 +58,13 @@ class PlannedWorkIn(InputSchema):
     planned_hours: Number | None = Field(
         default=None, ge=0.1, description="Total hours over all weeks."
     )
+    hours_per_week: Number | None = Field(
+        default=None,
+        ge=0.1,
+        description="Hours per week instead of the total: the total follows"
+        " the weeks. Give either planned_hours or hours_per_week (the total"
+        " as output may be sent back with it), null fixes the total.",
+    )
     is_provisional: bool = Field(
         default=True,
         description="Provisional work hasn't been confirmed with the person"
@@ -69,7 +76,12 @@ class PlannedWorkIn(InputSchema):
     def new_work_is_complete(self):
         """Updates only need the changed fields, new work needs everything"""
         if self.id is None and (
-            missing := [field for field in REQUIRED if getattr(self, field) is None]
+            missing := [
+                field
+                for field in REQUIRED
+                if getattr(self, field) is None
+                and not (field == "planned_hours" and self.hours_per_week is not None)
+            ]
         ):
             raise ValueError(f"New planned work requires {', '.join(missing)}.")
         return self
@@ -102,7 +114,15 @@ class PlannedWorkPatch(InputSchema):
         default=None, description="Milestone ID, null removes the milestone."
     )
     weeks: list[dt.date] | None = Field(default=None, min_length=1)
-    planned_hours: Number | None = Field(default=None, ge=0.1)
+    planned_hours: Number | None = Field(
+        default=None, ge=0.1, description="Total hours, the hours per week go."
+    )
+    hours_per_week: Number | None = Field(
+        default=None,
+        ge=0.1,
+        description="Hours per week instead of the total: the total follows"
+        " the weeks; null fixes the current total.",
+    )
     is_provisional: bool | None = None
     notes: str | None = None
 

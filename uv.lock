@@ -1156,7 +1156,7 @@ dev = [
 
 [[package]]
 name = "workbench-cli"
-version = "0.88.2"
+version = "0.89.0"
 source = { editable = "cli" }
 dependencies = [
     { name = "click" },

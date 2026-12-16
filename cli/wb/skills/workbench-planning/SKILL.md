@@ -62,6 +62,8 @@ does what. Then write the plan as YAML to the scratchpad, e.g.
 - Weeks are given by their Monday (YYYY-MM-DD) and don't have to be
   consecutive.
 - `planned_hours` is the total over all weeks of an entry, not per week.
+  For a fixed number of hours every week give `hours_per_week` instead
+  (`--hours-per-week`): the total then follows the weeks when they change.
 - Respect each person's `free_hours` per week (negative is overbooked). The
   existing planned work of this project is already subtracted. Leave some
   room, plans change.

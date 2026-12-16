@@ -5,7 +5,8 @@ from colorfield.fields import ColorField
 from django.contrib.postgres.fields import ArrayField
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import DecimalField, Exists, F, Func, OuterRef, Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -322,13 +323,14 @@ class PlannedWorkQuerySet(SearchQuerySet):
         milestone_ids = set()
         for work in self.after_this_week():
             if past := [week for week in work.weeks if week <= this_week]:
-                # At least the minimum of planned work
-                work.planned_hours = max(
-                    Decimal("0.1"),
-                    (work.planned_hours * len(past) / len(work.weeks)).quantize(
-                        Decimal("0.0")
-                    ),
-                )
+                # At least the minimum of planned work (hours per week stay)
+                if work.hours_per_week is None:
+                    work.planned_hours = max(
+                        Decimal("0.1"),
+                        (work.planned_hours * len(past) / len(work.weeks)).quantize(
+                            Decimal("0.0")
+                        ),
+                    )
                 work.weeks = past
                 work.save()
             else:
@@ -370,9 +372,14 @@ class PlannedWorkQuerySet(SearchQuerySet):
         )
 
 
-def hours_for_weeks(hours_per_week, weeks):
-    """Count each selected week once, just as when storing the weeks."""
-    return Decimal(str(hours_per_week)) * len(set(weeks))
+# The total of planned work: entered, or the hours per week times the weeks
+# (computed on the fly, like ``PlannedWork.planned_hours``). Raw SQL uses
+# ``coalesce(planned_hours, hours_per_week * cardinality(weeks))``.
+PLANNED_HOURS = Coalesce(
+    "total_hours",
+    F("hours_per_week") * Func("weeks", function="cardinality"),
+    output_field=DecimalField(max_digits=10, decimal_places=1),
+)
 
 
 @model_urls
@@ -399,11 +406,17 @@ class PlannedWork(AbstractPlannedWork):
         verbose_name=_("user"),
         related_name="planned_work",
     )
-    planned_hours = HoursField(
-        _("planned hours"), validators=[MinValueValidator(Decimal("0.1"))]
+    # Either the total or the hours per week, ``planned_hours`` is the total
+    total_hours = HoursField(
+        _("total hours"),
+        # Its old name, the audit log is keyed by column
+        db_column="planned_hours",
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(Decimal("0.1"))],
     )
     hours_per_week = HoursField(
-        _("Hours per week"),
+        _("hours per week"),
         blank=True,
         null=True,
         validators=[MinValueValidator(Decimal("0.1"))],
@@ -416,16 +429,26 @@ class PlannedWork(AbstractPlannedWork):
         ordering = ["-pk"]
         verbose_name = _("planned work")
         verbose_name_plural = _("planned work")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(total_hours__isnull=True) ^ Q(hours_per_week__isnull=True),
+                name="planning_plannedwork_total_or_per_week",
+            )
+        ]
 
-    def save(self, *, update_fields=None, **kwargs):
-        """Keep the total used by reports in sync with a fixed weekly value."""
+    @property
+    def planned_hours(self):
+        """The total: entered, or the hours per week times the weeks (also
+        while resizing, before saving)"""
         if self.hours_per_week is not None:
-            self.planned_hours = hours_for_weeks(self.hours_per_week, self.weeks)
-            if update_fields and {"weeks", "hours_per_week"}.intersection(
-                update_fields
-            ):
-                update_fields = {*update_fields, "planned_hours"}
-        super().save(update_fields=update_fields, **kwargs)
+            return self.hours_per_week * len(set(self.weeks or ()))
+        return self.total_hours
+
+    @planned_hours.setter
+    def planned_hours(self, value):
+        """Setting the total fixes it, the hours per week go"""
+        self.total_hours = value
+        self.hours_per_week = None
 
     def __str__(self):
         u = self.user.get_short_name()

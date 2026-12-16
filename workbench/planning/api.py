@@ -29,7 +29,6 @@ from workbench.planning.models import (
     PlannedWork,
     emptied_milestones,
     future_weeks_on_closed_project,
-    hours_for_weeks,
     outside_employment_message,
     weeks_outside_employment,
 )
@@ -139,6 +138,10 @@ class PlannedWorkOut(Schema):
     milestone: int | None
     weeks: list[dt.date]
     planned_hours: Decimal
+    hours_per_week: Decimal | None = Field(
+        description="Hours per week when they're fixed, the total"
+        " (planned_hours) follows the weeks; null when the total is fixed."
+    )
     is_provisional: bool
     notes: str
 
@@ -252,6 +255,7 @@ def project_planning_context(project):
             "milestone": pw.milestone_id,
             "weeks": sorted(pw.weeks),
             "planned_hours": pw.planned_hours,
+            "hours_per_week": pw.hours_per_week,
             "is_provisional": pw.is_provisional,
             "notes": pw.notes,
         }
@@ -364,6 +368,10 @@ class ImportedPlannedWork(Schema):
     milestone_id: int | None
     weeks: list[dt.date]
     planned_hours: Decimal
+    hours_per_week: Decimal | None = Field(
+        description="Hours per week when they're fixed, the total"
+        " (planned_hours) follows the weeks; null when the total is fixed."
+    )
     is_provisional: bool
 
 
@@ -417,7 +425,40 @@ def _lookups(project):
 
 
 # Fields of planned work which can be left out but not set to null
-NOT_NULL = {"title", "user", "weeks", "planned_hours", "is_provisional", "notes"}
+NOT_NULL = {
+    "title",
+    "user",
+    "weeks",
+    "planned_hours",
+    "is_provisional",
+    "notes",
+}
+
+
+def _apply_hours(pw, values, *, old_hours, loc, errors):
+    """Either the total or the hours per week (the total follows the weeks
+    then, ``PlannedWork.planned_hours``). The total as output (the stored or
+    the computed one) sent back with the hours per week is unchanged."""
+    total = _hours(values["planned_hours"]) if values.get("planned_hours") else None
+    if values.get("hours_per_week") is not None:
+        pw.hours_per_week = _hours(values["hours_per_week"])
+        pw.total_hours = None
+        if total is not None and total not in {old_hours, pw.planned_hours}:
+            errors.append({
+                "loc": [*loc, "planned_hours"],
+                "msg": _("Enter either total hours or hours per week."),
+            })
+    elif total is not None:
+        # Sending back the computed total unchanged keeps the hours per week
+        if (
+            "hours_per_week" in values
+            or pw.hours_per_week is None
+            or (total != old_hours)
+        ):
+            pw.planned_hours = total
+    elif "hours_per_week" in values and pw.hours_per_week is not None:
+        # null: the current total stays fixed
+        pw.planned_hours = pw.planned_hours
 
 
 def _apply_planned_work(  # noqa: C901
@@ -429,8 +470,10 @@ def _apply_planned_work(  # noqa: C901
     Like ``PlannedWorkForm``: a service type is required (only work which
     never had one may keep none, e.g. when sending back the context), and
     declined offers are a warning which is an error unless ignored."""
-    old_user_id, old_weeks, old_milestone_id = (
-        (pw.user_id, list(pw.weeks), pw.milestone_id) if pw.pk else (None, None, None)
+    old_user_id, old_weeks, old_milestone_id, old_hours = (
+        (pw.user_id, list(pw.weeks), pw.milestone_id, pw.planned_hours)
+        if pw.pk
+        else (None, None, None, None)
     )
     if (
         "user" in values
@@ -462,15 +505,7 @@ def _apply_planned_work(  # noqa: C901
                 "msg": _("The project is closed."),
             })
         pw.weeks = weeks
-        if pw.hours_per_week is not None:
-            # Validation and dry runs need the resized total before save().
-            pw.planned_hours = hours_for_weeks(pw.hours_per_week, weeks)
-    if "planned_hours" in values:
-        total = _hours(values["planned_hours"])
-        # Sending the planning context back unchanged keeps the weekly input.
-        if total != pw.planned_hours:
-            pw.hours_per_week = None
-            pw.planned_hours = total
+    _apply_hours(pw, values, old_hours=old_hours, loc=loc, errors=errors)
 
     if "user" in values:
         if pw.pk and values["user"].casefold() in {
@@ -625,6 +660,7 @@ def _import_result(
                 "milestone_id": pw.milestone.pk if pw.milestone else None,
                 "weeks": sorted(pw.weeks),
                 "planned_hours": pw.planned_hours,
+                "hours_per_week": pw.hours_per_week,
                 "is_provisional": pw.is_provisional,
             }
             for pw in planned_work

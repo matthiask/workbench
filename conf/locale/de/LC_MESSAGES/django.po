@@ -8894,6 +8894,15 @@ msgstr "Stunden insgesamt"
 msgid "Hours per week"
 msgstr "Stunden pro Woche"
 
+#: workbench/planning/models.py
+msgid "hours per week"
+msgstr "Stunden pro Woche"
+
+#: workbench/planning/updates.py
+#, python-format
+msgid "%sh per week"
+msgstr "%sh pro Woche"
+
 #: workbench/planning/forms.py
 #: workbench/templates/planning/plannedwork_form.html
 msgid "Enter either total hours or hours per week."
