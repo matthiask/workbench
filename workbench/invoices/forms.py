@@ -54,6 +54,7 @@ from workbench.tools.forms import (
     Autocomplete,
     DateInput,
     Form,
+    LoadedStateField,
     ModelForm,
     SuggestionsInput,
     Textarea,
@@ -1431,10 +1432,9 @@ class CreateProjectInvoiceForm(InvoiceForm):
     ]
 
     def add_services_field(self):  # noqa: C901
-        self.fields["loaded_at"] = forms.CharField(
-            widget=forms.HiddenInput,
-            required=False,
-            initial=lambda: timezone.now().isoformat(),
+        # Not sent by the API, which loads nothing
+        self.fields["loaded_at"] = LoadedStateField(
+            initial=lambda: timezone.now().isoformat()
         )
         # Invoicing as offered links the logged entries too, up to the cutoff
         # date like invoicing the logbook

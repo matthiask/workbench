@@ -75,6 +75,31 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_create_nothing_loaded(self):
+        """The API loads no form: entries changed just before don't warn
+        ``logbook-changed``, also when the database's clock is ahead"""
+        project = factories.ProjectFactory.create()
+        factories.PostalAddressFactory.create(person=project.contact)
+        self.client.force_login(project.owned_by)
+        hours = factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project, effort_rate=100),
+            rendered_on=in_days(-5),
+        )
+        hours.hours = 5
+        hours.save()
+
+        # The application's clock a minute behind the database's
+        with mock.patch(
+            "django.utils.timezone.now",
+            return_value=dt.datetime.now(dt.UTC) - dt.timedelta(minutes=1),
+        ):
+            response = self.client.post(
+                "/api/invoices/",
+                {"project": project.pk, "services": [hours.service_id]},
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_invoice_without_project_discount(self):
         """Invoices without project don't take discounts larger than their
         subtotal either"""
