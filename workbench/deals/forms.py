@@ -727,6 +727,8 @@ class DealDeleteForm(ModelForm):
                 ),
                 code="deal-accepted",
             )
+        elif self.instance.status == Deal.OPEN and (project := self.instance.project):
+            waiting_counted_on_own_warning(self, project, exclude=self.instance)
 
     def delete(self):
         self.instance.delete()

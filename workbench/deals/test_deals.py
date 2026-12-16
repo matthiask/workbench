@@ -18,7 +18,7 @@ from workbench.projects.models import Project
 from workbench.templatetags.workbench import deal_group
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import loaded_form_data
+from workbench.tools.testing import MODAL, loaded_form_data
 from workbench.tools.validation import in_days
 
 
@@ -101,8 +101,8 @@ class DealsTest(TestCase):
     def test_status_counted_on_own(self):
         """Reopening or accepting a declined deal of a project whose accepted
         offers count on their own warns like linking it, and so do declining
-        an open deal (also by closing the project) and moving it off a
-        project whose offers then count on their own"""
+        an open deal (also by closing the project), moving it off a project
+        whose offers then count on their own and deleting it"""
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project)
         factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
@@ -163,6 +163,15 @@ class DealsTest(TestCase):
             ),
         )
         self.assertContains(response, 'value="counted-on-own"')
+
+        # Deleted, likewise
+        response = self.client.post(deal.urls["delete"], headers=MODAL)
+        self.assertContains(response, 'value="counted-on-own"')
+        self.assertTrue(Deal.objects.filter(pk=deal.pk).exists())
+        response = self.client.delete(f"/api/deals/{deal.pk}/")
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["counted-on-own"]
+        )
 
     def test_project(self):
         """Deals belong to one project: created from a project, they take its
