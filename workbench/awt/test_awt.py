@@ -2216,6 +2216,56 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertContains(response, "The employment 01.01.2026 - 30.06.2026 of")
         self.assertContains(response, "isn&#x27;t extended")
 
+    def test_adding_employments_in_user_admin_at_once(self):
+        """Employments added in one submit of the user's page don't overlap,
+        whatever their order"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        response = self.client.get(url)
+        data = {
+            key: value
+            for key, value in response.context["adminform"].form.initial.items()
+            if value is not None and not isinstance(value, (list, tuple))
+        }
+        for inline in response.context["inline_admin_formsets"]:
+            formset = inline.formset
+            total = formset.total_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+            for form in formset.initial_forms:
+                for name in form.fields:
+                    value = form[name].value()
+                    if value is not None:
+                        data[form.add_prefix(name)] = value
+            if formset.model is Employment:
+                # The later one first
+                for index, date_from in enumerate(["2026-10-01", "2026-07-01"]):
+                    prefix = f"{formset.prefix}-{total + index}"
+                    data |= {
+                        f"{prefix}-user": user.pk,
+                        f"{prefix}-date_from": date_from,
+                        f"{prefix}-date_until": "9999-12-31",
+                        f"{prefix}-percentage": "80",
+                        f"{prefix}-vacation_weeks": "5",
+                        f"{prefix}-notes": "",
+                    }
+                total += 2
+            data[f"{formset.prefix}-TOTAL_FORMS"] = total
+
+        self.client.post(url, data)
+        self.assertEqual(
+            [
+                (e.date_from, e.date_until)
+                for e in user.employments.order_by("date_from")
+            ],
+            [
+                (dt.date(2026, 1, 1), dt.date(2026, 6, 30)),
+                (dt.date(2026, 7, 1), dt.date(2026, 9, 30)),
+                (dt.date(2026, 10, 1), dt.date.max),
+            ],
+        )
+
     def test_moving_employments_in_user_admin_warns_about_gaps(self):
         """Moving the start of an employment later in the user's page warns
         like the employment's page"""

@@ -187,7 +187,19 @@ class UserAdmin(UserAdmin):
             and f.cleaned_data["date_from"] > f.initial["date_from"]
             and f not in formset.deleted_forms
         ]
-        super().save_formset(request, form, formset, change)
+        if formset.model is Employment:
+            # By their start, like entered one after the other: saving an
+            # employment cuts off those before it, saving a later one first
+            # would leave the earlier one overlapping it (validation only
+            # knows the saved employments)
+            instances = formset.save(commit=False)
+            for obj in formset.deleted_objects:
+                obj.delete()
+            for obj in sorted(instances, key=lambda employment: employment.date_from):
+                obj.save()
+            formset.save_m2m()
+        else:
+            super().save_formset(request, form, formset, change)
         if formset.model is Employment:
             warn_about_cut_off_employments(request, formset.deleted_objects)
             warn_about_cut_off_employments(request, moved, moved=True)
