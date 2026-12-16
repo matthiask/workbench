@@ -3629,11 +3629,25 @@ planned_work:
         self.assertEqual(result.exit_code, 1)
         self.assertIn("'Won'", result.output)
         result = self.wb(
-            "deals", "close", open_deal.pk, "accepted", "--closing-type", "won"
+            "deals",
+            "close",
+            open_deal.pk,
+            "accepted",
+            "--closing-type",
+            "won",
+            "--notice",
+            "Beispiel AG liked it",
         )
         self.assertEqual(result.exit_code, 0, result.output)
         open_deal.refresh_from_db()
         self.assertEqual(open_deal.status, Deal.ACCEPTED)
+        # Closing again keeps the notice unless given
+        result = self.wb(
+            "deals", "close", open_deal.pk, "accepted", "--closing-type", "won"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        open_deal.refresh_from_db()
+        self.assertEqual(open_deal.closing_notice, "Beispiel AG liked it")
         result = self.wb("deals", "reopen", open_deal.pk)
         self.assertEqual(result.exit_code, 1)
         self.assertIn("deal-accepted", result.output)

@@ -648,3 +648,19 @@ class DealsAPITest(TestCase):
         offer.refresh_from_db()
         self.assertEqual((deal.status, offer.status), (Deal.DECLINED, Offer.OFFERED))
         self.assertEqual(deal.closing_notice, "Cheaper offer")
+
+        # Closing again keeps the notice unless another one is given
+        factories.ClosingTypeFactory.create(title="Timing")
+        response = post({"status": "declined", "closing_type": "Timing"})
+        self.assertEqual(response.status_code, 200, response.content)
+        deal.refresh_from_db()
+        self.assertEqual(
+            (deal.closing_type.title, deal.closing_notice), ("Timing", "Cheaper offer")
+        )
+        response = post({
+            "status": "declined",
+            "closing_type": "Timing",
+            "closing_notice": "",
+        })
+        deal.refresh_from_db()
+        self.assertEqual(deal.closing_notice, "")

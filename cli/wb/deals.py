@@ -297,7 +297,11 @@ def update_deal(
     help="Title of the award of contract or the reason for losing, see `wb"
     " deals closing-types`.",
 )
-@click.option("--notice", default="", help="The text, or - to read it from stdin.")
+@click.option(
+    "--notice",
+    help="The text, or - to read it from stdin; closing again keeps the notice"
+    " unless given.",
+)
 @click.option(
     "--closed-on",
     type=click.DateTime(formats=["%Y-%m-%d"]),
@@ -317,11 +321,9 @@ def close_deal(
     as_json,
 ):
     """Accept or decline a deal like in Workbench, offers keep their status"""
-    data = {
-        "status": status,
-        "closing_type": closing_type,
-        "closing_notice": text_or_stdin(notice),
-    }
+    data = {"status": status, "closing_type": closing_type}
+    if notice is not None:
+        data["closing_notice"] = text_or_stdin(notice)
     if closed_on:
         data["closed_on"] = closed_on.date().isoformat()
     data = request(

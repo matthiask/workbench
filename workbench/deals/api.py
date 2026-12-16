@@ -898,7 +898,10 @@ class DealStatusIn(InputSchema):
         description="Title of the award of contract or the reason for losing"
         " (see /api/deals/closing-types/), required when closing deals.",
     )
-    closing_notice: str = ""
+    closing_notice: str = Field(
+        default="",
+        description="Left alone unless given (closing again keeps the notice).",
+    )
     closed_on: dt.date | None = Field(
         default=None,
         description="Defaults to today, or the date the deal has been closed"
@@ -945,7 +948,8 @@ def deal_status(
                 "msg": _("Unknown or missing closing type. Choices: %s")
                 % _choices(closing_types),
             })
-        values["closing_notice"] = data.closing_notice
+        if "closing_notice" in data.model_fields_set:
+            values["closing_notice"] = data.closing_notice
         if data.closed_on:
             values["closed_on"] = data.closed_on
     if errors:
