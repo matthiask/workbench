@@ -41,5 +41,7 @@ scenario ("Zwischenstation"). Optional per installation; the help
   sending takes the person's current primary contact instead, if active
   (else `primary_contact_left`, retried). Nothing is sent to people archived since
   (`person_archived`) or to addresses removed since (`email_removed`).
+- Basecamp failing while the webhook reads the greeting answers 502
+  (logged), Basecamp delivers again; nothing is approved until then.
 - Anonymizing a user empties the copies of their name, email and portrait
   on outreaches.

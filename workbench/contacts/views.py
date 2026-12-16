@@ -99,8 +99,10 @@ def organization_duplicates(request):
 @require_POST
 def basecamp_newsletter_webhook(request):
     """Basecamp to-do completion webhook for newsletter outreach approval."""
+    from workbench.contacts import basecamp
     from workbench.contacts.outreach import (
         approve_from_basecamp_todo,
+        logger,
         outreach_enabled,
         todolist_matches_recording,
     )
@@ -133,7 +135,12 @@ def basecamp_newsletter_webhook(request):
     if not todo_id:
         return JsonResponse({"error": "missing todo id"}, status=400)
 
-    outreach = approve_from_basecamp_todo(int(todo_id))
+    try:
+        outreach = approve_from_basecamp_todo(int(todo_id))
+    except basecamp.BasecampError:
+        # Not approved yet, Basecamp delivers again
+        logger.exception("Approving newsletter outreach of to-do %s failed", todo_id)
+        return JsonResponse({"error": "Basecamp unavailable"}, status=502)
     return JsonResponse({
         "ok": True,
         "outreach_id": outreach.pk if outreach else None,

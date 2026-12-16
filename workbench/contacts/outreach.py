@@ -201,6 +201,8 @@ def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
     if outreach.send_approved and outreach.greeting_message:
         return outreach
 
+    # BasecampError: the webhook answers with an error, Basecamp delivers
+    # again
     comments = basecamp.list_todo_comments(todo_id)
     greeting = ""
     for comment in comments:

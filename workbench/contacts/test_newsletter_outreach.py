@@ -10,6 +10,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from workbench import factories
+from workbench.contacts import basecamp
 from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
@@ -498,6 +499,49 @@ class WebhookTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.send_approved)
         self.assertEqual(self.outreach.greeting_message, "Gruss")
+
+    def test_webhook_basecamp_error(self):
+        """Basecamp failing answers with an error so that Basecamp delivers
+        again, the outreach isn't approved until then"""
+        payload = __import__("json").dumps({
+            "kind": "todo_completed",
+            "recording": {
+                "id": 888,
+                "parent": {
+                    "app_url": (
+                        "https://app.basecamp.com/100/buckets/200/todolists/300"
+                    )
+                },
+            },
+        })
+        with (
+            mock.patch(
+                "workbench.contacts.basecamp.list_todo_comments",
+                side_effect=basecamp.BasecampError("down"),
+            ),
+            self.assertLogs("workbench.contacts", "ERROR"),
+        ):
+            response = self.client.post(
+                self.url + "?secret=s3cret",
+                data=payload,
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 502)
+        self.outreach.refresh_from_db()
+        self.assertFalse(self.outreach.send_approved)
+
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "Gruss"}],
+        ):
+            response = self.client.post(
+                self.url + "?secret=s3cret",
+                data=payload,
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.outreach.refresh_from_db()
+        self.assertTrue(self.outreach.send_approved)
 
 
 @override_settings(**OUTREACH_SETTINGS)
