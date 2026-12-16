@@ -257,13 +257,15 @@ def projected_gross_margin(projects=None, *, invoiced_until=None, forecast=False
             > 0
         ):
             # The next invoice: the oldest projection still planned, else
-            # the newest one
+            # the newest one, not before this month (it can't be invoiced
+            # in the past)
+            today = dt.date.today()
             month = (
                 min(monthly)
                 if monthly
-                else (
-                    projected[0].invoiced_on.year,
-                    projected[0].invoiced_on.month,
+                else max(
+                    (projected[0].invoiced_on.year, projected[0].invoiced_on.month),
+                    (today.year, today.month),
                 )
             )
             monthly[month] += extra
