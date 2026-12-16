@@ -86,6 +86,33 @@ class CreateOutreachTest(TestCase):
         self.assertEqual(again.pk, outreach.pk)
         create_todo2.assert_not_called()
 
+    def test_one_outreach_per_address(self):
+        """Addresses which have been sent the mail already aren't offered
+        again (e.g. when the person gets another address)"""
+        user = factories.UserFactory.create(
+            portrait_url="https://cdn.example.com/a.jpg"
+        )
+        person = _person_with_email(primary_contact=user)
+        NewsletterOutreach.objects.create(
+            person=person,
+            email="hans@example.com",
+            given_name="Hans",
+            family_name="Muster",
+            primary_contact=user,
+            basecamp_todo_id=1,
+            send_approved=True,
+            email_sent=True,
+        )
+        with (
+            mock.patch("workbench.contacts.basecamp.find_person_id", return_value=None),
+            mock.patch(
+                "workbench.contacts.basecamp.create_todo", return_value={"id": 9}
+            ) as create_todo,
+        ):
+            create_outreach_for_person(person)
+        create_todo.assert_not_called()
+        self.assertEqual(NewsletterOutreach.objects.count(), 1)
+
     def test_upload_contacts_uses_outreach_when_enabled(self):
         _person_with_email()
         with mock.patch(

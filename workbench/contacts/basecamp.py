@@ -8,6 +8,7 @@ from urllib.parse import urljoin
 from django.conf import settings
 from requests import RequestException, Session
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -65,7 +66,9 @@ def find_person_id(*, email: str = "", full_name: str = "") -> int | None:
     return None
 
 
-def create_todo(*, content: str, description: str, assignee_ids: list[int], due_on: str):
+def create_todo(
+    *, content: str, description: str, assignee_ids: list[int], due_on: str
+):
     project = settings.BASECAMP_PROJECT_ID
     todolist = settings.BASECAMP_TODOLIST_ID
     payload = {

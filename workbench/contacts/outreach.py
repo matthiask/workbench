@@ -14,6 +14,7 @@ from django.utils import timezone
 from workbench.contacts import basecamp, brevo
 from workbench.contacts.models import EmailAddress, NewsletterOutreach, Person
 
+
 logger = logging.getLogger(__name__)
 
 # Static example greetings (DU-form); no LLM. ss instead of ß.
@@ -41,9 +42,7 @@ def outreach_enabled() -> bool:
 
 
 def preferred_email(person: Person) -> EmailAddress | None:
-    return (
-        EmailAddress.objects.filter(person=person).order_by("position", "id").first()
-    )
+    return EmailAddress.objects.filter(person=person).order_by("position", "id").first()
 
 
 def strip_html(value: str) -> str:
@@ -114,8 +113,8 @@ den Newsletter nicht.</li>
 def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     """Create outreach + Basecamp to-do for a person with an email.
 
-    Idempotent: skips if an open (not sent) outreach already exists for the
-    person and preferred email.
+    Idempotent: skips if an outreach already exists for the person and
+    preferred email, also a sent one (only one mail is sent).
     """
     if not outreach_enabled():
         return None
@@ -125,7 +124,7 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
         return None
 
     existing = NewsletterOutreach.objects.filter(
-        person=person, email=email_obj.email, email_sent=False
+        person=person, email=email_obj.email
     ).first()
     if existing:
         return existing
@@ -148,30 +147,32 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     try:
         with transaction.atomic():
             outreach.save()
-            assignee_id = basecamp.find_person_id(
-                email=user.email, full_name=user.get_full_name()
-            )
-            assignee_ids = [assignee_id] if assignee_id else []
-            due = (dt.date.today() + dt.timedelta(days=14)).isoformat()
-            todo = basecamp.create_todo(
-                content=todo_content(outreach),
-                description=todo_description(outreach),
-                assignee_ids=assignee_ids,
-                due_on=due,
-            )
-            todo_id = (todo or {}).get("id")
-            if not todo_id:
-                raise basecamp.BasecampError("Basecamp to-do response without id")
-            outreach.basecamp_todo_id = int(todo_id)
-            outreach.save(update_fields=["basecamp_todo_id"])
-    except (basecamp.BasecampError, IntegrityError) as err:
-        logger.exception("Newsletter outreach create failed for person %s: %s", person.pk, err)
+            _create_todo(outreach, user)
+    except basecamp.BasecampError, IntegrityError:
+        logger.exception("Newsletter outreach create failed for person %s", person.pk)
         # Drop incomplete row without todo id
         NewsletterOutreach.objects.filter(
             pk=getattr(outreach, "pk", None), basecamp_todo_id__isnull=True
         ).delete()
         return None
     return outreach
+
+
+def _create_todo(outreach, user):
+    """The Basecamp to-do collecting the greeting, assigned to the user"""
+    assignee_id = basecamp.find_person_id(
+        email=user.email, full_name=user.get_full_name()
+    )
+    todo = basecamp.create_todo(
+        content=todo_content(outreach),
+        description=todo_description(outreach),
+        assignee_ids=[assignee_id] if assignee_id else [],
+        due_on=(dt.date.today() + dt.timedelta(days=14)).isoformat(),
+    )
+    if not (todo_id := (todo or {}).get("id")):
+        raise basecamp.BasecampError("Basecamp to-do response without id")
+    outreach.basecamp_todo_id = int(todo_id)
+    outreach.save(update_fields=["basecamp_todo_id"])
 
 
 def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
@@ -245,68 +246,67 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
         outreach.save(update_fields=["skipped_reason"])
         return False
 
-    list_contact = int(settings.BREVO_CONTACT_LIST_ID)
-    list_newsletter = int(settings.BREVO_NEWSLETTER_LIST_ID)
-    template_id = int(settings.BREVO_TEMPLATE_ID)
-
-    attributes = {
-        "FIRMA": outreach.organization_name,
-        "ANREDE": _anrede_code(outreach.address),
-        "OPT_IN": True,
-        "VORNAME": outreach.given_name,
-        "NACHNAME": outreach.family_name,
-        "DOUBLE_OPT-IN": 2,
-    }
     try:
-        brevo.upsert_contact(
-            email=outreach.email,
-            attributes=attributes,
-            list_ids=[list_contact],
-        )
-        contact = brevo.get_contact(outreach.email) or {}
-        list_ids = set(contact.get("listIds") or [])
-        if list_newsletter in list_ids:
-            outreach.email_sent = True
-            outreach.sent_at = timezone.now()
-            outreach.skipped_reason = SKIP_ALREADY_SUBSCRIBED
-            outreach.save(update_fields=["email_sent", "sent_at", "skipped_reason", "portrait_url"])
-            return True
-
-        suffix = getattr(settings, "NEWSLETTER_OUTREACH_SENDER_SUFFIX", "") or ""
-        sender_name = (
-            f"{outreach.primary_contact_name} | {suffix}"
-            if suffix
-            else outreach.primary_contact_name
-        )
-        brevo.send_transactional_email(
-            to_email=outreach.email,
-            to_name=f"{outreach.given_name} {outreach.family_name}".strip(),
-            template_id=template_id,
-            params={
-                "given_name": outreach.given_name,
-                "family_name": outreach.family_name,
-                "greeting_message": outreach.greeting_message,
-                "primary_contact": outreach.primary_contact_name,
-                "profile": outreach.portrait_url,
-                "email": outreach.email,
-                "anrede": _anrede_code(outreach.address),
-            },
-            sender_name=sender_name,
-            sender_email=outreach.primary_contact_email,
-            subject=f"{outreach.given_name}, eine Nachricht in eigener Sache.",
-            bcc_email=getattr(settings, "NEWSLETTER_OUTREACH_BCC", "") or "",
-        )
-    except brevo.BrevoError as err:
-        logger.exception("Brevo send failed for outreach %s: %s", outreach.pk, err)
+        subscribed = _subscribe(outreach)
+        if not subscribed:
+            _send_mail(outreach)
+    except brevo.BrevoError:
+        logger.exception("Brevo send failed for outreach %s", outreach.pk)
         return False
 
     outreach.email_sent = True
     outreach.sent_at = timezone.now()
-    outreach.skipped_reason = ""
+    outreach.skipped_reason = SKIP_ALREADY_SUBSCRIBED if subscribed else ""
     outreach.save(
         update_fields=["email_sent", "sent_at", "skipped_reason", "portrait_url"]
     )
     return True
+
+
+def _subscribe(outreach):
+    """Adds the address to the contacts list, whether it's on the newsletter
+    list already"""
+    brevo.upsert_contact(
+        email=outreach.email,
+        attributes={
+            "FIRMA": outreach.organization_name,
+            "ANREDE": _anrede_code(outreach.address),
+            "OPT_IN": True,
+            "VORNAME": outreach.given_name,
+            "NACHNAME": outreach.family_name,
+            "DOUBLE_OPT-IN": 2,
+        },
+        list_ids=[int(settings.BREVO_CONTACT_LIST_ID)],
+    )
+    contact = brevo.get_contact(outreach.email) or {}
+    return int(settings.BREVO_NEWSLETTER_LIST_ID) in set(contact.get("listIds") or [])
+
+
+def _send_mail(outreach):
+    suffix = getattr(settings, "NEWSLETTER_OUTREACH_SENDER_SUFFIX", "") or ""
+    sender_name = (
+        f"{outreach.primary_contact_name} | {suffix}"
+        if suffix
+        else outreach.primary_contact_name
+    )
+    brevo.send_transactional_email(
+        to_email=outreach.email,
+        to_name=f"{outreach.given_name} {outreach.family_name}".strip(),
+        template_id=int(settings.BREVO_TEMPLATE_ID),
+        params={
+            "given_name": outreach.given_name,
+            "family_name": outreach.family_name,
+            "greeting_message": outreach.greeting_message,
+            "primary_contact": outreach.primary_contact_name,
+            "profile": outreach.portrait_url,
+            "email": outreach.email,
+            "anrede": _anrede_code(outreach.address),
+        },
+        sender_name=sender_name,
+        sender_email=outreach.primary_contact_email,
+        subject=f"{outreach.given_name}, eine Nachricht in eigener Sache.",
+        bcc_email=getattr(settings, "NEWSLETTER_OUTREACH_BCC", "") or "",
+    )
 
 
 def send_approved_outreaches() -> int:

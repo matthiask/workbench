@@ -54,12 +54,10 @@ def upload_contacts_to_brevo():
 
     # In-app newsletter outreach (Basecamp + Brevo) replaces the Make webhook
     if outreach_enabled():
-        for person in persons_to_sync.select_related(
-            "primary_contact", "organization"
-        ):
+        for person in persons_to_sync.select_related("primary_contact", "organization"):
             try:
                 create_outreach_for_person(person)
-            except Exception as err:  # pragma: no cover - defensive
+            except RequestException as err:  # pragma: no cover - defensive
                 print(err)
         return
 
@@ -104,7 +102,6 @@ def upload_contacts_to_brevo():
             ).raise_for_status()
         except RequestException as err:
             print(err)
-
 
 
 def send_newsletter_outreaches():

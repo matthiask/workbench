@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.conf import settings
 from requests import RequestException, Session
 
+
 BREVO_API = "https://api.brevo.com/v3"
 
 
