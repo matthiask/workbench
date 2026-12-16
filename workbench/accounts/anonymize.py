@@ -22,6 +22,7 @@ from workbench.accounts.models import APIToken, User
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import Absence, Employment, VacationDaysOverride
 from workbench.contacts.models import (
+    NewsletterOutreach,
     Organization,
     Person,
     archive_organization_without_people,
@@ -185,6 +186,10 @@ def anonymize(user):
         notes="", hourly_labor_costs=None, green_hours_target=None
     )
     _archive_contacts(user)
+    # Copies of the sender of newsletter outreaches
+    NewsletterOutreach.objects.filter(primary_contact=user).update(
+        primary_contact_name="", primary_contact_email="", portrait_url=""
+    )
     user.pinned_projects.clear()
     user.pinned_services.clear()
     user.teams.clear()

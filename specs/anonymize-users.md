@@ -78,7 +78,8 @@ So, for users who left 10 or more years ago (see [When](#when-a-user-is-anonymiz
    need them, and a percentage of a placeholder doesn't identify anyone
    by itself.
 2. **Remove what identifies them from the user:** name, initials, email,
-   password, start date, the link to their contact. The user stays as a
+   password, start date, the link to their contact, their portrait and
+   the copies of their name, email and portrait on newsletter outreaches. The user stays as a
    placeholder ("Anonymized user 17") so that logged hours and owners still
    add up.
 3. **Remove the history containing their identity:** the audit log rows of

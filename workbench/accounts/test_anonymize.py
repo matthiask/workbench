@@ -27,6 +27,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import APIToken, User
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import Absence, Employment, VacationDaysOverride
+from workbench.contacts.models import NewsletterOutreach
 from workbench.logbook.models import Break, LoggedHours
 from workbench.projects.models import InternalType, InternalTypeUser
 from workbench.timer.models import Timestamp
@@ -489,6 +490,32 @@ class AnonymizeTest(TestCase):
         self.assertTrue(person.is_archived)
         self.assertFalse(shared.is_archived)
         self.assertFalse(unrelated.is_archived)
+
+    def test_newsletter_outreaches(self):
+        """The copies of the user's name, email and portrait on newsletter
+        outreaches go too"""
+        user = deactivated()
+        outreach = NewsletterOutreach.objects.create(
+            person=factories.PersonFactory.create(),
+            email="beispiel@example.com",
+            given_name="Beispiel",
+            family_name="Person",
+            primary_contact=user,
+            primary_contact_name="Hans Muster",
+            primary_contact_email="hans@example.com",
+            portrait_url="https://example.com/hm.jpg",
+            email_sent=True,
+        )
+        anonymize(user)
+        outreach.refresh_from_db()
+        self.assertEqual(
+            (
+                outreach.primary_contact_name,
+                outreach.primary_contact_email,
+                outreach.portrait_url,
+            ),
+            ("", "", ""),
+        )
 
     def test_keeps_contacts_in_use(self):
         """Organizations in use (e.g. an active site, a running recurring
