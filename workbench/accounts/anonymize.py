@@ -199,6 +199,7 @@ def anonymize(user):
         date_of_employment=None,
         person=None,
         specialist_field=None,
+        portrait_url="",
         _features=[],
         anonymized_on=dt.date.today(),
     )

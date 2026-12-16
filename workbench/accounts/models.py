@@ -216,6 +216,14 @@ class User(Model, AbstractBaseUser):
         null=True,
         verbose_name=_("specialist field"),
     )
+    portrait_url = models.URLField(
+        _("portrait URL"),
+        blank=True,
+        help_text=_(
+            "Public image URL used in transactional mails (e.g. newsletter"
+            " onboarding) when this user is the primary contact."
+        ),
+    )
 
     # Anonymizing users who left, see ``workbench.accounts.anonymize``
     deactivated_on = models.DateField(
