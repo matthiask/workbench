@@ -218,7 +218,7 @@ def list_milestones(repos, state, unlinked, as_json):
 
 
 @milestones.command()
-@click.argument("offer_id", type=int)
+@click.argument("offer_id")
 @click.argument("repo", type=repository)
 @click.option("--title", help="Defaults to the last part of the offer's title.")
 @change_options()
@@ -255,7 +255,7 @@ def create(offer_id, repo, title, ignore_warnings, dry_run, as_json):
 
 
 @milestones.command("link")
-@click.argument("offer_id", type=int)
+@click.argument("offer_id")
 @click.argument("url", type=milestone_url)
 @click.option("--force", is_flag=True, help="Also if other offers are linked.")
 @change_options()
@@ -263,7 +263,7 @@ def link_milestone(offer_id, url, force, ignore_warnings, dry_run, as_json):
     """Link an existing milestone (its URL) with an offer"""
     milestone = fetch_milestone(url) | {"_repo": url["repo"]}
     offer = request("GET", f"offers/{offer_id}/")
-    others = [o for o in linked_offers(milestone["html_url"]) if o["id"] != offer_id]
+    others = [o for o in linked_offers(milestone["html_url"]) if o["id"] != offer["id"]]
     refuse_linked(milestone["html_url"], others, force=force)
     offer = add_reference(
         offer, milestone["html_url"], dry_run=dry_run, ignore_warnings=ignore_warnings

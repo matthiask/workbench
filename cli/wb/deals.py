@@ -182,7 +182,7 @@ def _date_or_none(value, option):
 
 
 @deals.command("update")
-@click.argument("deal_id", type=int)
+@click.argument("deal_id")
 @click.option("--title")
 @click.option("--description", help="The text, or - to read it from stdin.")
 @click.option("--customer", type=int, help="Organization ID.")
@@ -289,7 +289,7 @@ def update_deal(
 
 
 @deals.command("close")
-@click.argument("deal_id", type=int)
+@click.argument("deal_id")
 @click.argument("status", type=click.Choice(["accepted", "declined"]))
 @click.option(
     "--closing-type",
@@ -339,7 +339,7 @@ def close_deal(
 
 
 @deals.command("reopen")
-@click.argument("deal_id", type=int)
+@click.argument("deal_id")
 @change_options()
 def reopen_deal(deal_id, ignore_warnings, dry_run, as_json):
     """Open a closed deal again (accepted deals warn: past months of the

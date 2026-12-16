@@ -224,12 +224,12 @@ def create(project_id, file, dry_run, ignore_warnings, as_json):
 
 
 @offers.command()
-@click.argument("offer_id", type=int)
+@click.argument("offer_id")
 @click.argument("file", type=click.File("r"))
 @click.option("--dry-run", is_flag=True, help="Validate and show totals only.")
 @click.option("--json", "as_json", is_flag=True)
 def replace(offer_id, file, dry_run, as_json):
-    """Replace an offer in preparation and all its services
+    """Replace an offer in preparation (ID or code) and all its services
 
     Use this for a new version of the whole offer; `wb offers update` and
     `wb services` change parts of it."""
@@ -278,7 +278,7 @@ def _date_option(name, help=None):
 
 
 @offers.command("update")
-@click.argument("offer_id", type=int)
+@click.argument("offer_id")
 @click.option("--title")
 @click.option("--description", help="The text, or - to read it from stdin.")
 @click.option(
@@ -335,7 +335,7 @@ def update_offer(
     dry_run,
     as_json,
 ):
-    """Change an offer in any status, only the given fields
+    """Change an offer (ID or code) in any status, only the given fields
 
     Services of offers which have been sent stay as they were sent. To
     revise a sent or accepted offer, put it back into preparation with

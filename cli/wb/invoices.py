@@ -757,7 +757,7 @@ def _echo_reminders(data):
 
 
 @invoices.command("postpone-reminders")
-@click.argument("invoice_id", type=int)
+@click.argument("invoice_id")
 @click.argument("until", type=click.DateTime(formats=["%Y-%m-%d"]), required=False)
 @click.option("--clear", is_flag=True, help="Don't postpone reminders anymore.")
 @click.option(
@@ -770,7 +770,7 @@ def _echo_reminders(data):
 def postpone_reminders(
     invoice_id, until, clear, confirm, ignore_warnings, dry_run, as_json
 ):
-    """Leave a sent invoice out of the reminders until a date, e.g. while a
+    """Leave a sent invoice (ID or code) out of the reminders until a date, e.g. while a
     question of the customer is being clarified
 
     At most 60 days, more than 30 warn (postpone-reminders-far-out)."""

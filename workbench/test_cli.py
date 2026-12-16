@@ -3035,6 +3035,37 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Phase 1", result.output)
 
+    def test_codes_as_arguments(self):
+        """Commands working with an object's own route take its code too"""
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        offer = factories.OfferFactory.create(
+            project=project, owned_by=self.user, postal_address="Beispiel AG"
+        )
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            owned_by=self.user,
+            subtotal=100,
+            status=Invoice.SENT,
+            invoiced_on=in_days(-40),
+            due_on=in_days(-10),
+        )
+        for command in [
+            ("projects", "update", project.code, "--title", "Relaunch"),
+            ("offers", "update", offer.code, "--title", "Phase 2"),
+            ("invoices", "postpone-reminders", invoice.code, in_days(10)),
+        ]:
+            with self.subTest(command=command):
+                result = self.wb(*command, "--dry-run")
+                self.assertEqual(result.exit_code, 0, result.output)
+        offer_file = self.file(
+            'title: Smaller\npostal_address: "A"\nservices:\n'
+            "  - title: Hosting\n    cost: 500\n"
+        )
+        result = self.wb("offers", "replace", offer.code, offer_file, "--dry-run")
+        self.assertEqual(result.exit_code, 0, result.output)
+
     def test_deals_delete(self):
         deal = factories.DealFactory.create(title="Duplicate")
         result = self.wb("deals", "delete", deal.code, "--dry-run")

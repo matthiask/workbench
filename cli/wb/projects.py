@@ -307,7 +307,7 @@ def _echo_saved_project(data, *, dry_run, as_json):
 
 
 @projects.command("update")
-@click.argument("project_id", type=int)
+@click.argument("project_id")
 @click.option("--title")
 @click.option("--description", help="The text, or - to read it from stdin.")
 @click.option("--customer", type=int, help="Organization ID.")
@@ -388,7 +388,7 @@ def update_project(
     dry_run,
     as_json,
 ):
-    """Change, close or reopen a project, only the given fields
+    """Change, close or reopen a project (ID or code), only the given fields
 
     Closing a project discards its offers in preparation and declines sent
     offers nobody answered. Fields of features
