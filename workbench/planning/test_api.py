@@ -871,7 +871,10 @@ class PlanningAPITest(TestCase):
         self.assertEqual(data["since"], week.isoformat())
         self.assertEqual(len(data["weeks"]), 12)
         self.assertEqual([w["id"] for w in data["planned_work"]], [work.id])
-        self.assertEqual(data["planned_work"][0]["hours_per_week"], "10.0")
+        # Like everywhere: the hours per week only of work stored per week,
+        # the average of all
+        self.assertEqual(data["planned_work"][0]["hours_per_week"], None)
+        self.assertEqual(data["planned_work"][0]["average_hours_per_week"], "10.0")
         self.assertEqual(data["weeks"][0]["planned"], "10.0")
         self.assertEqual([m["id"] for m in data["milestones"]], [milestone.id])
         self.assertIsNone(data["capacity"])

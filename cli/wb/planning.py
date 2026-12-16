@@ -111,7 +111,7 @@ def _echo_planning_csv(data):
             work["user"],
             work["service_type"] or "",
             work["is_provisional"],
-            work["hours_per_week"],
+            work["average_hours_per_week"],
         ])
 
 
@@ -147,7 +147,7 @@ def _echo_planning(data):
             work["weeks"][0],
             work["weeks"][-1],
             format_hours(work["planned_hours"]),
-            format_hours(work["hours_per_week"]),
+            format_hours(work["average_hours_per_week"]),
             style="dim" if work["is_provisional"] else None,
         )
     console.print(table)

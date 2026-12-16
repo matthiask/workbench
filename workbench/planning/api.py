@@ -1304,7 +1304,13 @@ class ExportedPlannedWork(Schema):
     service_type: str | None
     is_provisional: bool
     planned_hours: Hours
-    hours_per_week: Hours
+    hours_per_week: Hours | None = Field(
+        description="Hours per week of work stored per week, null for a fixed"
+        " total (like everywhere)."
+    )
+    average_hours_per_week: Hours = Field(
+        description="The total divided by the weeks, of all work."
+    )
     hours_in_period: Hours
     weeks: list[dt.date]
 
@@ -1456,7 +1462,8 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
             "service_type": pw.service_type.title if pw.service_type else None,
             "is_provisional": pw.is_provisional,
             "planned_hours": pw.planned_hours,
-            "hours_per_week": per_week,
+            "hours_per_week": pw.hours_per_week,
+            "average_hours_per_week": per_week,
             "hours_in_period": per_week * len(in_period),
             "weeks": sorted(pw.weeks),
         })
