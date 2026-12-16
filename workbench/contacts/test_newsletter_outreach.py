@@ -5,6 +5,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from workbench import factories
+from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
     SKIP_ALREADY_SUBSCRIBED,
@@ -122,6 +123,34 @@ class CreateOutreachTest(TestCase):
         with mock.patch("workbench.contacts.basecamp.create_todo") as create_todo:
             self.assertIsNone(create_outreach_for_person(person))
         create_todo.assert_not_called()
+
+    def test_merging(self):
+        """Merging keeps one outreach per address: the duplicate's for
+        addresses the person kept has one for go, the others move"""
+        user = factories.UserFactory.create()
+        keep = _person_with_email(primary_contact=user)
+        duplicate = _person_with_email(
+            primary_contact=user, organization=keep.organization
+        )
+        duplicate.emailaddresses.create(email="other@example.com", type="Work")
+        for i, (person, email) in enumerate([
+            (keep, "hans@example.com"),
+            (duplicate, "hans@example.com"),
+            (duplicate, "other@example.com"),
+        ]):
+            NewsletterOutreach.objects.create(
+                person=person,
+                email=email,
+                given_name="Hans",
+                family_name="Muster",
+                primary_contact=user,
+                basecamp_todo_id=i + 1,
+            )
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(
+            sorted(keep.newsletter_outreaches.values_list("email", "basecamp_todo_id")),
+            [("hans@example.com", 1), ("other@example.com", 3)],
+        )
 
     def test_upload_contacts_uses_outreach_when_enabled(self):
         _person_with_email()
