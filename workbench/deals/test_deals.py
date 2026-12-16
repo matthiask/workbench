@@ -199,6 +199,20 @@ class DealsTest(TestCase):
         self.assertIn("counted-on-own", response.context["form"].warnings)
         self.assertIn(project.code, response.context["form"].warnings["counted-on-own"])
 
+        # Declined, likewise
+        response = self.client.post(
+            deal.urls["set_status"] + f"?status={Deal.DECLINED}",
+            {
+                "closed_on": dt.date.today().isoformat(),
+                "closing_type": factories.ClosingTypeFactory.create(
+                    represents_a_win=False
+                ).pk,
+            },
+        )
+        self.assertEqual(
+            set(response.context["form"].warnings), {"deal-accepted", "counted-on-own"}
+        )
+
     def test_project(self):
         """Deals belong to one project: created from a project, they take its
         customer and contact. Internal projects are refused, projects of

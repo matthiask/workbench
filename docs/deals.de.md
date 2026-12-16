@@ -60,8 +60,8 @@ Offerten oder verrechnete Wartung separat zählen (sie verlassen ihre
 Monate, auch vergangene), beim Wiedereröffnen oder Akzeptieren eines
 abgelehnten Geschäfts eines solchen Projekts und beim Verschieben eines
 offenen oder gewonnenen Geschäfts weg von einem Projekt, beim Ablehnen
-eines offenen (auch durch das Schliessen des Projekts von Hand) oder beim
-Löschen, wenn dessen Offerten dann separat
+eines offenen (auch durch das Schliessen des Projekts von Hand) oder
+gewonnenen Geschäfts oder beim Löschen, wenn dessen Offerten dann separat
 zählen (sie kommen in ihre Monate). Das Projekt zeigt seine Geschäfte im
 Kopf der Seite.
 

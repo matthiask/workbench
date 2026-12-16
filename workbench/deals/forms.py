@@ -693,6 +693,10 @@ class SetStatusForm(ModelForm):
                 ),
                 code="deal-accepted",
             )
+            if project := self.instance.project:
+                waiting_counted_on_own_warning(
+                    self, project, accepted=True, exclude=self.instance
+                )
         if data["status"] != Deal.OPEN and not data.get("closing_type"):
             self.add_error(
                 "closing_type", _("This field is required when closing a deal.")

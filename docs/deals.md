@@ -50,8 +50,8 @@ its accepted offers wait for it; accepting such an offer warns, and so
 does linking a deal to a project whose accepted offers or invoiced
 maintenance count on their own (they leave their months, also past
 ones), reopening or accepting a declined deal of such a project, and
-moving an open or accepted deal off a project, declining an open deal
-(also by closing the project by hand) or deleting it when its offers then
+moving an open or accepted deal off a project, declining an open
+(also by closing the project by hand) or an accepted deal or deleting it when its offers then
 count on their own (they enter
 their months). The project shows its deals in its header.
 
