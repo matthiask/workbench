@@ -374,27 +374,19 @@ groups created with `dry_run` have no ID and URL. Integrated besides:
 planned work with hours per week (PR 164), storing either the total or
 the hours per week, the total computed on the fly.
 
-Untested risks of round 45 (not verified yet):
-
-- `send_outreach()` doesn't check that the person is still active and
-  still has the outreach's address: archived people or removed (wrong)
-  addresses still get the mail once approved.
-- An empty `BREVO_*_ID` setting raises `ValueError` (`int("")`) and
-  aborts the whole fairy task instead of skipping.
-- Approving and sending refresh the portrait from the user but not
-  `primary_contact_name`/`primary_contact_email` (stale after a rename).
-- `import_make_newsletter_outreach` wasn't reviewed beyond its
-  deduplication.
-- The forecast puts the third party costs pending for a project whose
-  projections are used up into its newest projection's month, which may
-  lie in the past (an overdue month in the key data).
-- The user admin: changing an employment's end and a later one's start
-  in one save errors ("change that one first"), validation sees the
-  saved employments only.
-- The offer API echoes the form's unquantized discount ("0.0" instead of
-  "0.00") after PATCH; other routes not checked.
-- No `wb` tests for `hours move`, `costs move` and `people remove-phone`
-  (their API routes have tests).
+The untested risks of round 45 have been tested (2026-12-16): fixed were
+approved outreach mails still sent to people archived since or to
+addresses removed since, the sender's name and email of outreaches as of
+creating the to-do (now as of approving and sending, like the portrait),
+the Make import importing addresses again which had been sent the mail,
+and changes outputting decimals as entered ("5" instead of "5.00",
+`patch_with_form()`). Decided and done: third party costs pending for a
+project whose projections have all been invoiced are forecast for the
+current month at the earliest, not a past one; the user's admin page
+moves the end of an employment and the start of the next one in one save.
+Fine: an empty `BREVO_*_ID` setting fails the outreach task loudly (the
+other fairy tasks still run, the outreaches are retried); `wb hours move`,
+`costs move` and `people remove-phone` were tested already.
 
 ## Decided
 
