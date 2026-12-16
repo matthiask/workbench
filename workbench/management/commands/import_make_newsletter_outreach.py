@@ -54,11 +54,13 @@ class Command(BaseCommand):
                 skipped += 1
                 continue
 
+            # Addresses shared by several people go to the oldest one
             person = (
                 Person.objects
                 .active()
                 .filter(emailaddresses__email__iexact=email)
                 .select_related("primary_contact", "organization")
+                .order_by("pk")
                 .first()
             )
             if not person:
@@ -66,15 +68,22 @@ class Command(BaseCommand):
                 self.stderr.write(f"No person for {email}")
                 continue
 
-            # One outreach per person and address, also once sent
-            if NewsletterOutreach.objects.filter(
-                person=person, email__iexact=email
-            ).exists():
+            # One outreach per address, also once sent
+            if NewsletterOutreach.objects.filter(email__iexact=email).exists():
                 skipped += 1
                 continue
 
             user = person.primary_contact
             todo_id = data.get("basecamp_todo_id") or raw.get("basecamp_todo_id")
+            if (
+                todo_id
+                and NewsletterOutreach.objects.filter(
+                    basecamp_todo_id=int(todo_id)
+                ).exists()
+            ):
+                skipped += 1
+                self.stderr.write(f"To-do {todo_id} has an outreach already ({email})")
+                continue
             approved = bool(data.get("sendefreigabe") or data.get("send_approved"))
             greeting = data.get("greeting_message") or ""
             portrait = data.get("params_image") or data.get("portrait_url") or ""

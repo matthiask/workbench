@@ -591,3 +591,53 @@ class ImportMakeTest(TestCase):
             stderr=io.StringIO(),
         )
         self.assertEqual(NewsletterOutreach.objects.count(), 1)
+
+    def test_import_per_address_and_todo(self):
+        """Addresses having an outreach of another person and to-dos having
+        an outreach already are skipped, the import goes on; shared
+        addresses go to the oldest person"""
+        user = factories.UserFactory.create(
+            portrait_url="https://cdn.example.com/a.jpg"
+        )
+        first = _person_with_email(primary_contact=user)
+        _person_with_email(primary_contact=user)
+        other = factories.PersonFactory.create(primary_contact=user)
+        other.emailaddresses.create(email="other@example.com", type="Work")
+        third = factories.PersonFactory.create(primary_contact=user)
+        third.emailaddresses.create(email="third@example.com", type="Work")
+        NewsletterOutreach.objects.create(
+            person=other,
+            email="other@example.com",
+            given_name="Hans",
+            family_name="Muster",
+            primary_contact=user,
+            basecamp_todo_id=22,
+        )
+        rows = [
+            {"data": {"email": "hans@example.com", "basecamp_todo_id": 11}},
+            {"data": {"email": "hans@example.com", "basecamp_todo_id": 12}},
+            {"data": {"email": "third@example.com", "basecamp_todo_id": 22}},
+            {"data": {"email": "third@example.com", "basecamp_todo_id": 33}},
+        ]
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "rows.json"
+        path.write_text(json.dumps(rows))
+        stderr = io.StringIO()
+        call_command(
+            "import_make_newsletter_outreach",
+            str(path),
+            stdout=io.StringIO(),
+            stderr=stderr,
+        )
+        self.assertEqual(
+            sorted(
+                NewsletterOutreach.objects.values_list(
+                    "person", "email", "basecamp_todo_id"
+                )
+            ),
+            sorted([
+                (first.pk, "hans@example.com", 11),
+                (other.pk, "other@example.com", 22),
+                (third.pk, "third@example.com", 33),
+            ]),
+        )
+        self.assertIn("22", stderr.getvalue())

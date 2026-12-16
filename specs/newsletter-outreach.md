@@ -28,7 +28,9 @@ scenario ("Zwischenstation"). Optional per installation; the help
    the transactional template. The primary contact's `portrait_url` is
    required before sending.
 3. Open rows of the Make Zwischenstation (not sent yet) can be imported
-   with `import_make_newsletter_outreach`.
+   with `import_make_newsletter_outreach`: one outreach per address (the
+   oldest person sharing it), rows whose to-do has an outreach already are
+   reported and skipped.
 
 ## Decided
 
