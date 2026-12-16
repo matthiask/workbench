@@ -733,6 +733,38 @@ class PlanningAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    def test_create_with_hours_per_week(self):
+        """New work takes hours per week instead of the total, also in the
+        import"""
+        project = factories.ProjectFactory.create()
+        factories.service_types()
+        self.client.force_login(project.owned_by)
+        new = {
+            "title": "Concept",
+            "user": project.owned_by._short_name,
+            "service_type": "consulting",
+            "weeks": [monday().isoformat(), in_days(7 - monday().weekday())],
+            "hours_per_week": 5,
+        }
+        for url, data in [
+            (f"/api/projects/{project.pk}/planning/work/", new),
+            (f"/api/projects/{project.pk}/planning/import/", {"planned_work": [new]}),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.post(url, data, content_type="application/json")
+                self.assertEqual(response.status_code, 200, response.content)
+                work = response.json()["planned_work"][0]
+                self.assertEqual(
+                    (work["planned_hours"], work["hours_per_week"]), ("10.0", "5.0")
+                )
+        # Neither is still refused
+        response = self.client.post(
+            f"/api/projects/{project.pk}/planning/work/",
+            {key: value for key, value in new.items() if key != "hours_per_week"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+
     def test_weekly_hours_round_trip(self):
         """An unchanged total keeps weekly hours, an explicit new total replaces them."""
         work = factories.PlannedWorkFactory.create(

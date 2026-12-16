@@ -805,7 +805,14 @@ def planning_import(  # noqa: C901
             values = item.model_dump(exclude={"id"}, exclude_unset=True)
         else:
             pw = PlannedWork(project=project, created_by=request.user)
-            values = item.model_dump(exclude={"id"})
+            # Either the total or the hours per week
+            hours = {"planned_hours", "hours_per_week"} - item.model_fields_set
+            values = item.model_dump(exclude={"id", *hours})
+            if not {"planned_hours", "hours_per_week"} - hours:
+                errors.append({
+                    "loc": [*loc, "planned_hours"],
+                    "msg": _("Enter either total hours or hours per week."),
+                })
         _apply_planned_work(
             pw,
             values,
