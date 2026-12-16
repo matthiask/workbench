@@ -2,11 +2,14 @@ import datetime as dt
 import re
 from decimal import Decimal
 from io import BytesIO
+from types import SimpleNamespace
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.test import RequestFactory, TestCase
+from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils.translation import deactivate_all, override
 from openpyxl import load_workbook
@@ -1957,3 +1960,41 @@ class CapacityTest(TestCase):
         self.assertEqual(capacity["by_user"][0]["capacity"], [28])
         # Thursday and Friday
         self.assertEqual(capacity["by_user"][1]["capacity"], [16])
+
+
+class PlannedWorkAdminTest(TestCase):
+    def test_total_or_hours_per_week(self):
+        """The admin refuses both or neither of the total and the hours per
+        week instead of crashing on the constraint"""
+        work = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        self.enterContext(
+            override_settings(
+                WORKBENCH=SimpleNamespace(
+                    **vars(settings.WORKBENCH) | {"READ_WRITE_ADMIN": True}
+                )
+            )
+        )
+        url = f"/admin/planning/plannedwork/{work.pk}/change/"
+        data = {
+            "project": work.project_id,
+            "user": work.user_id,
+            "created_by": work.created_by_id,
+            "created_at_0": work.created_at.date().isoformat(),
+            "created_at_1": "12:00:00",
+            "title": work.title,
+            "weeks": monday().isoformat(),
+            "notes": "",
+        }
+        for hours in [
+            {"total_hours": "20", "hours_per_week": "5"},
+            {"total_hours": "", "hours_per_week": ""},
+        ]:
+            with self.subTest(hours=hours):
+                response = self.client.post(url, data | hours)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["errors"])
+        response = self.client.post(url, data | {"total_hours": "30"})
+        self.assertEqual(response.status_code, 302)
+        work.refresh_from_db()
+        self.assertEqual(work.total_hours, 30)
