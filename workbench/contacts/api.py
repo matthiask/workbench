@@ -2231,8 +2231,8 @@ def person_merge(
 
 
 class GroupOut(Schema):
-    id: int
-    url: str
+    id: int | None = Field(description="Null with dry_run when creating.")
+    url: str | None = Field(description="Null with dry_run when creating.")
     title: str
     is_archived: bool
     applies_to_organizations: bool
@@ -2310,12 +2310,14 @@ def _save_group(request, group, values, *, dry_run):
     )
     if not form.is_valid(ignore_warnings=True):
         raise_form_errors(form)
+    created = not group.pk
     with transaction.atomic():
         group = form.save()
         result = _group_out(group, request)
         if dry_run:
             transaction.set_rollback(True)
-    return result
+    # It doesn't exist
+    return result | ({"id": None, "url": None} if dry_run and created else {})
 
 
 def _group_values(group, request):

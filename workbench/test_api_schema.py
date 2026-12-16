@@ -603,3 +603,31 @@ class NullTest(TestCase):
                     ["body", "data", field],
                     [e["loc"] for e in response.json()["detail"]],
                 )
+
+
+class DryRunTest(TestCase):
+    def test_created_in_dry_run_has_no_id(self):
+        """Objects created with dry_run don't exist: no ID and no URL"""
+        self.client.force_login(factories.UserFactory.create())
+        server = factories.ServerFactory.create()
+        organization = factories.OrganizationFactory.create()
+        for url, body in [
+            ("/api/hosting/servers/", {"title": "New"}),
+            (
+                "/api/hosting/sites/",
+                {
+                    "title": "beispiel.ch",
+                    "server": server.pk,
+                    "customer": organization.pk,
+                },
+            ),
+            ("/api/contacts/groups/", {"title": "Christmas cards"}),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.post(
+                    url + "?dry_run=true", body, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(
+                    (response.json()["id"], response.json()["url"]), (None, None)
+                )

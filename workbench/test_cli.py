@@ -950,6 +950,10 @@ email_addresses:
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertNotIn("Hans Muster", result.output)
 
+        result = self.wb("groups", "create", "Christmas", "--dry-run")
+        self.assertEqual(
+            result.output, "Dry run, nothing changed: Christmas\n", result.output
+        )
         result = self.wb("groups", "create", "Christmas")
         self.assertEqual(result.exit_code, 0, result.output)
         result = self.wb("groups")

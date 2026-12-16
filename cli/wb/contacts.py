@@ -1490,7 +1490,8 @@ def _echo_group(data, *, dry_run):
         if flag
     ]
     console.print(
-        f"{prefix}{link(data['id'], data['url'])} {data['title']}"
+        # Created in a dry run, it has no ID
+        f"{prefix}{f'{data["id"]} ' if data['id'] else ''}{data['title']}"
         + (f" ({', '.join(notes)})" if notes else "")
     )
 

@@ -110,8 +110,8 @@ def _sites():
 
 
 class ServerOut(Schema):
-    id: int
-    url: str
+    id: int | None = Field(description="Null with dry_run when creating.")
+    url: str | None = Field(description="Null with dry_run when creating.")
     title: str
     notes: str
     is_archived: bool
@@ -202,11 +202,13 @@ def _save_server(request, server, values, *, dry_run, ignore_warnings=()):
         request=request,
     )
     validate_form(form, ignore_warnings=ignore_warnings)
+    created = not server.pk
     with transaction.atomic():
         result = _server_out(form.save(), request)
         if dry_run:
             transaction.set_rollback(True)
-    return result
+    # It doesn't exist
+    return result | ({"id": None, "url": None} if dry_run and created else {})
 
 
 def _server_values(server, request):
@@ -278,8 +280,8 @@ class SiteServerOut(Schema):
 
 
 class SiteOut(Schema):
-    id: int
-    url: str
+    id: int | None = Field(description="Null with dry_run when creating.")
+    url: str | None = Field(description="Null with dry_run when creating.")
     title: str
     domains: list[str]
     host_names: list[str] = Field(description="The title and the further domains.")
@@ -458,12 +460,14 @@ def _save_site(request, site, data, *, dry_run, ignore_warnings):
             values[field] = value
     form = SiteForm(values, instance=site, request=request)
     validate_form(form, ignore_warnings=ignore_warnings)
+    created = not site.pk
     with transaction.atomic():
         site = form.save()
         result = _site_out(_sites().get(pk=site.pk), request)
         if dry_run:
             transaction.set_rollback(True)
-    return result
+    # It doesn't exist
+    return result | ({"id": None, "url": None} if dry_run and created else {})
 
 
 @router.post("/hosting/sites/", response=SiteOut)
