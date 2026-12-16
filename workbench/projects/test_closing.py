@@ -252,7 +252,9 @@ class OldProjectsTest(TestCase):
         """An open deal of the project with its decision ahead keeps the
         project open, the cache is cleared"""
         project = old_project()
-        deal = factories.DealFactory.create(decision_expected_on=dt.date(2026, 12, 15))
+        deal = factories.DealFactory.create(
+            created_at=LONG_AGO, decision_expected_on=dt.date(2026, 12, 15)
+        )
         self.assertEqual(set(old_project_ids(MONDAY)["to_close"]), {project.id})
         deal.project = project
         deal.save()
@@ -263,7 +265,9 @@ class OldProjectsTest(TestCase):
         ahead keeps the project open until then, declined deals don't"""
         project = old_project(type=Project.MAINTENANCE)
         deal = factories.DealFactory.create(
-            project=project, decision_expected_on=dt.date(2026, 12, 15)
+            created_at=LONG_AGO,
+            project=project,
+            decision_expected_on=dt.date(2026, 12, 15),
         )
         self.assertEqual(set(old_project_ids(MONDAY)["stale"]), {project.id})
         ((reason,),) = [
@@ -402,6 +406,19 @@ class OldProjectsTest(TestCase):
         project.refresh_from_db()
         self.assertIsNone(project.closed_on)
         self.assertIsNone(project.close_announced_on)
+
+    def test_new_deals_are_activity(self):
+        """Creating a deal after the announcement stops the closing like
+        creating an offer, the announcement didn't list it"""
+        project = old_project()
+        close_old_projects(today=MONDAY)
+        with travel("2026-11-12 10:00"):
+            deal = factories.DealFactory.create(project=project)
+        close_old_projects(today=TWO_WEEKS_LATER)
+        project.refresh_from_db()
+        deal.refresh_from_db()
+        self.assertIsNone(project.closed_on)
+        self.assertEqual(deal.status, Deal.OPEN)
 
     def test_cancelled_invoices_arent_activity(self):
         """Cancelled invoices don't keep projects open, also when dated in

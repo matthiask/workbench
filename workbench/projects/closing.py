@@ -49,8 +49,8 @@ def _latest(queryset, key, field):
 
 def last_activity(projects):
     """The latest of logged hours and costs, invoices (not cancelled),
-    offers (sent, created, accepted), accepted deals and the project's
-    creation per project ID"""
+    offers (sent, created, accepted), deals (created, accepted) and the
+    project's creation per project ID"""
     ids = [project.id for project in projects]
     sources = [
         _latest(
@@ -81,12 +81,15 @@ def last_activity(projects):
             "project",
             "closed_on",
         ),
-        {
-            project: timezone.localdate(created_at)
-            for project, created_at in _latest(
-                Offer.objects.filter(project__in=ids), "project", "created_at"
-            ).items()
-        },
+        *(
+            {
+                project: timezone.localdate(created_at)
+                for project, created_at in _latest(
+                    model.objects.filter(project__in=ids), "project", "created_at"
+                ).items()
+            }
+            for model in [Offer, Deal]
+        ),
     ]
     return {
         project.id: max(

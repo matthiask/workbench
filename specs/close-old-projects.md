@@ -24,6 +24,8 @@ An open project is to be closed when all of these hold:
   - invoices (`invoiced_on`, all types and states),
   - offers (`offered_on`, else `created_at`; accepted offers'
     `closed_on`),
+  - deals (`created_at`, accepted deals' `closed_on`; a deal created
+    after the announcement wasn't listed in it, since 2026-12-16),
   - the project's `created_at`
 
   is 120 or more days ago. Offers are valid for 60 days, after 120 days
@@ -81,7 +83,7 @@ are exactly two weeks.
    There's no "keep open" (decided 2026-12-02): people should do some work
    on the project instead.
 
-   Any activity (logging, invoicing, an offer, accepting a deal) means the project isn't to
+   Any activity (logging, invoicing, an offer, a new or accepted deal) means the project isn't to
    be closed anymore; the announcement lapses.
 3. **Closing**: projects which are still to be closed and whose
    announcement is current and 14 or more days old are closed:
