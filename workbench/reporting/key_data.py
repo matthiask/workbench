@@ -13,7 +13,10 @@ from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.offers.models import Offer
 from workbench.projects.models import Project, Service
 from workbench.reporting.models import Accruals
-from workbench.reporting.squeeze import gross_margin_components
+from workbench.reporting.squeeze import (
+    gross_margin_components,
+    third_party_costs_components,
+)
 from workbench.reporting.utils import sum_by_month, sum_of
 from workbench.tools.formats import Z1, Z2
 from workbench.tools.validation import month_range
@@ -195,18 +198,26 @@ def projected_gross_margin(projects=None, *, invoiced_until=None, forecast=False
     gross_margins = gross_margin_components(
         ids, invoiced_until=invoiced_until, planned=True
     )
-    deducted = (
-        gross_margin_components(ids, invoiced_until=invoiced_until)
-        if forecast
-        else gross_margins
-    )
-    pending = {}
+    # The forecast: third party costs logged after the last invoice (or
+    # before the first one) have been deducted in their month, the next
+    # invoice passes them on. Not floored like the invoiced gross margin;
+    # internal projects' costs are overhead, never deducted
+    pending = defaultdict(lambda: Z2)
+    if forecast:
+        invoiced_tpc, logged_tpc = third_party_costs_components(
+            ids, until=invoiced_until
+        )
+        _invoiced, logged_planned_tpc = third_party_costs_components(
+            ids, until=invoiced_until, planned=True
+        )
+        for project in projects:
+            if project.type != Project.INTERNAL:
+                pending[project] = max(
+                    invoiced_tpc[project.id], logged_tpc[project.id]
+                ) - max(invoiced_tpc[project.id], logged_planned_tpc[project.id])
     for project, data in projects.items():
         data["projected_total"] = gross_margins[project.id]["projected"]
         data["gross_margin"] = gross_margins[project.id]["invoiced"]
-        pending[project] = (
-            gross_margins[project.id]["invoiced"] - deducted[project.id]["invoiced"]
-        )
 
     monthly_overall = defaultdict(lambda: Z2)
 
@@ -229,14 +240,18 @@ def projected_gross_margin(projects=None, *, invoiced_until=None, forecast=False
             monthly_overall[month] += d
             delta -= d
         # Like counting them in the delta: invoiced beyond the projections
-        # takes them back, and at most the projections' total is planned
+        # takes them back, and at most the projections' total less the
+        # invoiced gross margin with all logged costs deducted is planned
         room = sum((pi.gross_margin for pi in projected if pi.gross_margin > 0), Z2)
         if (
             projected
             and (
                 extra := min(
                     pending[data["project"]] + min(data["delta"], Z2),
-                    room - sum(monthly.values(), Z2),
+                    room
+                    - data["gross_margin"]
+                    + pending[data["project"]]
+                    - sum(monthly.values(), Z2),
                 )
             )
             > 0

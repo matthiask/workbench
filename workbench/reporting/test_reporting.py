@@ -411,6 +411,33 @@ class ReportingTest(TestCase):
             {(2026, 12): 200},
         )
 
+    @travel("2026-12-01 12:00")
+    def test_key_data_projection_third_party_costs_without_invoice(self):
+        """Third party costs logged before the first invoice or beyond the
+        invoiced gross margin are counted with the next projection in full,
+        internal projects' costs are overhead (never deducted, not added)"""
+        self.client.force_login(factories.UserFactory.create())
+        service = factories.ServiceFactory.create()
+        internal = factories.ServiceFactory.create(
+            project=factories.ProjectFactory.create(type=Project.INTERNAL)
+        )
+        for s in [service, internal]:
+            factories.ProjectedInvoiceFactory.create(
+                project=s.project, invoiced_on=dt.date(2026, 12, 15), gross_margin=5000
+            )
+            factories.LoggedCostFactory.create(
+                service=s,
+                rendered_on=dt.date(2026, 11, 15),
+                cost=1000,
+                third_party_costs=1000,
+            )
+
+        projection = self.client.get("/report/key-data/").context[
+            "gross_margin_projection"
+        ]
+        # -1000 so far, the invoice: 5000 + 1000 passed on; internal: 5000
+        self.assertEqual(projection["gross_margin_incl_projected"], 10000)
+
     @travel("2026-02-10 12:00")
     def test_key_data_projection_includes_overdue_projections(self):
         """Projections of last year which haven't been invoiced yet are
