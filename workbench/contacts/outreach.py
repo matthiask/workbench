@@ -9,6 +9,7 @@ from html import unescape
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Case, When
 from django.utils import timezone
 
 from workbench.contacts import basecamp, brevo
@@ -32,6 +33,7 @@ Schritt! Bleib inspiriert mit wertvollen News – jetzt Newsletter abonnieren.</
 """
 
 SKIP_ALREADY_SUBSCRIBED = "already_on_newsletter_list"
+SKIP_ALREADY_SENT = "address_sent_already"
 SKIP_MISSING_PORTRAIT = "missing_portrait"
 SKIP_MISSING_GREETING = "missing_greeting"
 SKIP_MISSING_SENDER = "missing_sender_email"
@@ -116,8 +118,9 @@ den Newsletter nicht.</li>
 def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     """Create outreach + Basecamp to-do for a person with an email.
 
-    Idempotent: skips if an outreach already exists for the person and
-    preferred email, also a sent one (only one mail is sent).
+    Idempotent: skips if an outreach already exists for the preferred
+    email, also a sent one or one of another person (only one mail is sent
+    per address).
     """
     if not outreach_enabled():
         return None
@@ -126,9 +129,12 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     if not email_obj:
         return None
 
-    existing = NewsletterOutreach.objects.filter(
-        person=person, email__iexact=email_obj.email
-    ).first()
+    existing = (
+        NewsletterOutreach.objects
+        .filter(email__iexact=email_obj.email)
+        .order_by(Case(When(person=person, then=0), default=1), "pk")
+        .first()
+    )
     if existing:
         return existing
 
@@ -235,9 +241,21 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
     if not outreach.send_approved:
         return False
 
+    if (
+        not outreach.primary_contact.is_active
+        and outreach.person.primary_contact.is_active
+    ):
+        # Reassigned since, e.g. because the user left
+        outreach.primary_contact = outreach.person.primary_contact
+        outreach.save(update_fields=["primary_contact"])
     if reason := (
         SKIP_PRIMARY_CONTACT_LEFT
         if not outreach.primary_contact.is_active
+        else SKIP_ALREADY_SENT
+        if NewsletterOutreach.objects
+        .filter(email__iexact=outreach.email, email_sent=True)
+        .exclude(pk=outreach.pk)
+        .exists()
         # Archived since, or the address removed (e.g. because it was wrong)
         else SKIP_PERSON_ARCHIVED
         if outreach.person.is_archived

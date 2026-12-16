@@ -169,4 +169,6 @@ neuer Personen mit E-Mail-Adresse ein Basecamp-To-Do. Schreibe die
 Grussbotschaft als ersten Kommentar und schliesse das To-Do: Workbench
 sendet ihnen dann eine Willkommens-E-Mail in deinem Namen, mit deinem
 Porträt, mit der Einladung zum Newsletter. Jede Adresse erhält sie nur
-einmal; im Namen von Personen, die gegangen sind, wird nichts versendet.
+einmal, auch wenn mehrere Personen sie teilen; im Namen von Personen, die
+gegangen sind, wird nichts versendet, stattdessen sendet die aktuelle
+Hauptkontaktperson der Person sie.

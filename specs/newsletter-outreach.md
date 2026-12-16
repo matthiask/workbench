@@ -32,11 +32,14 @@ scenario ("Zwischenstation"). Optional per installation; the help
 
 ## Decided
 
-- One outreach per person and address, also once it has been sent (only
-  one mail is sent); merging people drops the duplicate's outreaches for
-  addresses the person kept has one for.
-- Nothing is created or sent in the name of a primary contact who left
-  (`primary_contact_left`), nor sent to people archived since
+- One outreach per address (case-insensitive), also once it has been
+  sent and also for other people sharing the address (only one mail is
+  sent); sending skips addresses sent the mail by another outreach
+  (`address_sent_already`, e.g. older or imported data). Merging people
+  keeps one outreach per address, the one sent if any.
+- Nothing is created or sent in the name of a primary contact who left:
+  sending takes the person's current primary contact instead, if active
+  (else `primary_contact_left`, retried). Nothing is sent to people archived since
   (`person_archived`) or to addresses removed since (`email_removed`).
 - Anonymizing a user empties the copies of their name, email and portrait
   on outreaches.

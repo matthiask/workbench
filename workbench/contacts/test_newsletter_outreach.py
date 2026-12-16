@@ -13,6 +13,7 @@ from workbench import factories
 from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
+    SKIP_ALREADY_SENT,
     SKIP_ALREADY_SUBSCRIBED,
     SKIP_EMAIL_REMOVED,
     SKIP_PERSON_ARCHIVED,
@@ -122,6 +123,9 @@ class CreateOutreachTest(TestCase):
             # Also when only upper and lower case differ
             person.emailaddresses.update(email="Hans@Example.com")
             create_outreach_for_person(person)
+            # Also for another person with the same address (one mail per
+            # address)
+            create_outreach_for_person(_person_with_email(primary_contact=user))
         create_todo.assert_not_called()
         self.assertEqual(NewsletterOutreach.objects.count(), 1)
 
@@ -355,6 +359,58 @@ class ApproveAndSendTest(TestCase):
         self.assertEqual(
             (self.outreach.email_sent, self.outreach.skipped_reason),
             (False, SKIP_PRIMARY_CONTACT_LEFT),
+        )
+
+    def test_primary_contact_reassigned(self):
+        """The person's current primary contact sends when the one the to-do
+        was created for left"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hallo"
+        self.outreach.save()
+        self.user.is_active = False
+        self.user.save()
+        self.person.primary_contact = factories.UserFactory.create(
+            _full_name="Hans Muster",
+            email="hans.muster@example.com",
+            portrait_url="https://cdn.example.com/hans.jpg",
+        )
+        self.person.save()
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact"),
+            mock.patch(
+                "workbench.contacts.brevo.get_contact", return_value={"listIds": []}
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email") as send,
+        ):
+            self.assertTrue(send_outreach(self.outreach))
+        self.assertEqual(
+            send.call_args.kwargs["sender_email"], "hans.muster@example.com"
+        )
+        self.outreach.refresh_from_db()
+        self.assertEqual(self.outreach.primary_contact, self.person.primary_contact)
+
+    def test_address_sent_already_blocks_send(self):
+        """Only one mail per address, also to several people"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hallo"
+        self.outreach.save()
+        NewsletterOutreach.objects.create(
+            person=_person_with_email(primary_contact=self.user),
+            email="Hans@example.com",
+            given_name="Hans",
+            family_name="Muster",
+            primary_contact=self.user,
+            basecamp_todo_id=1,
+            send_approved=True,
+            email_sent=True,
+        )
+        with mock.patch("workbench.contacts.brevo.send_transactional_email") as send:
+            self.assertFalse(send_outreach(self.outreach))
+        send.assert_not_called()
+        self.outreach.refresh_from_db()
+        self.assertEqual(
+            (self.outreach.email_sent, self.outreach.skipped_reason),
+            (False, SKIP_ALREADY_SENT),
         )
 
     def test_missing_portrait_blocks_send(self):
