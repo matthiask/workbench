@@ -1217,6 +1217,25 @@ class NewsletterOutreach(Model):
     # Copies of the primary contact, as of approving and sending
     SENDER_FIELDS = ["primary_contact_name", "primary_contact_email", "portrait_url"]
 
+    # Copies of the person, as of sending
+    RECIPIENT_FIELDS = [
+        "given_name",
+        "family_name",
+        "address",
+        "salutation",
+        "organization_name",
+    ]
+
+    def refresh_recipient_from_person(self):
+        """The recipient's current names and organization, e.g. corrected
+        since creating the to-do"""
+        person = self.person
+        self.given_name = person.given_name
+        self.family_name = person.family_name
+        self.address = person.address
+        self.salutation = person.salutation
+        self.organization_name = person.organization.name if person.organization else ""
+
     def refresh_sender_from_user(self):
         """The sender's current name, email and portrait (kept if the user
         has none)"""

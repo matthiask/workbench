@@ -300,6 +300,29 @@ class ApproveAndSendTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertEqual(self.outreach.primary_contact_name, "Ada Muster")
 
+    def test_recipient_as_of_sending(self):
+        """A name or organization corrected since creating the to-do is sent
+        corrected"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hallo"
+        self.outreach.save()
+        self.person.given_name = "Hansjörg"
+        self.person.address = "Frau"
+        self.person.save()
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact") as upsert,
+            mock.patch(
+                "workbench.contacts.brevo.get_contact", return_value={"listIds": []}
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email") as send,
+        ):
+            self.assertTrue(send_outreach(self.outreach))
+        self.assertEqual(upsert.call_args.kwargs["attributes"]["VORNAME"], "Hansjörg")
+        self.assertEqual(upsert.call_args.kwargs["attributes"]["ANREDE"], 1)
+        self.assertEqual(send.call_args.kwargs["params"]["given_name"], "Hansjörg")
+        self.outreach.refresh_from_db()
+        self.assertEqual(self.outreach.given_name, "Hansjörg")
+
     def test_skip_when_already_on_newsletter_list(self):
         self.outreach.send_approved = True
         self.outreach.greeting_message = "Hi"

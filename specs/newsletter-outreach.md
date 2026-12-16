@@ -43,6 +43,9 @@ scenario ("Zwischenstation"). Optional per installation; the help
   sending takes the person's current primary contact instead, if active
   (else `primary_contact_left`, retried). Nothing is sent to people archived since
   (`person_archived`) or to addresses removed since (`email_removed`).
+- The recipient's names, Herr/Frau, salutation and organization are
+  copied as of sending (corrections made since creating the to-do are
+  sent), like the sender's name, email and portrait.
 - Basecamp failing while the webhook reads the greeting answers 502
   (logged), Basecamp delivers again; nothing is approved until then.
 - Anonymizing a user empties the copies of their name, email and portrait

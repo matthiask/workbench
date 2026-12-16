@@ -284,6 +284,7 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
         outreach.save(update_fields=["skipped_reason"])
         return False
 
+    outreach.refresh_recipient_from_person()
     try:
         subscribed = _subscribe(outreach)
         if not subscribed:
@@ -301,6 +302,7 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
             "sent_at",
             "skipped_reason",
             *outreach.SENDER_FIELDS,
+            *outreach.RECIPIENT_FIELDS,
         ]
     )
     return True
