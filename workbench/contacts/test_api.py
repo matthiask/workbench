@@ -56,6 +56,30 @@ class ContactsAPITest(TestCase):
         person.refresh_from_db()
         self.assertEqual((organization.notes, person.job_title), ("", ""))
 
+        # Also when creating: null for the primary contact isn't "not given"
+        for url, data in [
+            ("organizations/", {"name": "Beispiel AG"}),
+            (
+                "people/",
+                {
+                    "given_name": "Hans",
+                    "family_name": "Muster",
+                    "salutation": "Lieber Hans",
+                },
+            ),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.post(
+                    f"/api/contacts/{url}",
+                    data | {"primary_contact": None},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    response.json()["detail"][0]["loc"],
+                    ["body", "data", "primary_contact"],
+                )
+
     def test_search(self):
         """Organizations and people can be searched"""
         organization = factories.OrganizationFactory.create(name="Beispiel")

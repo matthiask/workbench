@@ -821,7 +821,13 @@ def organization_create(
                 % {"organization": organization.name, "id": organization.pk},
             )
     primary_contact = request.user
-    if data.primary_contact:
+    if "primary_contact" in data.model_fields_set and data.primary_contact is None:
+        errors.append({
+            "loc": ["body", "data", "primary_contact"],
+            "msg": _("This field cannot be null."),
+            "code": "null",
+        })
+    elif data.primary_contact:
         if user := User.objects.by_short_name(data.primary_contact).first():
             primary_contact = user
         else:
@@ -1307,7 +1313,13 @@ def person_create(
     )
     errors.extend(_duplicates(data, allow_duplicates=allow_duplicates))
     primary_contact = request.user
-    if data.primary_contact:
+    if "primary_contact" in data.model_fields_set and data.primary_contact is None:
+        errors.append({
+            "loc": ["body", "data", "primary_contact"],
+            "msg": _("This field cannot be null."),
+            "code": "null",
+        })
+    elif data.primary_contact:
         # People who left are fine, anonymized users are left out of selects
         primary_contact = (
             User.objects
