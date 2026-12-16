@@ -128,6 +128,18 @@ class HostingAPITest(TestCase):
         self.assertEqual(data["recurring_invoices"], [])
         site = Site.objects.get()
 
+        # The server's ID from the output is accepted as a number too
+        other = factories.ServerFactory.create(title="other")
+        response = self.client.patch(
+            f"/api/hosting/sites/{site.pk}/?dry_run=1",
+            {"server": other.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["server"]["id"], other.pk)
+        response = self.client.get(f"/api/hosting/sites/?server={server.pk}")
+        self.assertEqual(response.status_code, 200, response.content)
+
         person = factories.PersonFactory.create(organization=organization)
         person.emailaddresses.create(email="hans@example.com")
         response = self.client.post(

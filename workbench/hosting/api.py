@@ -391,7 +391,7 @@ def site_detail(request, site_id: str):
 class SiteIn(InputSchema):
     title: str = Field(min_length=1, max_length=200, description="The main domain.")
     domains: list[str] = Field(default=[], description="Further host names.")
-    server: str = Field(description="ID or title of the server.")
+    server: int | str = Field(description="ID or title of the server.")
     customer: int = Field(description="ID of the organization.")
     owned_by: str | None = Field(
         default=None,
@@ -414,7 +414,9 @@ class SitePatch(InputSchema):
     domains: list[str] | None = Field(
         default=None, description="Further host names, replaces the existing ones."
     )
-    server: str | None = Field(default=None, description="ID or title of the server.")
+    server: int | str | None = Field(
+        default=None, description="ID or title of the server."
+    )
     customer: int | None = Field(default=None, description="ID of the organization.")
     owned_by: str | None = Field(default=None, description="Short name.")
     password_manager_url: str | None = None
