@@ -293,7 +293,7 @@ def key_data_view(request):
         row["month"]: row["projected_gross_margin"] for row in gross_margin_by_month
     }
 
-    projected_gross_margin = key_data.projected_gross_margin()
+    projected_gross_margin = key_data.projected_gross_margin(forecast=True)
 
     def year_row(year):
         return {

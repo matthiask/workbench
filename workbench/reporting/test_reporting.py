@@ -332,6 +332,85 @@ class ReportingTest(TestCase):
         )
         self.assertEqual(projection["gross_margin_incl_projected"], 1400)
 
+    @travel("2026-12-01 12:00")
+    def test_key_data_projection_third_party_costs_after_last_invoice(self):
+        """Third party costs logged after the last invoice have been deducted
+        in their month already and are passed on with the next invoice: the
+        forecast counts them with the next projection, the projected gross
+        margin report doesn't (they don't make past projections overdue)"""
+        self.client.force_login(factories.UserFactory.create())
+        service = factories.ServiceFactory.create()
+        project = service.project
+        for invoiced_on, gross_margin in [
+            (dt.date(2026, 9, 1), 1000),
+            (dt.date(2026, 12, 15), 500),
+        ]:
+            factories.ProjectedInvoiceFactory.create(
+                project=project, invoiced_on=invoiced_on, gross_margin=gross_margin
+            )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            invoiced_on=dt.date(2026, 9, 1),
+            due_on=dt.date(2026, 9, 30),
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on=dt.date(2026, 11, 15),
+            cost=300,
+            third_party_costs=300,
+        )
+
+        response = self.client.get("/report/key-data/")
+        projection = response.context["gross_margin_projection"]
+        # 1000 - 300 so far, the next invoice passes the costs on: 500 + 300
+        self.assertEqual(projection["gross_margin_incl_projected"], 1500)
+        [december] = [
+            month
+            for year in response.context["gross_margin_by_years"]
+            if year["year"] == 2026
+            for month in year["months"]
+            if month["month"] == (2026, 12)
+        ]
+        self.assertEqual(december["projected_gross_margin"], 800)
+
+        self.assertEqual(
+            dict(key_data.projected_gross_margin()["monthly_overall"]),
+            {(2026, 12): 500},
+        )
+
+        # Invoiced beyond the projections, only the rest is still expected
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            invoiced_on=dt.date(2026, 11, 20),
+            due_on=dt.date(2026, 12, 20),
+            subtotal=600,
+            status=Invoice.SENT,
+        )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on=dt.date(2026, 11, 25),
+            cost=300,
+            third_party_costs=300,
+        )
+        # 1600 invoiced, the costs dated before the last invoice count
+        # against the projections (1500 - 1300), those after it with the
+        # next invoice: 1000 so far and 500 expected
+        response = self.client.get("/report/key-data/")
+        projection = response.context["gross_margin_projection"]
+        self.assertEqual(projection["gross_margin_incl_projected"], 1500)
+        self.assertEqual(
+            dict(key_data.projected_gross_margin()["monthly_overall"]),
+            {(2026, 12): 200},
+        )
+
     @travel("2026-02-10 12:00")
     def test_key_data_projection_includes_overdue_projections(self):
         """Projections of last year which haven't been invoiced yet are

@@ -120,7 +120,7 @@ def gross_margin_by_month(date_range):
     # The months' gross margin contains invoices dated later this month,
     # their projections aren't projected anymore (the forecast matches
     # projections with invoices up to today instead)
-    pgm = projected_gross_margin(invoiced_until=month_range()[1])
+    pgm = projected_gross_margin(invoiced_until=month_range()[1], forecast=True)
 
     first_of_months = list(
         takewhile(
@@ -169,9 +169,15 @@ def service_hours_in_open_orders():
     )
 
 
-def projected_gross_margin(projects=None, *, invoiced_until=None):
+def projected_gross_margin(projects=None, *, invoiced_until=None, forecast=False):
     """Projections which haven't been invoiced yet. Invoices dated after
-    ``invoiced_until`` (today by default) don't count as invoiced yet."""
+    ``invoiced_until`` (today by default) don't count as invoiced yet.
+
+    Third party costs logged after a project's last invoice will be passed
+    on with the next one, they don't count against past projections
+    (``planned=True``). The key data deducted them in their month already:
+    its ``forecast`` adds them to the next projection not invoiced yet (the
+    oldest one still planned), at most up to the projections' total."""
     if projects is None:
         projects = Project.objects.open()
     open_projects = projects.select_related("owned_by", "customer")
@@ -184,14 +190,23 @@ def projected_gross_margin(projects=None, *, invoiced_until=None):
     for pi in projected:
         projects[pi.project]["projected"].append(pi)
 
+    ids = [project.id for project in projects]
+    invoiced_until = invoiced_until or dt.date.today()
     gross_margins = gross_margin_components(
-        [project.id for project in projects],
-        invoiced_until=invoiced_until or dt.date.today(),
-        planned=True,
+        ids, invoiced_until=invoiced_until, planned=True
     )
+    deducted = (
+        gross_margin_components(ids, invoiced_until=invoiced_until)
+        if forecast
+        else gross_margins
+    )
+    pending = {}
     for project, data in projects.items():
         data["projected_total"] = gross_margins[project.id]["projected"]
         data["gross_margin"] = gross_margins[project.id]["invoiced"]
+        pending[project] = (
+            gross_margins[project.id]["invoiced"] - deducted[project.id]["invoiced"]
+        )
 
     monthly_overall = defaultdict(lambda: Z2)
 
@@ -213,6 +228,31 @@ def projected_gross_margin(projects=None, *, invoiced_until=None):
             monthly[month] += d
             monthly_overall[month] += d
             delta -= d
+        # Like counting them in the delta: invoiced beyond the projections
+        # takes them back, and at most the projections' total is planned
+        room = sum((pi.gross_margin for pi in projected if pi.gross_margin > 0), Z2)
+        if (
+            projected
+            and (
+                extra := min(
+                    pending[data["project"]] + min(data["delta"], Z2),
+                    room - sum(monthly.values(), Z2),
+                )
+            )
+            > 0
+        ):
+            # The next invoice: the oldest projection still planned, else
+            # the newest one
+            month = (
+                min(monthly)
+                if monthly
+                else (
+                    projected[0].invoiced_on.year,
+                    projected[0].invoiced_on.month,
+                )
+            )
+            monthly[month] += extra
+            monthly_overall[month] += extra
         data["monthly"] = dict(monthly)
         return data
 
@@ -225,7 +265,7 @@ def projected_gross_margin(projects=None, *, invoiced_until=None):
             | data
         )
         for project, data in projects.items()
-        if data["projected_total"] > data["gross_margin"]
+        if data["projected_total"] > data["gross_margin"] - pending[project]
     ]
 
     return {
