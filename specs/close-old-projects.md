@@ -20,7 +20,8 @@ An open project is to be closed when all of these hold:
 - Its type is order or maintenance. Internal projects are closed by hand
   (e.g. one per year).
 - Nothing happened for **120 days**: the latest of
-  - logged hours and costs (`rendered_on`),
+  - logged hours and costs (`rendered_on`, and `created_at` for
+    forgotten work entered later, since 2026-12-16),
   - invoices (`invoiced_on`, all types and states),
   - offers (`offered_on`, else `created_at`; accepted offers'
     `closed_on`),

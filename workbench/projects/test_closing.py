@@ -37,7 +37,10 @@ def old_project(**kwargs):
     project = factories.ProjectFactory.create(created_at=LONG_AGO, **kwargs)
     service = factories.ServiceFactory.create(project=project, effort_rate=100)
     factories.LoggedHoursFactory.create(
-        service=service, hours=2, rendered_on=dt.date(2026, 6, 15)
+        service=service,
+        hours=2,
+        rendered_on=dt.date(2026, 6, 15),
+        created_at=timezone.make_aware(dt.datetime(2026, 6, 15, 17, 0)),
     )
     return project
 
@@ -239,7 +242,7 @@ class OldProjectsTest(TestCase):
         down_payment.save()
         service = factories.ServiceFactory.create(project=project)
         hours = factories.LoggedHoursFactory.create(
-            service=service, rendered_on=dt.date(2026, 4, 15)
+            service=service, rendered_on=dt.date(2026, 4, 15), created_at=LONG_AGO
         )
         self.assertEqual(
             [row["project"] for row in old_projects()["to_close"]], [project]
@@ -420,6 +423,22 @@ class OldProjectsTest(TestCase):
         self.assertIsNone(project.closed_on)
         self.assertEqual(deal.status, Deal.OPEN)
 
+    def test_late_logging_is_activity(self):
+        """Hours and costs entered after the announcement are activity, also
+        when dated earlier (forgotten work)"""
+        for factory in [factories.LoggedHoursFactory, factories.LoggedCostFactory]:
+            with self.subTest(factory=factory):
+                project = old_project()
+                close_old_projects(today=MONDAY)
+                with travel("2026-11-12 10:00"):
+                    factory.create(
+                        service=project.services.get(),
+                        rendered_on=dt.date(2026, 6, 20),
+                    )
+                close_old_projects(today=TWO_WEEKS_LATER)
+                project.refresh_from_db()
+                self.assertIsNone(project.closed_on)
+
     def test_cancelled_invoices_arent_activity(self):
         """Cancelled invoices don't keep projects open, also when dated in
         the future (e.g. a recurring invoice created ahead)"""
@@ -441,7 +460,10 @@ class OldProjectsTest(TestCase):
         """Work not invoiced from CHF 500 stands out"""
         project = old_project()
         factories.LoggedHoursFactory.create(
-            service=project.services.get(), hours=5, rendered_on=dt.date(2026, 6, 16)
+            service=project.services.get(),
+            hours=5,
+            rendered_on=dt.date(2026, 6, 16),
+            created_at=LONG_AGO,
         )
         close_old_projects(today=MONDAY)
         (message,) = mail.outbox
@@ -452,12 +474,16 @@ class OldProjectsTest(TestCase):
         """Hours without rate are listed next to the heads-up too"""
         project = old_project()
         factories.LoggedHoursFactory.create(
-            service=project.services.get(), hours=5, rendered_on=dt.date(2026, 6, 16)
+            service=project.services.get(),
+            hours=5,
+            rendered_on=dt.date(2026, 6, 16),
+            created_at=LONG_AGO,
         )
         factories.LoggedHoursFactory.create(
             service=factories.ServiceFactory.create(project=project),
             hours=3,
             rendered_on=dt.date(2026, 6, 16),
+            created_at=LONG_AGO,
         )
         close_old_projects(today=MONDAY)
         (message,) = mail.outbox

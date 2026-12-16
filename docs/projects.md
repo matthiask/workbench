@@ -79,8 +79,9 @@ after six weeks, when nothing is planned, offered or left to invoice and
 no down payment pays for work which hasn't been done yet.
 
 Workbench closes old orders and maintenance projects itself: projects
-without activity (hours, costs, invoices not cancelled, offers, new or
-accepted deals) for 120 days are
+without activity (hours and costs, also when entered later than their
+date, invoices not cancelled, offers, new or accepted deals) for 120
+days are
 announced to their owner on Mondays and closed two weeks later. Projects
 paid in advance with down payments for a service period are announced as
 soon as the period has ended without activity since; the mail says

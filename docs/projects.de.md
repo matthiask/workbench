@@ -90,8 +90,9 @@ geplant, offeriert oder zu verrechnen ist und keine Anzahlung Arbeit
 bezahlt, die noch nicht geleistet wurde.
 
 Workbench schliesst alte Aufträge und Wartungsprojekte selbst: Projekte
-ohne Aktivität (Stunden, Kosten, nicht stornierte Rechnungen, Offerten,
-neue oder akzeptierte Geschäfte) seit 120 Tagen
+ohne Aktivität (Stunden und Kosten, auch später als ihr Datum erfasst,
+nicht stornierte Rechnungen, Offerten, neue oder akzeptierte Geschäfte)
+seit 120 Tagen
 werden ihrem Owner montags angekündigt und zwei Wochen später
 geschlossen. Projekte, die mit Anzahlungen für eine Leistungsperiode im
 Voraus bezahlt sind, werden angekündigt, sobald die Periode ohne
