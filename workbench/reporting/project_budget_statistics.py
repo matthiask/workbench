@@ -148,10 +148,10 @@ def project_budget_statistics(projects, *, cutoff_date=None):
     # part logged beyond what has been offered (hours over the offer,
     # discounts). Planned invoicing comes first because it may cover
     # additional work which has been agreed. Mixing logbook values with gross
-    # margin is only an approximation.
-    gross_margins = gross_margin_components(
-        projects, invoiced_until=cutoff_date, planned=True
-    )
+    # margin is only an approximation. Third party costs logged after the
+    # last invoice are passed on with the next one: planned too (not
+    # ``planned=True``, which only keeps them off past projections' months)
+    gross_margins = gross_margin_components(projects, invoiced_until=cutoff_date)
 
     def planned(s):
         projected = s["projected_gross_margin"]

@@ -493,6 +493,43 @@ class StatisticsTest(TestCase):
         self.assertEqual(overall["delta_positive"], 1000)
         self.assertEqual(overall["delta_planned"], 1000)
 
+    def test_project_budget_statistics_planned_third_party_costs(self):
+        """Third party costs logged after the last invoice are passed on with
+        the next invoice: they count as planned"""
+        project = factories.ProjectFactory.create()
+        service = factories.ServiceFactory.create(
+            project=project, effort_type="Any", effort_rate=100
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, hours=15, rendered_on=in_days(-30)
+        )
+        for days, gross_margin in [(-20, 1000), (20, 500)]:
+            factories.ProjectedInvoiceFactory.create(
+                project=project,
+                gross_margin=Decimal(gross_margin),
+                invoiced_on=in_days(days),
+            )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            invoiced_on=in_days(-20),
+            subtotal=1000,
+            status=Invoice.SENT,
+        )
+        factories.LoggedCostFactory.create(
+            service=service, rendered_on=in_days(-5), cost=300, third_party_costs=300
+        )
+
+        overall = project_budget_statistics.project_budget_statistics([project])[
+            "overall"
+        ]
+        # 1500 + 300 logged, 1000 invoiced
+        self.assertEqual(overall["delta_positive"], 800)
+        # 500 projected and the costs passed on with it
+        self.assertEqual(overall["delta_planned"], 800)
+
     def test_project_budget_statistics_negative_projections(self):
         """Negative projections don't make the planned part negative"""
         service = factories.ServiceFactory.create(effort_type="Any", effort_rate=100)
