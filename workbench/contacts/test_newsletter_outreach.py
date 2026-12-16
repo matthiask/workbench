@@ -1,5 +1,10 @@
+import io
+import json
+import tempfile
+from pathlib import Path
 from unittest import mock
 
+from django.core.management import call_command
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -409,3 +414,52 @@ class WebhookTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.send_approved)
         self.assertEqual(self.outreach.greeting_message, "Gruss")
+
+
+@override_settings(**OUTREACH_SETTINGS)
+class ImportMakeTest(TestCase):
+    def test_import(self):
+        """Open rows of the Make data store are imported once per person and
+        address, also not again once the mail has been sent"""
+        user = factories.UserFactory.create(
+            portrait_url="https://cdn.example.com/a.jpg"
+        )
+        person = _person_with_email(primary_contact=user)
+        rows = [
+            {
+                "key": "1",
+                "data": {
+                    "email": "HANS@example.com",
+                    "basecamp_todo_id": 11,
+                    "sendefreigabe": True,
+                    "greeting_message": "Hallo",
+                },
+            },
+            {"key": "2", "data": {"email": "hans@example.com", "e-mail_sent": True}},
+            {"key": "3", "data": {"email": "nobody@example.com"}},
+        ]
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "rows.json"
+        path.write_text(json.dumps(rows))
+
+        call_command(
+            "import_make_newsletter_outreach",
+            str(path),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+        outreach = NewsletterOutreach.objects.get()
+        self.assertEqual(
+            (outreach.person, outreach.basecamp_todo_id, outreach.send_approved),
+            (person, 11, True),
+        )
+
+        # Sent since: not imported again
+        outreach.email_sent = True
+        outreach.save()
+        call_command(
+            "import_make_newsletter_outreach",
+            str(path),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(NewsletterOutreach.objects.count(), 1)

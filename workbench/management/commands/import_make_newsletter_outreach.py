@@ -23,18 +23,20 @@ class Command(BaseCommand):
     help = "Import open Make newsletter Zwischenstation records"
 
     def add_arguments(self, parser):
-        parser.add_argument("path", type=str, help="JSON file with Make data store rows")
+        parser.add_argument(
+            "path", type=str, help="JSON file with Make data store rows"
+        )
         parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Only report what would be imported",
         )
 
-    def handle(self, path, dry_run=False, **options):
+    def handle(self, path, *, dry_run=False, **options):
         file_path = Path(path)
         if not file_path.is_file():
             raise CommandError(f"File not found: {path}")
-        rows = json.loads(file_path.read_text())
+        rows = json.loads(file_path.read_text(encoding="utf-8"))
         if not isinstance(rows, list):
             raise CommandError("JSON root must be a list of records")
 
@@ -53,7 +55,8 @@ class Command(BaseCommand):
                 continue
 
             person = (
-                Person.objects.active()
+                Person.objects
+                .active()
                 .filter(emailaddresses__email__iexact=email)
                 .select_related("primary_contact", "organization")
                 .first()
@@ -63,8 +66,9 @@ class Command(BaseCommand):
                 self.stderr.write(f"No person for {email}")
                 continue
 
+            # One outreach per person and address, also once sent
             if NewsletterOutreach.objects.filter(
-                person=person, email__iexact=email, email_sent=False
+                person=person, email__iexact=email
             ).exists():
                 skipped += 1
                 continue
@@ -99,7 +103,8 @@ class Command(BaseCommand):
                 or data.get("organization")
                 or (person.organization.name if person.organization else ""),
                 primary_contact=user,
-                primary_contact_name=data.get("primary_contact") or user.get_full_name(),
+                primary_contact_name=data.get("primary_contact")
+                or user.get_full_name(),
                 primary_contact_email=data.get("email_primary_contact") or user.email,
                 portrait_url=portrait,
                 greeting_message=greeting,
