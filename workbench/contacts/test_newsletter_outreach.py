@@ -61,12 +61,14 @@ class CreateOutreachTest(TestCase):
         )
         person.emailaddresses.create(email="hans@example.com", type="Work")
 
-        with mock.patch("workbench.contacts.basecamp.find_person_id", return_value=99):
-            with mock.patch(
+        with (
+            mock.patch("workbench.contacts.basecamp.find_person_id", return_value=99),
+            mock.patch(
                 "workbench.contacts.basecamp.create_todo",
                 return_value={"id": 555},
-            ) as create_todo:
-                outreach = create_outreach_for_person(person)
+            ) as create_todo,
+        ):
+            outreach = create_outreach_for_person(person)
 
         self.assertIsNotNone(outreach)
         self.assertEqual(outreach.basecamp_todo_id, 555)
@@ -85,7 +87,7 @@ class CreateOutreachTest(TestCase):
         create_todo2.assert_not_called()
 
     def test_upload_contacts_uses_outreach_when_enabled(self):
-        person = _person_with_email()
+        _person_with_email()
         with mock.patch(
             "workbench.contacts.tasks.create_outreach_for_person"
         ) as create:
@@ -145,14 +147,14 @@ class ApproveAndSendTest(TestCase):
         self.outreach.greeting_message = "Hallo und willkommen"
         self.outreach.save()
 
-        with mock.patch("workbench.contacts.brevo.upsert_contact") as upsert:
-            with mock.patch(
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact") as upsert,
+            mock.patch(
                 "workbench.contacts.brevo.get_contact", return_value={"listIds": [19]}
-            ):
-                with mock.patch(
-                    "workbench.contacts.brevo.send_transactional_email"
-                ) as send:
-                    self.assertTrue(send_outreach(self.outreach))
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email") as send,
+        ):
+            self.assertTrue(send_outreach(self.outreach))
         upsert.assert_called_once()
         send.assert_called_once()
         params = send.call_args.kwargs
@@ -173,15 +175,15 @@ class ApproveAndSendTest(TestCase):
         self.outreach.send_approved = True
         self.outreach.greeting_message = "Hi"
         self.outreach.save()
-        with mock.patch("workbench.contacts.brevo.upsert_contact"):
-            with mock.patch(
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact"),
+            mock.patch(
                 "workbench.contacts.brevo.get_contact",
                 return_value={"listIds": [19, 7]},
-            ):
-                with mock.patch(
-                    "workbench.contacts.brevo.send_transactional_email"
-                ) as send:
-                    self.assertTrue(send_outreach(self.outreach))
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email") as send,
+        ):
+            self.assertTrue(send_outreach(self.outreach))
         send.assert_not_called()
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.email_sent)
@@ -202,12 +204,14 @@ class ApproveAndSendTest(TestCase):
         self.outreach.send_approved = True
         self.outreach.greeting_message = "Hi"
         self.outreach.save()
-        with mock.patch("workbench.contacts.brevo.upsert_contact"):
-            with mock.patch(
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact"),
+            mock.patch(
                 "workbench.contacts.brevo.get_contact", return_value={"listIds": []}
-            ):
-                with mock.patch("workbench.contacts.brevo.send_transactional_email"):
-                    handled = send_approved_outreaches()
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email"),
+        ):
+            handled = send_approved_outreaches()
         self.assertEqual(handled, 1)
 
 
@@ -235,6 +239,14 @@ class WebhookTest(TestCase):
         response = self.client.post(
             self.url, data=b"{}", content_type="application/json"
         )
+        self.assertEqual(response.status_code, 403)
+
+    def test_webhook_refused_without_configured_secret(self):
+        """Without a secret configured nobody may approve outreaches"""
+        with override_settings(NEWSLETTER_OUTREACH_WEBHOOK_SECRET=""):
+            response = self.client.post(
+                self.url + "?secret=", data=b"{}", content_type="application/json"
+            )
         self.assertEqual(response.status_code, 403)
 
     def test_webhook_approves_todo(self):

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db.models import Prefetch
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
@@ -107,8 +108,9 @@ def basecamp_newsletter_webhook(request):
     if not outreach_enabled():
         return HttpResponseForbidden("newsletter outreach disabled")
 
+    # Login and CSRF exempt: without a secret nobody may approve
     secret = settings.NEWSLETTER_OUTREACH_WEBHOOK_SECRET
-    if secret and request.GET.get("secret") != secret:
+    if not secret or not constant_time_compare(request.GET.get("secret", ""), secret):
         return HttpResponseForbidden("invalid secret")
 
     try:
