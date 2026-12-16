@@ -101,7 +101,8 @@ class Command(BaseCommand):
             for week, hours in hours_per_week_for_planned_work(pw).items():
                 hours_per_week_and_user[week][pw.user][type] += hours
 
-        ep = employment_percentages(until_year=end.year)
+        # Up to the year of the last week's last day, like the holidays
+        ep = employment_percentages(until_year=(end + dt.timedelta(days=6)).year)
         # The last week is a whole week too, like absences and planned work
         holidays = holiday_fractions(start, end + dt.timedelta(days=6))
         for user in users:

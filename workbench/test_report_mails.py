@@ -6,6 +6,7 @@ import openpyxl
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase
+from time_machine import travel
 
 from workbench import factories
 from workbench.tools.testing import html_mail
@@ -94,6 +95,34 @@ class WorkloadTest(TestCase):
         (row,) = [row for row in grouped if row[0] == str(user)]
         self.assertEqual(len(row), len(grouped[0]))
         self.assertIsNotNone(row[-1])
+
+    @travel("2026-07-01 12:00")
+    def test_last_week_across_the_year_end(self):
+        """Holidays of the next year in the last week count with that year's
+        employment"""
+        from workbench.awt.models import Holiday
+
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), percentage=100
+        )
+        # The last week starts on 2026-12-28
+        Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=dt.date(2027, 1, 1),
+            name="New Year",
+            fraction=1,
+        )
+        call_command("workload", mailto="report@example.com")
+        ((_name, content, _type),) = mail.outbox[0].attachments
+        users = list(
+            openpyxl
+            .load_workbook(io.BytesIO(content))
+            .worksheets[0]
+            .iter_rows(values_only=True)
+        )
+        (row,) = [row for row in users if row[0] == str(user)]
+        self.assertEqual(row[-1], 8)
 
     def test_absences_and_holidays_like_the_planning(self):
         """The workload report spreads absences over their weeks by weekdays
