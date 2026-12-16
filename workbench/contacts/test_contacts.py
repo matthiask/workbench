@@ -275,6 +275,8 @@ class ContactsTest(TestCase):
         person.emailaddresses.create(type="Work", email="info@example.com")
         person.emailaddresses.create(type="Work", email="hans@example.com")
         person.phonenumbers.create(type="Work", phone_number="+41441111111")
+        person.save()  # Search text
+        self.assertIn("info@example.com", person._fts)
         other = factories.PersonFactory.create()
         other.emailaddresses.create(type="Work", email="info@example.com")
         self.client.force_login(person.primary_contact)
@@ -297,6 +299,10 @@ class ContactsTest(TestCase):
         self.assertFalse(person.phonenumbers.exists())
         # People of other organizations keep theirs
         self.assertTrue(other.emailaddresses.exists())
+        # The search text doesn't contain the removed copies anymore
+        person.refresh_from_db()
+        self.assertNotIn("info@example.com", person._fts)
+        self.assertIn("hans@example.com", person._fts)
 
     def test_central_details_and_duplicates(self):
         """The person form refuses the central phone number and email address

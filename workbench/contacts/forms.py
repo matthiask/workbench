@@ -497,6 +497,9 @@ class OrganizationForm(ModelForm):
         for detail in removed:
             detail.delete()
         if removed:
+            refresh_fts(
+                Person.objects.filter(pk__in={detail.person_id for detail in removed})
+            )
             messages.info(
                 self.request,
                 _(
