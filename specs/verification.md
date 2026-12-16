@@ -352,7 +352,66 @@ invoice, no other route overwrites stored values with defaults (postponing
 reminders requires `until`, the postal address keeps fields not given),
 `ready_to_close()` computes the blockers in a fixed number of queries.
 
+Round 45 (2026-12-16, money over time and lifecycle, time and planning,
+contacts, hosting and the newsletter outreach, the API and `wb`) fixed
+its verified bugs: null for an offer's status, an invoice's tax rate and
+`rendered_by` of hours and costs crashed the API, the planning import
+refused the context's milestones (`color`), the key data forecast left
+out third party costs logged before a project's first invoice and capped
+those beyond the invoiced gross margin (and added internal projects'
+costs, which are never deducted), declining an accepted deal didn't warn
+`counted-on-own`, merging people with outreaches for the same address
+crashed, addresses sent the outreach mail already were offered again,
+anonymizing left the user's name, email and portrait on outreaches, the
+workload report missed January holidays in its last week and had a German
+sheet name too long for Excel ("Mitarbeitende" too), the outreach and the
+portrait URL weren't translated, and the spec of closing old projects
+counted cancelled invoices. Decided and done: the outreach webhook
+refuses everything without a configured secret, nothing is created or
+sent in the name of a primary contact who left, the outreach's setup
+moved from the help to `specs/newsletter-outreach.md`, servers, sites and
+groups created with `dry_run` have no ID and URL. Integrated besides:
+planned work with hours per week (PR 164), storing either the total or
+the hours per week, the total computed on the fly.
+
+Untested risks of round 45 (not verified yet):
+
+- `send_outreach()` doesn't check that the person is still active and
+  still has the outreach's address: archived people or removed (wrong)
+  addresses still get the mail once approved.
+- An empty `BREVO_*_ID` setting raises `ValueError` (`int("")`) and
+  aborts the whole fairy task instead of skipping.
+- Approving and sending refresh the portrait from the user but not
+  `primary_contact_name`/`primary_contact_email` (stale after a rename).
+- `import_make_newsletter_outreach` wasn't reviewed beyond its
+  deduplication.
+- The forecast puts the third party costs pending for a project whose
+  projections are used up into its newest projection's month, which may
+  lie in the past (an overdue month in the key data).
+- The user admin: changing an employment's end and a later one's start
+  in one save errors ("change that one first"), validation sees the
+  saved employments only.
+- The offer API echoes the form's unquantized discount ("0.0" instead of
+  "0.00") after PATCH; other routes not checked.
+- No `wb` tests for `hours move`, `costs move` and `people remove-phone`
+  (their API routes have tests).
+
 ## Decided
+
+### Round 45 (2026-12-16)
+
+- Codes in request bodies: projects and offers are taken by ID where
+  they are created (invoices, notes, services: `InvoiceIn.project` and
+  `offer`, `NoteIn.project`, `ServiceCreate.project`, `wb invoices/notes
+  create --project`), groups by title in lists (`add_groups`, `groups`);
+  codes only in lookups, deletions, `wb` arguments and on an object's own
+  routes (narrowing the decision of round 43 below).
+- Breaks: overlapping breaks count twice and the break warning only
+  checks new hours (not raising an existing entry): left alone.
+- The planning capacity query is slow on large data (PostgreSQL's JIT,
+  the absences per week and user): left alone until production is
+  checked.
+
 
 ### Round 44 (2026-12-16)
 
@@ -366,7 +425,7 @@ reminders requires `until`, the postal address keeps fields not given),
 ### Untested risks of round 43 (2026-12-14)
 
 - Codes are accepted where people and agents type an identifier (lookups,
-  deletions, `wb` arguments, project fields in request bodies) and on the
+  deletions, `wb` arguments, project fields of changes) and on the
   routes of an object's own URL; routes nested under a project take IDs
   (`wb` passes IDs there): once looked up, everything works with the ID.
 
