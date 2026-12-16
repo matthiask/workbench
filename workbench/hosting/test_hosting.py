@@ -554,6 +554,31 @@ class ViewsTest(TestCase):
         response = self.client.post(url, headers=MODAL)
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    def test_archived_people_as_contacts_are_unarchived(self):
+        """Adding an archived person as a site contact unarchives them, like
+        using archived contacts elsewhere; in the web and the API"""
+        site = factories.SiteFactory.create()
+        self.client.force_login(site.owned_by)
+        person = factories.PersonFactory.create(is_archived=True)
+        response = self.client.post(
+            f"/contacts/sites/{site.pk}/add-contact/",
+            {"modal-person": person.pk, "modal-role": SiteContact.OUTAGE},
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        person.refresh_from_db()
+        self.assertFalse(person.is_archived)
+
+        other = factories.PersonFactory.create(is_archived=True)
+        response = self.client.post(
+            f"/api/hosting/sites/{site.pk}/contacts/",
+            {"person": other.pk, "role": "it"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        other.refresh_from_db()
+        self.assertFalse(other.is_archived)
+
     def test_changing_last_outage_contact_warns(self):
         """Changing the role of the last active contact for outages of an
         active site warns like removing it; in the web and the API"""
