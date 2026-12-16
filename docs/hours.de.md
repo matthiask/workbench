@@ -55,7 +55,7 @@ des vorherigen Eintrags derselben Person (auch beim Erfassen für jemand anderen
 verrechneter Eintrag, Stunden für Verrechnung tiefer oder viel höher als
 die gearbeiteten Stunden, mehr als 20 Stunden an einem Tag (z.B. 75
 statt 7.5) und, wo eingeschaltet, spätes Erfassen und zu
-wenig Pausen. Prüfe den Eintrag und wähle «Warnungen ignorieren», wenn er
+wenig Pausen (nur bei den eigenen Stunden). Prüfe den Eintrag und wähle «Warnungen ignorieren», wenn er
 stimmt.
 
 Auf der [Kommandozeile](cli.de.md) erfassen `wb hours create` und

@@ -48,7 +48,8 @@ The form warns about entries which look wrong: a duplicate of the
 previous entry of the same person (also when logging for someone else), a project closed recently, an entry already invoiced,
 hours for invoicing lower or much higher than the hours worked, more
 than 20 hours on a day (e.g. 75 instead of 7.5) and,
-where enabled, logging late and too few breaks. Check the entry and
+where enabled, logging late and too few breaks (only for your own
+hours). Check the entry and
 choose "Ignore warnings" if it's correct.
 
 On the [command line](cli.md), `wb hours create` and `wb costs create`

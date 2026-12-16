@@ -482,6 +482,18 @@ class BreaksTest(TestCase):
             )
             self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+            # Not when logging hours for someone else, it's their break
+            other = factories.UserFactory.create()
+            self.client.force_login(other)
+            response = self.client.post(
+                service.project.urls["createhours"],
+                {**data, "modal-hours": "2.5"},
+                headers=MODAL,
+            )
+            self.assertNotContains(response, "You should take")
+            self.assertEqual(response.headers.get("HX-Refresh"), "true")
+            self.client.force_login(user)
+
         with override_settings(FEATURES={FEATURES.BREAKS_NAG: F.NEVER}):
             # With BREAKS_NAG=F.NEVER, everything just works
             response = self.client.post(

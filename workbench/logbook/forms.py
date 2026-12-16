@@ -731,9 +731,12 @@ class LoggedHoursForm(ModelForm):
                 code="hours-for-invoicing-much-higher",
             )
 
+        # Only for one's own hours, whoever logs for others can't take
+        # their break
         if (
             all(data.get(f) for f in ["rendered_by", "rendered_on", "hours"])
             and not self.instance.pk
+            and data["rendered_by"] == self.request.user
         ):
             msg = data["rendered_by"].take_a_break_warning(
                 day=data["rendered_on"], add=data["hours"]
