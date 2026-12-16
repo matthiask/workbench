@@ -168,6 +168,34 @@ class ReportingTest(TestCase):
         self.assertTrue(gross_margin["path"])
         self.assertEqual(projected["path"], "")
 
+    @travel("2026-11-10 12:00")
+    def test_invoices_in_later_months_count_once(self):
+        """Also invoices dated in a later month of the window are in that
+        month's gross margin only, not projected again"""
+        project = factories.ProjectFactory.create()
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2026, 12, 1), gross_margin=5000
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=5000,
+            status=Invoice.SENT,
+            invoiced_on=dt.date(2026, 12, 1),
+            due_on=dt.date(2026, 12, 31),
+        )
+        (december,) = [
+            row
+            for row in key_data.gross_margin_by_month([
+                dt.date(2026, 11, 1),
+                dt.date(2026, 12, 31),
+            ])
+            if row["month"] == (2026, 12)
+        ]
+        self.assertEqual(december["gross_margin"], 5000)
+        self.assertFalse(december["projected_gross_margin"])
+
     @travel("2026-11-15 12:00")
     def test_accruals_recomputed_for_the_key_data_window(self):
         """The task recomputes every month the key data shows (and the

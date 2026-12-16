@@ -120,10 +120,12 @@ def gross_margin_by_month(date_range):
     accruals = accruals_by_month(date_range)
     fte = full_time_equivalents_by_month()
 
-    # The months' gross margin contains invoices dated later this month,
-    # their projections aren't projected anymore (the forecast matches
-    # projections with invoices up to today instead)
-    pgm = projected_gross_margin(invoiced_until=month_range()[1], forecast=True)
+    # The months' gross margin contains invoices dated after today (up to the
+    # end of the window), their projections aren't projected anymore (the
+    # forecast matches projections with invoices up to today instead)
+    pgm = projected_gross_margin(
+        invoiced_until=max(date_range[1], month_range()[1]), forecast=True
+    )
 
     first_of_months = list(
         takewhile(
