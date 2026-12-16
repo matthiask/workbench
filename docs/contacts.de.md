@@ -153,3 +153,22 @@ aktiven.
   Kontaktperson für Störungen einer aktiven Site. Ein Titel, den schon eine andere Site hat, gibt
   eine Warnung: Läuft eine Site wieder, hebe stattdessen ihre Archivierung
   auf.
+
+## Newsletter-Outreach (optional)
+
+Installationen können ein transaktionales Newsletter-Onboarding für neue
+Personen aktivieren. Ist `NEWSLETTER_OUTREACH_ENABLED` gesetzt, legt
+`contacts_to_brevo` einen `NewsletterOutreach`-Datensatz und ein Basecamp-To-Do
+für die Hauptkontaktperson an, statt an `BREVO_WEBHOOK_URL` zu posten.
+
+Die zugewiesene Person schreibt die Grussbotschaft als ersten Basecamp-Kommentar
+und schliesst das To-Do. Workbench empfängt den Abschluss unter
+`/contacts/newsletter-outreach/basecamp/?secret=…`, speichert die Grussbotschaft
+und gibt den Versand frei. `send_newsletter_outreaches` (auch Fairy-Task) legt
+den Brevo-Kontakt an bzw. aktualisiert ihn, überspringt Personen, die schon auf
+der Newsletter-Liste sind, und sendet das Transaktions-Template. Die
+`portrait_url` der Hauptkontaktperson ist vor dem Versand nötig.
+
+Offene Make-Zwischenstation-Einträge (noch nicht versendet) können mit
+`import_make_newsletter_outreach` importiert werden.
+

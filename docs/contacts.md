@@ -140,3 +140,22 @@ ones.
   for outages of an active site.
   A title which another site has already is a
   warning: unarchive the site instead if it runs again.
+
+## Newsletter outreach (optional)
+
+Installations can enable transactional newsletter onboarding for new people.
+When `NEWSLETTER_OUTREACH_ENABLED` is set, `contacts_to_brevo` creates a
+`NewsletterOutreach` row and a Basecamp to-do for the primary contact instead of
+posting to `BREVO_WEBHOOK_URL`.
+
+The assignee writes the greeting as the first Basecamp comment and completes the
+to-do. Workbench receives the completion on
+`/contacts/newsletter-outreach/basecamp/?secret=…`, stores the greeting and
+approves sending. `send_newsletter_outreaches` (also a fairy task) creates or
+updates the Brevo contact, skips people already on the newsletter list, and
+sends the transactional template. The primary contact's `portrait_url` is
+required before sending.
+
+Open Make Zwischenstation rows (not yet sent) can be imported with
+`import_make_newsletter_outreach`.
+

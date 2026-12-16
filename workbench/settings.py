@@ -508,7 +508,10 @@ if LIVE:  # pragma: no cover
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 604800  # One week
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_REDIRECT_EXEMPT = [r"^create-timestamp/"]
+    SECURE_REDIRECT_EXEMPT = [
+        r"^create-timestamp/",
+        r"^contacts/newsletter-outreach/basecamp/",
+    ]
 else:
     os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
@@ -546,3 +549,27 @@ if TESTING:  # pragma: no cover
     FEATURES = defaultdict(lambda: F.ALWAYS, {"COFFEE": F.USER, "LATE_LOGGING": F.USER})
 
 BREVO_WEBHOOK_URL = env("BREVO_WEBHOOK_URL")
+
+# Optional newsletter onboarding (Basecamp approval + Brevo transactional).
+# When NEWSLETTER_OUTREACH_ENABLED is true, contacts_to_brevo creates
+# NewsletterOutreach rows instead of posting to BREVO_WEBHOOK_URL.
+NEWSLETTER_OUTREACH_ENABLED = env("NEWSLETTER_OUTREACH_ENABLED", default=False)
+BASECAMP_ACCOUNT_ID = env("BASECAMP_ACCOUNT_ID", default="")
+BASECAMP_PROJECT_ID = env("BASECAMP_PROJECT_ID", default="")
+BASECAMP_TODOLIST_ID = env("BASECAMP_TODOLIST_ID", default="")
+BASECAMP_ACCESS_TOKEN = env("BASECAMP_ACCESS_TOKEN", default="")
+BASECAMP_USER_AGENT = env(
+    "BASECAMP_USER_AGENT", default="Workbench (newsletter-outreach)"
+)
+NEWSLETTER_OUTREACH_WEBHOOK_SECRET = env(
+    "NEWSLETTER_OUTREACH_WEBHOOK_SECRET", default=""
+)
+BREVO_API_KEY = env("BREVO_API_KEY", default="")
+BREVO_TEMPLATE_ID = env("BREVO_TEMPLATE_ID", default="")
+BREVO_CONTACT_LIST_ID = env("BREVO_CONTACT_LIST_ID", default="")
+BREVO_NEWSLETTER_LIST_ID = env("BREVO_NEWSLETTER_LIST_ID", default="")
+NEWSLETTER_OUTREACH_BCC = env("NEWSLETTER_OUTREACH_BCC", default="")
+NEWSLETTER_OUTREACH_SENDER_SUFFIX = env(
+    "NEWSLETTER_OUTREACH_SENDER_SUFFIX", default=""
+)
+

@@ -23,6 +23,7 @@ WRITING_FUNCTION_VIEWS = {
     "awt_absence_confirm",
     "contacts_organization_merge",
     "contacts_person_merge",
+    "contacts_newsletter_outreach_basecamp",
     "create_timestamp",
     "credit_control_export_debtors",
     "delete_timestamp",
@@ -196,6 +197,9 @@ NOT_IN_API = {
     "accounts_update": "out of scope: own profile",
     "awt_absence_confirm": "out of scope: personnel administration",
     "contacts_group_delete": "out of scope: deleting contacts",
+    "contacts_newsletter_outreach_basecamp": (
+        "out of scope: installation webhook (Basecamp newsletter outreach)"
+    ),
     "contacts_organization_delete": "out of scope: deleting contacts",
     "contacts_person_delete": "out of scope: deleting contacts",
     "credit_control_creditentry_assign": "out of scope: bookkeeping",

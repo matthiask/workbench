@@ -18,6 +18,7 @@ from workbench.contacts.forms import (
 from workbench.contacts.models import Group, Organization, Person
 from workbench.contacts.views import (
     OrganizationListView,
+    basecamp_newsletter_webhook,
     duplicates,
     merge,
     organization_duplicates,
@@ -167,5 +168,10 @@ urlpatterns = [
             model=Group, template_name="modal_confirm_delete.html"
         ),
         name="contacts_group_delete",
+    ),
+    path(
+        "newsletter-outreach/basecamp/",
+        basecamp_newsletter_webhook,
+        name="contacts_newsletter_outreach_basecamp",
     ),
 ]

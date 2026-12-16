@@ -17,6 +17,11 @@ from workbench.contacts.models import (
     PhoneNumber,
     PostalAddress,
 )
+from workbench.contacts.outreach import (
+    create_outreach_for_person,
+    outreach_enabled,
+    send_approved_outreaches,
+)
 from workbench.deals.models import Deal
 from workbench.hosting.models import Site, SiteContact
 from workbench.invoices.models import Invoice, RecurringInvoice
@@ -45,6 +50,17 @@ def upload_contacts_to_brevo():
     }
 
     persons_to_sync = Person.objects.active().filter(id__in=person_ids)
+
+    # In-app newsletter outreach (Basecamp + Brevo) replaces the Make webhook
+    if outreach_enabled():
+        for person in persons_to_sync.select_related(
+            "primary_contact", "organization"
+        ):
+            try:
+                create_outreach_for_person(person)
+            except Exception as err:  # pragma: no cover - defensive
+                print(err)
+        return
 
     # The preferred address of each person, like the contact list
     emails = {}
@@ -80,6 +96,9 @@ def upload_contacts_to_brevo():
             "organization": person.organization.name if person.organization else "",
         }
 
+        if not settings.BREVO_WEBHOOK_URL:
+            continue
+
         # A failure doesn't stop the upload of the others
         try:
             api.post(
@@ -87,6 +106,12 @@ def upload_contacts_to_brevo():
             ).raise_for_status()
         except RequestException as err:
             print(err)
+
+
+
+def send_newsletter_outreaches():
+    """Send approved newsletter outreaches via Brevo (fairy task)."""
+    send_approved_outreaches()
 
 
 # Changes by people (also through the API), not those of data migrations or

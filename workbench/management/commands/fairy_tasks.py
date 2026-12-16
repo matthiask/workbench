@@ -20,7 +20,7 @@ from workbench.awt.tasks import (
     clear_sickness_descriptions,
 )
 from workbench.cleanup import send_cleanup_mails
-from workbench.contacts.tasks import archive_unused_contacts
+from workbench.contacts.tasks import archive_unused_contacts, send_newsletter_outreaches
 from workbench.invoices.tasks import (
     create_recurring_invoices_and_notify,
     send_unsent_projected_invoices_reminders,
@@ -54,6 +54,7 @@ TASKS = [
     prune_timestamps,
     clear_sickness_descriptions,
     archive_unused_contacts,
+    send_newsletter_outreaches,
     anonymize_users,
     announce_anonymization,
     work_anniversaries_notice,

@@ -1,0 +1,264 @@
+from unittest import mock
+
+from django.test import Client, TestCase
+from django.test.utils import override_settings
+from django.urls import reverse
+
+from workbench import factories
+from workbench.contacts.models import NewsletterOutreach
+from workbench.contacts.outreach import (
+    SKIP_ALREADY_SUBSCRIBED,
+    approve_from_basecamp_todo,
+    create_outreach_for_person,
+    send_approved_outreaches,
+    send_outreach,
+    strip_html,
+)
+from workbench.contacts.tasks import upload_contacts_to_brevo
+
+
+OUTREACH_SETTINGS = {
+    "NEWSLETTER_OUTREACH_ENABLED": True,
+    "BASECAMP_ACCOUNT_ID": "100",
+    "BASECAMP_PROJECT_ID": "200",
+    "BASECAMP_TODOLIST_ID": "300",
+    "BASECAMP_ACCESS_TOKEN": "token",
+    "BASECAMP_USER_AGENT": "Workbench Test",
+    "NEWSLETTER_OUTREACH_WEBHOOK_SECRET": "s3cret",
+    "BREVO_API_KEY": "brevo-key",
+    "BREVO_TEMPLATE_ID": "59",
+    "BREVO_CONTACT_LIST_ID": "19",
+    "BREVO_NEWSLETTER_LIST_ID": "7",
+    "NEWSLETTER_OUTREACH_BCC": "bcc@example.com",
+    "NEWSLETTER_OUTREACH_SENDER_SUFFIX": "Beispiel AG",
+}
+
+
+def _person_with_email(**kwargs):
+    person = factories.PersonFactory.create(**kwargs)
+    person.emailaddresses.create(email="hans@example.com", type="Work")
+    return person
+
+
+class StripHtmlTest(TestCase):
+    def test_strip_html(self):
+        self.assertEqual(strip_html("<p>Hallo <b>Welt</b></p>"), "Hallo Welt")
+
+
+@override_settings(**OUTREACH_SETTINGS)
+class CreateOutreachTest(TestCase):
+    def test_create_outreach_and_basecamp_todo(self):
+        user = factories.UserFactory.create(
+            _full_name="Ada Beispiel",
+            email="ada@example.com",
+            portrait_url="https://cdn.example.com/ada.jpg",
+        )
+        person = factories.PersonFactory.create(
+            given_name="Hans",
+            family_name="Muster",
+            address="Herr",
+            primary_contact=user,
+        )
+        person.emailaddresses.create(email="hans@example.com", type="Work")
+
+        with mock.patch("workbench.contacts.basecamp.find_person_id", return_value=99):
+            with mock.patch(
+                "workbench.contacts.basecamp.create_todo",
+                return_value={"id": 555},
+            ) as create_todo:
+                outreach = create_outreach_for_person(person)
+
+        self.assertIsNotNone(outreach)
+        self.assertEqual(outreach.basecamp_todo_id, 555)
+        self.assertEqual(outreach.email, "hans@example.com")
+        self.assertEqual(outreach.portrait_url, "https://cdn.example.com/ada.jpg")
+        self.assertFalse(outreach.send_approved)
+        create_todo.assert_called_once()
+        kwargs = create_todo.call_args.kwargs
+        self.assertIn("Hans Muster", kwargs["content"])
+        self.assertEqual(kwargs["assignee_ids"], [99])
+
+        # Idempotent: second call returns the same open outreach
+        with mock.patch("workbench.contacts.basecamp.create_todo") as create_todo2:
+            again = create_outreach_for_person(person)
+        self.assertEqual(again.pk, outreach.pk)
+        create_todo2.assert_not_called()
+
+    def test_upload_contacts_uses_outreach_when_enabled(self):
+        person = _person_with_email()
+        with mock.patch(
+            "workbench.contacts.tasks.create_outreach_for_person"
+        ) as create:
+            upload_contacts_to_brevo()
+        create.assert_called()
+
+
+@override_settings(**OUTREACH_SETTINGS)
+class ApproveAndSendTest(TestCase):
+    def setUp(self):
+        self.user = factories.UserFactory.create(
+            _full_name="Ada Beispiel",
+            email="ada@example.com",
+            portrait_url="https://cdn.example.com/ada.jpg",
+        )
+        self.person = factories.PersonFactory.create(
+            given_name="Hans",
+            family_name="Muster",
+            address="Herr",
+            primary_contact=self.user,
+        )
+        self.person.emailaddresses.create(email="hans@example.com", type="Work")
+        self.outreach = NewsletterOutreach.objects.create(
+            person=self.person,
+            email="hans@example.com",
+            given_name="Hans",
+            family_name="Muster",
+            address="Herr",
+            primary_contact=self.user,
+            primary_contact_name="Ada Beispiel",
+            primary_contact_email="ada@example.com",
+            portrait_url="https://cdn.example.com/ada.jpg",
+            basecamp_todo_id=777,
+        )
+
+    def test_approve_from_basecamp_todo(self):
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "<p>Schön, dass wir starten!</p>"}],
+        ):
+            result = approve_from_basecamp_todo(777)
+        result.refresh_from_db()
+        self.assertTrue(result.send_approved)
+        self.assertEqual(result.greeting_message, "Schön, dass wir starten!")
+
+        # Second complete is idempotent
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "<p>Andere Grussbotschaft</p>"}],
+        ):
+            again = approve_from_basecamp_todo(777)
+        again.refresh_from_db()
+        self.assertEqual(again.greeting_message, "Schön, dass wir starten!")
+
+    def test_send_transactional_email(self):
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hallo und willkommen"
+        self.outreach.save()
+
+        with mock.patch("workbench.contacts.brevo.upsert_contact") as upsert:
+            with mock.patch(
+                "workbench.contacts.brevo.get_contact", return_value={"listIds": [19]}
+            ):
+                with mock.patch(
+                    "workbench.contacts.brevo.send_transactional_email"
+                ) as send:
+                    self.assertTrue(send_outreach(self.outreach))
+        upsert.assert_called_once()
+        send.assert_called_once()
+        params = send.call_args.kwargs
+        self.assertEqual(params["template_id"], 59)
+        self.assertEqual(params["sender_email"], "ada@example.com")
+        self.assertIn("Beispiel AG", params["sender_name"])
+        self.assertEqual(params["bcc_email"], "bcc@example.com")
+        self.outreach.refresh_from_db()
+        self.assertTrue(self.outreach.email_sent)
+        self.assertEqual(self.outreach.skipped_reason, "")
+
+        # Second send is no-op
+        with mock.patch("workbench.contacts.brevo.send_transactional_email") as send2:
+            self.assertTrue(send_outreach(self.outreach))
+        send2.assert_not_called()
+
+    def test_skip_when_already_on_newsletter_list(self):
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        with mock.patch("workbench.contacts.brevo.upsert_contact"):
+            with mock.patch(
+                "workbench.contacts.brevo.get_contact",
+                return_value={"listIds": [19, 7]},
+            ):
+                with mock.patch(
+                    "workbench.contacts.brevo.send_transactional_email"
+                ) as send:
+                    self.assertTrue(send_outreach(self.outreach))
+        send.assert_not_called()
+        self.outreach.refresh_from_db()
+        self.assertTrue(self.outreach.email_sent)
+        self.assertEqual(self.outreach.skipped_reason, SKIP_ALREADY_SUBSCRIBED)
+
+    def test_missing_portrait_blocks_send(self):
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.portrait_url = ""
+        self.outreach.save()
+        self.user.portrait_url = ""
+        self.user.save()
+        self.assertFalse(send_outreach(self.outreach))
+        self.outreach.refresh_from_db()
+        self.assertFalse(self.outreach.email_sent)
+
+    def test_send_approved_outreaches_batch(self):
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        with mock.patch("workbench.contacts.brevo.upsert_contact"):
+            with mock.patch(
+                "workbench.contacts.brevo.get_contact", return_value={"listIds": []}
+            ):
+                with mock.patch("workbench.contacts.brevo.send_transactional_email"):
+                    handled = send_approved_outreaches()
+        self.assertEqual(handled, 1)
+
+
+@override_settings(**OUTREACH_SETTINGS)
+class WebhookTest(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = factories.UserFactory.create()
+        self.person = factories.PersonFactory.create(primary_contact=self.user)
+        self.person.emailaddresses.create(email="a@example.com", type="Work")
+        self.outreach = NewsletterOutreach.objects.create(
+            person=self.person,
+            email="a@example.com",
+            given_name="A",
+            family_name="B",
+            primary_contact=self.user,
+            primary_contact_name=self.user.get_full_name(),
+            primary_contact_email=self.user.email,
+            portrait_url="https://cdn.example.com/x.jpg",
+            basecamp_todo_id=888,
+        )
+        self.url = reverse("contacts_newsletter_outreach_basecamp")
+
+    def test_webhook_requires_secret(self):
+        response = self.client.post(
+            self.url, data=b"{}", content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_webhook_approves_todo(self):
+        payload = {
+            "kind": "todo_completed",
+            "recording": {
+                "id": 888,
+                "parent": {
+                    "app_url": (
+                        "https://app.basecamp.com/100/buckets/200/todolists/300"
+                    )
+                },
+            },
+        }
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "Gruss"}],
+        ):
+            response = self.client.post(
+                self.url + "?secret=s3cret",
+                data=__import__("json").dumps(payload),
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.outreach.refresh_from_db()
+        self.assertTrue(self.outreach.send_approved)
+        self.assertEqual(self.outreach.greeting_message, "Gruss")

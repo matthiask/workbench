@@ -1,0 +1,333 @@
+"""Newsletter onboarding outreach: Basecamp approval + Brevo send."""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import re
+from html import unescape
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from workbench.contacts import basecamp, brevo
+from workbench.contacts.models import EmailAddress, NewsletterOutreach, Person
+
+logger = logging.getLogger(__name__)
+
+# Static example greetings (DU-form); no LLM. ss instead of ß.
+EXAMPLE_GREETINGS_HTML = """\
+<ul>
+<li><strong>Offertenanfrage:</strong> Danke für dein Vertrauen! Bleib auf dem
+Laufenden und hol dir spannende Insights in unseren Newsletter.</li>
+<li><strong>Projektstart:</strong> Schön, dass wir gemeinsam loslegen! Mit
+unserem Newsletter bleibst du immer einen Schritt voraus.</li>
+<li><strong>Absage:</strong> Lass uns in Kontakt bleiben! Unser Newsletter
+bringt dir Inspiration und aktuelle Trends direkt ins Postfach.</li>
+<li><strong>Projektabschluss:</strong> Nach dem Projekt ist vor dem naechsten
+Schritt! Bleib inspiriert mit wertvollen News – jetzt Newsletter abonnieren.</li>
+</ul>
+"""
+
+SKIP_ALREADY_SUBSCRIBED = "already_on_newsletter_list"
+SKIP_MISSING_PORTRAIT = "missing_portrait"
+SKIP_MISSING_GREETING = "missing_greeting"
+SKIP_MISSING_SENDER = "missing_sender_email"
+
+
+def outreach_enabled() -> bool:
+    return bool(getattr(settings, "NEWSLETTER_OUTREACH_ENABLED", False))
+
+
+def preferred_email(person: Person) -> EmailAddress | None:
+    return (
+        EmailAddress.objects.filter(person=person).order_by("position", "id").first()
+    )
+
+
+def strip_html(value: str) -> str:
+    text = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value or "")
+    text = re.sub(r"(?s)<br\s*/?>", "\n", text)
+    text = re.sub(r"(?s)</p>", "\n", text)
+    text = re.sub(r"(?s)<.*?>", " ", text)
+    text = unescape(text)
+    return re.sub(r"[ \t]+\n", "\n", re.sub(r"[ \t]{2,}", " ", text)).strip()
+
+
+def todo_content(outreach: NewsletterOutreach) -> str:
+    pronoun = "sie" if outreach.address == "Frau" else "er"
+    return (
+        f"{outreach.given_name} {outreach.family_name} ist neu ein Kontakt in"
+        f" Workbench. Wann und mit welcher Grussbotschaft soll {pronoun} auf"
+        f" unseren NL aufmerksam gemacht werden?"
+    )
+
+
+def todo_description(outreach: NewsletterOutreach) -> str:
+    pronoun = "sie" if outreach.address == "Frau" else "er"
+    return f"""\
+Via diesem To-Do kann der Zeitpunkt und die persönliche Anrede einer
+Transaktions-E-Mail gesteuert werden, in der {outreach.given_name}
+{outreach.family_name} von {outreach.organization_name or "—"} auf unseren
+Newsletter aufmerksam gemacht wird. Bedeutet:
+<ol>
+<li>Schreibe im <b>ersten Kommentar</b> die persönliche Grussbotschaft, welche
+am Anfang der Transaktions-E-Mail eingefügt werden soll.</li>
+<li>Schliesse anschliessend das To-Do, wenn die Transaktions-E-Mail versendet
+werden soll. Das Schliessen des To-Dos löst den Versand der
+Transaktions-E-Mail aus.</li>
+</ol>
+
+Informationen zur Grussbotschaft:
+<ul>
+<li>Die Anrede brauchst du im Kommentar nicht zu formulieren. Folgende Anrede
+wird automatisch vor deine Grussbotschaft gesetzt:
+<b>Hallo {outreach.given_name} {outreach.family_name}</b></li>
+<li>Auch den Gruss am Ende brauchst du nicht in den Kommentar zu schreiben.
+Folgendes wird nach deiner Grussbotschaft eingefügt:
+<b>Liebe Grüsse, {outreach.primary_contact_name}</b></li>
+<li>Die Betreffzeile dieser E-Mail lautet wie folgt:
+<b>{outreach.given_name}, eine Nachricht in eigener Sache.</b></li>
+</ul>
+
+Beispieltexte für verschiedene Kontexte:
+{EXAMPLE_GREETINGS_HTML}
+
+Hinweise:
+<ul>
+<li>Du kannst das Due-Date für dich neu setzen. Das ist kein Problem.</li>
+<li>Das Due-Date steuert nicht den Versand. Nur das Schliessen des To-Dos kann
+dies auslösen.</li>
+<li>Ein erneutes Schliessen sendet keine zweite E-Mail (Workbench ist
+idempotent).</li>
+<li>Die Absender:in bleibt {outreach.primary_contact_name}
+({outreach.primary_contact_email}).</li>
+<li>Die Transaktions-E-Mail wird via Brevo versendet.</li>
+<li>Es wird nur eine Transaktions-E-Mail versendet. Wenn sich
+{outreach.given_name} nicht über Double-opt-In anmeldet, erhält {pronoun}
+den Newsletter nicht.</li>
+</ul>
+"""
+
+
+def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
+    """Create outreach + Basecamp to-do for a person with an email.
+
+    Idempotent: skips if an open (not sent) outreach already exists for the
+    person and preferred email.
+    """
+    if not outreach_enabled():
+        return None
+
+    email_obj = preferred_email(person)
+    if not email_obj:
+        return None
+
+    existing = NewsletterOutreach.objects.filter(
+        person=person, email=email_obj.email, email_sent=False
+    ).first()
+    if existing:
+        return existing
+
+    user = person.primary_contact
+    outreach = NewsletterOutreach(
+        person=person,
+        email=email_obj.email,
+        given_name=person.given_name,
+        family_name=person.family_name,
+        address=person.address,
+        salutation=person.salutation,
+        organization_name=person.organization.name if person.organization else "",
+        primary_contact=user,
+        primary_contact_name=user.get_full_name(),
+        primary_contact_email=user.email,
+        portrait_url=user.portrait_url or "",
+    )
+
+    try:
+        with transaction.atomic():
+            outreach.save()
+            assignee_id = basecamp.find_person_id(
+                email=user.email, full_name=user.get_full_name()
+            )
+            assignee_ids = [assignee_id] if assignee_id else []
+            due = (dt.date.today() + dt.timedelta(days=14)).isoformat()
+            todo = basecamp.create_todo(
+                content=todo_content(outreach),
+                description=todo_description(outreach),
+                assignee_ids=assignee_ids,
+                due_on=due,
+            )
+            todo_id = (todo or {}).get("id")
+            if not todo_id:
+                raise basecamp.BasecampError("Basecamp to-do response without id")
+            outreach.basecamp_todo_id = int(todo_id)
+            outreach.save(update_fields=["basecamp_todo_id"])
+    except (basecamp.BasecampError, IntegrityError) as err:
+        logger.exception("Newsletter outreach create failed for person %s: %s", person.pk, err)
+        # Drop incomplete row without todo id
+        NewsletterOutreach.objects.filter(
+            pk=getattr(outreach, "pk", None), basecamp_todo_id__isnull=True
+        ).delete()
+        return None
+    return outreach
+
+
+def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
+    """Mark outreach approved using the first Basecamp comment as greeting."""
+    try:
+        outreach = NewsletterOutreach.objects.get(basecamp_todo_id=todo_id)
+    except NewsletterOutreach.DoesNotExist:
+        logger.info("No newsletter outreach for Basecamp todo %s", todo_id)
+        return None
+
+    if outreach.email_sent:
+        return outreach
+
+    if outreach.send_approved and outreach.greeting_message:
+        return outreach
+
+    comments = basecamp.list_todo_comments(todo_id)
+    greeting = ""
+    for comment in comments:
+        greeting = strip_html(comment.get("content") or "")
+        if greeting:
+            break
+
+    if not greeting:
+        logger.warning("Basecamp todo %s completed without comment greeting", todo_id)
+        # Still mark approved so support can fill greeting later? Plan: need greeting
+        # to send. Approve only when greeting present.
+        return outreach
+
+    outreach.greeting_message = greeting
+    outreach.send_approved = True
+    outreach.approved_at = timezone.now()
+    outreach.refresh_portrait_from_user()
+    outreach.save(
+        update_fields=[
+            "greeting_message",
+            "send_approved",
+            "approved_at",
+            "portrait_url",
+        ]
+    )
+    return outreach
+
+
+def _anrede_code(address: str) -> int:
+    # Brevo attribute: Frau=1, Herr=2 (as in Make)
+    return 2 if address == "Herr" else 1
+
+
+def send_outreach(outreach: NewsletterOutreach) -> bool:
+    """Send one approved outreach via Brevo. Returns True if handled (sent or skipped)."""
+    if outreach.email_sent:
+        return True
+    if not outreach.send_approved:
+        return False
+
+    outreach.refresh_portrait_from_user()
+    if outreach.portrait_url != (outreach.primary_contact.portrait_url or ""):
+        # keep DB in sync if we just refreshed
+        pass
+    if not outreach.portrait_url:
+        outreach.skipped_reason = SKIP_MISSING_PORTRAIT
+        outreach.save(update_fields=["portrait_url", "skipped_reason"])
+        return False
+    if not outreach.greeting_message.strip():
+        outreach.skipped_reason = SKIP_MISSING_GREETING
+        outreach.save(update_fields=["skipped_reason"])
+        return False
+    if not outreach.primary_contact_email:
+        outreach.skipped_reason = SKIP_MISSING_SENDER
+        outreach.save(update_fields=["skipped_reason"])
+        return False
+
+    list_contact = int(settings.BREVO_CONTACT_LIST_ID)
+    list_newsletter = int(settings.BREVO_NEWSLETTER_LIST_ID)
+    template_id = int(settings.BREVO_TEMPLATE_ID)
+
+    attributes = {
+        "FIRMA": outreach.organization_name,
+        "ANREDE": _anrede_code(outreach.address),
+        "OPT_IN": True,
+        "VORNAME": outreach.given_name,
+        "NACHNAME": outreach.family_name,
+        "DOUBLE_OPT-IN": 2,
+    }
+    try:
+        brevo.upsert_contact(
+            email=outreach.email,
+            attributes=attributes,
+            list_ids=[list_contact],
+        )
+        contact = brevo.get_contact(outreach.email) or {}
+        list_ids = set(contact.get("listIds") or [])
+        if list_newsletter in list_ids:
+            outreach.email_sent = True
+            outreach.sent_at = timezone.now()
+            outreach.skipped_reason = SKIP_ALREADY_SUBSCRIBED
+            outreach.save(update_fields=["email_sent", "sent_at", "skipped_reason", "portrait_url"])
+            return True
+
+        suffix = getattr(settings, "NEWSLETTER_OUTREACH_SENDER_SUFFIX", "") or ""
+        sender_name = (
+            f"{outreach.primary_contact_name} | {suffix}"
+            if suffix
+            else outreach.primary_contact_name
+        )
+        brevo.send_transactional_email(
+            to_email=outreach.email,
+            to_name=f"{outreach.given_name} {outreach.family_name}".strip(),
+            template_id=template_id,
+            params={
+                "given_name": outreach.given_name,
+                "family_name": outreach.family_name,
+                "greeting_message": outreach.greeting_message,
+                "primary_contact": outreach.primary_contact_name,
+                "profile": outreach.portrait_url,
+                "email": outreach.email,
+                "anrede": _anrede_code(outreach.address),
+            },
+            sender_name=sender_name,
+            sender_email=outreach.primary_contact_email,
+            subject=f"{outreach.given_name}, eine Nachricht in eigener Sache.",
+            bcc_email=getattr(settings, "NEWSLETTER_OUTREACH_BCC", "") or "",
+        )
+    except brevo.BrevoError as err:
+        logger.exception("Brevo send failed for outreach %s: %s", outreach.pk, err)
+        return False
+
+    outreach.email_sent = True
+    outreach.sent_at = timezone.now()
+    outreach.skipped_reason = ""
+    outreach.save(
+        update_fields=["email_sent", "sent_at", "skipped_reason", "portrait_url"]
+    )
+    return True
+
+
+def send_approved_outreaches() -> int:
+    """Send all approved, unsent outreaches that are ready. Returns count handled."""
+    if not outreach_enabled():
+        return 0
+    qs = NewsletterOutreach.objects.filter(
+        send_approved=True, email_sent=False
+    ).select_related("primary_contact")
+    handled = 0
+    for outreach in qs:
+        if send_outreach(outreach):
+            handled += 1
+    return handled
+
+
+def todolist_matches_recording(parent_app_url: str) -> bool:
+    """Whether a Basecamp webhook recording belongs to our todolist."""
+    todolist = str(settings.BASECAMP_TODOLIST_ID)
+    account = str(settings.BASECAMP_ACCOUNT_ID)
+    project = str(settings.BASECAMP_PROJECT_ID)
+    # https://app.basecamp.com/{account}/buckets/{project}/todolists/{todolist}
+    needle = f"/{account}/buckets/{project}/todolists/{todolist}"
+    return needle in (parent_app_url or "")

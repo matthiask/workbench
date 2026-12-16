@@ -1,8 +1,14 @@
+import json
+
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Prefetch
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from workbench.contacts.forms import OrganizationSearchForm, PersonAutocompleteForm
 from workbench.contacts.merge import (
@@ -86,3 +92,48 @@ def organization_duplicates(request):
         "contacts/organization_duplicates.html",
         {"groups": possible_organization_duplicates()},
     )
+
+
+@csrf_exempt
+@require_POST
+def basecamp_newsletter_webhook(request):
+    """Basecamp to-do completion webhook for newsletter outreach approval."""
+    from workbench.contacts.outreach import (
+        approve_from_basecamp_todo,
+        outreach_enabled,
+        todolist_matches_recording,
+    )
+
+    if not outreach_enabled():
+        return HttpResponseForbidden("newsletter outreach disabled")
+
+    secret = settings.NEWSLETTER_OUTREACH_WEBHOOK_SECRET
+    if secret and request.GET.get("secret") != secret:
+        return HttpResponseForbidden("invalid secret")
+
+    try:
+        payload = json.loads(request.body.decode() or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    kind = payload.get("kind") or ""
+    recording = payload.get("recording") or {}
+    parent = recording.get("parent") or {}
+    parent_url = parent.get("app_url") or ""
+
+    if kind != "todo_completed":
+        return JsonResponse({"ok": True, "ignored": kind})
+
+    if not todolist_matches_recording(parent_url):
+        return JsonResponse({"ok": True, "ignored": "todolist"})
+
+    todo_id = recording.get("id")
+    if not todo_id:
+        return JsonResponse({"error": "missing todo id"}, status=400)
+
+    outreach = approve_from_basecamp_todo(int(todo_id))
+    return JsonResponse({
+        "ok": True,
+        "outreach_id": outreach.pk if outreach else None,
+        "approved": bool(outreach and outreach.send_approved),
+    })
