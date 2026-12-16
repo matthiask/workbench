@@ -1132,6 +1132,11 @@ class ProjectUpdateOut(ProjectDetail):
         " preparation discarded, or declined if they have been sent before,"
         " and sent offers nobody answered declined."
     )
+    deals_staying_declined: list[DealRef] | None = Field(
+        description="Reopening: the deals which closing the project declined,"
+        " they stay declined (reopen them if they're pursued again); null"
+        " without the deals feature."
+    )
 
 
 def settled_offer_out(offer, request):
@@ -1158,7 +1163,8 @@ def project_update(
 
     Closing a project discards its offers in preparation (or declines them
     if they have been sent before) and declines sent offers nobody answered,
-    ``settled_offers`` lists them. Warnings
+    ``settled_offers`` lists them. Reopening lists the deals closing
+    declined, they stay declined (``deals_staying_declined``). Warnings
     of the web interface are errors here unless ignored by their code;
     nothing is saved if anything is invalid or with ``dry_run``."""
     project = by_id_or_code(Project.objects.all(), project_id)
@@ -1179,7 +1185,10 @@ def project_update(
             if offer.status != unsettled[offer.pk]
         ]
         return project_detail_out(project, request) | {
-            "settled_offers": [settled_offer_out(offer, request) for offer in settled]
+            "settled_offers": [settled_offer_out(offer, request) for offer in settled],
+            "deals_staying_declined": deal_refs(
+                getattr(project, "deals_staying_declined", ()), request
+            ),
         }
 
     patch = data.model_dump(exclude_unset=True)

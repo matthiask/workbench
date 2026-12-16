@@ -1703,6 +1703,21 @@ class ProjectsTest(TestCase):
         deal.refresh_from_db()
         self.assertEqual(deal.status, Deal.DECLINED)
 
+        # The API lists them, its messages are dropped
+        url = f"/api/projects/{project.pk}/?ignore_warnings=deals-declined"
+        response = self.client.patch(
+            url, {"closed_on": in_days(-1).isoformat()}, content_type="application/json"
+        )
+        self.assertEqual(response.json()["deals_staying_declined"], [])
+        response = self.client.patch(
+            url, {"closed_on": None}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [d["code"] for d in response.json()["deals_staying_declined"]],
+            [deal.code, own.code],
+        )
+
     def test_changing_closing_date_settles_nothing(self):
         """Correcting the closing date of a closed project isn't closing it
         again: deals of it since stay open"""

@@ -71,7 +71,8 @@ would settle them); reopen the project first.
 
 Clear the date to reopen the project; its projected invoices not
 invoiced yet count again, also those planned for past months (with a
-warning). Deals closing declined stay declined, reopening names them. The project list shows open
+warning). Deals closing declined stay declined, reopening names them (also the
+API and `wb`). The project list shows open
 projects by default; "Old projects" lists those without activity for 60
 days, which the clean-up page also suggests closing. It suggests closing
 orders sooner, after three weeks without hours, and internal projects

@@ -302,6 +302,9 @@ def _echo_saved_project(data, *, dry_run, as_json):
     # Offers discarded or declined by closing the project
     for offer in data.get("settled_offers", ()):
         click.echo(f"{offer['status_label']}: {offer['code']} {offer['title']}")
+    # Deals declined by closing, reopening the project doesn't reopen them
+    for deal in data.get("deals_staying_declined") or ():
+        click.echo(f"Stays declined: {deal['code']} {deal['title']}")
     if dry_run:
         console.print("Dry run, nothing has been saved.")
 

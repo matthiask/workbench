@@ -81,7 +81,8 @@ zuerst wieder.
 Leere das Datum, um das Projekt wieder zu öffnen; seine noch nicht
 verrechneten geplanten Rechnungen zählen dann wieder, auch die für
 vergangene Monate (mit einer Warnung). Geschäfte, die das Schliessen
-abgelehnt hat, bleiben abgelehnt, das Wiederöffnen nennt sie. Die Projektliste zeigt
+abgelehnt hat, bleiben abgelehnt, das Wiederöffnen nennt sie (auch die
+API und `wb`). Die Projektliste zeigt
 standardmässig offene Projekte; «Alte Projekte» führt die ohne
 Aktivität seit 60 Tagen auf, deren Schliessen auch die Seite
 «Aufräumen» vorschlägt. Aufträge schlägt sie schon nach drei Wochen

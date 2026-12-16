@@ -375,13 +375,23 @@ class CLITest(TestCase):
 
         result = self.wb("projects", "update", project.pk, "--title", "Relaunch 2027")
         self.assertEqual(result.exit_code, 0, result.output)
-        result = self.wb("projects", "update", project.pk, "--close")
+        deal = factories.DealFactory.create(project=project, title="Phase 2")
+        result = self.wb(
+            "projects",
+            "update",
+            project.pk,
+            "--close",
+            "--ignore-warning",
+            "deals-declined",
+        )
         self.assertIn(f"Closed on  {dt.date.today()}", result.output)
         project.refresh_from_db()
         self.assertEqual(
             (project.title, project.closed_on), ("Relaunch 2027", dt.date.today())
         )
-        self.wb("projects", "update", project.pk, "--reopen")
+        result = self.wb("projects", "update", project.pk, "--reopen")
+        # Deals declined by closing stay declined
+        self.assertIn(f"Stays declined: {deal.code} Phase 2", result.output)
         project.refresh_from_db()
         self.assertIsNone(project.closed_on)
         result = self.wb("projects", "update", project.pk, "--close", "--reopen")

@@ -777,13 +777,19 @@ class ProjectForm(ModelForm):
         from workbench.deals.models import ClosingType, Deal
 
         # Not by the closing date: correcting it doesn't move theirs
-        if reopening and (
-            deals := Deal.objects.filter(
-                project=instance,
-                status=Deal.DECLINED,
-                closing_type__key=ClosingType.PROJECT_CLOSED,
-            ).order_by("pk")
-        ):
+        # (the API lists them, its messages are dropped)
+        instance.deals_staying_declined = (
+            list(
+                Deal.objects.filter(
+                    project=instance,
+                    status=Deal.DECLINED,
+                    closing_type__key=ClosingType.PROJECT_CLOSED,
+                ).order_by("pk")
+            )
+            if reopening
+            else []
+        )
+        if deals := instance.deals_staying_declined:
             messages.info(
                 self.request,
                 _(
