@@ -35,6 +35,7 @@ SKIP_ALREADY_SUBSCRIBED = "already_on_newsletter_list"
 SKIP_MISSING_PORTRAIT = "missing_portrait"
 SKIP_MISSING_GREETING = "missing_greeting"
 SKIP_MISSING_SENDER = "missing_sender_email"
+SKIP_PRIMARY_CONTACT_LEFT = "primary_contact_left"
 
 
 def outreach_enabled() -> bool:
@@ -130,6 +131,9 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
         return existing
 
     user = person.primary_contact
+    if not user.is_active:
+        # Nothing is sent in the name of a user who left
+        return None
     outreach = NewsletterOutreach(
         person=person,
         email=email_obj.email,
@@ -229,6 +233,10 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
     if not outreach.send_approved:
         return False
 
+    if not outreach.primary_contact.is_active:
+        outreach.skipped_reason = SKIP_PRIMARY_CONTACT_LEFT
+        outreach.save(update_fields=["skipped_reason"])
+        return False
     outreach.refresh_portrait_from_user()
     if outreach.portrait_url != (outreach.primary_contact.portrait_url or ""):
         # keep DB in sync if we just refreshed

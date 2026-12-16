@@ -8,6 +8,7 @@ from workbench import factories
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
     SKIP_ALREADY_SUBSCRIBED,
+    SKIP_PRIMARY_CONTACT_LEFT,
     approve_from_basecamp_todo,
     create_outreach_for_person,
     send_approved_outreaches,
@@ -113,6 +114,15 @@ class CreateOutreachTest(TestCase):
         create_todo.assert_not_called()
         self.assertEqual(NewsletterOutreach.objects.count(), 1)
 
+    def test_primary_contact_left(self):
+        """Nothing is sent in the name of a user who left"""
+        person = _person_with_email(
+            primary_contact=factories.UserFactory.create(is_active=False)
+        )
+        with mock.patch("workbench.contacts.basecamp.create_todo") as create_todo:
+            self.assertIsNone(create_outreach_for_person(person))
+        create_todo.assert_not_called()
+
     def test_upload_contacts_uses_outreach_when_enabled(self):
         _person_with_email()
         with mock.patch(
@@ -215,6 +225,21 @@ class ApproveAndSendTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.email_sent)
         self.assertEqual(self.outreach.skipped_reason, SKIP_ALREADY_SUBSCRIBED)
+
+    def test_primary_contact_left_blocks_send(self):
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        self.user.is_active = False
+        self.user.save()
+        with mock.patch("workbench.contacts.brevo.send_transactional_email") as send:
+            self.assertFalse(send_outreach(self.outreach))
+        send.assert_not_called()
+        self.outreach.refresh_from_db()
+        self.assertEqual(
+            (self.outreach.email_sent, self.outreach.skipped_reason),
+            (False, SKIP_PRIMARY_CONTACT_LEFT),
+        )
 
     def test_missing_portrait_blocks_send(self):
         self.outreach.send_approved = True
