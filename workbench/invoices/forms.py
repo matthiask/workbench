@@ -1146,7 +1146,7 @@ class InvoiceForm(PostalAddressSelectionForm):
 
         if (
             data.get("liable_to_vat")
-            and (tax_rate := data["tax_rate"])
+            and (tax_rate := data.get("tax_rate"))
             and (service_period_until := data.get("service_period_until"))
         ):
             if service_period_until >= dt.date(2024, 1, 1) and tax_rate == Decimal(

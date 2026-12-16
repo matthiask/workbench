@@ -257,6 +257,9 @@ class OfferForm(PostalAddressSelectionForm):
 
     def clean(self):
         data = super().clean()
+        if "status" not in data:
+            # Invalid (e.g. null through the API), the checks below need it
+            return data
         s_dict = dict(Offer.STATUS_CHOICES)
 
         if not self.instance.pk and self.project.closed_on:

@@ -271,7 +271,8 @@ def _values(values, fields):
     """Apply the fields of the API to the data of a logbook form"""
     for field, value in fields.items():
         if field == "rendered_by":
-            values[field] = _rendered_by(value)
+            # validate_form() refuses null
+            values[field] = None if value is None else _rendered_by(value)
         elif field == "description" and value is not None:
             values[field] = value.strip()
         else:

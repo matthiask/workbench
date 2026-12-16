@@ -564,3 +564,42 @@ class ErrorsTest(TestCase):
         responses = schema["paths"]["/api/offers/"]["get"]["responses"]
         self.assertIn("4XX", responses)
         self.assertIn("Error", schema["components"]["schemas"])
+
+
+class NullTest(TestCase):
+    def test_null_is_refused_not_a_crash(self):
+        """Null for required fields whose forms read them in clean() or which
+        are looked up first is refused, not a crash"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        offer = factories.OfferFactory.create()
+        invoice = factories.InvoiceFactory.create()
+        hours = factories.LoggedHoursFactory.create(rendered_by=user)
+        cost = factories.LoggedCostFactory.create(rendered_by=user)
+        for method, url, body in [
+            ("patch", f"/api/offers/{offer.pk}/", {"status": None}),
+            ("patch", f"/api/invoices/{invoice.pk}/", {"tax_rate": None}),
+            ("patch", f"/api/logbook/hours/{hours.pk}/", {"rendered_by": None}),
+            ("patch", f"/api/logbook/costs/{cost.pk}/", {"rendered_by": None}),
+            (
+                "post",
+                "/api/logbook/hours/",
+                {
+                    "service": hours.service_id,
+                    "hours": "1",
+                    "description": "Work",
+                    "rendered_by": None,
+                },
+            ),
+        ]:
+            with self.subTest(url=url, body=body):
+                response = getattr(self.client, method)(
+                    url, body, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                # Null is the empty value of related objects: required
+                (field,) = body.keys() - {"service", "hours", "description"}
+                self.assertIn(
+                    ["body", "data", field],
+                    [e["loc"] for e in response.json()["detail"]],
+                )
