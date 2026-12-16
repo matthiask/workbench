@@ -4409,11 +4409,11 @@ msgstr "Intern"
 
 #: workbench/management/commands/workload.py
 msgid "user workload"
-msgstr "Arbeitslast der Mitarbeitenden"
+msgstr "Arbeitslast Mitarbeiter:innen"
 
 #: workbench/management/commands/workload.py
 msgid "specialist fields workload"
-msgstr "Arbeitslast in den Fachbereichen"
+msgstr "Arbeitslast Fachbereiche"
 
 #: workbench/middleware.py
 msgid "Unknown endpoint, this Workbench may not have it yet."

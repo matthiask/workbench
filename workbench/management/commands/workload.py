@@ -233,9 +233,10 @@ class Command(BaseCommand):
 
             index += group_weeks * 4
 
-        xlsx.add_sheet(_("user workload"))
+        # Excel refuses colons and more than 31 characters (test_sheet_names)
+        xlsx.add_sheet(_("user workload").replace(":", "_"))
         xlsx.table(None, user_grouped_table)
-        xlsx.add_sheet(_("specialist fields workload"))
+        xlsx.add_sheet(_("specialist fields workload").replace(":", "_"))
         xlsx.table(None, sf_grouped_table)
 
         filename = f"workload-{start}--{end}.xlsx"

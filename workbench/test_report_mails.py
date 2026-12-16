@@ -6,6 +6,7 @@ import openpyxl
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils.translation import override
 from time_machine import travel
 
 from workbench import factories
@@ -123,6 +124,21 @@ class WorkloadTest(TestCase):
         )
         (row,) = [row for row in users if row[0] == str(user)]
         self.assertEqual(row[-1], 8)
+
+    def test_sheet_names(self):
+        """Sheet names fit Excel's 31 characters in all languages"""
+        factories.EmploymentFactory.create(
+            user=factories.UserFactory.create(), date_from=dt.date(2020, 1, 1)
+        )
+        for language in ["en", "de"]:
+            with self.subTest(language=language), override(language):
+                mail.outbox.clear()
+                call_command("workload", mailto="report@example.com")
+                ((_name, content, _type),) = mail.outbox[0].attachments
+                workbook = openpyxl.load_workbook(io.BytesIO(content))
+                self.assertEqual(
+                    [name for name in workbook.sheetnames if len(name) > 31], []
+                )
 
     def test_absences_and_holidays_like_the_planning(self):
         """The workload report spreads absences over their weeks by weekdays
