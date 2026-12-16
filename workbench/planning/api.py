@@ -17,6 +17,7 @@ from workbench.api_keys import OfferStatus, key
 from workbench.awt.models import Absence
 from workbench.offers.models import Offer
 from workbench.planning.forms import (
+    MILESTONE_COLORS,
     ExternalWorkForm,
     MilestoneForm,
     PlannedWorkBatchForm,
@@ -761,6 +762,20 @@ def planning_import(  # noqa: C901
             milestone.phase_starts_on = item.phase_starts_on
         if item.id is None or "estimated_total_hours" in item.model_fields_set:
             milestone.estimated_total_hours = _hours(item.estimated_total_hours)
+        # Like MilestoneForm: the palette, colors of before it stay
+        if item.id is None or "color" in item.model_fields_set:
+            color = item.color.lower()
+            if color in {"", milestone.color.lower()} | dict(MILESTONE_COLORS).keys():
+                milestone.color = color
+            else:
+                errors.append({
+                    "loc": [*loc, "color"],
+                    "msg": _(
+                        "Select a valid choice. %(value)s is not one of the"
+                        " available choices."
+                    )
+                    % {"value": item.color},
+                })
         full_clean(milestone, loc, errors)
         milestones.append(milestone)
         milestone_item_locs.append((milestone, loc))

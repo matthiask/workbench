@@ -26,6 +26,13 @@ class MilestoneIn(InputSchema):
     estimated_total_hours: Number = Field(
         default=0, ge=0, description="Existing milestones keep it if left out."
     )
+    color: str = Field(
+        default="",
+        description="Color of its planned work, one of #e03131 (red), #f76707"
+        " (orange), #fcc419 (yellow), #37b24d (green), #1098ad (cyan), #3b5bdb"
+        " (blue), #7048e8 (violet) and #d6336c (pink); empty for the color of"
+        " the service type. Existing milestones keep it if left out.",
+    )
 
 
 class PlannedWorkIn(InputSchema):

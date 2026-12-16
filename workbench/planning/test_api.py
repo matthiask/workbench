@@ -610,6 +610,61 @@ class PlanningAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 422)
 
+    def test_import_milestone_colors(self):
+        """The context's milestones can be sent back with their color, the
+        import sets colors like the milestone routes"""
+        project = factories.ProjectFactory.create()
+        milestone = factories.MilestoneFactory.create(
+            project=project, date=in_days(30), color="#e03131"
+        )
+        self.client.force_login(project.owned_by)
+        url = f"/api/projects/{project.pk}/planning/import/"
+        context = self.client.get(
+            f"/api/projects/{project.pk}/planning/context/"
+        ).json()
+        response = self.client.post(
+            url,
+            {"milestones": context["milestones"], "planned_work": []},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        response = self.client.post(
+            url,
+            {
+                "milestones": [
+                    {"id": milestone.pk, "title": "Launch", "date": in_days(30)},
+                    {
+                        "key": "new",
+                        "title": "Go",
+                        "date": in_days(40),
+                        "color": "#1098ad",
+                    },
+                ]
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        milestone.refresh_from_db()
+        # Kept when left out
+        self.assertEqual(milestone.color, "#e03131")
+        self.assertEqual(project.milestones.get(title="Go").color, "#1098ad")
+
+        response = self.client.post(
+            url,
+            {
+                "milestones": [
+                    {"key": "x", "title": "X", "date": in_days(40), "color": "#123456"}
+                ]
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"],
+            ["body", "data", "milestones", 0, "color"],
+        )
+
     def test_import_unchanged_user_without_short_name(self):
         """Planned work of users without a short name has a null user in the
         context, sending it back unchanged works but null never sets a user"""
