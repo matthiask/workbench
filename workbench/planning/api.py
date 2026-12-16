@@ -436,10 +436,11 @@ NOT_NULL = {
 }
 
 
-def _apply_hours(pw, values, *, old_hours, loc, errors):
+def _apply_hours(pw, values, *, old_hours, old_weeks, loc, errors):
     """Either the total or the hours per week (the total follows the weeks
     then, ``PlannedWork.planned_hours``). The total as output (the stored or
-    the computed one) sent back with the hours per week is unchanged."""
+    the computed one) sent back with the hours per week, or alone with the
+    same weeks, is unchanged."""
     total = _hours(values["planned_hours"]) if values.get("planned_hours") else None
     if values.get("hours_per_week") is not None:
         pw.hours_per_week = _hours(values["hours_per_week"])
@@ -454,7 +455,8 @@ def _apply_hours(pw, values, *, old_hours, loc, errors):
         if (
             "hours_per_week" in values
             or pw.hours_per_week is None
-            or (total != old_hours)
+            or total != old_hours
+            or pw.weeks != old_weeks
         ):
             pw.planned_hours = total
     elif "hours_per_week" in values and pw.hours_per_week is not None:
@@ -506,7 +508,9 @@ def _apply_planned_work(  # noqa: C901
                 "msg": _("The project is closed."),
             })
         pw.weeks = weeks
-    _apply_hours(pw, values, old_hours=old_hours, loc=loc, errors=errors)
+    _apply_hours(
+        pw, values, old_hours=old_hours, old_weeks=old_weeks, loc=loc, errors=errors
+    )
 
     if "user" in values:
         if pw.pk and values["user"].casefold() in {

@@ -1707,6 +1707,21 @@ class CapacityTest(TestCase):
         work.refresh_from_db()
         self.assertEqual((work.total_hours, work.hours_per_week), (15, None))
 
+        # The total sent with other weeks is the total, also when it's the
+        # old computed one
+        response = self.client.patch(
+            url, {"hours_per_week": 5}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.client.patch(
+            url,
+            {"planned_hours": 15, "weeks": weeks[:1]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        work.refresh_from_db()
+        self.assertEqual((work.total_hours, work.hours_per_week), (15, None))
+
     def test_team_planning_members_who_left(self):
         """The team planning shows the capacity of members who left while
         they have planned work in the range, overbooked after they left"""
