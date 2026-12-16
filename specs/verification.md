@@ -303,7 +303,73 @@ contact of an active site warns (`last-outage-contact`, web, API and `wb`;
 active users (it only hides them from contact selections), the `wb`
 commands listed were tested already under other names.
 
+Round 44 (2026-12-16, money over time, reports and lifecycle, time and
+planning, contacts, hosting and the audit log, the API and `wb`) fixed
+its verified bugs: changing the role of the last outage contact didn't
+warn (`last-outage-contact`, web, API and `wb`), removing an
+organization's central copies from its people didn't refresh their
+search text, moving an employment's start later in the user's admin page
+didn't warn about the gap, the planning import moved milestones before
+work it doesn't list without `work-after-milestone`, `wb` refused codes
+on commands using an object's own route (projects and offers update,
+offers replace, postpone reminders, deals, milestones), deleting an open
+deal didn't warn `counted-on-own`, the key data forecast left out third
+party costs logged after the last invoice (since bd38597f3; now counted
+with the next projection, the projected gross margin report unchanged),
+and the docs (clean-up's paid leave, closing declines the project's open
+deals, paid leave confirmation reset by changing the person). Decided and
+done: creating a deal is activity for closing old projects, closing a
+deal again keeps its notice unless given, people without own email or
+phone fall back to their organization's central ones (outage contacts,
+site API, vCard, XLSX, "missing email"), the break warning only for one's
+own hours, moving an accepted deal off a project warns `counted-on-own`,
+the API and `wb` list the copies of central details removed from people
+(`removed_from_people`). Decided, documented: the date rule of
+`planned=True` (below).
+
+Not asked yet (possible decisions of round 44):
+
+- Logged hours dated before the closing announcement but entered after it
+  don't stop the closing task (`last_activity()` uses `rendered_on`).
+- Reopening a project through the API gives no hint that the deals
+  declined by closing stay declined (the web shows a message).
+- Removing central copies counts as a change by people for
+  `archive_unused_contacts()`, keeping the affected people five more years.
+- The site API outputs `server` as `{id, title}` but accepts only a string
+  (ID or title); accepting the integer ID too would be trivial.
+
+Untested risks of round 44:
+
+- `_is_central()` in `contacts/merge.py` compares the stored phone number
+  without normalizing (`_remove_central_copies()` normalizes): merging may
+  keep copies stored in the old format.
+- `docs/contacts.md` (archiving): anonymization also keeps the last outage
+  contacts of active sites and people in use (`_archive_contacts()`).
+- Adding and changing employments in one submit of the user admin: the
+  overlap validation reads the database, not the other inline forms.
+- The planning changes mail may list someone's own absence change to them
+  when other changes are in the same mail (cosmetic).
+- The budget statistics' "thereof planned" with `planned=True`: costs
+  logged after the last invoice may move from "planned" to "beyond
+  offers" (reasoned, not shown).
+- The project page's projected invoices warnings compare with
+  `project_gross_margin()["invoiced"]`, not `planned=True`.
+- `SiteContactForm` accepts archived people as new site contacts.
+- Other status routes with defaults instead of current values (like the
+  deal's closing notice was), e.g. postponing reminders' optional fields.
+- `ready_to_close()` computes all `_blockers()` to read the deal reasons
+  (cost only).
+
 ## Decided
+
+### Round 44 (2026-12-16)
+
+- Projected invoices (`planned=True`): third party costs dated
+  (`rendered_on`) up to the project's last invoice of any type count
+  against past projections, also when logged later or when the last
+  invoice (a down payment, a credit) doesn't pass them on; documented.
+- Left alone: changing an employment's user in the admin warns about the
+  planned work of the new user only.
 
 ### Untested risks of round 43 (2026-12-14)
 
