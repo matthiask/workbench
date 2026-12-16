@@ -102,9 +102,9 @@ are exactly two weeks.
      2026-12-04; offers still valid, i.e. `valid_until` today or later,
      too, decided 2026-12-09, also sent offers being revised, i.e. in
      preparation with an `offered_on` date, decided in round 30),
-   - open deals linked to these offers whose offers are now all declined or
-     discarded (and which link no other open project directly, decided
-     2026-12-04) are declined too, closed on the same day, with the automatic
+   - the open deals of the project are declined too (`deals_settled_by()`;
+     deals belong to one project since December 2026,
+     `specs/deals-projects.md`), closed on the same day, with the automatic
      closing type (see Data),
    - planned work: nothing to delete (future work blocks closing), past
      work stays,
@@ -201,8 +201,8 @@ They're closed after the same waiting period.
   no mail without content, no second announcement while current, work not
   invoiced valued with `HOURS_FOR_INVOICING`, the heads-up from CHF 500.
 - Closing: only after 14 days, not after activity in between,
-  offers settled (in preparation and OFFERED), deals declined only when all
-  their offers are declined or discarded, listed in the owner's mail and the
+  offers settled (in preparation and OFFERED), the project's open deals
+  declined, listed in the owner's mail and the
   PRODUCTIVITY digest.
 - The fairy task runs on Mondays only; a second run on the same day
   announces and closes nothing more (it mails again, like the other Monday

@@ -125,8 +125,11 @@ freeze date.
 invoice total excl. tax minus third party costs. The projected gross margin
 not yet invoiced of a project (`workbench/reporting/key_data.py:projected_gross_margin`)
 is Σ projections − invoiced gross margin, if positive; third party costs
-logged after the last invoice don't lower the invoiced gross margin here,
-they're invoiced with the next invoice (`planned=True`). Invoices dated in the
+dated (`rendered_on`) after the project's last invoice of any type (down
+payments and credits too) don't lower the invoiced gross margin here,
+they're invoiced with the next invoice (`planned=True`); costs dated
+earlier but logged later count against past projections (decided, round
+44). Invoices dated in the
 future (after today, in the cash data after the cutoff date) aren't invoiced
 yet: their projections stay planned. It is put on the
 projections newest first, each at most its own amount, i.e. invoiced gross
@@ -1043,7 +1046,7 @@ Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 
 Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. Mondays, active users with recommendations get them by mail (`send_cleanup_mails()`, fairy tasks), without the old projects, which have their own mail; the people with BOOKKEEPING (else the admins) also get those of inactive users. A failing mail doesn't stop the others (the task fails afterwards). `workbench/cleanup.py`
 Answers: what to settle next, with the action settling it.
 
-Sections need the feature of the viewer and of the user (CONTROLLING unless noted: provisional planned work PLANNING, deals DEALS, unconfirmed paid leave PERSONNEL_ADMINISTRATION and not for everyone, ready to close and old projects none); projects of people who left go to "inactive users". In this order:
+Sections need the feature of the viewer and of the user (CONTROLLING unless noted: provisional planned work PLANNING, deals DEALS, unconfirmed paid leave PERSONNEL_ADMINISTRATION and not for people who left, ready to close and old projects none); projects of people who left go to "inactive users". In this order:
 
 | Section | Computation |
 |---|---|
