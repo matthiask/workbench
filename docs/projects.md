@@ -63,7 +63,9 @@ project's form ("today" fills it in). Closing:
 - warns about down payments which haven't been applied to an invoice
   (unless they're the only invoices, i.e. prepayments), about invoices
   still in preparation and about projected invoices not invoiced yet
-  (closed projects leave the planned invoicing).
+  (closed projects leave the planned invoicing), and about hours, costs
+  and invoices dated after a closing date in the past (the project
+  leaves the accruals and the budget statistics from that date on).
 
 Closed projects get no new offers, and their offers can't be put back
 into preparation, offered again or turned into service groups (nothing

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:55+0100\n"
+"POT-Creation-Date: 2026-12-16 20:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -338,6 +338,14 @@ msgstr "Token"
 msgid "specialist field"
 msgstr "Fachbereich"
 
+#: workbench/accounts/models.py workbench/contacts/models.py
+msgid "portrait URL"
+msgstr "Porträt-URL"
+
+#: workbench/accounts/models.py
+msgid "Public image URL used in transactional mails (e.g. newsletter onboarding) when this user is the primary contact."
+msgstr "Öffentliche Bild-URL für Transaktions-E-Mails (z.B. das Newsletter-Onboarding), wenn diese:r Mitarbeiter:in die Hauptkontaktperson ist."
+
 #: workbench/accounts/models.py
 #: workbench/templates/accounts/anonymization_notice.html
 #: workbench/templates/accounts/anonymization_notice.txt
@@ -426,13 +434,14 @@ msgstr "Team"
 msgid "teams"
 msgstr "Teams"
 
-#: workbench/accounts/models.py workbench/deals/models.py
-#: workbench/expenses/models.py workbench/expenses/views.py
-#: workbench/invoices/models.py workbench/logbook/models.py
-#: workbench/notes/models.py workbench/offers/models.py
-#: workbench/planning/models.py workbench/projects/models.py
-#: workbench/reporting/models.py workbench/services/models.py
-#: workbench/templates/accounts/api_tokens.html workbench/timer/models.py
+#: workbench/accounts/models.py workbench/contacts/models.py
+#: workbench/deals/models.py workbench/expenses/models.py
+#: workbench/expenses/views.py workbench/invoices/models.py
+#: workbench/logbook/models.py workbench/notes/models.py
+#: workbench/offers/models.py workbench/planning/models.py
+#: workbench/projects/models.py workbench/reporting/models.py
+#: workbench/services/models.py workbench/templates/accounts/api_tokens.html
+#: workbench/timer/models.py
 msgid "created at"
 msgstr "Erstellt um"
 
@@ -1988,6 +1997,54 @@ msgstr "Postadresse"
 msgid "postal addresses"
 msgstr "Postadressen"
 
+#: workbench/contacts/models.py
+msgid "salutation"
+msgstr "Begrüssung"
+
+#: workbench/contacts/models.py
+msgid "primary contact name"
+msgstr "Name der Hauptkontaktperson"
+
+#: workbench/contacts/models.py
+msgid "primary contact email"
+msgstr "E-Mail der Hauptkontaktperson"
+
+#: workbench/contacts/models.py
+msgid "greeting message"
+msgstr "Grussbotschaft"
+
+#: workbench/contacts/models.py
+msgid "Basecamp to-do ID"
+msgstr "Basecamp-To-Do-ID"
+
+#: workbench/contacts/models.py
+msgid "send approved"
+msgstr "Versand freigegeben"
+
+#: workbench/contacts/models.py
+msgid "approved at"
+msgstr "Freigegeben um"
+
+#: workbench/contacts/models.py
+msgid "email sent"
+msgstr "E-Mail versendet"
+
+#: workbench/contacts/models.py
+msgid "sent at"
+msgstr "Versendet um"
+
+#: workbench/contacts/models.py
+msgid "skipped reason"
+msgstr "Grund fürs Überspringen"
+
+#: workbench/contacts/models.py
+msgid "newsletter outreach"
+msgstr "Newsletter-Outreach"
+
+#: workbench/contacts/models.py
+msgid "newsletter outreaches"
+msgstr "Newsletter-Outreaches"
+
 #: workbench/contacts/urls.py
 #, python-format
 msgid "Change a postal address of %(instance)s"
@@ -2085,8 +2142,7 @@ msgid "NO DATE YET"
 msgstr "NOCH KEIN DATUM"
 
 #: workbench/credit_control/forms.py workbench/invoices/models.py
-#: workbench/logbook/models.py workbench/projects/charts.py
-#: workbench/services/models.py
+#: workbench/logbook/models.py workbench/services/models.py
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/invoices/unsent_projected_invoices_mail.html
@@ -2358,13 +2414,13 @@ msgstr "Dieses Geschäft ist schon geschlossen. Ich gehe davon aus, dass Du weis
 
 #: workbench/deals/forms.py
 #, python-format
-msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this open deal: they enter their months, also past ones."
-msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses offene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this accepted deal: they enter their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses gewonnene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 #, python-format
-msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this accepted deal: they enter their months, also past ones."
-msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses gewonnene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this open deal: they enter their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses offene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
 
 #: workbench/deals/forms.py
 #, python-format
@@ -4737,6 +4793,11 @@ msgid "The period may cover at most ten years."
 msgstr "Der Zeitraum darf höchstens zehn Jahre umfassen."
 
 #: workbench/planning/api.py workbench/planning/forms.py
+#: workbench/templates/planning/plannedwork_form.html
+msgid "Enter either total hours or hours per week."
+msgstr "Gib entweder die Stunden insgesamt oder die Stunden pro Woche ein."
+
+#: workbench/planning/api.py workbench/planning/forms.py
 msgid "The selected offer is declined."
 msgstr "Die ausgewählte Offerte ist abgelehnt."
 
@@ -4764,6 +4825,11 @@ msgstr "Der Meilenstein %r ist doppelt aufgeführt."
 #, python-format
 msgid "Duplicate milestone key %r."
 msgstr "Doppelter Meilenstein-Schlüssel %r."
+
+#: workbench/planning/api.py
+#, python-format
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr ""
 
 #: workbench/planning/api.py
 #, python-format
@@ -4850,6 +4916,14 @@ msgstr "Die folgenden Arbeiten sind geplant nach dem neuen Meilenstein-Datum: %(
 #, python-format
 msgid "The following work has weeks before this week, they are reassigned too: %(work)s"
 msgstr "Die folgenden Arbeiten haben Wochen vor dieser Woche, sie werden auch zugewiesen: %(work)s"
+
+#: workbench/planning/forms.py workbench/tools/xlsx.py
+msgid "Total hours"
+msgstr "Stunden insgesamt"
+
+#: workbench/planning/forms.py
+msgid "Hours per week"
+msgstr "Stunden pro Woche"
 
 #: workbench/planning/forms.py workbench/planning/models.py
 #: workbench/templates/planning/planning_import.html
@@ -4952,6 +5026,15 @@ msgstr "%(user)s hat in den Wochen vom %(weeks)s kein Anstellungsverhältnis."
 msgid "Weeks more than two years ahead aren't allowed: %s."
 msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 
+#: workbench/planning/models.py workbench/reporting/squeeze.py
+#: workbench/tools/xlsx.py
+msgid "total hours"
+msgstr "Stunden insgesamt"
+
+#: workbench/planning/models.py
+msgid "hours per week"
+msgstr "Stunden pro Woche"
+
 #: workbench/planning/models.py
 #: workbench/templates/planning/planning_import.html
 msgid "is provisional"
@@ -4982,6 +5065,11 @@ msgstr "Erstellt"
 #: workbench/planning/updates.py
 msgid "Updated"
 msgstr "Bearbeitet"
+
+#: workbench/planning/updates.py
+#, python-format
+msgid "%sh per week"
+msgstr "%sh pro Woche"
 
 #: workbench/planning/urls.py
 msgid "Select project for the milestone"
@@ -5332,6 +5420,11 @@ msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: 
 #, python-format
 msgid "Offers have been sent or deals created after %(closed_on)s, closing declines them on that date: %(objects)s. Are you sure?"
 msgstr "Offerten wurden nach dem %(closed_on)s versandt oder Geschäfte erstellt, das Schliessen lehnt sie an diesem Datum ab: %(objects)s. Bist Du sicher?"
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Hours, costs or invoices are dated after %(closed_on)s, the latest on %(latest)s. Closed on that date, the project leaves the accruals and the budget statistics from then on. Are you sure?"
+msgstr "Stunden, Kosten oder Rechnungen sind nach dem %(closed_on)s datiert, die letzten am %(latest)s. An diesem Datum geschlossen, fällt das Projekt ab dann aus den Abgrenzungen und der Projekt-Budgetstatistik. Bist Du sicher?"
 
 #: workbench/projects/forms.py
 #, python-format
@@ -5907,10 +6000,6 @@ msgstr "interne Stunden"
 #: workbench/reporting/squeeze.py
 msgid "external hours"
 msgstr "externe Stunden"
-
-#: workbench/reporting/squeeze.py workbench/tools/xlsx.py
-msgid "total hours"
-msgstr "Stunden insgesamt"
 
 #: workbench/reporting/squeeze.py
 msgid "invoiced per external hour"
@@ -8886,28 +8975,6 @@ msgstr "Nach Leistung und Monat"
 msgid "By user and month"
 msgstr "Nach Mitarbeiter:in und Monat"
 
-#: workbench/tools/xlsx.py
-msgid "Total hours"
-msgstr "Stunden insgesamt"
-
-#: workbench/planning/forms.py
-msgid "Hours per week"
-msgstr "Stunden pro Woche"
-
-#: workbench/planning/models.py
-msgid "hours per week"
-msgstr "Stunden pro Woche"
-
-#: workbench/planning/updates.py
-#, python-format
-msgid "%sh per week"
-msgstr "%sh pro Woche"
-
-#: workbench/planning/forms.py
-#: workbench/templates/planning/plannedwork_form.html
-msgid "Enter either total hours or hours per week."
-msgstr "Gib entweder die Stunden insgesamt oder die Stunden pro Woche ein."
-
 #: workbench/views.py
 msgid "Search query missing."
 msgstr "Suchanfrage fehlt."
@@ -8916,62 +8983,6 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
-
-#: workbench/accounts/models.py workbench/contacts/models.py
-msgid "portrait URL"
-msgstr "Porträt-URL"
-
-#: workbench/accounts/models.py
-msgid "Public image URL used in transactional mails (e.g. newsletter onboarding) when this user is the primary contact."
-msgstr "Öffentliche Bild-URL für Transaktions-E-Mails (z.B. das Newsletter-Onboarding), wenn diese:r Mitarbeiter:in die Hauptkontaktperson ist."
-
-#: workbench/contacts/models.py
-msgid "newsletter outreach"
-msgstr "Newsletter-Outreach"
-
-#: workbench/contacts/models.py
-msgid "newsletter outreaches"
-msgstr "Newsletter-Outreaches"
-
-#: workbench/contacts/models.py
-msgid "salutation"
-msgstr "Begrüssung"
-
-#: workbench/contacts/models.py
-msgid "primary contact name"
-msgstr "Name der Hauptkontaktperson"
-
-#: workbench/contacts/models.py
-msgid "primary contact email"
-msgstr "E-Mail der Hauptkontaktperson"
-
-#: workbench/contacts/models.py
-msgid "greeting message"
-msgstr "Grussbotschaft"
-
-#: workbench/contacts/models.py
-msgid "Basecamp to-do ID"
-msgstr "Basecamp-To-Do-ID"
-
-#: workbench/contacts/models.py
-msgid "send approved"
-msgstr "Versand freigegeben"
-
-#: workbench/contacts/models.py
-msgid "approved at"
-msgstr "Freigegeben um"
-
-#: workbench/contacts/models.py
-msgid "email sent"
-msgstr "E-Mail versendet"
-
-#: workbench/contacts/models.py
-msgid "sent at"
-msgstr "Versendet um"
-
-#: workbench/contacts/models.py
-msgid "skipped reason"
-msgstr "Grund fürs Überspringen"
 
 #~ msgid "Worked hours"
 #~ msgstr "Gearbeitete Stunden"

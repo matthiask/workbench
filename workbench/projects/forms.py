@@ -658,6 +658,45 @@ class ProjectForm(ModelForm):
                 },
                 code="closed-before-offered",
             )
+        from workbench.logbook.models import LoggedCost, LoggedHours
+
+        if latest := max(
+            filter(
+                None,
+                [
+                    LoggedHours.objects
+                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
+                    .order_by("-rendered_on")
+                    .values_list("rendered_on", flat=True)
+                    .first(),
+                    LoggedCost.objects
+                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
+                    .order_by("-rendered_on")
+                    .values_list("rendered_on", flat=True)
+                    .first(),
+                    self.instance.invoices
+                    .exclude(status=Invoice.CANCELED)
+                    .filter(invoiced_on__gt=closed_on)
+                    .order_by("-invoiced_on")
+                    .values_list("invoiced_on", flat=True)
+                    .first(),
+                ],
+            ),
+            default=None,
+        ):
+            self.add_warning(
+                _(
+                    "Hours, costs or invoices are dated after %(closed_on)s, the"
+                    " latest on %(latest)s. Closed on that date, the project"
+                    " leaves the accruals and the budget statistics from then"
+                    " on. Are you sure?"
+                )
+                % {
+                    "closed_on": local_date_format(closed_on),
+                    "latest": local_date_format(latest),
+                },
+                code="activity-after-closing",
+            )
         if offered := [offer for offer in settled if offer.status == offer.OFFERED]:
             self.add_warning(
                 _(

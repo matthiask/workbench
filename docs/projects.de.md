@@ -71,7 +71,9 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
   (ausser sie sind die einzigen Rechnungen, also Vorauszahlungen), vor
   Rechnungen, die noch in Vorbereitung sind, und vor geplanten Rechnungen,
   die noch nicht verrechnet wurden (geschlossene Projekte fallen aus der
-  Rechnungsplanung).
+  Rechnungsplanung), und vor Stunden, Kosten und Rechnungen, die nach einem
+  Schliessungsdatum in der Vergangenheit datiert sind (das Projekt fällt ab
+  diesem Datum aus den Abgrenzungen und der Projekt-Budgetstatistik).
 
 Geschlossene Projekte erhalten keine neuen Offerten, und ihre Offerten
 können nicht zurück in Vorbereitung, wieder offeriert oder zu

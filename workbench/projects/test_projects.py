@@ -1665,6 +1665,32 @@ class ProjectsTest(TestCase):
         self.assertContains(response, offer.code)
         self.assertContains(response, deal.code)
 
+    def test_closing_before_logged_or_invoiced(self):
+        """Closing a project before hours, costs or invoices are dated warns:
+        it leaves the accruals and budget statistics from that date on"""
+        project = factories.ProjectFactory.create()
+        factories.LoggedHoursFactory.create(
+            service=factories.ServiceFactory.create(project=project),
+            rendered_on=in_days(-10),
+        )
+        self.client.force_login(project.owned_by)
+        data = {
+            "customer": project.customer_id,
+            "contact": project.contact_id,
+            "title": project.title,
+            "owned_by": project.owned_by_id,
+            "type": project.type,
+            "closed_on": in_days(-60).isoformat(),
+        }
+        response = self.client.post(project.urls["update"], data)
+        self.assertIn("activity-after-closing", response.context["form"].warnings)
+        self.assertContains(response, local_date_format(in_days(-10)))
+
+        response = self.client.post(
+            project.urls["update"], data | {"closed_on": in_days(-5).isoformat()}
+        )
+        self.assertRedirects(response, project.urls["detail"])
+
     def test_reopening_points_to_declined_deals(self):
         """Reopening a project says which deals closing it declined, they
         stay declined"""
