@@ -327,16 +327,13 @@ the API and `wb` list the copies of central details removed from people
 (`removed_from_people`). Decided, documented: the date rule of
 `planned=True` (below).
 
-Not asked yet (possible decisions of round 44):
-
-- Logged hours dated before the closing announcement but entered after it
-  don't stop the closing task (`last_activity()` uses `rendered_on`).
-- Reopening a project through the API gives no hint that the deals
-  declined by closing stay declined (the web shows a message).
-- Removing central copies counts as a change by people for
-  `archive_unused_contacts()`, keeping the affected people five more years.
-- The site API outputs `server` as `{id, title}` but accepts only a string
-  (ID or title); accepting the integer ID too would be trivial.
+The open decisions of round 44 are done (2026-12-16): hours and costs
+entered after their date are activity for closing old projects (forgotten
+work), reopening a project through the API and `wb` lists the deals
+closing declined (`deals_staying_declined`), the site API accepts the
+server's ID as a number. Left alone: removing central copies counts as a
+change by people for `archive_unused_contacts()` (consistent, a one-off
+per organization).
 
 The untested risks of round 44 have been tested (2026-12-16): fixed were
 merging people keeping copies of the central phone number stored before
