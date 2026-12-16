@@ -22,7 +22,7 @@ An open project is to be closed when all of these hold:
 - Nothing happened for **120 days**: the latest of
   - logged hours and costs (`rendered_on`, and `created_at` for
     forgotten work entered later, since 2026-12-16),
-  - invoices (`invoiced_on`, all types and states),
+  - invoices (`invoiced_on`, all types and states except cancelled),
   - offers (`offered_on`, else `created_at`; accepted offers'
     `closed_on`),
   - deals (`created_at`, accepted deals' `closed_on`; a deal created
