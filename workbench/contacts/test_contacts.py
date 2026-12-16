@@ -1291,6 +1291,8 @@ class ContactsTest(TestCase):
         duplicate.emailaddresses.create(email="invoices@example.com")
         duplicate.emailaddresses.create(email="hans@example.com")
         duplicate.phonenumbers.create(phone_number="+41441234567")
+        # Also numbers stored before they were normalized
+        duplicate.phonenumbers.create(phone_number="044 123 45 67")
         merge_people(duplicate=duplicate, keep=keep)
         self.assertEqual(
             [e.email for e in keep.emailaddresses.all()], ["hans@example.com"]
