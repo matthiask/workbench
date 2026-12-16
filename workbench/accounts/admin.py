@@ -3,6 +3,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+from django.forms.models import BaseInlineFormSet
 from django.utils.translation import gettext_lazy as _
 
 from workbench.accounts.features import FEATURES, LABELS, F
@@ -66,8 +68,31 @@ class UserChangeForm(forms.ModelForm):
         widgets = {"_features": FeaturesWidget}
 
 
+class EmploymentFormSet(BaseInlineFormSet):
+    def full_clean(self):
+        """The overlap check sees the starts entered in the same save, e.g.
+        when the end of an employment and the start of the next one move"""
+        starts = {}
+        for form in self.forms:
+            if not form.instance.pk:
+                continue
+            if self.can_delete and form.fields["DELETE"].clean(form["DELETE"].data):
+                starts[form.instance.pk] = None
+                continue
+            try:
+                starts[form.instance.pk] = form.fields["date_from"].clean(
+                    form["date_from"].data
+                )
+            except ValidationError:
+                starts[form.instance.pk] = form.instance.date_from
+        for form in self.forms:
+            form.instance.posted_starts = starts
+        super().full_clean()
+
+
 class EmploymentInline(admin.TabularInline):
     model = Employment
+    formset = EmploymentFormSet
     extra = 0
 
 

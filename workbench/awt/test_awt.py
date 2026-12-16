@@ -2266,6 +2266,67 @@ class AbsenceChangesByOthersTest(TestCase):
             ],
         )
 
+    def test_moving_boundary_in_user_admin_at_once(self):
+        """The end of an employment and the start of the next one move later
+        in one submit of the user's page, the overlap check sees both"""
+        user = factories.UserFactory.create()
+        first = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), date_until=dt.date(2025, 12, 31)
+        )
+        second = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 1, 1), percentage=50
+        )
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        response = self.client.get(url)
+        data = {
+            key: value
+            for key, value in response.context["adminform"].form.initial.items()
+            if value is not None and not isinstance(value, (list, tuple))
+        }
+        prefixes = {}
+        for inline in response.context["inline_admin_formsets"]:
+            formset = inline.formset
+            data[f"{formset.prefix}-TOTAL_FORMS"] = formset.total_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+            for form in formset.initial_forms:
+                for name in form.fields:
+                    if (value := form[name].value()) is not None:
+                        data[form.add_prefix(name)] = value
+                if formset.model is Employment:
+                    prefixes[form.instance] = form.add_prefix
+
+        response = self.client.post(
+            url,
+            data
+            | {
+                prefixes[first]("date_until"): "2026-02-28",
+                prefixes[second]("date_from"): "2026-03-01",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            [
+                (e.date_from, e.date_until)
+                for e in user.employments.order_by("date_from")
+            ],
+            [
+                (dt.date(2020, 1, 1), dt.date(2026, 2, 28)),
+                (dt.date(2026, 3, 1), dt.date.max),
+            ],
+        )
+
+        # Still refused when the next one doesn't move along
+        response = self.client.post(
+            url,
+            data
+            | {
+                prefixes[first]("date_until"): "2026-04-30",
+                prefixes[second]("date_from"): "2026-03-01",
+            },
+        )
+        self.assertContains(response, "overlaps the one starting on 01.03.2026")
+
     def test_moving_employments_in_user_admin_warns_about_gaps(self):
         """Moving the start of an employment later in the user's page warns
         like the employment's page"""

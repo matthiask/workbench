@@ -137,6 +137,31 @@ class Employment(Model):
 
     save.alters_data = True
 
+    # Starts of the user's employments entered in the same save, by their
+    # ID (None: deleted), set by the user admin's formset
+    posted_starts = None
+
+    def _later_start_overlapping(self):
+        """The start of a later employment before this one ends, with the
+        starts entered in the same save instead of the stored ones"""
+        posted = {
+            pk: start
+            for pk, start in (self.posted_starts or {}).items()
+            if pk != self.pk
+        }
+        starts = [
+            *Employment.objects
+            .filter(user=self.user_id)
+            .exclude(pk=self.pk)
+            .exclude(pk__in=posted)
+            .values_list("date_from", flat=True),
+            *filter(None, posted.values()),
+        ]
+        return min(
+            (start for start in starts if self.date_from < start <= self.date_until),
+            default=None,
+        )
+
     def clean_fields(self, exclude):
         super().clean_fields(exclude)
         errors = {}
@@ -157,21 +182,12 @@ class Employment(Model):
             self.user_id
             and self.date_from
             and self.date_until
-            and (
-                later := Employment.objects
-                .filter(
-                    user=self.user_id,
-                    date_from__gt=self.date_from,
-                    date_from__lte=self.date_until,
-                )
-                .exclude(pk=self.pk)
-                .first()
-            )
+            and (later := self._later_start_overlapping())
         ):
             errors["date_until"] = _(
                 "This employment overlaps the one starting on %(date)s, change"
                 " that one first."
-            ) % {"date": local_date_format(later.date_from)}
+            ) % {"date": local_date_format(later)}
         raise_if_errors(errors, exclude)
 
 
