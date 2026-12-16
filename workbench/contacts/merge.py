@@ -242,9 +242,16 @@ def merge_people(*, duplicate, keep):
         for group in duplicate.groups.all():
             keep.add_to_group(group)
 
-        # One newsletter outreach per address (only one mail is sent)
+        # One newsletter outreach per address (only one mail is sent), the
+        # one which has been sent wins
+        keep.newsletter_outreaches.filter(
+            email_sent=False,
+            email__in=duplicate.newsletter_outreaches.filter(email_sent=True).values(
+                "email"
+            ),
+        ).delete()
         duplicate.newsletter_outreaches.filter(
-            email__in=keep.newsletter_outreaches.values("email")
+            email_sent=False, email__in=keep.newsletter_outreaches.values("email")
         ).delete()
 
         # Site contacts are unique per site, person and role

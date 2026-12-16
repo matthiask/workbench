@@ -159,6 +159,31 @@ class CreateOutreachTest(TestCase):
             [("hans@example.com", 1), ("other@example.com", 3)],
         )
 
+    def test_merging_keeps_sent(self):
+        """Merging keeps the outreach which has been sent, whichever person
+        it belonged to (only one mail is sent)"""
+        user = factories.UserFactory.create()
+        keep = _person_with_email(primary_contact=user)
+        duplicate = _person_with_email(
+            primary_contact=user, organization=keep.organization
+        )
+        for person, todo_id, sent in [(keep, 1, False), (duplicate, 2, True)]:
+            NewsletterOutreach.objects.create(
+                person=person,
+                email="hans@example.com",
+                given_name="Hans",
+                family_name="Muster",
+                primary_contact=user,
+                basecamp_todo_id=todo_id,
+                send_approved=True,
+                email_sent=sent,
+            )
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(
+            list(keep.newsletter_outreaches.values_list("basecamp_todo_id", flat=True)),
+            [2],
+        )
+
     def test_upload_contacts_uses_outreach_when_enabled(self):
         _person_with_email()
         with mock.patch(
