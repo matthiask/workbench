@@ -261,3 +261,67 @@ class FreezingTest(TestCase):
         self.assertContains(response, "Cannot create an invoice with a date of")
         invoice.refresh_from_db()
         self.assertEqual(invoice.invoiced_on, in_days(-10))
+
+    def test_freezed_paid_or_archived_invoice_update(self):
+        """Paid frozen invoices keep their status, closing date and payment
+        notice (the API refuses changing them), only the subset of fields
+        changes; archived invoices are frozen whatever their date"""
+        FreezeDate.objects.create(up_to=dt.date(2024, 12, 31))
+        paid = factories.InvoiceFactory.create(
+            invoiced_on=dt.date(2024, 12, 15),
+            due_on=dt.date(2025, 1, 1),
+            status=Invoice.PAID,
+            closed_on=dt.date(2024, 12, 20),
+            payment_notice="Paid",
+            postal_address="A\nB\nC",
+        )
+        self.client.force_login(paid.owned_by)
+        response = self.client.post(
+            paid.urls["update"],
+            invoice_to_dict(paid)
+            | {
+                "title": "New title",
+                "status": Invoice.SENT,
+                "closed_on": "",
+                "payment_notice": "",
+                "subtotal": "999",
+                WarningsForm.ignore_warnings_id: "maybe-unintentional-invoice-change",
+            },
+        )
+        self.assertRedirects(response, paid.urls["detail"])
+        paid.refresh_from_db()
+        self.assertEqual(
+            (
+                paid.title,
+                paid.status,
+                paid.closed_on,
+                paid.payment_notice,
+                paid.subtotal,
+            ),
+            ("New title", Invoice.PAID, dt.date(2024, 12, 20), "Paid", 0),
+        )
+        response = self.client.patch(
+            f"/api/invoices/{paid.pk}/",
+            {"status": "sent"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        paid.refresh_from_db()
+        self.assertEqual(paid.status, Invoice.PAID)
+
+        archived = factories.InvoiceFactory.create(
+            invoiced_on=in_days(-5),
+            due_on=in_days(25),
+            status=Invoice.SENT,
+            postal_address="A\nB\nC",
+        )
+        Invoice.objects.filter(pk=archived.pk).update(
+            archived_at=dt.datetime.now(dt.UTC)
+        )
+        archived.refresh_from_db()
+        self.assertTrue(archived.is_freezed)
+        response = self.client.get(archived.urls["update"])
+        self.assertContains(
+            response,
+            "This invoice is freezed, only a small subset of fields are editable.",
+        )
