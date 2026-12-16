@@ -404,7 +404,8 @@ class ImportResult(Schema):
 
 
 def _hours(value):
-    return Decimal(str(value)).quantize(Decimal("0.1"))
+    """Not rounded: more decimal places are refused by the validation"""
+    return Decimal(str(value))
 
 
 def _lookups(project):
@@ -631,11 +632,23 @@ def _apply_planned_work(  # noqa: C901
             "code": "weeks-after-milestone",
         })
 
+    clean_errors = []
     full_clean(
         pw,
         loc,
-        errors,
+        clean_errors,
         exclude=["user", "service_type", "offer", "milestone", "created_by"],
+    )
+    # The API calls the total planned_hours
+    errors.extend(
+        error
+        | {
+            "loc": [
+                "planned_hours" if part == "total_hours" else part
+                for part in error["loc"]
+            ]
+        }
+        for error in clean_errors
     )
 
 

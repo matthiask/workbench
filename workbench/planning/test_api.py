@@ -177,7 +177,7 @@ class PlanningAPITest(TestCase):
                         (start + dt.timedelta(days=2)).isoformat(),
                         start.isoformat(),
                     ],
-                    "planned_hours": 12.25,
+                    "planned_hours": 12.2,
                 },
                 {
                     "title": "Production",
@@ -764,6 +764,55 @@ class PlanningAPITest(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 422, response.content)
+
+    def test_more_decimal_places(self):
+        """Hours with more than one decimal place are refused like in offers,
+        not rounded"""
+        project = factories.ProjectFactory.create()
+        factories.service_types()
+        work = factories.PlannedWorkFactory.create(project=project, weeks=[monday()])
+        self.client.force_login(project.owned_by)
+        new = {
+            "title": "Concept",
+            "user": project.owned_by._short_name,
+            "service_type": "consulting",
+            "weeks": [monday().isoformat()],
+        }
+        milestone = {"key": "m", "title": "Go-Live", "date": in_days(60).isoformat()}
+        for method, url, data, field in [
+            (
+                "post",
+                f"/api/projects/{project.pk}/planning/import/",
+                {"planned_work": [new | {"planned_hours": "2.25"}]},
+                "planned_hours",
+            ),
+            (
+                "post",
+                f"/api/projects/{project.pk}/planning/import/",
+                {"milestones": [milestone | {"estimated_total_hours": "2.25"}]},
+                "estimated_total_hours",
+            ),
+            (
+                "post",
+                f"/api/projects/{project.pk}/planning/work/",
+                new | {"hours_per_week": "2.25"},
+                "hours_per_week",
+            ),
+            (
+                "patch",
+                f"/api/planning/work/{work.pk}/",
+                {"planned_hours": "2.25"},
+                "planned_hours",
+            ),
+        ]:
+            with self.subTest(url=url, data=data):
+                response = getattr(self.client, method)(
+                    url, data, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(response.json()["detail"][0]["loc"][-1], field)
+        work.refresh_from_db()
+        self.assertEqual(work.total_hours, 20)
 
     def test_weekly_hours_round_trip(self):
         """An unchanged total keeps weekly hours, an explicit new total replaces them."""
