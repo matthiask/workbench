@@ -400,9 +400,11 @@ class HostingAPITest(TestCase):
         person = factories.PersonFactory.create()
         contact = site.contacts.create(person=person, role="outage")
         url = f"/api/hosting/sites/www.example.com/contacts/{contact.pk}/"
+        # Changing the last contact for outages is a warning
+        url_ignore = url + "?ignore_warnings=last-outage-contact"
 
         response = self.client.patch(
-            url + "?dry_run=1", {"role": "it"}, content_type="application/json"
+            url_ignore + "&dry_run=1", {"role": "it"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["contacts"][0]["role"], "it")
@@ -410,7 +412,7 @@ class HostingAPITest(TestCase):
         self.assertEqual(contact.role, "outage")
 
         response = self.client.patch(
-            url, {"role": "it"}, content_type="application/json"
+            url_ignore, {"role": "it"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200, response.content)
         [data] = response.json()["contacts"]

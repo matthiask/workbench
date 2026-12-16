@@ -137,7 +137,7 @@ ones.
   recurring invoices warns, so does moving it to another customer (the invoices
   keep billing the old one), archiving a server with active sites,
   unarchiving a site on an archived server and removing the last contact
-  for outages of an active site.
+  for outages of an active site or changing its role.
   A title which another site has already is a
   warning: unarchive the site instead if it runs again.
 
@@ -158,4 +158,3 @@ required before sending.
 
 Open Make Zwischenstation rows (not yet sent) can be imported with
 `import_make_newsletter_outreach`.
-

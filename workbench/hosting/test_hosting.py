@@ -525,6 +525,41 @@ class ViewsTest(TestCase):
         response = self.client.post(url, headers=MODAL)
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    def test_changing_last_outage_contact_warns(self):
+        """Changing the role of the last active contact for outages of an
+        active site warns like removing it; in the web and the API"""
+        site = factories.SiteFactory.create()
+        person = factories.PersonFactory.create()
+        contact = SiteContact.objects.create(
+            site=site, person=person, role=SiteContact.OUTAGE
+        )
+        self.client.force_login(site.owned_by)
+
+        response = self.client.post(
+            contact.urls["update"],
+            {"modal-person": person.pk, "modal-role": SiteContact.IT},
+            headers=MODAL,
+        )
+        self.assertContains(response, 'value="last-outage-contact"')
+
+        api = f"/api/hosting/sites/{site.pk}/contacts/{contact.pk}/"
+        response = self.client.patch(
+            api, {"role": "it"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"][0]["code"], "last-outage-contact")
+        contact.refresh_from_db()
+        self.assertEqual(contact.role, SiteContact.OUTAGE)
+
+        response = self.client.patch(
+            f"{api}?ignore_warnings=last-outage-contact",
+            {"role": "it"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        contact.refresh_from_db()
+        self.assertEqual(contact.role, SiteContact.IT)
+
     def test_archiving_servers_with_active_sites_warns(self):
         """Archiving a server with active sites warns"""
         site = factories.SiteFactory.create()

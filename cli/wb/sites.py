@@ -356,8 +356,8 @@ def add_contact(site, person, role, dry_run, as_json):
     help="outage: outages and maintenance, it: IT matters like DNS records.",
 )
 @click.option("--person", type=int, help="Person ID.")
-@change_options(warnings=False)
-def update_contact(site, contact, role, person, dry_run, as_json):
+@change_options()
+def update_contact(site, contact, role, person, ignore_warnings, dry_run, as_json):
     """Change the role (or the person) of a contact (contact ID, see `wb sites
     show`) of the site (ID or title)"""
     data = {
@@ -371,7 +371,7 @@ def update_contact(site, contact, role, person, dry_run, as_json):
         "PATCH",
         _site_path(site) + f"contacts/{contact}/",
         json=data,
-        params=change_params(dry_run),
+        params=change_params(dry_run, ignore_warnings),
     )
     if as_json:
         echo_json(data)

@@ -624,10 +624,12 @@ def site_contact_update(
     contact_id: int,
     data: SiteContactPatch,
     *,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
     dry_run: DryRun = False,
 ):
     """Change the role (or the person) of a site contact (`contact_id` in the
-    site's contacts) like in the web interface"""
+    site's contacts) like in the web interface; changing the last active
+    contact for outages of an active site warns (`last-outage-contact`)"""
     site = _site(site_id)
     contact = get_object_or_404(site.contacts.all(), pk=contact_id)
     return patch_with_form(
@@ -637,5 +639,6 @@ def site_contact_update(
         data,
         request,
         out=lambda contact: _site_out(_sites().get(pk=contact.site_id), request),
+        ignore_warnings=ignore_warnings,
         dry_run=dry_run,
     )

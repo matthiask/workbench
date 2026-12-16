@@ -3420,6 +3420,19 @@ planned_work:
         result = self.wb(
             "sites", "contacts", "update", "www.beispiel.ch", contact.pk, "--role", "it"
         )
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("--ignore-warning last-outage-contact", result.output)
+        result = self.wb(
+            "sites",
+            "contacts",
+            "update",
+            "www.beispiel.ch",
+            contact.pk,
+            "--role",
+            "it",
+            "--ignore-warning",
+            "last-outage-contact",
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("IT", result.output)
         contact.refresh_from_db()

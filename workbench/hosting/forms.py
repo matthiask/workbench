@@ -288,6 +288,9 @@ class SiteDeleteForm(ModelForm):
 
 @add_prefix("modal")
 class SiteContactForm(ModelForm):
+    """Changing the role or the person of the last active contact for
+    outages of an active site warns like removing it"""
+
     used_contacts = ("person",)
 
     class Meta:
@@ -319,6 +322,16 @@ class SiteContactForm(ModelForm):
             raise forms.ValidationError(
                 _("This person is already a contact of the site with this role.")
             )
+        person = data.get("person")
+        if (
+            self.instance.pk
+            and (
+                data.get("role") != SiteContact.OUTAGE
+                or (person and person.is_archived)
+            )
+            and (warning := removing_last_outage_contact(self.site, [self.instance.pk]))
+        ):
+            self.add_warning(warning, code="last-outage-contact")
         return data
 
 
