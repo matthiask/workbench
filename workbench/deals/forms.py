@@ -221,16 +221,26 @@ def counted_on_own(project, *, exclude=None, without_open=False):
     )
 
 
-def waiting_counted_on_own_warning(form, project, **kwargs):
+def waiting_counted_on_own_warning(form, project, *, accepted=False, **kwargs):
     """Moving or declining open deals: the project's accepted offers or
-    invoiced maintenance waiting for them count on their own"""
+    invoiced maintenance waiting for them count on their own; moving
+    ``accepted`` deals: those beyond the remaining deals"""
     if counted_on_own(project, **kwargs):
         form.add_warning(
-            _(
-                "The accepted deals report counts the accepted offers or"
-                " the invoiced maintenance of %(project)s on their own"
-                " without this open deal: they enter their months, also"
-                " past ones."
+            (
+                _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own"
+                    " without this accepted deal: they enter their months,"
+                    " also past ones."
+                )
+                if accepted
+                else _(
+                    "The accepted deals report counts the accepted offers or"
+                    " the invoiced maintenance of %(project)s on their own"
+                    " without this open deal: they enter their months, also"
+                    " past ones."
+                )
             )
             % {"project": project.code},
             code="counted-on-own",
@@ -467,11 +477,16 @@ class DealForm(ModelForm):
         """Deals sell work on one project (``specs/deals-projects.md``)"""
         if "project" not in self.changed_data:
             return
-        # The previous project's offers waited for this open deal
-        if self.instance.status == Deal.OPEN and self.instance.project_id:
+        # The previous project's offers waited for this open deal or were
+        # covered by this accepted deal
+        if (
+            self.instance.status in {Deal.OPEN, Deal.ACCEPTED}
+            and self.instance.project_id
+        ):
             waiting_counted_on_own_warning(
                 self,
                 Project.objects.get(pk=self.instance.project_id),
+                accepted=self.instance.status == Deal.ACCEPTED,
                 exclude=self.instance,
             )
         if not (project := data.get("project")):

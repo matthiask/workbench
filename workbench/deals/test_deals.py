@@ -173,6 +173,32 @@ class DealsTest(TestCase):
             [e["code"] for e in response.json()["detail"]], ["counted-on-own"]
         )
 
+    def test_moving_accepted_deal_counted_on_own(self):
+        """Moving an accepted deal to another project warns when the old
+        project's accepted offers then count on their own"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project)
+        factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
+        offer.status = Offer.ACCEPTED
+        offer.closed_on = in_days(-60)
+        offer.save()
+        deal = factories.DealFactory.create(
+            project=project,
+            customer=project.customer,
+            status=Deal.ACCEPTED,
+            closed_on=in_days(-70),
+            value=1000,
+            closing_type=factories.ClosingTypeFactory.create(represents_a_win=True),
+        )
+        self.client.force_login(deal.owned_by)
+        other = factories.ProjectFactory.create(customer=project.customer)
+        response = self.client.post(
+            deal.urls["update"],
+            loaded_form_data(self.client.get(deal.urls["update"]), project=other.pk),
+        )
+        self.assertIn("counted-on-own", response.context["form"].warnings)
+        self.assertIn(project.code, response.context["form"].warnings["counted-on-own"])
+
     def test_project(self):
         """Deals belong to one project: created from a project, they take its
         customer and contact. Internal projects are refused, projects of
@@ -235,7 +261,10 @@ class DealsTest(TestCase):
             deal.urls["update"],
             data | {"project": "", WarningsForm.ignore_warnings_id: ""},
         )
-        self.assertContains(response, 'value="deal-accepted"')
+        # The offers beyond the deal count on their own without it
+        self.assertEqual(
+            set(response.context["form"].warnings), {"deal-accepted", "counted-on-own"}
+        )
 
     @travel(dt.datetime(2026, 11, 28, 23, 30, tzinfo=dt.UTC))
     def test_dates_after_midnight(self):

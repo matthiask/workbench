@@ -2363,6 +2363,11 @@ msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die ver
 
 #: workbench/deals/forms.py
 #, python-format
+msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own without this accepted deal: they enter their months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s ohne dieses gewonnene Geschäft separat: Sie kommen in ihre Monate, auch vergangene."
+
+#: workbench/deals/forms.py
+#, python-format
 msgid "The accepted deals report counts the accepted offers or the invoiced maintenance of %(project)s on their own. With this deal reopened or accepted, they count with it instead and leave their months, also past ones."
 msgstr "Die gewonnenen Geschäfte zählen die akzeptierten Offerten oder die verrechnete Wartung von %(project)s separat. Mit diesem Geschäft wiedereröffnet oder akzeptiert zählen sie stattdessen mit ihm und verlassen ihre Monate, auch vergangene."
 
