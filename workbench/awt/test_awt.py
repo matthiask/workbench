@@ -2216,6 +2216,40 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertContains(response, "The employment 01.01.2026 - 30.06.2026 of")
         self.assertContains(response, "isn&#x27;t extended")
 
+    def test_moving_employments_in_user_admin_warns_about_gaps(self):
+        """Moving the start of an employment later in the user's page warns
+        like the employment's page"""
+        user = factories.UserFactory.create()
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2026, 1, 1))
+        later = factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 7, 1), percentage=50
+        )
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        url = f"/admin/accounts/user/{user.pk}/change/"
+        response = self.client.get(url)
+        data = {
+            key: value
+            for key, value in response.context["adminform"].form.initial.items()
+            if value is not None and not isinstance(value, (list, tuple))
+        }
+        for inline in response.context["inline_admin_formsets"]:
+            formset = inline.formset
+            data[f"{formset.prefix}-TOTAL_FORMS"] = formset.total_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+            for form in formset.initial_forms:
+                for name in form.fields:
+                    value = form[name].value()
+                    if value is not None:
+                        data[form.add_prefix(name)] = value
+                if form.instance == later:
+                    data[form.add_prefix("date_from")] = "2026-08-01"
+
+        response = self.client.post(url, data, follow=True)
+        later.refresh_from_db()
+        self.assertEqual(later.date_from, dt.date(2026, 8, 1))
+        self.assertContains(response, "The employment 01.01.2026 - 30.06.2026 of")
+        self.assertContains(response, "isn&#x27;t extended")
+
     @travel("2026-12-09 12:00")
     def test_leaving_warns_about_planned_work(self):
         """Ending an employment or deactivating someone warns about their

@@ -175,9 +175,22 @@ class UserAdmin(UserAdmin):
     def save_formset(self, request, form, formset, change):
         from workbench.awt.admin import warn_about_cut_off_employments
 
+        # The employments whose start moved later, as they were
+        moved = [
+            Employment(user_id=f.instance.user_id, date_from=f.initial["date_from"])
+            for f in formset.forms
+            if formset.model is Employment
+            and f.instance.pk
+            and f.has_changed()
+            and "date_from" in f.changed_data
+            and f.cleaned_data.get("date_from")
+            and f.cleaned_data["date_from"] > f.initial["date_from"]
+            and f not in formset.deleted_forms
+        ]
         super().save_formset(request, form, formset, change)
         if formset.model is Employment:
             warn_about_cut_off_employments(request, formset.deleted_objects)
+            warn_about_cut_off_employments(request, moved, moved=True)
 
     def save_related(self, request, form, formsets, change):
         from workbench.awt.admin import warn_about_planned_work
