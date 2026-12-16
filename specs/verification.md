@@ -388,7 +388,64 @@ Fine: an empty `BREVO_*_ID` setting fails the outreach task loudly (the
 other fairy tasks still run, the outreaches are retried); `wb hours move`,
 `costs move` and `people remove-phone` were tested already.
 
+Round 46 (2026-12-16, money over time and lifecycle, reports, time and
+planning, contacts, the outreach, the API and `wb`) fixed its verified
+bugs: the history left out fields with their own column name (the total
+of planned work since PR 164), the user's admin page refused moving only
+the next employment's start earlier (since 17225b6c9), the planning API
+kept the hours per week when the old computed total was sent with other
+weeks, merging people dropped the duplicate's sent outreach (the address
+was mailed again), outreach addresses differing in case got a second
+to-do, creating recurring invoices output decimals as typed, and the API
+warned `logbook-changed` when the database's clock was ahead (it loads no
+form, `loaded_at` is a `LoadedStateField` now). Decided and done: the key
+data's projected column leaves out projections invoiced in any month of
+the window, internal projects' logged third party costs don't keep
+projections open (`planned=True`), closing before hours, costs or invoices
+are dated warns (`activity-after-closing`), one outreach mail per address
+also across people, and the person's current primary contact sends when
+the one of the to-do left. Discarded as decided: budget transferred in
+counting against accepted offers (cash data, clean-up).
+
+Still open from round 46 (untested risks and decisions not asked yet):
+
+- Planning: `GET /api/planning/`'s `hours_per_week` is an average for all
+  work, elsewhere null for a fixed total (copying it into a PATCH turns
+  work into per-week work); the planning API rounds hours to 0.1 instead
+  of refusing more places like offers; the admin's check of "total or
+  hours per week" relies on the constraint, untested.
+- Key data forecast: an invoice dated later this month which doesn't pass
+  on costs logged before it; costs dated in later months of the window
+  aren't added back; pending costs go to an overdue projection's month
+  (intended? pin it); `accruals_by_month()` computes today's accruals for
+  past windows too (performance); the workload divides by `len(weeks)`
+  where `planned_hours` uses distinct weeks.
+- Outreach: `BasecampError` in the webhook answers 500; the Make import
+  stops half-way on a duplicate to-do ID and picks a random person for
+  shared addresses; a to-do stays in Basecamp when saving fails; the
+  recipient's names and organization are copies as of creating the to-do
+  (refresh when sending like the sender's?).
+- API: null for `primary_contact` when creating organizations and people
+  defaults to the current user (changes refuse it); a person without
+  salutation can't send `""` back; other create routes not checked for
+  decimals as typed (recurring invoices, hours, costs, absences are).
+- Invoices: the form's branch for frozen invoices which are paid,
+  cancelled or archived isn't covered.
+
 ## Decided
+
+### Round 46 (2026-12-16)
+
+- The key data's projected column counts invoices up to the end of the
+  window (or this month, whichever is later) against projections.
+- Internal projects' logged third party costs are overhead also when
+  comparing with projections (`planned=True`).
+- Closing a project before hours, costs or invoices are dated warns
+  (`activity-after-closing`), backdating stays possible.
+- Newsletter outreach: one mail per address across people; the person's
+  current primary contact sends when the stored one left.
+- The planning API's "computed total sent back keeps the hours per week"
+  only applies with the same weeks.
 
 ### Round 45 (2026-12-16)
 
