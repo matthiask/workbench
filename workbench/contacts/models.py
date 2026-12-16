@@ -7,6 +7,7 @@ import phonenumbers
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q, Sum
 from django.db.models.functions import Lower
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy as _, ngettext
 from django_countries.fields import CountryField
@@ -1131,3 +1132,74 @@ def postal_address_choices(*, organization=None, person=None, for_billing=False)
         )
 
     return postal_addresses
+
+
+class NewsletterOutreach(Model):
+    """Transactional newsletter onboarding for a person (ex-Make Zwischenstation).
+
+    Created when a contact is synced for outreach; a Basecamp to-do collects the
+    greeting. Completing the to-do approves sending via Brevo.
+    """
+
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        related_name="newsletter_outreaches",
+        verbose_name=_("person"),
+    )
+    email = models.EmailField(_("email"))
+    given_name = models.CharField(_("given name"), max_length=200)
+    family_name = models.CharField(_("family name"), max_length=200)
+    address = models.CharField(_("address"), max_length=200, blank=True)
+    salutation = models.CharField(_("salutation"), max_length=200, blank=True)
+    organization_name = models.CharField(_("organization"), max_length=200, blank=True)
+    primary_contact = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("primary contact"),
+    )
+    primary_contact_name = models.CharField(
+        _("primary contact name"), max_length=200, blank=True
+    )
+    primary_contact_email = models.EmailField(
+        _("primary contact email"), blank=True
+    )
+    portrait_url = models.URLField(_("portrait URL"), blank=True)
+    greeting_message = models.TextField(_("greeting message"), blank=True)
+    basecamp_todo_id = models.BigIntegerField(
+        _("Basecamp to-do ID"),
+        blank=True,
+        null=True,
+        unique=True,
+    )
+    send_approved = models.BooleanField(_("send approved"), default=False)
+    approved_at = models.DateTimeField(_("approved at"), blank=True, null=True)
+    email_sent = models.BooleanField(_("email sent"), default=False)
+    sent_at = models.DateTimeField(_("sent at"), blank=True, null=True)
+    skipped_reason = models.CharField(
+        _("skipped reason"), max_length=100, blank=True
+    )
+    created_at = models.DateTimeField(_("created at"), default=timezone.now)
+
+    class Meta:
+        ordering = ("-created_at", "pk")
+        verbose_name = _("newsletter outreach")
+        verbose_name_plural = _("newsletter outreaches")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["person", "email"],
+                condition=models.Q(email_sent=False),
+                name="contacts_newsletteroutreach_open_person_email",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.given_name} {self.family_name} <{self.email}>"
+
+    def refresh_portrait_from_user(self):
+        url = self.primary_contact.portrait_url or ""
+        if url and self.portrait_url != url:
+            self.portrait_url = url
+            return True
+        return False

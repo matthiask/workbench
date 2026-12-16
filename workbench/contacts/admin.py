@@ -1,6 +1,7 @@
 from workbench.contacts.models import (
     EmailAddress,
     Group,
+    NewsletterOutreach,
     Organization,
     Person,
     PhoneNumber,
@@ -47,3 +48,20 @@ class GroupAdmin(admin.ReadWriteModelAdmin):
     list_display = ["title", "is_archived"]
     list_editable = ["is_archived"]
     list_filter = ["is_archived"]
+
+
+@admin.register(NewsletterOutreach)
+class NewsletterOutreachAdmin(admin.ModelAdmin):
+    list_display = [
+        "email",
+        "given_name",
+        "family_name",
+        "send_approved",
+        "email_sent",
+        "skipped_reason",
+        "created_at",
+    ]
+    list_filter = ["send_approved", "email_sent"]
+    raw_id_fields = ["person", "primary_contact"]
+    search_fields = ["email", "given_name", "family_name", "basecamp_todo_id"]
+    readonly_fields = ["created_at", "approved_at", "sent_at"]
