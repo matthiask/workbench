@@ -652,8 +652,20 @@ def _organization_detail_out(organization, request):
     return organization_detail(request, organization.pk)
 
 
+class RemovedCentralCopy(Schema):
+    person: PersonSummary
+    detail: str = Field(description="The email address or phone number.")
+
+
+class OrganizationUpdated(OrganizationDetail):
+    removed_from_people: list[RemovedCentralCopy] = Field(
+        description="Copies of the central email address or phone number which"
+        " have been removed from the organization's people (shown on them)."
+    )
+
+
 @router.patch(
-    "/contacts/organizations/{int:organization_id}/", response=OrganizationDetail
+    "/contacts/organizations/{int:organization_id}/", response=OrganizationUpdated
 )
 def organization_update(
     request,
@@ -665,7 +677,9 @@ def organization_update(
 ):
     """Change the name, the notes, the primary contact, the email addresses,
     the phone number, the billing address and the groups of an organization
-    or archive it, with the rules of the organization form. The name of
+    or archive it, with the rules of the organization form. Setting the
+    central email address or phone number removes the people's copies
+    (`removed_from_people`). The name of
     another organization, also an archived one, is a warning
     (``duplicate-name``). Archiving warns
     about active people (`archive-people`), ignoring the warning archives them
@@ -705,7 +719,20 @@ def organization_update(
             organization,
             patch,
             request,
-            out=lambda organization: _organization_detail_out(organization, request),
+            out=lambda organization: (
+                _organization_detail_out(organization, request)
+                | {
+                    "removed_from_people": [
+                        {
+                            "person": person_summary(detail.person, request),
+                            "detail": str(detail),
+                        }
+                        for detail in getattr(
+                            organization, "removed_central_copies", ()
+                        )
+                    ]
+                }
+            ),
             ignore_warnings=ignore_warnings,
             dry_run=dry_run,
             field_map={"primary_contact": active_user_or(organization.primary_contact)},

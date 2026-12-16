@@ -12,7 +12,8 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   Emailadresse Kreditoren; ihre
   Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
   Personen erfassen. Sie bei der Organisation zu setzen, entfernt die
-  Kopien bei ihren Personen. Personen ohne eigene Emailadresse oder
+  Kopien bei ihren Personen (die API und `wb` führen sie auf). Personen
+  ohne eigene Emailadresse oder
   Telefonnummer sind über die zentralen erreichbar: die Kontakte von Sites
   und Servern, die vCard und der XLSX-Export verwenden sie, und solchen
   Personen fehlt keine Emailadresse.

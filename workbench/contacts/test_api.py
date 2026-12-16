@@ -720,6 +720,29 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(errors(response), [None])
 
+    def test_central_details_remove_copies(self):
+        """Setting central details removes the people's copies, the answer
+        lists them (the web's message is dropped in the API)"""
+        organization = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=organization)
+        person.emailaddresses.create(type="Work", email="info@example.com")
+        self.client.force_login(factories.UserFactory.create())
+        url = f"/api/contacts/organizations/{organization.pk}/"
+
+        response = self.client.patch(
+            url, {"email": "info@example.com"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        [removed] = response.json()["removed_from_people"]
+        self.assertEqual(removed["person"]["id"], person.pk)
+        self.assertEqual(removed["detail"], "info@example.com")
+        self.assertFalse(person.emailaddresses.exists())
+
+        response = self.client.patch(
+            url, {"notes": "Reception"}, content_type="application/json"
+        )
+        self.assertEqual(response.json()["removed_from_people"], [])
+
     def test_central_phone_number_before_normalization(self):
         """Organizations' phone numbers stored before they were normalized
         are central numbers too, also when adding people and details"""

@@ -2086,11 +2086,15 @@ planned_work:
         result = self.wb("organizations", "update", keep.pk, "--email", "nope")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("email", result.output)
+        copy = keep.people.first()
+        copy.emailaddresses.create(type="Work", email="info@example.com")
         result = self.wb(
             "organizations", "update", keep.pk, "--email", "info@example.com"
         )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("info@example.com", result.output)
+        # The people's copies are removed
+        self.assertIn(f"(#{copy.pk}): info@example.com", result.output)
         result = self.wb("organizations", "update", keep.pk, "--phone-number", "12")
         self.assertEqual(result.exit_code, 1)
         result = self.wb(

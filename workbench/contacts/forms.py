@@ -502,6 +502,8 @@ class OrganizationForm(ModelForm):
         ]
         for detail in removed:
             detail.delete()
+        # The API lists them, its messages are dropped
+        instance.removed_central_copies = removed
         if removed:
             refresh_fts(
                 Person.objects.filter(pk__in={detail.person_id for detail in removed})

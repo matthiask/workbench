@@ -387,6 +387,12 @@ def update_organization(
     if dry_run:
         console.print("Dry run, nothing changed:")
     _echo_organization(data)
+    # Copies of the central email address or phone number
+    for removed in data.get("removed_from_people", ()):
+        click.echo(
+            f"Removed from {removed['person']['full_name']}"
+            f" (#{removed['person']['id']}): {removed['detail']}"
+        )
 
 
 @organizations.command("change-address")
