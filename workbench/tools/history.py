@@ -233,6 +233,16 @@ def changes(model, fields, actions):
 
     prettifier = Prettifier()
     actions = list(actions)
+    # The audit log is keyed by column, the prettifier by attribute name
+    if renamed := {f.column: f.attname for f in fields if f.column != f.attname}:
+        for action in actions:
+            for attr in ("row_data", "changed_fields"):
+                if data := getattr(action, attr):
+                    setattr(
+                        action,
+                        attr,
+                        {renamed.get(key, key): value for key, value in data.items()},
+                    )
     # Related instances in one query per field, not one per value
     for f in fields:
         if f.related_model:

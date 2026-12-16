@@ -232,6 +232,17 @@ class HistoryTest(TestCase):
         )
         self.assertContains(response, f"INSERT planning_externalwork {work.pk}")
 
+    def test_db_column(self):
+        """Fields with their own column name show their history"""
+        work = factories.PlannedWorkFactory.create(weeks=[monday()], total_hours=20)
+        work.total_hours = 33
+        work.save()
+
+        self.client.force_login(work.user)
+        response = self.client.get(f"/history/planning_plannedwork/id/{work.pk}/")
+        self.assertContains(response, "Initial value of 'Total hours'")
+        self.assertContains(response, "New value of 'Total hours' was '33.0'")
+
     def test_project_related_deals(self):
         """The project's history links the history of its deals"""
         project = factories.ProjectFactory.create()
