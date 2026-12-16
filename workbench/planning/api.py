@@ -21,6 +21,7 @@ from workbench.planning.forms import (
     MilestoneForm,
     PlannedWorkBatchForm,
     past_weeks_message,
+    work_after_milestone_warning,
 )
 from workbench.planning.models import (
     ExternalWork,
@@ -668,7 +669,8 @@ def planning_import(  # noqa: C901
     Entries with an ``id`` update existing ones (only the given fields),
     entries without add new ones. Nothing is deleted unless listed in
     ``delete_milestones`` or ``delete_planned_work``. Nothing is saved if
-    anything is invalid or with ``dry_run``."""
+    anything is invalid or with ``dry_run``. Moving a milestone before its
+    work which the import doesn't list warns (``work-after-milestone``)."""
     project = get_object_or_404(Project, pk=project_id)
     lookups = _lookups(project)
     existing_work = {pw.pk: pw for pw in project.planned_work.all()}
@@ -682,6 +684,7 @@ def planning_import(  # noqa: C901
         })
 
     milestones = []
+    milestone_item_locs = []
     new_milestones = {}
     for index, item in enumerate(data.milestones):
         loc = ["body", "data", "milestones", index]
@@ -716,6 +719,7 @@ def planning_import(  # noqa: C901
             milestone.estimated_total_hours = _hours(item.estimated_total_hours)
         full_clean(milestone, loc, errors)
         milestones.append(milestone)
+        milestone_item_locs.append((milestone, loc))
 
     planned_work = []
     milestone_locs = {}
@@ -779,6 +783,26 @@ def planning_import(  # noqa: C901
                     "loc": ["body", "data", field, index],
                     "msg": _("%r is changed and deleted in the same import.") % item_id,
                 })
+    # Moving milestones before their work which the import doesn't list
+    # (the listed work is checked with weeks-after-milestone) warns like the
+    # milestone's form, only when the date changes
+    listed = {pw.pk for pw in [*planned_work, *delete_work] if pw.pk}
+    for milestone, loc in milestone_item_locs:
+        if (
+            milestone.pk
+            and "work-after-milestone" not in ignore_warnings
+            and milestone.date != lookups["milestone_dates"].get(milestone.pk)
+            and (
+                warning := work_after_milestone_warning(
+                    milestone, milestone.date, exclude_planned_work=listed
+                )
+            )
+        ):
+            errors.append({
+                "loc": [*loc, "date"],
+                "msg": warning,
+                "code": "work-after-milestone",
+            })
     # Deleting would silently remove the milestone of the work again
     deleted_ids = {milestone.pk for milestone in delete_milestones}
     for pw in planned_work:

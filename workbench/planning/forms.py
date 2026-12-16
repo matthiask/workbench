@@ -100,29 +100,30 @@ class MilestoneForm(ModelForm):
             self.instance.pk
             and "date" in self.changed_data
             and (date := data.get("date"))
-            and (
-                after := [
-                    work
-                    for work in [
-                        *self.instance.plannedwork_set.all(),
-                        *self.instance.externalwork_set.all(),
-                    ]
-                    if max(work.weeks) + dt.timedelta(days=6) >= date
-                ]
-            )
+            and (warning := work_after_milestone_warning(self.instance, date))
         ):
-            self.add_warning(
-                _(
-                    "The following work is planned after"
-                    " the new milestone date: %(work)s."
-                )
-                % {
-                    "work": ", ".join(str(work) for work in after),
-                },
-                code="work-after-milestone",
-            )
+            self.add_warning(warning, code="work-after-milestone")
 
         return data
+
+
+def work_after_milestone_warning(milestone, date, *, exclude_planned_work=()):
+    """Warning (``work-after-milestone``) when the milestone's planned or
+    external work (without the planned work excluded) ends after the new
+    date, or None"""
+    after = [
+        work
+        for work in [
+            *milestone.plannedwork_set.exclude(pk__in=exclude_planned_work),
+            *milestone.externalwork_set.all(),
+        ]
+        if max(work.weeks) + dt.timedelta(days=6) >= date
+    ]
+    if not after:
+        return None
+    return _(
+        "The following work is planned after the new milestone date: %(work)s."
+    ) % {"work": ", ".join(str(work) for work in after)}
 
 
 class PlannedWorkSearchForm(Form):

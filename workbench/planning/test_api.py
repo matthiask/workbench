@@ -1334,6 +1334,53 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(target.planned_work.exists())
 
+    def test_import_moves_milestone_before_work(self):
+        """The import moving a milestone before its planned or external work
+        which it doesn't list warns like the milestone's form"""
+        project = factories.ProjectFactory.create()
+        milestone = factories.MilestoneFactory.create(
+            project=project, date=in_days(60), title="Launch"
+        )
+        factories.PlannedWorkFactory.create(
+            project=project, milestone=milestone, weeks=[monday(in_days(21))]
+        )
+        self.client.force_login(project.owned_by)
+        url = f"/api/projects/{project.pk}/planning/import/"
+        data = {
+            "milestones": [
+                {"id": milestone.pk, "title": "Launch", "date": in_days(14)}
+            ],
+            "planned_work": [],
+        }
+
+        response = self.client.post(url, data, content_type="application/json")
+        self.assertEqual(response.status_code, 422, response.content)
+        [error] = response.json()["detail"]
+        self.assertEqual(error["code"], "work-after-milestone")
+        self.assertEqual(error["loc"], ["body", "data", "milestones", 0, "date"])
+
+        # External work too
+        project.planned_work.all().delete()
+        ExternalWork.objects.create(
+            project=project,
+            milestone=milestone,
+            provided_by=factories.OrganizationFactory.create(),
+            created_by=project.owned_by,
+            title="Printing",
+            weeks=[monday(in_days(21))],
+        )
+        response = self.client.post(url, data, content_type="application/json")
+        self.assertEqual(response.json()["detail"][0]["code"], "work-after-milestone")
+
+        response = self.client.post(
+            url + "?ignore_warnings=work-after-milestone",
+            data,
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        milestone.refresh_from_db()
+        self.assertEqual(milestone.date, in_days(14))
+
     def test_single_milestone(self):
         """Milestones are added, changed and deleted one by one through the
         web interface's form"""
