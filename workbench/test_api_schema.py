@@ -631,3 +631,28 @@ class DryRunTest(TestCase):
                 self.assertEqual(
                     (response.json()["id"], response.json()["url"]), (None, None)
                 )
+
+
+class DecimalsTest(TestCase):
+    def test_decimals_as_stored(self):
+        """Changes output decimals with their places like reading them"""
+        offer = factories.OfferFactory.create(
+            title="Offer", postal_address="Hans Muster\nMusterweg 1"
+        )
+        factories.ServiceFactory.create(
+            offer=offer, project=offer.project, effort_hours=10, effort_rate=100
+        )
+        invoice = factories.InvoiceFactory.create(
+            postal_address="Hans Muster\nMusterweg 1",
+            owned_by=offer.owned_by,
+            subtotal=1000,
+        )
+        self.client.force_login(offer.owned_by)
+        for url in [f"/api/offers/{offer.pk}/", f"/api/invoices/{invoice.pk}/"]:
+            with self.subTest(url=url):
+                response = self.client.patch(
+                    url, {"discount": "5"}, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json()["discount"], "5.00")
+                self.assertEqual(response.json(), self.client.get(url).json())

@@ -5,7 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, get_args
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.http import Http404, QueryDict
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
@@ -332,10 +332,26 @@ def patch_with_form(
         ignore_warnings=ignore_warnings,
     )
     with transaction.atomic():
-        result = out(form.save())
+        result = out(as_stored(form.save()))
         if dry_run:
             transaction.set_rollback(True)
     return result
+
+
+def as_stored(instance):
+    """Decimals with the places the database stores, like reading them (the
+    instance keeps them as entered, e.g. "5" for "5.00")"""
+    for field in instance._meta.concrete_fields:
+        if (
+            isinstance(field, models.DecimalField)
+            and (value := getattr(instance, field.attname)) is not None
+        ):
+            setattr(
+                instance,
+                field.attname,
+                Decimal(value).quantize(Decimal(1).scaleb(-field.decimal_places)),
+            )
+    return instance
 
 
 def unchangeable_errors(form, values, *, names, current, instance=None):
