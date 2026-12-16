@@ -13,6 +13,7 @@ from ninja import Schema
 from workbench import factories, generic
 from workbench.accounts.features import FEATURES, F
 from workbench.api import api
+from workbench.tools.testing import weekday
 
 
 # Function views changing data; create, update and delete views are found
@@ -656,3 +657,59 @@ class DecimalsTest(TestCase):
                 self.assertEqual(response.status_code, 200, response.content)
                 self.assertEqual(response.json()["discount"], "5.00")
                 self.assertEqual(response.json(), self.client.get(url).json())
+
+    def test_created_decimals_as_stored(self):
+        """Creating outputs decimals with their places like reading them"""
+        service = factories.ServiceFactory.create()
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create(
+                default_billing_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+            ),
+        )
+        self.client.force_login(service.project.owned_by)
+        for url, data, field in [
+            (
+                "/api/recurring-invoices/",
+                {
+                    "customer": person.organization_id,
+                    "contact": person.pk,
+                    "title": "Hosting",
+                    "periodicity": "yearly",
+                    "subtotal": "1200",
+                    "third_party_costs": "0",
+                },
+                "subtotal",
+            ),
+            (
+                "/api/logbook/hours/",
+                {"service": service.pk, "hours": "1", "description": "Work"},
+                "hours",
+            ),
+            (
+                "/api/logbook/costs/",
+                {"service": service.pk, "cost": "10", "description": "Printing"},
+                "cost",
+            ),
+            (
+                "/api/absences/",
+                {
+                    "starts_on": weekday().isoformat(),
+                    "days": "1",
+                    "reason": "vacation",
+                    "description": "Holidays",
+                },
+                "days",
+            ),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.post(url, data, content_type="application/json")
+                self.assertEqual(response.status_code, 200, response.content)
+                created = response.json()
+                (read,) = [
+                    item
+                    for item in self.client.get(
+                        url, {"since": "2000-01-01"} if "absences" in url else {}
+                    ).json()["items"]
+                    if item["id"] == created["id"]
+                ]
+                self.assertEqual(created[field], read[field])

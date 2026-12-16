@@ -64,6 +64,7 @@ from workbench.tools.api import (
     active_user,
     active_user_or,
     api_key,
+    as_stored,
     delete_with_form,
     filter_date_range,
     form_data,
@@ -1404,7 +1405,7 @@ def recurring_invoice_create(
     validate_form(form, ignore_warnings=ignore_warnings)
 
     with transaction.atomic():
-        result = recurring_invoice_out(form.save(), request)
+        result = recurring_invoice_out(as_stored(form.save()), request)
         if dry_run:
             transaction.set_rollback(True)
             result |= {"id": None, "url": None}
