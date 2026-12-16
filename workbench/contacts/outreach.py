@@ -211,13 +211,13 @@ def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
     outreach.greeting_message = greeting
     outreach.send_approved = True
     outreach.approved_at = timezone.now()
-    outreach.refresh_portrait_from_user()
+    outreach.refresh_sender_from_user()
     outreach.save(
         update_fields=[
             "greeting_message",
             "send_approved",
             "approved_at",
-            "portrait_url",
+            *outreach.SENDER_FIELDS,
         ]
     )
     return outreach
@@ -250,13 +250,10 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
         outreach.skipped_reason = reason
         outreach.save(update_fields=["skipped_reason"])
         return False
-    outreach.refresh_portrait_from_user()
-    if outreach.portrait_url != (outreach.primary_contact.portrait_url or ""):
-        # keep DB in sync if we just refreshed
-        pass
+    outreach.refresh_sender_from_user()
     if not outreach.portrait_url:
         outreach.skipped_reason = SKIP_MISSING_PORTRAIT
-        outreach.save(update_fields=["portrait_url", "skipped_reason"])
+        outreach.save(update_fields=[*outreach.SENDER_FIELDS, "skipped_reason"])
         return False
     if not outreach.greeting_message.strip():
         outreach.skipped_reason = SKIP_MISSING_GREETING
@@ -279,7 +276,12 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
     outreach.sent_at = timezone.now()
     outreach.skipped_reason = SKIP_ALREADY_SUBSCRIBED if subscribed else ""
     outreach.save(
-        update_fields=["email_sent", "sent_at", "skipped_reason", "portrait_url"]
+        update_fields=[
+            "email_sent",
+            "sent_at",
+            "skipped_reason",
+            *outreach.SENDER_FIELDS,
+        ]
     )
     return True
 

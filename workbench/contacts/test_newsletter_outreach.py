@@ -239,6 +239,29 @@ class ApproveAndSendTest(TestCase):
             self.assertTrue(send_outreach(self.outreach))
         send2.assert_not_called()
 
+    def test_sender_as_of_sending(self):
+        """A user who changed their name or address sends with the current
+        ones, like the portrait"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hallo"
+        self.outreach.save()
+        self.user._full_name = "Ada Muster"
+        self.user.email = "ada.muster@example.com"
+        self.user.save()
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact"),
+            mock.patch(
+                "workbench.contacts.brevo.get_contact", return_value={"listIds": []}
+            ),
+            mock.patch("workbench.contacts.brevo.send_transactional_email") as send,
+        ):
+            self.assertTrue(send_outreach(self.outreach))
+        params = send.call_args.kwargs
+        self.assertEqual(params["sender_email"], "ada.muster@example.com")
+        self.assertEqual(params["sender_name"], "Ada Muster | Beispiel AG")
+        self.outreach.refresh_from_db()
+        self.assertEqual(self.outreach.primary_contact_name, "Ada Muster")
+
     def test_skip_when_already_on_newsletter_list(self):
         self.outreach.send_approved = True
         self.outreach.greeting_message = "Hi"

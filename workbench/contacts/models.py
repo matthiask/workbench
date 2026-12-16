@@ -1214,9 +1214,13 @@ class NewsletterOutreach(Model):
     def __str__(self):
         return f"{self.given_name} {self.family_name} <{self.email}>"
 
-    def refresh_portrait_from_user(self):
-        url = self.primary_contact.portrait_url or ""
-        if url and self.portrait_url != url:
-            self.portrait_url = url
-            return True
-        return False
+    # Copies of the primary contact, as of approving and sending
+    SENDER_FIELDS = ["primary_contact_name", "primary_contact_email", "portrait_url"]
+
+    def refresh_sender_from_user(self):
+        """The sender's current name, email and portrait (kept if the user
+        has none)"""
+        user = self.primary_contact
+        self.primary_contact_name = user.get_full_name() or self.primary_contact_name
+        self.primary_contact_email = user.email or self.primary_contact_email
+        self.portrait_url = user.portrait_url or self.portrait_url
