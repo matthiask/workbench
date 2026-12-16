@@ -37,6 +37,15 @@ def person_to_vcard(person):
         attr = v.add("email")
         attr.value = email.email
         attr.type_param = email.type
+    # The organization's central details if they have none of their own
+    if not person.phonenumbers.all() and (number := person.contact_phone_number):
+        attr = v.add("tel")
+        attr.value = number
+        attr.type_param = "Work"
+    if not person.emailaddresses.all() and (email := person.contact_email):
+        attr = v.add("email")
+        attr.value = email
+        attr.type_param = "Work"
     for address in person.postaladdresses.all():
         attr = v.add("adr")
         if address.postal_address_override:

@@ -79,9 +79,7 @@ class Server(Model):
         for contact in contacts:
             person = people.setdefault(contact.person.pk, contact.person)
             person.site_titles = [*getattr(person, "site_titles", []), contact.site]
-            person.email = next(
-                (email.email for email in person.emailaddresses.all()), ""
-            )
+            person.email = person.contact_email
         return list(people.values())
 
 

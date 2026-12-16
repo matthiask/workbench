@@ -329,7 +329,13 @@ class PersonSearchForm(Form):
                 salutation="",
             )
         elif data.get("s") == "missing-email":
-            queryset = queryset.active().filter(emailaddresses__isnull=True)
+            # The organization's central email address reaches them too
+            queryset = (
+                queryset
+                .active()
+                .filter(emailaddresses__isnull=True)
+                .exclude(organization__email__gt="")
+            )
         elif data.get("s") == "missing-postal-address":
             queryset = queryset.active().without_complete_postal_address()
         elif data.get("s") == "no-group":

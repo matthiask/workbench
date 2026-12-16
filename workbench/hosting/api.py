@@ -160,10 +160,6 @@ class ServerDetailOut(ServerOut):
     )
 
 
-def _first(related, attribute):
-    return next((getattr(item, attribute) for item in related.all()), "")
-
-
 @router.get("/hosting/servers/{server_id}/", response=ServerDetailOut)
 def server_detail(request, server_id: str):
     """A server by ID or title, with the outage contacts of its active sites"""
@@ -176,7 +172,7 @@ def server_detail(request, server_id: str):
                 "organization": person.organization
                 and organization_out(person.organization, request),
                 "email": person.email,
-                "phone_number": _first(person.phonenumbers, "phone_number"),
+                "phone_number": person.contact_phone_number,
                 "sites": [site.title for site in person.site_titles],
             }
             for person in server.outage_contacts()
@@ -328,8 +324,8 @@ def _site_out(site, request):
                 "role_label": contact.get_role_display(),
                 "organization": contact.person.organization
                 and organization_out(contact.person.organization, request),
-                "email": _first(contact.person.emailaddresses, "email"),
-                "phone_number": _first(contact.person.phonenumbers, "phone_number"),
+                "email": contact.person.contact_email,
+                "phone_number": contact.person.contact_phone_number,
             }
             for contact in site.contacts.all()
         ],

@@ -235,8 +235,6 @@ class WorkbenchXLSXDocument(XLSXDocument):
 
         def row(person):
             address = first(person.postaladdresses)
-            email = first(person.emailaddresses)
-            phone = first(person.phonenumbers)
             return [
                 person.primary_contact.get_full_name(),
                 lines(person.organization.name) if person.organization else "",
@@ -257,8 +255,9 @@ class WorkbenchXLSXDocument(XLSXDocument):
                 person.salutation,
                 person.address_on_first_name_terms,
                 person.job_title,
-                email.email if email else "",
-                phone.phone_number if phone else "",
+                # The organization's central ones if they have none
+                person.contact_email,
+                person.contact_phone_number,
                 ", ".join(group.title for group in person.all_groups()),
                 person.notes,
                 person.birthday

@@ -11,7 +11,10 @@ organizations; for a private person create an organization and tick
   number** (the reception) belong to the organization, so does its
   accounts payable address; its people show
   them too, they can't be added to the people. Setting them on the
-  organization removes the people's copies.
+  organization removes the people's copies. People without email
+  address or phone number of their own are reached through the central
+  ones: the contacts of sites and servers, the vCard and the XLSX export
+  use them, and such people aren't missing an email address.
 - A person's phone numbers, email addresses and postal addresses can be
   added once the person has been saved. "Copy from colleague" takes over
   a colleague's address. Addresses of a type like "Home", "Privat" or

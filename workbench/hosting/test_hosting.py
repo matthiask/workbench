@@ -132,6 +132,35 @@ class SiteTest(TestCase):
         self.assertEqual(contacts, [person])
         self.assertEqual(contacts[0].site_titles, [site_a, site_b])
 
+    def test_outage_contacts_central_details(self):
+        """Outage contacts without own email address or phone number are
+        reached through their organization's central ones"""
+        site = factories.SiteFactory.create(title="www.example.com")
+        organization = factories.OrganizationFactory.create(
+            email="info@example.com", phone_number="+41441111111"
+        )
+        person = factories.PersonFactory.create(organization=organization)
+        SiteContact.objects.create(site=site, person=person, role=SiteContact.OUTAGE)
+
+        [contact] = site.server.outage_contacts()
+        self.assertEqual(contact.email, "info@example.com")
+
+        self.client.force_login(site.owned_by)
+        response = self.client.get(site.server.get_absolute_url())
+        self.assertContains(response, "info@example.com")
+        response = self.client.get(site.get_absolute_url())
+        self.assertContains(response, 'href="mailto:info@example.com"')
+        self.assertContains(response, 'href="tel:+41441111111"')
+
+        response = self.client.get(f"/api/hosting/servers/{site.server.pk}/")
+        [outage] = response.json()["outage_contacts"]
+        self.assertEqual(outage["email"], "info@example.com")
+        self.assertEqual(outage["phone_number"], "+41441111111")
+        response = self.client.get(f"/api/hosting/sites/{site.pk}/")
+        [contact] = response.json()["contacts"]
+        self.assertEqual(contact["email"], "info@example.com")
+        self.assertEqual(contact["phone_number"], "+41441111111")
+
     def test_merge_people(self):
         """Merging people moves their site contacts, without duplicates"""
         site = factories.SiteFactory.create()

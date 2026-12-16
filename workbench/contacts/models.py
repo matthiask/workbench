@@ -579,6 +579,27 @@ class Person(Model):
             return f"{self.organization} / {self.full_name}"
         return self.full_name
 
+    @property
+    def contact_email(self):
+        """The first email address, else the organization's central one
+        (central details aren't copied to the people)"""
+        return next(
+            (detail.email for detail in self.emailaddresses.all()),
+            self.organization.email if self.organization else "",
+        )
+
+    @property
+    def contact_phone_number(self):
+        """The first phone number, else the organization's central one"""
+        return next(
+            (detail.phone_number for detail in self.phonenumbers.all()),
+            self.organization.phone_number if self.organization else "",
+        )
+
+    @property
+    def pretty_contact_phone_number(self):
+        return pretty_phone_number(self.contact_phone_number)
+
     @classmethod
     def allow_delete(cls, instance, request):
         return None
@@ -1162,9 +1183,7 @@ class NewsletterOutreach(Model):
     primary_contact_name = models.CharField(
         _("primary contact name"), max_length=200, blank=True
     )
-    primary_contact_email = models.EmailField(
-        _("primary contact email"), blank=True
-    )
+    primary_contact_email = models.EmailField(_("primary contact email"), blank=True)
     portrait_url = models.URLField(_("portrait URL"), blank=True)
     greeting_message = models.TextField(_("greeting message"), blank=True)
     basecamp_todo_id = models.BigIntegerField(
@@ -1177,9 +1196,7 @@ class NewsletterOutreach(Model):
     approved_at = models.DateTimeField(_("approved at"), blank=True, null=True)
     email_sent = models.BooleanField(_("email sent"), default=False)
     sent_at = models.DateTimeField(_("sent at"), blank=True, null=True)
-    skipped_reason = models.CharField(
-        _("skipped reason"), max_length=100, blank=True
-    )
+    skipped_reason = models.CharField(_("skipped reason"), max_length=100, blank=True)
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
 
     class Meta:

@@ -3,12 +3,10 @@
   <a href="{{ person.get_absolute_url }}" class="wb-row-title">{{ person }}</a>
   <div class="wb-row-meta">
     {% if person.organization %}<span>{{ person.organization }}</span>{% endif %}
-    {% for email in person.emailaddresses.all|slice:":1" %}<a
-        href="mailto:{{ email.email }}"
-      >{{ email.email }}</a>{% endfor %}
-    {% for phone in person.phonenumbers.all|slice:":1" %}<a
-        href="tel:{{ phone.phone_number }}"
-      >{{ phone.pretty_number }}</a>{% endfor %}
+    {% with email=person.contact_email phone=person.contact_phone_number %}
+      {% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% endif %}
+      {% if phone %}<a href="tel:{{ phone }}">{{ person.pretty_contact_phone_number }}</a>{% endif %}
+    {% endwith %}
     {% if person.is_archived %}<span class="badge text-bg-secondary">{% translate 'archived' %}</span>{% endif %}
   </div>
 </div>

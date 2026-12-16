@@ -12,7 +12,10 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
   Emailadresse Kreditoren; ihre
   Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
   Personen erfassen. Sie bei der Organisation zu setzen, entfernt die
-  Kopien bei ihren Personen.
+  Kopien bei ihren Personen. Personen ohne eigene Emailadresse oder
+  Telefonnummer sind über die zentralen erreichbar: die Kontakte von Sites
+  und Servern, die vCard und der XLSX-Export verwenden sie, und solchen
+  Personen fehlt keine Emailadresse.
 - Telefonnummern, Emailadressen und Postadressen einer Person lassen sich
   hinzufügen, sobald die Person gespeichert ist. «Von Kolleg:in
   übernehmen» übernimmt die Adresse einer Kolleg:in. Adressen eines Typs wie

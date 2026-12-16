@@ -620,6 +620,35 @@ class ContactsTest(TestCase):
             response["content-disposition"],
         )
 
+    def test_central_details_as_fallback(self):
+        """People without own email address or phone number get their
+        organization's central ones in the exports and aren't missing an
+        email address"""
+        organization = factories.OrganizationFactory.create(
+            name="Beispiel AG", email="info@example.com", phone_number="+41441111111"
+        )
+        person = factories.PersonFactory.create(organization=organization)
+        missing = factories.PersonFactory.create(given_name="Missing")
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.get("/contacts/people/?export=xlsx")
+        sheet = load_workbook(io.BytesIO(response.content)).active
+        header, *rows = ([cell.value for cell in r] for r in sheet.iter_rows())
+        values = {
+            row[-1]: dict(zip([title.lower() for title in header], row, strict=True))
+            for row in rows
+        }
+        self.assertEqual(values[person.pk]["email"], "info@example.com")
+        self.assertEqual(values[person.pk]["phone number"], "+41441111111")
+
+        serialized = person_to_vcard(person).serialize()
+        self.assertIn("info@example.com", serialized)
+        self.assertIn("+41441111111", serialized)
+
+        response = self.client.get("/contacts/people/?s=missing-email")
+        self.assertContains(response, missing.get_absolute_url())
+        self.assertNotContains(response, person.get_absolute_url())
+
     def test_person_list_rows(self):
         """Rows show the organization and the active groups"""
         person = factories.PersonFactory.create(
