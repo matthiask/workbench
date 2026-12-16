@@ -119,6 +119,9 @@ class CreateOutreachTest(TestCase):
             ) as create_todo,
         ):
             create_outreach_for_person(person)
+            # Also when only upper and lower case differ
+            person.emailaddresses.update(email="Hans@Example.com")
+            create_outreach_for_person(person)
         create_todo.assert_not_called()
         self.assertEqual(NewsletterOutreach.objects.count(), 1)
 

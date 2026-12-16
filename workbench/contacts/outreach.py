@@ -127,7 +127,7 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
         return None
 
     existing = NewsletterOutreach.objects.filter(
-        person=person, email=email_obj.email
+        person=person, email__iexact=email_obj.email
     ).first()
     if existing:
         return existing
