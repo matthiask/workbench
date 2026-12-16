@@ -12,6 +12,7 @@ from workbench.audit.models import LoggedAction
 from workbench.contacts.models import (
     EmailAddress,
     Group,
+    NewsletterOutreach,
     Organization,
     Person,
     PhoneNumber,
@@ -96,9 +97,6 @@ def upload_contacts_to_brevo():
             "organization": person.organization.name if person.organization else "",
         }
 
-        if not settings.BREVO_WEBHOOK_URL:
-            continue
-
         # A failure doesn't stop the upload of the others
         try:
             api.post(
@@ -166,6 +164,7 @@ def _recent(cutoff):
         PhoneNumber: NEVER,
         EmailAddress: NEVER,
         PostalAddress: NEVER,
+        NewsletterOutreach: NEVER,
     }
 
 

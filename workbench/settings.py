@@ -87,6 +87,7 @@ LOGIN_REQUIRED_EXEMPT = (
     "/create-timestamp",
     "/timestamps-controller",
     "/api/",
+    "/contacts/newsletter-outreach/basecamp",
 )
 
 MIDDLEWARE = [
