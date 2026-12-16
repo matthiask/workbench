@@ -36,6 +36,7 @@ scenario ("Zwischenstation"). Optional per installation; the help
   one mail is sent); merging people drops the duplicate's outreaches for
   addresses the person kept has one for.
 - Nothing is created or sent in the name of a primary contact who left
-  (`primary_contact_left`).
+  (`primary_contact_left`), nor sent to people archived since
+  (`person_archived`) or to addresses removed since (`email_removed`).
 - Anonymizing a user empties the copies of their name, email and portrait
   on outreaches.

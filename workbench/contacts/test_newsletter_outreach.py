@@ -9,6 +9,8 @@ from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
     SKIP_ALREADY_SUBSCRIBED,
+    SKIP_EMAIL_REMOVED,
+    SKIP_PERSON_ARCHIVED,
     SKIP_PRIMARY_CONTACT_LEFT,
     approve_from_basecamp_todo,
     create_outreach_for_person,
@@ -254,6 +256,35 @@ class ApproveAndSendTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.email_sent)
         self.assertEqual(self.outreach.skipped_reason, SKIP_ALREADY_SUBSCRIBED)
+
+    def test_archived_person_or_removed_address_blocks_send(self):
+        """People archived since or whose address has been removed (e.g.
+        because it was wrong) aren't sent the mail"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        for change, reason in [
+            (lambda: self.person.emailaddresses.all().delete(), SKIP_EMAIL_REMOVED),
+            (
+                lambda: (
+                    type(self.person)
+                    .objects.filter(pk=self.person.pk)
+                    .update(is_archived=True)
+                ),
+                SKIP_PERSON_ARCHIVED,
+            ),
+        ]:
+            change()
+            with mock.patch(
+                "workbench.contacts.brevo.send_transactional_email"
+            ) as send:
+                self.assertFalse(send_outreach(self.outreach))
+            send.assert_not_called()
+            self.outreach.refresh_from_db()
+            self.assertEqual(
+                (self.outreach.email_sent, self.outreach.skipped_reason),
+                (False, reason),
+            )
 
     def test_primary_contact_left_blocks_send(self):
         self.outreach.send_approved = True

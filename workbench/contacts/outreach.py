@@ -36,6 +36,8 @@ SKIP_MISSING_PORTRAIT = "missing_portrait"
 SKIP_MISSING_GREETING = "missing_greeting"
 SKIP_MISSING_SENDER = "missing_sender_email"
 SKIP_PRIMARY_CONTACT_LEFT = "primary_contact_left"
+SKIP_EMAIL_REMOVED = "email_removed"
+SKIP_PERSON_ARCHIVED = "person_archived"
 
 
 def outreach_enabled() -> bool:
@@ -233,8 +235,19 @@ def send_outreach(outreach: NewsletterOutreach) -> bool:
     if not outreach.send_approved:
         return False
 
-    if not outreach.primary_contact.is_active:
-        outreach.skipped_reason = SKIP_PRIMARY_CONTACT_LEFT
+    if reason := (
+        SKIP_PRIMARY_CONTACT_LEFT
+        if not outreach.primary_contact.is_active
+        # Archived since, or the address removed (e.g. because it was wrong)
+        else SKIP_PERSON_ARCHIVED
+        if outreach.person.is_archived
+        else SKIP_EMAIL_REMOVED
+        if not outreach.person.emailaddresses.filter(
+            email__iexact=outreach.email
+        ).exists()
+        else ""
+    ):
+        outreach.skipped_reason = reason
         outreach.save(update_fields=["skipped_reason"])
         return False
     outreach.refresh_portrait_from_user()
@@ -323,7 +336,7 @@ def send_approved_outreaches() -> int:
         return 0
     qs = NewsletterOutreach.objects.filter(
         send_approved=True, email_sent=False
-    ).select_related("primary_contact")
+    ).select_related("primary_contact", "person")
     handled = 0
     for outreach in qs:
         if send_outreach(outreach):
