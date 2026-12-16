@@ -8917,6 +8917,62 @@ msgstr "Suchanfrage fehlt."
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
 
+#: workbench/accounts/models.py workbench/contacts/models.py
+msgid "portrait URL"
+msgstr "Porträt-URL"
+
+#: workbench/accounts/models.py
+msgid "Public image URL used in transactional mails (e.g. newsletter onboarding) when this user is the primary contact."
+msgstr "Öffentliche Bild-URL für Transaktions-E-Mails (z.B. das Newsletter-Onboarding), wenn diese:r Mitarbeiter:in die Hauptkontaktperson ist."
+
+#: workbench/contacts/models.py
+msgid "newsletter outreach"
+msgstr "Newsletter-Outreach"
+
+#: workbench/contacts/models.py
+msgid "newsletter outreaches"
+msgstr "Newsletter-Outreaches"
+
+#: workbench/contacts/models.py
+msgid "salutation"
+msgstr "Begrüssung"
+
+#: workbench/contacts/models.py
+msgid "primary contact name"
+msgstr "Name der Hauptkontaktperson"
+
+#: workbench/contacts/models.py
+msgid "primary contact email"
+msgstr "E-Mail der Hauptkontaktperson"
+
+#: workbench/contacts/models.py
+msgid "greeting message"
+msgstr "Grussbotschaft"
+
+#: workbench/contacts/models.py
+msgid "Basecamp to-do ID"
+msgstr "Basecamp-To-Do-ID"
+
+#: workbench/contacts/models.py
+msgid "send approved"
+msgstr "Versand freigegeben"
+
+#: workbench/contacts/models.py
+msgid "approved at"
+msgstr "Freigegeben um"
+
+#: workbench/contacts/models.py
+msgid "email sent"
+msgstr "E-Mail versendet"
+
+#: workbench/contacts/models.py
+msgid "sent at"
+msgstr "Versendet um"
+
+#: workbench/contacts/models.py
+msgid "skipped reason"
+msgstr "Grund fürs Überspringen"
+
 #~ msgid "Worked hours"
 #~ msgstr "Gearbeitete Stunden"
 
