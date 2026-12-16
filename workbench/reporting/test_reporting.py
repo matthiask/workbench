@@ -498,6 +498,27 @@ class ReportingTest(TestCase):
             {},
         )
 
+    @travel("2026-12-10 12:00")
+    def test_key_data_projection_third_party_costs_with_overdue_projection(self):
+        """Third party costs pending go with the next invoice, the oldest
+        projection still planned, also when it's overdue (overdue
+        projections stay in their month)"""
+        service = factories.ServiceFactory.create()
+        for day in [dt.date(2026, 11, 1), dt.date(2027, 1, 1)]:
+            factories.ProjectedInvoiceFactory.create(
+                project=service.project, invoiced_on=day, gross_margin=1000
+            )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on=dt.date(2026, 12, 5),
+            cost=300,
+            third_party_costs=300,
+        )
+        self.assertEqual(
+            dict(key_data.projected_gross_margin(forecast=True)["monthly_overall"]),
+            {(2026, 11): 1300, (2027, 1): 1000},
+        )
+
     @travel("2026-12-01 12:00")
     def test_key_data_projection_third_party_costs_after_invoiced_projections(self):
         """Third party costs logged after a project's projections have all
