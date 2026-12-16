@@ -338,27 +338,22 @@ Not asked yet (possible decisions of round 44):
 - The site API outputs `server` as `{id, title}` but accepts only a string
   (ID or title); accepting the integer ID too would be trivial.
 
-Untested risks of round 44:
-
-- `_is_central()` in `contacts/merge.py` compares the stored phone number
-  without normalizing (`_remove_central_copies()` normalizes): merging may
-  keep copies stored in the old format.
-- `docs/contacts.md` (archiving): anonymization also keeps the last outage
-  contacts of active sites and people in use (`_archive_contacts()`).
-- Adding and changing employments in one submit of the user admin: the
-  overlap validation reads the database, not the other inline forms.
-- The planning changes mail may list someone's own absence change to them
-  when other changes are in the same mail (cosmetic).
-- The budget statistics' "thereof planned" with `planned=True`: costs
-  logged after the last invoice may move from "planned" to "beyond
-  offers" (reasoned, not shown).
-- The project page's projected invoices warnings compare with
-  `project_gross_margin()["invoiced"]`, not `planned=True`.
-- `SiteContactForm` accepts archived people as new site contacts.
-- Other status routes with defaults instead of current values (like the
-  deal's closing notice was), e.g. postponing reminders' optional fields.
-- `ready_to_close()` computes all `_blockers()` to read the deal reasons
-  (cost only).
+The untested risks of round 44 have been tested (2026-12-16): fixed were
+merging people keeping copies of the central phone number stored before
+the normalization (`central_detail_error()` normalizes both now),
+employments added at once in the user's admin page overlapping when the
+later one came first (saved by their start now), and the budget
+statistics' "thereof planned" leaving out third party costs logged after
+the last invoice (decided: they count as planned, the next invoice passes
+them on; `planned=True` only where projections are compared by month);
+documented: anonymizing keeps the contacts in use. Pinned by a test:
+archived people added as site contacts are unarchived. Fine: the planning
+changes mail lists the recipient's own changes once others' are there
+(like the project changes), the project page's projected invoices
+warnings use the invoiced gross margin only as a bound until the next
+invoice, no other route overwrites stored values with defaults (postponing
+reminders requires `until`, the postal address keeps fields not given),
+`ready_to_close()` computes the blockers in a fixed number of queries.
 
 ## Decided
 
