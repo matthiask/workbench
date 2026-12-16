@@ -1,5 +1,6 @@
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 from django.test import RequestFactory, TestCase
 from time_machine import travel
@@ -195,6 +196,15 @@ class ReportingTest(TestCase):
         ]
         self.assertEqual(december["gross_margin"], 5000)
         self.assertFalse(december["projected_gross_margin"])
+
+    @travel("2026-11-15 12:00")
+    def test_accruals_of_past_windows_are_stored(self):
+        """Windows ending before this month only use stored accruals, today's
+        aren't computed"""
+        with mock.patch.object(
+            Accruals.objects, "accruals", side_effect=AssertionError
+        ):
+            key_data.accruals_by_month([dt.date(2025, 1, 1), dt.date(2025, 12, 31)])
 
     @travel("2026-11-15 12:00")
     def test_accruals_recomputed_for_the_key_data_window(self):

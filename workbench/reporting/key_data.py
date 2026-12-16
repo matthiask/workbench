@@ -97,11 +97,14 @@ def accruals_by_month(date_range):
             "delta": Z2,
         }
 
+    # Today's accruals, unless the window ends before this month (a month's
+    # delta only depends on the months before)
     today = dt.date.today()
-    accruals[(today.year, today.month)] = {
-        "accrual": Accruals.objects.accruals(cutoff_date=today),
-        "delta": Z2,
-    }
+    if today.replace(day=1) <= date_range[1]:
+        accruals[(today.year, today.month)] = {
+            "accrual": Accruals.objects.accruals(cutoff_date=today),
+            "delta": Z2,
+        }
 
     dates = sorted(accruals)
     for this, next in pairwise(dates):
