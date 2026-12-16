@@ -104,8 +104,11 @@ fields follow for sorting and filtering.
   invoices and those in preparation keep them however old they are;
   changes count when people made them, not those of updates of Workbench
   or of its nightly tasks). So are those whose primary
-  contact left ten years ago and is anonymized (organizations with
-  active people of others excepted).
+  contact left ten years ago and is anonymized, except contacts still in
+  use like when archiving by hand (open projects or deals, running
+  recurring invoices, active sites, the last contacts for outages of
+  active sites, people of active users) and organizations with active
+  people of others.
 - Organizations with related records (people, projects, invoices and
   so on) can't be deleted: merge or archive them.
 

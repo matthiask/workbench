@@ -115,7 +115,11 @@ Adressfelder folgen zum Sortieren und Filtern.
   sie sind; Änderungen zählen, wenn Mitarbeiter:innen sie gemacht haben,
   nicht jene von Updates von Workbench oder seinen nächtlichen Aufgaben).
   Ebenso jene, deren Hauptkontakt vor zehn Jahren gegangen ist und
-  anonymisiert wird (ausser Organisationen mit aktiven Personen anderer).
+  anonymisiert wird, ausser Kontakte, die noch verwendet werden, wie beim
+  Archivieren von Hand (offene Projekte oder Geschäfte, laufende
+  Stapelrechnungen, aktive Sites, die letzten Kontaktpersonen für
+  Störungen aktiver Sites, Personen aktiver Mitarbeiter:innen) und
+  Organisationen mit aktiven Personen anderer.
 - Organisationen mit verknüpften Einträgen (Personen, Projekte, Rechnungen
   usw.) lassen sich nicht löschen: Führe sie zusammen oder archiviere
   sie.
