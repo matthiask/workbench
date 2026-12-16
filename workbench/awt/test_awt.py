@@ -2327,6 +2327,28 @@ class AbsenceChangesByOthersTest(TestCase):
         )
         self.assertContains(response, "overlaps the one starting on 01.03.2026")
 
+        # Moving only the next start earlier: the edited one wins and cuts the
+        # previous one off, like everywhere else
+        response = self.client.post(
+            url,
+            data
+            | {
+                prefixes[first]("date_until"): "2026-02-28",
+                prefixes[second]("date_from"): "2026-02-01",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            [
+                (e.date_from, e.date_until)
+                for e in user.employments.order_by("date_from")
+            ],
+            [
+                (dt.date(2020, 1, 1), dt.date(2026, 1, 31)),
+                (dt.date(2026, 2, 1), dt.date.max),
+            ],
+        )
+
     def test_moving_employments_in_user_admin_warns_about_gaps(self):
         """Moving the start of an employment later in the user's page warns
         like the employment's page"""

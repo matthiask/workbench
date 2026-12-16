@@ -143,19 +143,17 @@ class Employment(Model):
 
     def _later_start_overlapping(self):
         """The start of a later employment before this one ends, with the
-        starts entered in the same save instead of the stored ones"""
-        posted = {
-            pk: start
-            for pk, start in (self.posted_starts or {}).items()
-            if pk != self.pk
-        }
+        starts entered in the same save where they move later (or the
+        employment is deleted); a start moving earlier cuts this one off when
+        it's saved, the edited one wins"""
+        posted = self.posted_starts or {}
         starts = [
-            *Employment.objects
+            max(start, posted[pk]) if posted.get(pk) else start
+            for pk, start in Employment.objects
             .filter(user=self.user_id)
             .exclude(pk=self.pk)
-            .exclude(pk__in=posted)
-            .values_list("date_from", flat=True),
-            *filter(None, posted.values()),
+            .values_list("pk", "date_from")
+            if pk not in posted or posted[pk]
         ]
         return min(
             (start for start in starts if self.date_from < start <= self.date_until),
