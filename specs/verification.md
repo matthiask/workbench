@@ -407,30 +407,27 @@ also across people, and the person's current primary contact sends when
 the one of the to-do left. Discarded as decided: budget transferred in
 counting against accepted offers (cash data, clean-up).
 
-Still open from round 46 (untested risks and decisions not asked yet):
-
-- Planning: `GET /api/planning/`'s `hours_per_week` is an average for all
-  work, elsewhere null for a fixed total (copying it into a PATCH turns
-  work into per-week work); the planning API rounds hours to 0.1 instead
-  of refusing more places like offers; the admin's check of "total or
-  hours per week" relies on the constraint, untested.
-- Key data forecast: an invoice dated later this month which doesn't pass
-  on costs logged before it; costs dated in later months of the window
-  aren't added back; pending costs go to an overdue projection's month
-  (intended? pin it); `accruals_by_month()` computes today's accruals for
-  past windows too (performance); the workload divides by `len(weeks)`
-  where `planned_hours` uses distinct weeks.
-- Outreach: `BasecampError` in the webhook answers 500; the Make import
-  stops half-way on a duplicate to-do ID and picks a random person for
-  shared addresses; a to-do stays in Basecamp when saving fails; the
-  recipient's names and organization are copies as of creating the to-do
-  (refresh when sending like the sender's?).
-- API: null for `primary_contact` when creating organizations and people
-  defaults to the current user (changes refuse it); a person without
-  salutation can't send `""` back; other create routes not checked for
-  decimals as typed (recurring invoices, hours, costs, absences are).
-- Invoices: the form's branch for frozen invoices which are paid,
-  cancelled or archived isn't covered.
+The untested risks of round 46 have been tested (2026-12-16): fixed were
+creating planned work with hours per week only (the import and the route
+refused the missing total as null), the outreach webhook crashing when
+Basecamp fails (502 now, Basecamp delivers again), the Make import
+stopping on a to-do imported already and picking a random person for
+shared addresses, null for the primary contact when creating
+organizations and people (taken as the current user), and the key data
+computing today's accruals for past windows. Decided and done: the
+planning export's `hours_per_week` follows the null convention, the
+average is `average_hours_per_week` (`MINIMUM` raised); planning refuses
+hours with more than one decimal place; the outreach sends the
+recipient's names and organization as of sending. Pinned by tests: the
+planned work admin refuses both or neither hours, paid frozen invoices
+keep their status, dates, notice and amounts (archived ones are frozen
+whatever their date), pending third party costs go with an overdue
+projection. Fine: saving deduplicates planned work's weeks, all create
+routes output decimals as stored. Left alone: the forecast assumes the
+next invoice passes on pending costs (an invoice dated later this month
+which doesn't is an approximation), a to-do left in Basecamp when saving
+the outreach fails (needs a duplicate to-do ID), an empty salutation of
+old contacts can't be sent back unchanged (the web form requires one).
 
 ## Decided
 
