@@ -70,7 +70,8 @@ def third_party_costs_components(projects, *, until=None, planned=False):
 
     ``planned`` leaves out third party costs logged after the project's last
     invoice: they will be invoiced with the next one, and the planned
-    invoicing would otherwise count them against past projections."""
+    invoicing would otherwise count them against past projections. Also
+    those of internal projects, they are overhead (like in the key data)."""
     invoices = Invoice.objects.invoiced().filter(project__in=projects)
     logged_costs = LoggedCost.objects.filter(
         service__project__in=projects, third_party_costs__isnull=False
@@ -79,7 +80,9 @@ def third_party_costs_components(projects, *, until=None, planned=False):
         invoices = invoices.filter(invoiced_on__lte=until)
         logged_costs = logged_costs.filter(rendered_on__lte=until)
     if planned:
-        logged_costs = logged_costs.filter(
+        logged_costs = logged_costs.exclude(
+            service__project__type=Project.INTERNAL
+        ).filter(
             rendered_on__lte=Subquery(
                 invoices
                 .filter(project=OuterRef("service__project"))

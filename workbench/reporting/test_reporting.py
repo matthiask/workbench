@@ -466,6 +466,38 @@ class ReportingTest(TestCase):
         # -1000 so far, the invoice: 5000 + 1000 passed on; internal: 5000
         self.assertEqual(projection["gross_margin_incl_projected"], 10000)
 
+    @travel("2026-12-10 12:00")
+    def test_invoiced_projections_of_internal_projects(self):
+        """Internal projects' logged third party costs are overhead, they
+        don't keep invoiced projections open"""
+        service = factories.ServiceFactory.create(
+            project=factories.ProjectFactory.create(type=Project.INTERNAL)
+        )
+        project = service.project
+        factories.ProjectedInvoiceFactory.create(
+            project=project, invoiced_on=dt.date(2026, 12, 1), gross_margin=5000
+        )
+        factories.LoggedCostFactory.create(
+            service=service,
+            rendered_on=dt.date(2026, 11, 15),
+            cost=1000,
+            third_party_costs=1000,
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.FIXED,
+            invoiced_on=dt.date(2026, 12, 1),
+            due_on=dt.date(2026, 12, 31),
+            subtotal=5000,
+            status=Invoice.SENT,
+        )
+        self.assertEqual(
+            dict(key_data.projected_gross_margin(forecast=True)["monthly_overall"]),
+            {},
+        )
+
     @travel("2026-12-01 12:00")
     def test_key_data_projection_third_party_costs_after_invoiced_projections(self):
         """Third party costs logged after a project's projections have all
