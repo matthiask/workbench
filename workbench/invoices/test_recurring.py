@@ -779,6 +779,29 @@ class RecurringTest(TestCase):
             create_recurring_invoices_and_notify()
         self.assertEqual([m.to for m in mail.outbox], [[sent.owned_by.email]])
 
+    def test_create_and_notify_failing_recurring_invoice(self):
+        """A recurring invoice failing to create its invoices doesn't keep
+        the others from being created and their owners from hearing about
+        them, the task fails afterwards"""
+        failed = factories.RecurringInvoiceFactory.create()
+        created = factories.RecurringInvoiceFactory.create()
+        create = RecurringInvoice.create_single_invoice
+
+        def fail_for_failed(self, **kwargs):
+            if self.pk == failed.pk:
+                raise ValueError("Broken")
+            return create(self, **kwargs)
+
+        with (
+            mock.patch.object(
+                RecurringInvoice, "create_single_invoice", fail_for_failed
+            ),
+            self.assertRaises(ValueError),
+        ):
+            create_recurring_invoices_and_notify()
+        self.assertEqual((failed.invoices.count(), created.invoices.count()), (0, 1))
+        self.assertEqual([m.to for m in mail.outbox], [[created.owned_by.email]])
+
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])
     def test_create_and_notify(self):
         """The recurring invoices task notifies owners, replies reach the

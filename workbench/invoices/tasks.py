@@ -19,15 +19,22 @@ from workbench.tools.mails import render_mail
 def create_recurring_invoices_and_notify():
     by_owner = defaultdict(list)
     via_admins = set()
+    error = None
     for ri in RecurringInvoice.objects.renewal_candidates():
-        for invoice in ri.create_invoices():
+        try:
+            invoices = ri.create_invoices()
+        except Exception as exc:  # noqa: BLE001
+            # Create the others, fail afterwards (each period is saved on
+            # its own, the next run continues with the pending ones)
+            error = error or exc
+            continue
+        for invoice in invoices:
             # Invoices of owners who left go to the people with bookkeeping
             for user in User.objects.responsible(invoice.owned_by):
                 by_owner[user].append((ri, invoice))
                 if User.objects.via_admins(invoice.owned_by):
                     via_admins.add(user)
 
-    error = None
     for owner, invoices in by_owner.items():
         try:
             _notify_owner(owner, invoices, via_admins=via_admins)
