@@ -843,6 +843,21 @@ class ContactsAPITest(TestCase):
                     "The central phone number", response.json()["detail"][0]["msg"]
                 )
 
+    def test_change_phone_number_to_one_before_normalization(self):
+        """Changing a phone number into another number of the person stored
+        before the normalization is an error like for normalized ones"""
+        person = factories.PersonFactory.create()
+        person.phonenumbers.create(phone_number="044 555 12 01")
+        phone = person.phonenumbers.create(phone_number="+41795551202")
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.patch(
+            f"/api/contacts/people/{person.pk}/phone-numbers/{phone.pk}/",
+            {"phone_number": "+41 44 555 12 01"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("has this phone number already", response.content.decode())
+
     def test_change_email_address_and_phone_number(self):
         """Email addresses and phone numbers are changed with the forms of
         the person form's formsets: phone numbers are normalized, types keep

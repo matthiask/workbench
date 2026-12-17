@@ -2152,7 +2152,11 @@ def person_change_phone_number(
             return
         # Normalized when validating the form
         number = form.instance.phone_number
-        if phone.person.phonenumbers.exclude(pk=phone.pk).filter(phone_number=number):
+        if any(
+            # Also numbers stored before they were normalized
+            normalize_phone_number(other.phone_number, "phone_number", {}) == number
+            for other in phone.person.phonenumbers.exclude(pk=phone.pk)
+        ):
             error = _("%(person)s has this phone number already.") % {
                 "person": phone.person
             }

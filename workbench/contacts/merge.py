@@ -17,6 +17,7 @@ from workbench.contacts.models import (
     Person,
     PhoneNumber,
     archive_organization_without_people,
+    normalize_phone_number,
     organization_in_use,
     person_in_use,
     renumber,
@@ -193,11 +194,16 @@ def _is_central(detail, organization):
     return False
 
 
+def _detail_key(detail, field):
+    value = str(getattr(detail, field)).strip()
+    if field == "phone_number":
+        # Also numbers stored before they were normalized
+        value = normalize_phone_number(value, field, {})
+    return value.casefold()
+
+
 def _detail_keys(details, fields):
-    return {
-        tuple(str(getattr(detail, field)).strip().casefold() for field in fields)
-        for detail in details
-    }
+    return {tuple(_detail_key(detail, field) for field in fields) for detail in details}
 
 
 DETAILS = [

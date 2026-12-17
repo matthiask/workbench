@@ -1322,6 +1322,18 @@ class ContactsTest(TestCase):
             [e.email for e in moved.emailaddresses.all()], ["beat@example.org"]
         )
 
+    def test_merge_phone_numbers_before_normalization(self):
+        """Phone numbers stored before they were normalized are the same
+        numbers when merging"""
+        keep = factories.PersonFactory.create()
+        keep.phonenumbers.create(phone_number="+41441234567")
+        duplicate = factories.PersonFactory.create()
+        duplicate.phonenumbers.create(phone_number="044 123 45 67")
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(
+            [p.phone_number for p in keep.phonenumbers.all()], ["+41441234567"]
+        )
+
     def test_merge_organization_groups(self):
         """Groups which apply to organizations move to the organization of
         the person kept, all its people are in them then"""
