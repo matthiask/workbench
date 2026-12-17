@@ -429,7 +429,60 @@ which doesn't is an approximation), a to-do left in Basecamp when saving
 the outreach fails (needs a duplicate to-do ID), an empty salutation of
 old contacts can't be sent back unchanged (the web form requires one).
 
+Round 47 (2026-12-17, money over time and lifecycle, reports, time and
+planning, contacts, the API and `wb`) fixed its verified bugs: moving
+several details of a person at once in the API gave duplicate positions
+and the wrong order, null for a single detail's position was ignored,
+merging people kept two outreaches for addresses differing only in case.
+Decided and done: null for the hours per week without a total is refused
+(it fixed the total of the new weeks when weeks were sent too), correcting
+a closing date to an earlier one warns `activity-after-closing`, accepting
+the first offer of a maintenance project without deal warns
+`counted-on-own`, copying an offer with invoiced services into its project
+warns `offer-invoiced`, the API creates organizations with primary
+contacts who left like people. Left alone: down payments in phases (below),
+invoices on closed projects dated after closing (invoicing remaining work
+after closing is normal).
+
+Untested risks of round 47, open: copying planned work with hours per
+week (`?copy=`, also across projects), week totals of the planning
+rounding each week's share (10 h over 3 weeks shows 9.99 h), planning an
+offer without hours prefills 0.0 which the form refuses, the planning
+changes mail lists new weeks without the resulting hours; phone numbers
+stored before the normalization aren't duplicates when merging or
+changing (`_detail_keys()`, `person_change_phone_number`), an unknown
+`address` ID of the organization's postal address route answers 404,
+people created with a primary contact who left never get an outreach
+(also not once reassigned), replacing the last outage contact with an
+archived person may warn `last-outage-contact` although saving
+unarchives them; `unsent_projected_invoices()` includes internal
+projects, Wrapped's favourite customers group by name; one failing
+recurring invoice stops the others of the day (and their owners'
+notifications), moving a sent invoice's date later on a project with
+budget transferred away doesn't warn `invoices-dated-later`,
+`invoiced-in-future` warns on every edit of such an invoice.
+
 ## Decided
+
+### Round 47 (2026-12-17)
+
+- Invoiced third party costs stay the larger of the down payments' and
+  the other invoices' also for down payments in phases (a down payment no
+  final invoice has applied yet deducts too little): it occurred once
+  with 9.00 on the data copy, while final invoices repeating down
+  payments' costs without applying them occur on 9 old projects, which
+  adding unapplied down payments would count twice.
+- Third party costs logged after the last invoice count with the next
+  invoice (`planned=True`) also when they may never be invoiced: since
+  2023 costs after the last invoice were left uninvoiced on 1 to 4
+  projects a year with small amounts, and the budget statistics show
+  projects with large third party costs.
+- The planning API refuses null for the hours per week unless
+  `planned_hours` is given: be explicit, the total before or after new
+  weeks would be guesswork.
+- Invoices on closed projects dated after the closing date don't warn.
+- The API creates organizations (like people) with primary contacts who
+  left; the web forms and the update routes offer active users only.
 
 ### Round 46 (2026-12-16)
 
