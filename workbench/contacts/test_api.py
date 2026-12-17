@@ -676,6 +676,28 @@ class ContactsAPITest(TestCase):
             [1, 2, 3],
         )
 
+    def test_null_position(self):
+        """A detail's position can't be emptied, null is refused"""
+        person = factories.PersonFactory.create()
+        email = person.emailaddresses.create(type="Work", email="hans@example.com")
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.patch(
+            f"/api/contacts/people/{person.pk}/email-addresses/{email.pk}/",
+            {"position": None},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"],
+            [
+                {
+                    "loc": ["body", "data", "position"],
+                    "msg": "This field cannot be null.",
+                    "code": "null",
+                }
+            ],
+        )
+
     def test_change_postal_address(self):
         """A postal address of a person is changed, fields which aren't given
         stay"""

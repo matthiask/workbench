@@ -1994,7 +1994,15 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
     patch = data.dict(exclude_unset=True, exclude={"position"})
     values = form_data(form_class(instance=detail)) | patch
     form = form_class(values, instance=detail)
-    if errors := null_errors(form, patch):
+    errors = null_errors(form, patch)
+    if "position" in data.model_fields_set and data.position is None:
+        # A position can't be emptied
+        errors.append({
+            "loc": ["body", "data", "position"],
+            "msg": _("This field cannot be null."),
+            "code": "null",
+        })
+    if errors:
         raise ValidationError(errors)
     if not form.is_valid():
         raise ValidationError([
