@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:38+0100\n"
+"POT-Creation-Date: 2026-12-17 08:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4663,6 +4663,11 @@ msgstr "Dieses Projekt hat weitere Offerten. Sie werden zum zurückbehaltenen Bu
 #: workbench/offers/forms.py
 msgid "Same project selected as offer already belongs to."
 msgstr "Gleiches Projekt ausgewählt wie dasjenige, zu welchem die Offerte schon gehört."
+
+#: workbench/offers/forms.py
+#, python-format
+msgid "Services of this offer have been invoiced already: %(invoices)s. Invoicing the copy as offered invoices them again."
+msgstr "Leistungen dieser Offerte wurden bereits verrechnet: %(invoices)s. Die Kopie wie offeriert zu verrechnen, verrechnet sie nochmals."
 
 #: workbench/offers/forms.py
 msgid "Delete offers' services?"

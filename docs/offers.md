@@ -115,7 +115,9 @@ accepted again. Sent offers nobody answered are declined too.
 - "Copy" in the offer's menu copies it with its services and headings
   into an open project, in preparation and without dates; logging is
   allowed on the copied services. Budget retainers warn like in the offer
-  form.
+  form. Copying into the same project (e.g. to replace the offer) warns
+  when services of the offer have been invoiced: invoicing the copy as
+  offered would invoice them again.
 - "PDF" shows the offer, its menu downloads it, also with a signature
   line. Offers which haven't been offered or accepted carry their status
   as a watermark. "Project offers" in the project's menu combines the

@@ -1408,6 +1408,38 @@ class OfferCopyDeleteRenumberAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_copy_invoiced(self):
+        """Copying an offer whose services have been invoiced to its project
+        (e.g. replacing it) warns, the copy would be invoiced again"""
+        invoice = factories.InvoiceFactory.create(
+            project=self.project,
+            customer=self.project.customer,
+            contact=self.project.contact,
+            type=Invoice.SERVICES,
+        )
+        invoice.services.create(project_service=self.service, title="Concept")
+        response = self.copy(
+            {"project": self.project.pk}, query="ignore_warnings=same-project"
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [e.get("code") for e in response.json()["detail"]], ["offer-invoiced"]
+        )
+        self.assertIn(invoice.code, response.content.decode())
+        response = self.copy(
+            {"project": self.project.pk},
+            query="ignore_warnings=same-project&ignore_warnings=offer-invoiced",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # Cancelled invoices don't count, other projects aren't concerned
+        invoice.status = Invoice.CANCELED
+        invoice.save()
+        response = self.copy(
+            {"project": self.project.pk}, query="ignore_warnings=same-project"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_copy_errors(self):
         """Copying to the same project warns, closed projects are refused"""
         response = self.copy({"project": self.project.pk})

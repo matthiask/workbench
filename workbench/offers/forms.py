@@ -862,6 +862,26 @@ class OfferCopyForm(Form):
                 _("Same project selected as offer already belongs to."),
                 code="same-project",
             )
+            from workbench.invoices.models import Invoice
+
+            # E.g. replacing an offer which has been invoiced: invoicing the
+            # copy as offered would invoice the services again
+            if invoices := list(
+                Invoice.objects
+                .filter(services__project_service__offer=self.offer)
+                .exclude(status=Invoice.CANCELED)
+                .distinct()
+                .order_by("_code")
+            ):
+                self.add_warning(
+                    _(
+                        "Services of this offer have been invoiced already:"
+                        " %(invoices)s. Invoicing the copy as offered invoices"
+                        " them again."
+                    )
+                    % {"invoices": ", ".join(invoice.code for invoice in invoices)},
+                    code="offer-invoiced",
+                )
         if (
             project
             and project.flat_rate is not None

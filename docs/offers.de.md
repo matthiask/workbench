@@ -131,7 +131,10 @@ Offerte.
 - «Kopieren» im Menü der Offerte kopiert sie mit ihren Leistungen und
   Zwischentiteln in ein offenes Projekt, in Vorbereitung und ohne Daten;
   auf den kopierten Leistungen kann erfasst werden. Offerten, die Budget
-  zurückbehalten, warnen wie im Formular der Offerte.
+  zurückbehalten, warnen wie im Formular der Offerte. Das Kopieren ins
+  gleiche Projekt (z.B. um die Offerte zu ersetzen) warnt, wenn Leistungen
+  der Offerte bereits verrechnet wurden: Die Kopie wie offeriert zu
+  verrechnen, würde sie nochmals verrechnen.
 - «PDF» zeigt die Offerte, ihr Menü lädt sie herunter, auch mit
   Unterschriftszeile. Offerten, die nicht offeriert oder akzeptiert sind,
   tragen ihren Status als Wasserzeichen. «Projektofferten» im Menü des
