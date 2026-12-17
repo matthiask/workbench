@@ -614,6 +614,21 @@ class ViewsTest(TestCase):
         contact.refresh_from_db()
         self.assertEqual(contact.role, SiteContact.IT)
 
+        # An archived person replacing the last one is unarchived, it stays
+        # an active contact for outages
+        contact.role = SiteContact.OUTAGE
+        contact.save()
+        archived = factories.PersonFactory.create(is_archived=True)
+        response = self.client.post(
+            contact.urls["update"],
+            {"modal-person": archived.pk, "modal-role": SiteContact.OUTAGE},
+            headers=MODAL,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'value="last-outage-contact"')
+        archived.refresh_from_db()
+        self.assertFalse(archived.is_archived)
+
     def test_archiving_servers_with_active_sites_warns(self):
         """Archiving a server with active sites warns"""
         site = factories.SiteFactory.create()
