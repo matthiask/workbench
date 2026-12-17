@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:10+0100\n"
+"POT-Creation-Date: 2026-12-17 09:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3111,6 +3111,15 @@ msgstr "Empfänger:in"
 #: workbench/invoices/forms.py
 msgid "The owner of the invoice gets a copy and the replies."
 msgstr "Owner der Rechnung erhält eine Kopie und die Antworten."
+
+#: workbench/invoices/forms.py
+#: workbench/templates/invoices/recurringinvoice_detail.html
+msgid "Cc"
+msgstr "Cc"
+
+#: workbench/invoices/forms.py
+msgid "Further recipients, separated by commas."
+msgstr "Weitere Empfänger:innen, durch Kommas getrennt."
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "subject"
@@ -7273,10 +7282,6 @@ msgstr "Kopieren"
 msgid "Email sent automatically with each new invoice"
 msgstr "Email, die automatisch mit jeder neuen Rechnung verschickt wird"
 
-#: workbench/templates/invoices/recurringinvoice_detail.html
-msgid "Cc"
-msgstr "Cc"
-
 #: workbench/templates/invoices/reminders.html
 msgid "Last reminded on"
 msgstr "Zuletzt erinnert am"
@@ -8843,6 +8848,11 @@ msgid "%s minute"
 msgid_plural "%s minutes"
 msgstr[0] "%s Minute"
 msgstr[1] "%s Minuten"
+
+#: workbench/tools/forms.py
+#, python-format
+msgid "Enter a valid email address: %s"
+msgstr "Gib eine gültige E-Mail-Adresse ein: %s"
 
 #: workbench/tools/forms.py
 msgid "Yes, delete the planning entries"

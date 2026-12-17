@@ -3,9 +3,13 @@ import { keepInViewport } from "./menu.js"
 
 // Text field suggesting predefined values (SuggestionsInput in
 // workbench/tools/forms.py), other values can still be typed. Enter only
-// chooses a suggestion highlighted with the arrow keys.
+// chooses a suggestion highlighted with the arrow keys. With
+// data-suggestions-multiple the value is a comma-separated list: the
+// suggestions complete its last entry and leave out those listed already.
 function initSuggestions(input) {
   const suggestions = JSON.parse(input.dataset.suggestions)
+  const multiple = "suggestionsMultiple" in input.dataset
+  const entries = () => input.value.split(/[,;]/).map((entry) => entry.trim())
   const wrapper = document.createElement("div")
   wrapper.className = "position-relative"
   const menu = document.createElement("div")
@@ -34,15 +38,21 @@ function initSuggestions(input) {
   }
 
   const choose = (value) => {
-    input.value = value
+    input.value = multiple
+      ? `${[...entries().slice(0, -1).filter(Boolean), value].join(", ")}, `
+      : value
     input.dispatchEvent(new Event("change", { bubbles: true }))
     close()
   }
 
   const render = (term) => {
+    const listed = multiple ? entries() : []
+    if (multiple) term = listed.at(-1)
     const words = term.toLowerCase().split(/\s+/).filter(Boolean)
-    const matches = suggestions.filter((value) =>
-      words.every((word) => value.toLowerCase().includes(word)),
+    const matches = suggestions.filter(
+      (value) =>
+        !listed.slice(0, -1).includes(value) &&
+        words.every((word) => value.toLowerCase().includes(word)),
     )
     items = matches.map((value) => {
       const item = document.createElement("button")

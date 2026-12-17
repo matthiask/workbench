@@ -4,6 +4,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.conf import settings
+from django.contrib.messages import get_messages
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
@@ -4068,6 +4069,50 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Unable to send the invoice: Connection refused")
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+
+    def test_send_with_cc(self):
+        """Further recipients get the invoice in Cc with the owner, separated
+        by commas or semicolons (duplicates once), each of them validated"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        invoice.contact.emailaddresses.create(email="contact@example.com")
+        self.client.force_login(invoice.owned_by)
+
+        response = self.client.get(invoice.urls["send"], headers=MODAL)
+        self.assertContains(response, 'name="modal-cc"')
+        self.assertContains(response, "data-suggestions-multiple")
+
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(cc="a@example.com, nonsense"),
+            headers=MODAL,
+        )
+        self.assertContains(response, "Enter a valid email address: nonsense")
+        self.assertEqual(len(mail.outbox), 0)
+
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(
+                cc="a@example.com, b@example.com;a@example.com ;contact@example.com"
+            ),
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        (message,) = mail.outbox
+        self.assertEqual(message.to, ["contact@example.com"])
+        self.assertEqual(
+            message.cc, ["a@example.com", "b@example.com", invoice.owned_by.email]
+        )
+        self.assertEqual(
+            [m.message for m in get_messages(response.wsgi_request)],
+            [
+                (
+                    "The invoice has been sent to contact@example.com, a@example.com,"
+                    " b@example.com."
+                )
+            ],
+        )
 
     def test_send_requires_dates_after_freeze(self):
         """Invoices can't be sent with a frozen invoice date"""

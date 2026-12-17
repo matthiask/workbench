@@ -124,7 +124,8 @@ QR-Einzahlungsschein.
 | Storniert | Braucht eine Zahlungsnotiz mit dem Grund. |
 
 - **Freigeben und versenden** schickt das PDF an die Empfänger:in,
-  markiert die Rechnung als versendet und schickt Owner eine Kopie. Wurde
+  markiert die Rechnung als versendet und schickt Owner eine Kopie.
+  Weitere Empfänger:innen, z.B. die Kreditorenbuchhaltung, kommen ins Cc. Wurde
   die Rechnung seit dem Öffnen des Dialogs geändert (z.B. in einem anderen
   Tab), gibt es eine Warnung: Der vorgeschlagene Text nennt das damalige
   Total.

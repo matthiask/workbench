@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import time
 from decimal import Decimal
 from functools import wraps
@@ -7,6 +8,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
+from django.core.validators import validate_email
 from django.db.models import Q
 from django.forms.utils import flatatt
 from django.urls import reverse
@@ -54,12 +56,34 @@ class ComboboxSelect(forms.Select):
 
 class SuggestionsInput(forms.TextInput):
     """Text input suggesting predefined values, other values can still be
-    typed, see initSuggestions in main.js"""
+    typed, see initSuggestions in main.js; with ``multiple`` choosing a
+    suggestion adds it to the comma-separated values"""
 
-    def __init__(self, suggestions, attrs=None):
+    def __init__(self, suggestions, attrs=None, *, multiple=False):
         super().__init__(
-            {"data-suggestions": json.dumps(list(suggestions))} | (attrs or {})
+            {"data-suggestions": json.dumps(list(suggestions))}
+            | ({"data-suggestions-multiple": ""} if multiple else {})
+            | (attrs or {})
         )
+
+
+class MultipleEmailField(forms.CharField):
+    """Email addresses separated by commas or semicolons, cleaned into a list
+    without duplicates"""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        return list(dict.fromkeys(filter(None, re.split(r"[\s,;]+", value))))
+
+    def validate(self, value):
+        super().validate(value)
+        for email in value:
+            try:
+                validate_email(email)
+            except forms.ValidationError:
+                raise forms.ValidationError(
+                    _("Enter a valid email address: %s") % email, code="invalid"
+                ) from None
 
 
 class Autocomplete(forms.TextInput):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 13:57+0100\n"
+"POT-Creation-Date: 2026-12-17 09:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,330 +17,332 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: absences/absences.js conf/strings.js
-msgid "Unconfirmed"
-msgstr "Nicht bestätigt"
-
-#: absences/absences.js conf/strings.js timer/breakActivity.js
-msgid "Description"
-msgstr "Beschreibung"
-
-#: absences/absences.js conf/strings.js
-msgid "Days"
-msgstr "Tage"
-
-#: absences/absences.js conf/strings.js
-#, javascript-format
-msgid "Week %s"
-msgstr "KW%s"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Sunday"
-msgid "S"
-msgstr "So"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Monday"
-msgid "M"
-msgstr "Mo"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Tuesday"
-msgid "T"
-msgstr "Di"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Wednesday"
-msgid "W"
-msgstr "Mi"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Thursday"
-msgid "T"
-msgstr "Do"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Friday"
-msgid "F"
-msgstr "Fr"
-
-#: absences/utils.js conf/strings.js
-msgctxt "one letter Saturday"
-msgid "S"
-msgstr "Sa"
-
-#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
+#: conf/strings.js frontend/planning/drag.js frontend/weeks.js
 #, javascript-format
 msgid "%s weeks"
 msgstr "%s Wochen"
 
-#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
-#, javascript-format
-msgid "%sh per week"
-msgstr "%sh pro Woche"
-
-#: frontend/weeks.js
+#: conf/strings.js frontend/weeks.js
 #, javascript-format
 msgid "%sh in total"
 msgstr "%sh insgesamt"
 
-#: conf/strings.js planning/drag.js
-msgid "Ignore warnings"
-msgstr "Warnungen ignorieren"
+#: conf/strings.js frontend/weeks.js
+#, javascript-format
+msgid "%sh per week"
+msgstr "%sh pro Woche"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "(closed)"
 msgstr "(geschlossen)"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "(declined)"
 msgstr "(abgelehnt)"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "(not accepted yet)"
 msgstr "(noch nicht akzeptiert)"
 
-#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
+#: conf/strings.js frontend/planning/drag.js frontend/weeks.js
 msgid "1 week"
 msgstr "1 Woche"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Absences and public holidays"
 msgstr "Abwesenheiten und öffentliche Feiertage"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Activity"
 msgstr "Aktivität"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Add planned work"
 msgstr "Geplante Arbeit hinzufügen"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Add service"
 msgstr "Leistung hinzufügen"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Arrange all activities in rows"
 msgstr "Alle Aktivitäten in Reihen anordnen"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Arrange the selected activities in rows"
 msgstr "Die ausgewählten Aktivitäten in Reihen anordnen"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Arrange"
 msgstr "Anordnen"
 
-#: conf/strings.js timer/breakActivity.js timer/createActivity.js
+#: conf/strings.js frontend/timer/breakActivity.js
+#: frontend/timer/createActivity.js
 msgid "Break"
 msgstr "Pause"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Close"
 msgstr "Schliessen"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/absences/absences.js
+msgid "Days"
+msgstr "Tage"
+
+#: conf/strings.js frontend/planning/index.js
 #, javascript-format
 msgid "decision %s"
 msgstr "Entscheid %s"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Decision expected on the open deal"
 msgstr "Erwarteter Entscheid des offenen Geschäfts"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/absences/absences.js
+#: frontend/timer/breakActivity.js
+msgid "Description"
+msgstr "Beschreibung"
+
+#: conf/strings.js frontend/planning/index.js
 msgid "Drag to plan work in these weeks"
 msgstr "Ziehen, um in diesen Wochen Arbeit einzuplanen"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Efforts"
 msgstr "Aufwände"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/drag.js
+msgid "Ignore warnings"
+msgstr "Warnungen ignorieren"
+
+#: conf/strings.js frontend/planning/index.js
 msgid "is provisional"
 msgstr "ist provisorisch"
 
-#: conf/strings.js planning/drag.js workbench/static/workbench/weeks.js
+#: conf/strings.js frontend/planning/drag.js frontend/weeks.js
 #, javascript-format
 msgid "KW %s"
 msgstr "KW %s"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js frontend/planning/drag.js
 #, javascript-format
 msgid "KW %s–%s"
 msgstr "KW %s–%s"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Larger"
 msgstr "Grösser"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Logged hours"
 msgstr "Erfasste Stunden"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "milestones"
 msgstr "Meilensteine"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "No project selected"
 msgstr "Kein Projekt ausgewählt"
 
-#: conf/strings.js timer/combobox.js workbench/static/workbench/main.js
+#: conf/strings.js frontend/timer/combobox.js frontend/widgets/combobox.js
 msgid "No results"
 msgstr "Keine Treffer"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "No services available"
 msgstr "Keine Leistungen verfügbar"
 
-#: conf/strings.js workbench/static/workbench/weeks.js
+#: conf/strings.js frontend/weeks.js
 msgid "No weeks selected."
 msgstr "Keine Wochen ausgewählt."
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Not part of an offer"
 msgstr "Nicht Teil einer Offerte"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Of which provisional"
 msgstr "Davon provisorisch"
 
-#: conf/strings.js timer/activitySettings.js
+#: conf/strings.js frontend/timer/activitySettings.js
 msgid "OK"
 msgstr "OK"
 
-#: conf/strings.js timer/breakActivity.js
+#: conf/strings.js frontend/timer/breakActivity.js
 msgid "Open break form"
 msgstr "Öffne das Pausenformular"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Open logged hours form"
 msgstr "Öffne das Stundenformular"
 
-#: conf/strings.js timer/actions.js
+#: conf/strings.js frontend/timer/actions.js
 msgid "Overwrite elapsed time (h:m:s, m:s, hours like 1.5 or seconds)"
 msgstr "Vergangene Zeit überschreiben (h:m:s, m:s, Stunden wie 1,5 oder Sekunden)"
 
-#: conf/strings.js timer/actions.js
+#: conf/strings.js frontend/timer/actions.js
 msgid "Overwrite time (h:m:s, m:s, hours like 1.5 or seconds)"
 msgstr "Zeit überschreiben (h:m:s, m:s, Stunden wie 1,5 oder Sekunden)"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Pause"
 msgstr "Pause"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Planned hours per week"
 msgstr "Geplante Stunden pro Woche"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/planning/index.js
 msgid "Remaining capacity per week"
 msgstr "Verbleibende Kapazität pro Woche"
 
-#: conf/strings.js timer/activitySettings.js
+#: conf/strings.js frontend/timer/activitySettings.js
 msgid "Remove"
 msgstr "Entfernen"
 
-#: conf/strings.js timer/activitySettings.js
+#: conf/strings.js frontend/timer/activitySettings.js
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Restore the positions from before arranging"
 msgstr "Die Positionen von vor dem Anordnen wiederherstellen"
 
-#: conf/strings.js timer/breakActivity.js
+#: conf/strings.js frontend/timer/breakActivity.js
 msgid "Save break"
 msgstr "Pause speichern"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js frontend/planning/drag.js
 msgid "Saving..."
 msgstr "Speichern..."
 
-#: conf/strings.js workbench/static/workbench/main.js
+#: conf/strings.js frontend/widgets/combobox.js
 msgid "Search..."
 msgstr "Suchen..."
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Select or search project..."
 msgstr "Projekt auswählen oder suchen..."
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Select service..."
 msgstr "Leistung auswählen..."
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Send to logbook"
 msgstr "Sende ins Logbuch"
 
-#: conf/strings.js timer/activity.js timer/breakActivity.js
+#: conf/strings.js frontend/timer/activity.js frontend/timer/breakActivity.js
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Smaller"
 msgstr "Kleiner"
 
-#: conf/strings.js timer/breakActivity.js
+#: conf/strings.js frontend/timer/breakActivity.js
 msgid "Start break"
 msgstr "Pause starten"
 
-#: conf/strings.js timer/activity.js
+#: conf/strings.js frontend/timer/activity.js
 msgid "Start"
 msgstr "Starten"
 
-#: conf/strings.js timer/actions.js
+#: conf/strings.js frontend/timer/actions.js
 msgid "The break started on another day and breaks can't span midnight. Open the break form to log it with the right end, or reset it."
 msgstr "Die Pause hat an einem anderen Tag begonnen und Pausen können nicht über Mitternacht gehen. Öffne das Pausenformular, um sie mit dem richtigen Ende zu erfassen, oder setze sie zurück."
 
-#: conf/strings.js timer/timer.js
+#: conf/strings.js frontend/timer/timer.js
 msgid "This week"
 msgstr "Diese Woche"
 
-#: conf/strings.js timer/createActivity.js timer/timer.js
+#: conf/strings.js frontend/timer/createActivity.js frontend/timer/timer.js
 msgid "Timer"
 msgstr "Timer"
 
-#: conf/strings.js timer/activitySettings.js
+#: conf/strings.js frontend/timer/activitySettings.js
 msgid "Title"
 msgstr "Titel"
 
-#: conf/strings.js timer/timer.js
+#: conf/strings.js frontend/timer/timer.js
 msgid "Today"
 msgstr "Heute"
 
-#: conf/strings.js workbench/static/workbench/main.js
+#: conf/strings.js frontend/modal.js
 msgid "Unable to open the form"
 msgstr "Konnte Formular nicht öffnen"
 
-#: conf/strings.js planning/drag.js
+#: conf/strings.js frontend/planning/drag.js
 #, javascript-format
 msgid "Unable to save the planned work: %s"
 msgstr "Die geplante Arbeit konnte nicht gespeichert werden: %s"
 
-#: conf/strings.js workbench/static/workbench/main.js
+#: conf/strings.js frontend/modal.js
 msgid "Unable to submit the form"
 msgstr "Konnte Formular nicht abschicken"
 
-#: conf/strings.js timer/actions.js
+#: conf/strings.js frontend/timer/actions.js
 msgid "Unable to submit the logbook entry"
 msgstr "Konnte Logbucheintrag nicht abschicken"
 
-#: conf/strings.js timer/actions.js
+#: conf/strings.js frontend/timer/actions.js
 msgid "Unable to submit the logbook entry. Your session may have expired, please reload the page."
 msgstr "Konnte Logbucheintrag nicht abschicken. Möglicherweise ist deine Sitzung abgelaufen, bitte lade die Seite neu."
 
-#: conf/strings.js timer/createActivity.js
+#: conf/strings.js frontend/absences/absences.js
+msgid "Unconfirmed"
+msgstr "Nicht bestätigt"
+
+#: conf/strings.js frontend/timer/createActivity.js
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: conf/strings.js timer/i18n.js
+#: conf/strings.js frontend/absences/absences.js
+#, javascript-format
+msgid "Week %s"
+msgstr "KW%s"
+
+#: conf/strings.js frontend/timer/i18n.js
 msgid "What outcome do you seek?"
 msgstr "Welches Ergebnis strebst Du an?"
 
-#: conf/strings.js planning/index.js
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "Fr"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "Mo"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "Sa"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "So"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "Do"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "Di"
+
+#: conf/strings.js frontend/absences/utils.js
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "Mi"
+
+#: conf/strings.js frontend/planning/index.js
 msgctxt "provisional"
 msgid "prov."
 msgstr "prov."

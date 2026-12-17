@@ -244,7 +244,7 @@ class SendInvoiceView(generic.UpdateView):
         messages.success(
             self.request,
             gettext("The invoice has been sent to {}.").format(
-                form.cleaned_data["email"]
+                ", ".join([form.cleaned_data["email"], *form.cleaned_data["cc"]])
             ),
         )
         return modal_saved()

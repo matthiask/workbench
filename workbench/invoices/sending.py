@@ -98,9 +98,9 @@ def recurring_proposal(recurring_invoice, email):
     return proposal(recurring_invoice, email, code="{code}", total="{total}")
 
 
-def invoice_mail(invoice, *, to, subject, body):
-    """The mail with the PDF to ``to``, the owner in Cc, the owner and the
-    sender in Reply-To"""
+def invoice_mail(invoice, *, to, subject, body, cc=()):
+    """The mail with the PDF to ``to``, ``cc`` and the owner in Cc, the owner
+    and the sender in Reply-To"""
     owner = [invoice.owned_by.email] if invoice.owned_by.is_active else []
     sender = [
         email
@@ -112,7 +112,7 @@ def invoice_mail(invoice, *, to, subject, body):
         fill("\n".join(body.splitlines()), invoice),
         from_email=settings.WORKBENCH.BOOKKEEPING_EMAIL,
         to=[to],
-        cc=owner,
+        cc=list(dict.fromkeys([*cc, *owner])),
         reply_to=owner + sender,
         bcc=sender,
     )
@@ -127,14 +127,14 @@ def invoice_mail(invoice, *, to, subject, body):
     return mail
 
 
-def send(invoice, *, to, subject, body, save=None):
+def send(invoice, *, to, subject, body, cc=(), save=None):
     """Marks the invoice as sent and mails it; it stays in preparation if the
     mail can't be sent (exceptions are raised)"""
     invoice.status = Invoice.SENT
     try:
         with transaction.atomic():
             (save or invoice.save)()
-            invoice_mail(invoice, to=to, subject=subject, body=body).send()
+            invoice_mail(invoice, to=to, cc=cc, subject=subject, body=body).send()
     except Exception:
         invoice.status = Invoice.IN_PREPARATION
         raise

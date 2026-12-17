@@ -56,6 +56,7 @@ from workbench.tools.forms import (
     Form,
     LoadedStateField,
     ModelForm,
+    MultipleEmailField,
     SuggestionsInput,
     Textarea,
     add_prefix,
@@ -249,6 +250,12 @@ class SendInvoiceForm(ModelForm):
             widget=SuggestionsInput(emails),
             help_text=_("The owner of the invoice gets a copy and the replies."),
         )
+        self.fields["cc"] = MultipleEmailField(
+            label=_("Cc"),
+            required=False,
+            widget=SuggestionsInput(emails, multiple=True),
+            help_text=_("Further recipients, separated by commas."),
+        )
         self.fields["invoiced_on"].required = True
         self.fields["due_on"].required = True
         # Invoices of recurring invoices keep the dates of their period, like
@@ -270,10 +277,12 @@ class SendInvoiceForm(ModelForm):
             widget=Textarea({"rows": 12}),
             help_text=RecurringInvoice._meta.get_field("mail_body").help_text,
         )
-        self.order_fields(["email", "invoiced_on", "due_on", "subject", "body"])
+        self.order_fields(["email", "cc", "invoiced_on", "due_on", "subject", "body"])
 
     def clean(self):
         data = super().clean()
+        if "cc" in data:
+            data["cc"] = [email for email in data["cc"] if email != data.get("email")]
         if self.instance._orig_status != Invoice.IN_PREPARATION:
             raise forms.ValidationError(_("Only invoices in preparation can be sent."))
         if negative_total(self.instance):
@@ -339,7 +348,11 @@ class SendInvoiceForm(ModelForm):
     def mail(self):
         data = self.cleaned_data
         return sending.invoice_mail(
-            self.instance, to=data["email"], subject=data["subject"], body=data["body"]
+            self.instance,
+            to=data["email"],
+            cc=data["cc"],
+            subject=data["subject"],
+            body=data["body"],
         )
 
     def save(self):
@@ -347,6 +360,7 @@ class SendInvoiceForm(ModelForm):
         sending.send(
             self.instance,
             to=data["email"],
+            cc=data["cc"],
             subject=data["subject"],
             body=data["body"],
             save=super().save,
