@@ -444,23 +444,26 @@ contacts who left like people. Left alone: down payments in phases (below),
 invoices on closed projects dated after closing (invoicing remaining work
 after closing is normal).
 
-Untested risks of round 47, open: copying planned work with hours per
-week (`?copy=`, also across projects), week totals of the planning
-rounding each week's share (10 h over 3 weeks shows 9.99 h), planning an
-offer without hours prefills 0.0 which the form refuses, the planning
-changes mail lists new weeks without the resulting hours; phone numbers
-stored before the normalization aren't duplicates when merging or
-changing (`_detail_keys()`, `person_change_phone_number`), an unknown
-`address` ID of the organization's postal address route answers 404,
-people created with a primary contact who left never get an outreach
-(also not once reassigned), replacing the last outage contact with an
-archived person may warn `last-outage-contact` although saving
-unarchives them; `unsent_projected_invoices()` includes internal
-projects, Wrapped's favourite customers group by name; one failing
-recurring invoice stops the others of the day (and their owners'
-notifications), moving a sent invoice's date later on a project with
-budget transferred away doesn't warn `invoices-dated-later`,
-`invoiced-in-future` warns on every edit of such an invoice.
+The untested risks of round 47 have been tested (2026-12-17): fixed were
+planning an offer or a service without hours prefilling 0.0 (refused by
+the form), phone numbers stored before the normalization not being
+duplicates when merging people or changing a number, the organization's
+postal address route answering 404 for an unknown address (an error of
+the field now), replacing the last outage contact with an archived person
+warning `last-outage-contact` (saving unarchives them), one failing
+recurring invoice stopping the others of the day and their owners'
+notifications, and `invoiced-in-future` warning on every edit (only when
+the date changes now). Decided and done: creating a person with a primary
+contact who left warns `primary-contact-left` (they get no newsletter
+outreach). Fine: copying planned work with hours per week was tested
+already, the planning's week totals round each week's share (the capacity
+is exact), the projected gross margin includes internal projects as
+documented (only closed ones have projections), Wrapped's favourite
+customers by name (duplicates get merged), the planning changes mail
+shows the stored total or hours per week when they change (new weeks
+alone change neither). Left alone: moving a sent invoice's date later on
+a project with budget transferred away doesn't warn (rare, it corrects
+itself on the date).
 
 ## Decided
 
@@ -483,6 +486,9 @@ budget transferred away doesn't warn `invoices-dated-later`,
 - Invoices on closed projects dated after the closing date don't warn.
 - The API creates organizations (like people) with primary contacts who
   left; the web forms and the update routes offer active users only.
+  Creating a person with one warns `primary-contact-left`: they get no
+  newsletter outreach, also not once reassigned (bulk reassignments of
+  old contacts must not send anything).
 
 ### Round 46 (2026-12-16)
 
