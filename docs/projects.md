@@ -65,7 +65,8 @@ project's form ("today" fills it in). Closing:
   still in preparation and about projected invoices not invoiced yet
   (closed projects leave the planned invoicing), and about hours, costs
   and invoices dated after a closing date in the past (the project
-  leaves the accruals and the budget statistics from that date on).
+  leaves the accruals and the budget statistics from that date on; also
+  when correcting the closing date to an earlier one).
 
 Closed projects get no new offers, and their offers can't be put back
 into preparation, offered again or turned into service groups (nothing

@@ -594,14 +594,60 @@ class ProjectForm(ModelForm):
                 code="projected-invoices-reopened",
             )
 
+    def _activity_after_closing_warning(self, closed_on):
+        """Hours, costs or invoices dated after the closing date"""
+        from workbench.logbook.models import LoggedCost, LoggedHours
+
+        if latest := max(
+            filter(
+                None,
+                [
+                    LoggedHours.objects
+                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
+                    .order_by("-rendered_on")
+                    .values_list("rendered_on", flat=True)
+                    .first(),
+                    LoggedCost.objects
+                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
+                    .order_by("-rendered_on")
+                    .values_list("rendered_on", flat=True)
+                    .first(),
+                    self.instance.invoices
+                    .exclude(status=Invoice.CANCELED)
+                    .filter(invoiced_on__gt=closed_on)
+                    .order_by("-invoiced_on")
+                    .values_list("invoiced_on", flat=True)
+                    .first(),
+                ],
+            ),
+            default=None,
+        ):
+            self.add_warning(
+                _(
+                    "Hours, costs or invoices are dated after %(closed_on)s, the"
+                    " latest on %(latest)s. Closed on that date, the project"
+                    " leaves the accruals and the budget statistics from then"
+                    " on. Are you sure?"
+                )
+                % {
+                    "closed_on": local_date_format(closed_on),
+                    "latest": local_date_format(latest),
+                },
+                code="activity-after-closing",
+            )
+
     def _closing_warnings(self, data):
-        """Like final invoices closing the project"""
+        """Like final invoices closing the project; correcting the closing
+        date to an earlier one only warns about activity after it"""
         if not (
             self.instance.pk
             and "closed_on" in self.changed_data
             and data.get("closed_on")
-            and not self.instance.closed_on
         ):
+            return
+        if self.instance.closed_on:
+            if data["closed_on"] < self.instance.closed_on:
+                self._activity_after_closing_warning(data["closed_on"])
             return
         # Down payments which are the only invoices are prepayments
         if (
@@ -658,45 +704,7 @@ class ProjectForm(ModelForm):
                 },
                 code="closed-before-offered",
             )
-        from workbench.logbook.models import LoggedCost, LoggedHours
-
-        if latest := max(
-            filter(
-                None,
-                [
-                    LoggedHours.objects
-                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
-                    .order_by("-rendered_on")
-                    .values_list("rendered_on", flat=True)
-                    .first(),
-                    LoggedCost.objects
-                    .filter(service__project=self.instance, rendered_on__gt=closed_on)
-                    .order_by("-rendered_on")
-                    .values_list("rendered_on", flat=True)
-                    .first(),
-                    self.instance.invoices
-                    .exclude(status=Invoice.CANCELED)
-                    .filter(invoiced_on__gt=closed_on)
-                    .order_by("-invoiced_on")
-                    .values_list("invoiced_on", flat=True)
-                    .first(),
-                ],
-            ),
-            default=None,
-        ):
-            self.add_warning(
-                _(
-                    "Hours, costs or invoices are dated after %(closed_on)s, the"
-                    " latest on %(latest)s. Closed on that date, the project"
-                    " leaves the accruals and the budget statistics from then"
-                    " on. Are you sure?"
-                )
-                % {
-                    "closed_on": local_date_format(closed_on),
-                    "latest": local_date_format(latest),
-                },
-                code="activity-after-closing",
-            )
+        self._activity_after_closing_warning(closed_on)
         if offered := [offer for offer in settled if offer.status == offer.OFFERED]:
             self.add_warning(
                 _(

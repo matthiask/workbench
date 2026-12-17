@@ -1691,6 +1691,15 @@ class ProjectsTest(TestCase):
         )
         self.assertRedirects(response, project.urls["detail"])
 
+        # Correcting the closing date to an earlier one warns too, a later
+        # one doesn't
+        response = self.client.post(project.urls["update"], data)
+        self.assertIn("activity-after-closing", response.context["form"].warnings)
+        response = self.client.post(
+            project.urls["update"], data | {"closed_on": in_days(-1).isoformat()}
+        )
+        self.assertRedirects(response, project.urls["detail"])
+
     def test_reopening_points_to_declined_deals(self):
         """Reopening a project says which deals closing it declined, they
         stay declined"""

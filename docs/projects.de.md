@@ -73,7 +73,8 @@ am» im Formular des Projekts («heute» füllt es aus). Das Schliessen:
   die noch nicht verrechnet wurden (geschlossene Projekte fallen aus der
   Rechnungsplanung), und vor Stunden, Kosten und Rechnungen, die nach einem
   Schliessungsdatum in der Vergangenheit datiert sind (das Projekt fällt ab
-  diesem Datum aus den Abgrenzungen und der Projekt-Budgetstatistik).
+  diesem Datum aus den Abgrenzungen und der Projekt-Budgetstatistik; auch
+  wenn das Schliessungsdatum auf ein früheres korrigiert wird).
 
 Geschlossene Projekte erhalten keine neuen Offerten, und ihre Offerten
 können nicht zurück in Vorbereitung, wieder offeriert oder zu
