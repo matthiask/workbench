@@ -103,7 +103,10 @@ them. Only pass `--allow-duplicates` when the user confirms that it's really
 someone (or something) else with the same name, and `--ignore-warning
 email-in-use` when the user confirms that the address is really shared (e.g.
 a team address); a generic address (info@) rather belongs to the
-organization. If the person exists twice
+organization. A primary contact who left is a warning
+(`primary-contact-left`, they get no newsletter invitation): ask for an
+active primary contact, only ignore it for old contacts the user wants
+kept with the colleague who knew them. If the person exists twice
 already (e.g. under an old name), propose merging them with
 `wb people merge <duplicate_id> --into <keep_id> --dry-run` and only run it
 without `--dry-run` once the user confirms.

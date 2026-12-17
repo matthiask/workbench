@@ -156,4 +156,5 @@ first comment and complete the to-do: Workbench then sends them one
 welcome mail in your name, with your portrait, inviting them to the
 newsletter. Each address gets it once, also when several people share
 it; nothing is sent in the name of someone who left, the person's current
-primary contact sends it instead.
+primary contact sends it instead. People created with a primary contact who
+left get no to-do (the API warns, `primary-contact-left`).

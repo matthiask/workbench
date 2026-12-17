@@ -1122,7 +1122,8 @@ class PersonIn(DetailsIn):
         default=None,
         description="Short name, defaults to the current user. May be someone"
         " who isn't active anymore, e.g. who used to know the person, so that"
-        " the contact can be found and reassigned later.",
+        " the contact can be found and reassigned later (the warning"
+        " primary-contact-left: such people get no newsletter outreach).",
     )
 
 
@@ -1351,6 +1352,21 @@ def person_create(
             errors.append({
                 "loc": ["body", "data", "primary_contact"],
                 "msg": _("Unknown user %r.") % data.primary_contact,
+            })
+        elif (
+            not primary_contact.is_active
+            and "primary-contact-left" not in ignore_warnings
+        ):
+            # Nothing is sent in the name of a user who left
+            errors.append({
+                "loc": ["body", "data", "primary_contact"],
+                "msg": _(
+                    "%(user)s has left, the person gets no newsletter outreach."
+                    " Choose an active primary contact unless it's an old"
+                    " contact."
+                )
+                % {"user": primary_contact.get_full_name()},
+                "code": "primary-contact-left",
             })
 
     details = _details(data, errors)

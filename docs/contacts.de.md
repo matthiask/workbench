@@ -171,4 +171,6 @@ sendet ihnen dann eine Willkommens-E-Mail in deinem Namen, mit deinem
 Porträt, mit der Einladung zum Newsletter. Jede Adresse erhält sie nur
 einmal, auch wenn mehrere Personen sie teilen; im Namen von Personen, die
 gegangen sind, wird nichts versendet, stattdessen sendet die aktuelle
-Hauptkontaktperson der Person sie.
+Hauptkontaktperson der Person sie. Personen, die mit einer
+Hauptkontaktperson erfasst werden, die gegangen ist, erhalten kein To-Do
+(die API warnt, `primary-contact-left`).

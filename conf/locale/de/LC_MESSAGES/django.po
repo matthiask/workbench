@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:48+0100\n"
+"POT-Creation-Date: 2026-12-17 09:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1474,6 +1474,11 @@ msgstr "Doppelt aufgeführt."
 #: workbench/contacts/api.py
 msgid "Either use an existing organization or create a new one."
 msgstr "Verwende entweder eine existierende Organisation oder erstelle eine neue."
+
+#: workbench/contacts/api.py
+#, python-format
+msgid "%(user)s has left, the person gets no newsletter outreach. Choose an active primary contact unless it's an old contact."
+msgstr "%(user)s ist gegangen, die Person erhält keine Newsletter-Einladung. Wähle eine aktive Hauptkontaktperson, ausser es ist ein alter Kontakt."
 
 #: workbench/contacts/api.py workbench/contacts/forms.py
 #, python-format

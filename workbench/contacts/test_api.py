@@ -1869,14 +1869,15 @@ class ContactsAPITest(TestCase):
     def test_create_primary_contact(self):
         """The primary contact defaults to the current user, and may be someone
         who isn't active anymore, e.g. the person who used to know them, so
-        that the contact can be found and reassigned later"""
+        that the contact can be found and reassigned later; that warns, they
+        get no newsletter outreach"""
         user = factories.UserFactory.create()
         former = factories.UserFactory.create(_short_name="old", is_active=False)
         self.client.force_login(user)
 
-        def create(**data):
+        def create(query="", **data):
             return self.client.post(
-                "/api/contacts/people/",
+                f"/api/contacts/people/{query}",
                 {"given_name": "Hans", "salutation": "Guten Tag", **data},
                 content_type="application/json",
             )
@@ -1884,6 +1885,16 @@ class ContactsAPITest(TestCase):
         response = create(family_name="Muster")
         self.assertEqual(response.json()["primary_contact"], user.get_short_name())
         response = create(family_name="Beispiel", primary_contact="OLD")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            [(e["loc"], e.get("code")) for e in response.json()["detail"]],
+            [(["body", "data", "primary_contact"], "primary-contact-left")],
+        )
+        response = create(
+            "?ignore_warnings=primary-contact-left",
+            family_name="Beispiel",
+            primary_contact="OLD",
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             Person.objects.get(family_name="Beispiel").primary_contact, former

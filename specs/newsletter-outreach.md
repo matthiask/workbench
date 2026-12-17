@@ -41,7 +41,10 @@ scenario ("Zwischenstation"). Optional per installation; the help
   keeps one outreach per address, the one sent if any.
 - Nothing is created or sent in the name of a primary contact who left:
   sending takes the person's current primary contact instead, if active
-  (else `primary_contact_left`, retried). Nothing is sent to people archived since
+  (else `primary_contact_left`, retried). People created with a primary
+  contact who left get no outreach, also not once reassigned (bulk
+  reassignments of old contacts must not send anything): creating them in
+  the API warns (`primary-contact-left`). Nothing is sent to people archived since
   (`person_archived`) or to addresses removed since (`email_removed`).
 - The recipient's names, Herr/Frau, salutation and organization are
   copied as of sending (corrections made since creating the to-do are
