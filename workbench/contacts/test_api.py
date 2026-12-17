@@ -1104,18 +1104,11 @@ class ContactsAPITest(TestCase):
                 self.assertIn("archived", error["msg"])
 
     def test_organization_primary_contact_who_left(self):
-        """Organizations get active primary contacts, also in crafted web
-        requests (people may be assigned to someone who left)"""
+        """The web form gives organizations active primary contacts, also in
+        crafted requests (the API accepts users who left, like for people)"""
         old = factories.UserFactory.create(_short_name="old", is_active=False)
         user = factories.UserFactory.create()
         self.client.force_login(user)
-
-        response = self.client.post(
-            "/api/contacts/organizations/",
-            {"name": "Beispiel AG", "primary_contact": "old"},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422, response.content)
 
         response = self.client.post(
             "/contacts/organizations/create/",
@@ -1375,6 +1368,33 @@ class ContactsAPITest(TestCase):
             },
             content_type="application/json",
         )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["loc"], ["body", "data", "primary_contact"]
+        )
+
+    def test_create_organization_primary_contact_who_left(self):
+        """Organizations are created with primary contacts who left like
+        people, anonymized users are refused"""
+        former = factories.UserFactory.create(_short_name="old", is_active=False)
+        anonymized = factories.UserFactory.create(
+            is_active=False, anonymized_on=dt.date.today(), _short_name=""
+        )
+        self.client.force_login(factories.UserFactory.create())
+
+        def create(name, primary_contact):
+            return self.client.post(
+                "/api/contacts/organizations/",
+                {"name": name, "primary_contact": primary_contact},
+                content_type="application/json",
+            )
+
+        response = create("Beispiel AG", "old")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            Organization.objects.get(name="Beispiel AG").primary_contact, former
+        )
+        response = create("Muster GmbH", f"#{anonymized.pk}")
         self.assertEqual(response.status_code, 422)
         self.assertEqual(
             response.json()["detail"][0]["loc"], ["body", "data", "primary_contact"]

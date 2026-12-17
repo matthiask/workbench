@@ -754,7 +754,8 @@ class OrganizationIn(InputSchema):
     notes: str = ""
     primary_contact: str | None = Field(
         default=None,
-        description="Short name of an active user, defaults to the current user",
+        description="Short name, defaults to the current user. May be someone"
+        " who isn't active anymore, like for people.",
     )
     email: str = Field(
         default="",
@@ -828,7 +829,14 @@ def organization_create(
             "code": "null",
         })
     elif data.primary_contact:
-        if user := User.objects.by_short_name(data.primary_contact).first():
+        # People who left are fine (like for people), anonymized users are
+        # left out of selects
+        if user := (
+            User.objects
+            .by_short_name(data.primary_contact)
+            .filter(anonymized_on=None)
+            .first()
+        ):
             primary_contact = user
         else:
             error(["primary_contact"], _("Unknown user %r.") % data.primary_contact)
@@ -847,6 +855,8 @@ def organization_create(
             "primary_contact": primary_contact.pk,
             "groups": groups,
         },
+        # The form offers users who left only if they're set already
+        instance=Organization(primary_contact=primary_contact),
         request=request,
     )
     try:
