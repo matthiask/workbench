@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:40+0100\n"
+"POT-Creation-Date: 2026-12-17 08:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1446,6 +1446,11 @@ msgstr "Dieses Feld darf nicht leer sein."
 #, python-format
 msgid "The group %r is archived."
 msgstr "Die Gruppe %r ist archiviert."
+
+#: workbench/contacts/api.py
+#, python-format
+msgid "%(organization)s has no postal address with the ID %(id)r."
+msgstr "%(organization)s hat keine Postadresse mit der ID %(id)r."
 
 #: workbench/contacts/api.py workbench/contacts/forms.py
 #, python-format

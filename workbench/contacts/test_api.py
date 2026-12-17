@@ -858,6 +858,26 @@ class ContactsAPITest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn("has this phone number already", response.content.decode())
 
+    def test_organization_postal_address_unknown(self):
+        """An address which isn't one of the organization's is an error of
+        the field, not a 404 (the organization exists)"""
+        organization = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=organization)
+        other = factories.PersonFactory.create().postaladdresses.create(
+            street="Musterweg", postal_code="8000", city="Zürich"
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            f"/api/contacts/organizations/{organization.pk}/postal-address/",
+            {"address": other.pk, "people": [person.pk], "house_number": "1"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["loc"] for e in response.json()["detail"]],
+            [["body", "data", "address"]],
+        )
+
     def test_change_email_address_and_phone_number(self):
         """Email addresses and phone numbers are changed with the forms of
         the person form's formsets: phone numbers are normalized, types keep

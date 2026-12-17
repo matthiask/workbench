@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, TextField, Value
 from django.db.models.functions import Concat, Lower, Trim
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from ninja import Field, P, Query, Router, Schema
@@ -936,7 +937,16 @@ def organization_change_postal_address(
     e.g. when it moves, like in the web interface"""
     organization = get_object_or_404(Organization, pk=organization_id)
     kwargs = {"instance": organization, "request": request, "address": data.address}
-    values = form_data(OrganizationPostalAddressForm(**kwargs))
+    try:
+        values = form_data(OrganizationPostalAddressForm(**kwargs))
+    except Http404:
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "address"],
+                "msg": _("%(organization)s has no postal address with the ID %(id)r.")
+                % {"organization": organization, "id": data.address},
+            }
+        ]) from None
     # validate_form() refuses null where it isn't valid
     values.update(data.dict(exclude={"address"}, exclude_unset=True))
     form = OrganizationPostalAddressForm(values, **kwargs)
