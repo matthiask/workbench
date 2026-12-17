@@ -1,5 +1,5 @@
 # See https://docs.astral.sh/uv/guides/integration/docker/#available-images
-FROM --platform=linux/amd64 ghcr.io/astral-sh/uv:debian as backend
+FROM --platform=linux/amd64 ghcr.io/astral-sh/uv:debian-slim as backend
 WORKDIR /src
 ENV PYTHONUNBUFFERED=1 \
     UV_PYTHON_INSTALL_DIR=/opt/uv \
