@@ -653,6 +653,29 @@ class ContactsAPITest(TestCase):
             [["body", "data", "phone_number_positions", work.pk]],
         )
 
+    def test_several_positions_at_once(self):
+        """Several details moved in one update end up in the order given"""
+        person = factories.PersonFactory.create()
+        _a, b, c = (
+            person.emailaddresses.create(type="Work", email=f"{name}@example.com")
+            for name in "abc"
+        )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.patch(
+            f"/api/contacts/people/{person.pk}/",
+            {"email_address_positions": {c.pk: 1, b.pk: 2}},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [detail["value"] for detail in response.json()["email_addresses"]],
+            ["c@example.com", "b@example.com", "a@example.com"],
+        )
+        self.assertEqual(
+            list(person.emailaddresses.values_list("position", flat=True)),
+            [1, 2, 3],
+        )
+
     def test_change_postal_address(self):
         """A postal address of a person is changed, fields which aren't given
         stay"""

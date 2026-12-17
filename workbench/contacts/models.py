@@ -844,6 +844,8 @@ class PersonDetail(Model):
         """Moves the detail to the position (1 is the first, positions beyond
         the end move it to the end) and numbers the person's details of the
         same kind 1, 2, 3, ..."""
+        # Earlier moves may have renumbered this detail in the database
+        self.refresh_from_db(fields=["position"])
         details = list(self.siblings().exclude(pk=self.pk))
         details.insert(max(position, 1) - 1, self)
         renumber(details)
