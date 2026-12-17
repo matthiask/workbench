@@ -1081,7 +1081,11 @@ class InvoiceForm(PostalAddressSelectionForm):
                 code="invoiced-in-past",
             )
 
-        if (invoiced_on := data.get("invoiced_on")) and invoiced_on > in_days(90):
+        if (
+            (invoiced_on := data.get("invoiced_on"))
+            and invoiced_on > in_days(90)
+            and (not self.instance.pk or "invoiced_on" in self.changed_data)
+        ):
             self.add_warning(
                 _(
                     "Attention! The invoice date is more than three months in the future!"

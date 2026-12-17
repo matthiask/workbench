@@ -4404,6 +4404,20 @@ class InvoicesTest(TestCase):
         )
         self.assertContains(response, "invoiced-in-future")
 
+        # Only when the date changes, like the other warnings
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            postal_address="Anything\nStreet\nCity",
+            invoiced_on=in_days(360),
+            due_on=in_days(390),
+        )
+        response = self.client.post(
+            invoice.urls["update"], invoice_to_dict(invoice, title="Changed")
+        )
+        self.assertRedirects(response, invoice.urls["detail"])
+
     def test_invoice_closed_on_in_past(self):
         """Warn when invoice payment date is too far in the past"""
         project = factories.ProjectFactory.create()
