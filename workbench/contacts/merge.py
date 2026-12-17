@@ -244,14 +244,18 @@ def merge_people(*, duplicate, keep):
 
         # One newsletter outreach per address (only one mail is sent), the
         # one which has been sent wins
+        # (addresses differing only in case are the same)
         keep.newsletter_outreaches.filter(
-            email_sent=False,
-            email__in=duplicate.newsletter_outreaches.filter(email_sent=True).values(
-                "email"
+            Exists(
+                duplicate.newsletter_outreaches.filter(
+                    email_sent=True, email__iexact=OuterRef("email")
+                )
             ),
+            email_sent=False,
         ).delete()
         duplicate.newsletter_outreaches.filter(
-            email_sent=False, email__in=keep.newsletter_outreaches.values("email")
+            Exists(keep.newsletter_outreaches.filter(email__iexact=OuterRef("email"))),
+            email_sent=False,
         ).delete()
 
         # Site contacts are unique per site, person and role

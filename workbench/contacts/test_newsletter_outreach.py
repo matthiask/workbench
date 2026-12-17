@@ -192,6 +192,39 @@ class CreateOutreachTest(TestCase):
             [2],
         )
 
+    def test_merging_ignores_case(self):
+        """Addresses differing only in case are one address when merging"""
+        user = factories.UserFactory.create()
+        for sent in [False, True]:
+            with self.subTest(sent=sent):
+                NewsletterOutreach.objects.all().delete()
+                keep = _person_with_email(primary_contact=user)
+                duplicate = _person_with_email(
+                    primary_contact=user, organization=keep.organization
+                )
+                for person, email, todo_id, email_sent in [
+                    (keep, "hans@example.com", 1, False),
+                    (duplicate, "Hans@Example.com", 2, sent),
+                ]:
+                    NewsletterOutreach.objects.create(
+                        person=person,
+                        email=email,
+                        given_name="Hans",
+                        family_name="Muster",
+                        primary_contact=user,
+                        basecamp_todo_id=todo_id,
+                        email_sent=email_sent,
+                    )
+                merge_people(duplicate=duplicate, keep=keep)
+                self.assertEqual(
+                    list(
+                        keep.newsletter_outreaches.values_list(
+                            "basecamp_todo_id", flat=True
+                        )
+                    ),
+                    [2 if sent else 1],
+                )
+
     def test_upload_contacts_uses_outreach_when_enabled(self):
         _person_with_email()
         with mock.patch(
