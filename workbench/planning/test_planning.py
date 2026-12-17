@@ -1683,7 +1683,7 @@ class CapacityTest(TestCase):
         self.assertEqual((work.total_hours, work.planned_hours), (None, 10))
 
         # The API: the computed total sent back keeps the hours per week, a
-        # different one contradicts them, null fixes the total
+        # different one contradicts them, null requires the total
         self.client.force_login(user)
         url = f"/api/planning/work/{work.pk}/"
         response = self.client.patch(
@@ -1703,8 +1703,20 @@ class CapacityTest(TestCase):
         self.assertEqual(
             response.json()["detail"][0]["loc"], ["body", "data", "planned_hours"]
         )
+        for data in [
+            {"hours_per_week": None},
+            {"hours_per_week": None, "weeks": weeks},
+        ]:
+            response = self.client.patch(url, data, content_type="application/json")
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(
+                response.json()["detail"][0]["loc"],
+                ["body", "data", "hours_per_week"],
+            )
         response = self.client.patch(
-            url, {"hours_per_week": None}, content_type="application/json"
+            url,
+            {"hours_per_week": None, "planned_hours": 15},
+            content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
         work.refresh_from_db()

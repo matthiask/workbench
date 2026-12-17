@@ -70,7 +70,8 @@ class PlannedWorkIn(InputSchema):
         ge=0.1,
         description="Hours per week instead of the total: the total follows"
         " the weeks. Give either planned_hours or hours_per_week (the total"
-        " as output may be sent back with it), null fixes the total.",
+        " as output may be sent back with it); null for work with hours per"
+        " week requires planned_hours.",
     )
     is_provisional: bool = Field(
         default=True,
@@ -128,7 +129,7 @@ class PlannedWorkPatch(InputSchema):
         default=None,
         ge=0.1,
         description="Hours per week instead of the total: the total follows"
-        " the weeks; null fixes the current total.",
+        " the weeks; null requires planned_hours.",
     )
     is_provisional: bool | None = None
     notes: str | None = None

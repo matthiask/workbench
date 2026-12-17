@@ -461,8 +461,12 @@ def _apply_hours(pw, values, *, old_hours, old_weeks, loc, errors):
         ):
             pw.planned_hours = total
     elif "hours_per_week" in values and pw.hours_per_week is not None:
-        # null: the current total stays fixed
-        pw.planned_hours = pw.planned_hours
+        # null alone is ambiguous with other weeks (the total before or
+        # after?), the total is required
+        errors.append({
+            "loc": [*loc, "hours_per_week"],
+            "msg": _("Enter either total hours or hours per week."),
+        })
 
 
 def _apply_planned_work(  # noqa: C901
