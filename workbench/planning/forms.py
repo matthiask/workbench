@@ -22,7 +22,7 @@ from workbench.planning.models import (
     weeks_too_far_ahead,
 )
 from workbench.projects.models import Project
-from workbench.tools.formats import Z1, local_date_format
+from workbench.tools.formats import local_date_format
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
 from workbench.tools.validation import monday
 
@@ -221,8 +221,9 @@ class PlannedWorkForm(ModelForm):
                     "offer": offer.pk,
                     "title": offer.title,
                     "notes": offer.description,
+                    # Nothing for offers without hours, 0.0 would be refused
                     "total_hours": offer.services.aggregate(h=Sum("service_hours"))["h"]
-                    or Z1,
+                    or None,
                 })
 
         if service_id := request.GET.get("service"):
@@ -234,7 +235,7 @@ class PlannedWorkForm(ModelForm):
                 initial.update({
                     "title": f"{self.project.title}: {service.title}",
                     "notes": service.description,
-                    "total_hours": service.service_hours,
+                    "total_hours": service.service_hours or None,
                 })
                 # The offer's choices leave out declined offers
                 if service.offer and not service.offer.is_declined:

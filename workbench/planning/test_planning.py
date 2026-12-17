@@ -1273,6 +1273,14 @@ class PlanningTest(TestCase):
         self.assertContains(response, 'value="Testing title"')
         self.assertContains(response, "Testing description")
 
+        # No hours offered: nothing is prefilled, 0.0 would be refused
+        self.assertIsNone(response.context["form"]["total_hours"].value())
+        service = factories.ServiceFactory.create(project=offer.project)
+        response = self.client.get(
+            offer.project.urls["creatework"] + f"?service={service.pk}"
+        )
+        self.assertIsNone(response.context["form"]["total_hours"].value())
+
         response = self.client.get(offer.project.urls["creatework"] + "?plan_offer=bla")
         self.assertEqual(response.status_code, 200)  # No crash
 
