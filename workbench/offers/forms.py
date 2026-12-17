@@ -354,6 +354,27 @@ class OfferForm(PostalAddressSelectionForm):
                 },
                 code="open-deal",
             )
+        # The invoiced maintenance of a project without deal counts on its
+        # own only while it has no accepted offer
+        if (
+            data["status"] == Offer.ACCEPTED
+            and "status" in self.changed_data
+            and self.project.type == Project.MAINTENANCE
+            and not self.project.offers.accepted().exclude(pk=self.instance.pk).exists()
+        ):
+            from workbench.deals.forms import counted_on_own
+
+            if counted_on_own(self.project):
+                self.add_warning(
+                    _(
+                        "The accepted deals report counts the invoiced"
+                        " maintenance of %(project)s on its own. With this"
+                        " offer accepted, it counts the offer instead and the"
+                        " maintenance leaves its months, also past ones."
+                    )
+                    % {"project": self.project.code},
+                    code="counted-on-own",
+                )
 
         # Services without offer which are added to an offer whose work has
         # been completed can't be logged on anymore

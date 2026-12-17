@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 20:54+0100\n"
+"POT-Creation-Date: 2026-12-17 08:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1438,6 +1438,10 @@ msgstr "%(organization)s (ID %(id)s) wurde archiviert. Hole die Organisation aus
 msgid "%(organization)s (ID %(id)s) exists already. Use its ID or allow duplicates."
 msgstr "%(organization)s (ID %(id)s) existiert bereits. Verwende ihre ID oder erlaube Duplikate."
 
+#: workbench/contacts/api.py workbench/planning/api.py workbench/tools/api.py
+msgid "This field cannot be null."
+msgstr "Dieses Feld darf nicht leer sein."
+
 #: workbench/contacts/api.py
 #, python-format
 msgid "The group %r is archived."
@@ -1509,10 +1513,6 @@ msgstr "Positionen beginnen bei 1."
 #, python-format
 msgid "Unknown organization %r."
 msgstr "Unbekannte Organisation %r."
-
-#: workbench/contacts/api.py workbench/planning/api.py workbench/tools/api.py
-msgid "This field cannot be null."
-msgstr "Dieses Feld darf nicht leer sein."
 
 #: workbench/contacts/api.py workbench/invoices/api.py
 #, python-format
@@ -4624,6 +4624,11 @@ msgstr "Das Geschäft dieser Offerte ist noch offen: %(deals)s. Der Bericht der 
 
 #: workbench/offers/forms.py
 #, python-format
+msgid "The accepted deals report counts the invoiced maintenance of %(project)s on its own. With this offer accepted, it counts the offer instead and the maintenance leaves its months, also past ones."
+msgstr "Die gewonnenen Geschäfte zählen die verrechnete Wartung von %(project)s separat. Mit dieser Offerte akzeptiert zählen sie stattdessen die Offerte, und die Wartung verlässt ihre Monate, auch vergangene."
+
+#: workbench/offers/forms.py
+#, python-format
 msgid "The work of this offer has been completed, services added to it can't be logged on anymore: %(services)s."
 msgstr "Die Arbeit an dieser Offerte ist abgeschlossen, auf hinzugefügten Leistungen kann nicht mehr erfasst werden: %(services)s."
 
@@ -5413,6 +5418,11 @@ msgstr "Geplante Rechnungen von %(amount)s wurden nicht verrechnet, das Wiederer
 
 #: workbench/projects/forms.py
 #, python-format
+msgid "Hours, costs or invoices are dated after %(closed_on)s, the latest on %(latest)s. Closed on that date, the project leaves the accruals and the budget statistics from then on. Are you sure?"
+msgstr "Stunden, Kosten oder Rechnungen sind nach dem %(closed_on)s datiert, die letzten am %(latest)s. An diesem Datum geschlossen, fällt das Projekt ab dann aus den Abgrenzungen und der Projekt-Budgetstatistik. Bist Du sicher?"
+
+#: workbench/projects/forms.py
+#, python-format
 msgid "Down payments of this project haven't been applied to any invoice: %(invoices)s. Are you sure you want to close the project?"
 msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: %(invoices)s. Willst Du das Projekt wirklich schliessen?"
 
@@ -5420,11 +5430,6 @@ msgstr "Anzahlungen dieses Projekts wurden noch mit keiner Rechnung verrechnet: 
 #, python-format
 msgid "Offers have been sent or deals created after %(closed_on)s, closing declines them on that date: %(objects)s. Are you sure?"
 msgstr "Offerten wurden nach dem %(closed_on)s versandt oder Geschäfte erstellt, das Schliessen lehnt sie an diesem Datum ab: %(objects)s. Bist Du sicher?"
-
-#: workbench/projects/forms.py
-#, python-format
-msgid "Hours, costs or invoices are dated after %(closed_on)s, the latest on %(latest)s. Closed on that date, the project leaves the accruals and the budget statistics from then on. Are you sure?"
-msgstr "Stunden, Kosten oder Rechnungen sind nach dem %(closed_on)s datiert, die letzten am %(latest)s. An diesem Datum geschlossen, fällt das Projekt ab dann aus den Abgrenzungen und der Projekt-Budgetstatistik. Bist Du sicher?"
 
 #: workbench/projects/forms.py
 #, python-format

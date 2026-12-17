@@ -1037,6 +1037,36 @@ class OfferServicesAPITest(TestCase):
         response = self.patch({"status": "accepted"}, ignore_warnings=["open-deal"])
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_accept_offer_of_maintenance_without_deal(self):
+        """Accepting the first offer of a maintenance project without deal
+        warns: its invoiced maintenance leaves the accepted deals report's
+        months, also past ones"""
+        today = dt.date.today()
+        project = self.offer.project
+        project.type = Project.MAINTENANCE
+        project.save()
+        self.offer.status = Offer.OFFERED
+        self.offer.offered_on = self.offer.valid_until = today
+        self.offer.save()
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            subtotal=300,
+            status=Invoice.SENT,
+            invoiced_on=today - dt.timedelta(days=60),
+            due_on=today - dt.timedelta(days=30),
+        )
+        response = self.patch({"status": "accepted"})
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]], ["counted-on-own"]
+        )
+        response = self.patch(
+            {"status": "accepted"}, ignore_warnings=["counted-on-own"]
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_accept_revised_offer_again(self):
         """Accepting an offer again without a closing date warns with the date
         it was last accepted on, the web form shows it as a hint"""

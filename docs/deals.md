@@ -53,7 +53,9 @@ ones), reopening or accepting a declined deal of such a project, and
 moving an open or accepted deal off a project, declining an open
 (also by closing the project by hand) or an accepted deal or deleting it when its offers then
 count on their own (they enter
-their months). The project shows its deals in its header.
+their months). Accepting the first offer of a maintenance project without
+deal warns as well: the invoiced maintenance leaves its months, also past
+ones, and the offer counts instead. The project shows its deals in its header.
 
 Until December 2026, deals were linked to offers and projects instead.
 These links were turned into the deal's project; deals linked to several

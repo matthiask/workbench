@@ -62,8 +62,10 @@ abgelehnten Geschäfts eines solchen Projekts und beim Verschieben eines
 offenen oder gewonnenen Geschäfts weg von einem Projekt, beim Ablehnen
 eines offenen (auch durch das Schliessen des Projekts von Hand) oder
 gewonnenen Geschäfts oder beim Löschen, wenn dessen Offerten dann separat
-zählen (sie kommen in ihre Monate). Das Projekt zeigt seine Geschäfte im
-Kopf der Seite.
+zählen (sie kommen in ihre Monate). Auch das Akzeptieren der ersten
+Offerte eines Wartungsprojekts ohne Geschäft warnt: Die verrechnete Wartung
+verlässt ihre Monate, auch vergangene, und stattdessen zählt die Offerte.
+Das Projekt zeigt seine Geschäfte im Kopf der Seite.
 
 Bis Dezember 2026 wurden Geschäfte stattdessen mit Offerten und Projekten
 verbunden. Aus diesen Verbindungen wurde das Projekt des Geschäfts;
