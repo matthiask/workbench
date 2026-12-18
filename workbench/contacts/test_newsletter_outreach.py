@@ -233,6 +233,20 @@ class CreateOutreachTest(TestCase):
             upload_contacts_to_brevo()
         create.assert_called()
 
+    def test_created_with_primary_contact_who_left_then_reassigned(self):
+        """People created with a primary contact who left get no outreach,
+        also when reassigned before the task runs"""
+        person = _person_with_email(
+            primary_contact=factories.UserFactory.create(is_active=False)
+        )
+        person.primary_contact = factories.UserFactory.create()
+        person.save()
+        with mock.patch(
+            "workbench.contacts.tasks.create_outreach_for_person"
+        ) as create:
+            upload_contacts_to_brevo()
+        create.assert_not_called()
+
 
 @override_settings(**OUTREACH_SETTINGS)
 class ApproveAndSendTest(TestCase):

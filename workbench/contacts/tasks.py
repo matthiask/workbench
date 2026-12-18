@@ -36,12 +36,13 @@ def upload_contacts_to_brevo():
     since = timezone.now().replace(hour=0, minute=0, second=0)
     since -= dt.timedelta(days=1)
 
-    person_ids = {
-        int(row.row_data["id"])
+    inserted = {
+        int(row.row_data["id"]): int(row.row_data.get("primary_contact_id") or 0)
         for row in LoggedAction.objects.filter(
             created_at__gte=since, table_name=Person._meta.db_table, action="I"
         )
     }
+    person_ids = set(inserted)
 
     person_ids |= {
         int(row.row_data["person_id"])
@@ -49,6 +50,15 @@ def upload_contacts_to_brevo():
             created_at__gte=since, table_name=EmailAddress._meta.db_table, action="I"
         )
     }
+
+    # People created with a primary contact who left get no outreach, also
+    # when reassigned since (bulk reassignments mustn't send anything)
+    left = set(
+        User.objects.filter(id__in=inserted.values(), is_active=False).values_list(
+            "id", flat=True
+        )
+    )
+    person_ids -= {pk for pk, user in inserted.items() if user in left}
 
     persons_to_sync = Person.objects.active().filter(id__in=person_ids)
 
