@@ -2,6 +2,7 @@ import datetime as dt
 from decimal import Decimal
 from unittest import mock
 
+from django.contrib.messages import get_messages
 from django.test import RequestFactory, TestCase
 from time_machine import travel
 
@@ -757,8 +758,26 @@ class ReportingTest(TestCase):
         for url in [
             "/report/key-data/gross-profit/2026.13/",
             "/report/key-data/third-party-costs/2026.0/",
+            "/report/key-data/gross-profit/0000.01/",
+            "/report/key-data/third-party-costs/0000.01/",
         ]:
-            self.assertEqual(self.client.get(url).status_code, 404)
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_reports_far_away_periods(self):
+        """Periods have to be between the dates the API accepts, dates far
+        away are mistakes and crash computations"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in ["/report/squeeze/", "/report/accepted-deals/"]:
+            with self.subTest(url=url):
+                response = self.client.get(
+                    f"{url}?date_from=2026-01-01&date_until=9999-12-31"
+                )
+                self.assertRedirects(response, url, fetch_redirect_response=False)
+                self.assertIn(
+                    "Dates have to be between 1900-01-01 and 2999-12-31.",
+                    [m.message for m in get_messages(response.wsgi_request)],
+                )
 
     def test_third_party_costs_by_month_are_deducted_once(self):
         """A project's third party costs are deducted once: the larger of

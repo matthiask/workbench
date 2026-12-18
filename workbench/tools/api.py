@@ -499,6 +499,16 @@ OFFSETS = {"last": -1, "this": 0, "next": 1}
 DATES = (dt.date(1900, 1, 1), dt.date(2999, 12, 31))
 
 
+def validate_date(day):
+    """Validator of form fields for dates outside of ``DATES``"""
+    if day and not DATES[0] <= day <= DATES[1]:
+        raise ValidationError(
+            _("Dates have to be between %(min)s and %(max)s.")
+            % {"min": DATES[0], "max": DATES[1]},
+            code="date_range",
+        )
+
+
 def dates_error(loc):
     """The validation error for dates outside of ``DATES``"""
     return NinjaValidationError([

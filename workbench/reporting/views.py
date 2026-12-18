@@ -33,6 +33,7 @@ from workbench.reporting import (
 )
 from workbench.reporting.cash_data_api import is_overdue
 from workbench.reporting.utils import date_ranges
+from workbench.tools.api import DATES, validate_date
 from workbench.tools.charts import bar_chart, series_color
 from workbench.tools.formats import Z0, Z2, currency, local_date_format
 from workbench.tools.forms import DateInput, Form
@@ -48,7 +49,9 @@ from workbench.tools.xlsx import WorkbenchXLSXDocument
 
 
 class OpenItemsForm(Form):
-    cutoff_date = forms.DateField(label=capfirst(_("cutoff date")), widget=DateInput())
+    cutoff_date = forms.DateField(
+        label=capfirst(_("cutoff date")), widget=DateInput(), validators=[validate_date]
+    )
 
     def __init__(self, data, *args, **kwargs):
         data = data.copy()
@@ -141,7 +144,7 @@ def _open_items_chart(invoices, *, cutoff):
 
 def key_data_details(fn):
     def view(request, year, month):
-        if not 1 <= int(month) <= 12:
+        if not 1 <= int(month) <= 12 or not DATES[0].year <= int(year) <= DATES[1].year:
             raise Http404
         return fn(request, month_range(dt.date(int(year), int(month), 1)))
 
@@ -454,7 +457,9 @@ def key_data_view(request):
 
 class ProjectBudgetStatisticsForm(Form):
     owned_by = forms.TypedChoiceField(label="", coerce=int, required=False)
-    cutoff_date = forms.DateField(widget=DateInput, label="")
+    cutoff_date = forms.DateField(
+        widget=DateInput, label="", validators=[validate_date]
+    )
     s = forms.ChoiceField(
         choices=[
             ("", _("All")),
@@ -638,10 +643,16 @@ def playing_bank_view(request, form):
 
 class DateRangeFilterForm(Form):
     date_from = forms.DateField(
-        label=_("Date from"), required=False, widget=DateInput()
+        label=_("Date from"),
+        required=False,
+        widget=DateInput(),
+        validators=[validate_date],
     )
     date_until = forms.DateField(
-        label=_("Date until"), required=False, widget=DateInput()
+        label=_("Date until"),
+        required=False,
+        widget=DateInput(),
+        validators=[validate_date],
     )
 
     def __init__(self, data, *args, **kwargs):
