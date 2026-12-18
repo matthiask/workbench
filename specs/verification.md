@@ -476,20 +476,14 @@ with a primary contact who left getting an outreach when reassigned
 before the nightly task, the changes by others mail listing the move of
 a single-day absence twice (and whether it's vacation next to the
 reason), and owners not hearing about the invoices created before a
-later period of a recurring invoice failed. Open, to decide:
-
-- Deleting hours or absences of a past year doesn't warn
-  (`past-years-hours`, `past-years-absences`), changing them does
-  (`LoggedHours.allow_delete`, the delete routes of the logbook and
-  absences API, `ReportedDeleteView`).
-- Adding an email address to an old contact creates an outreach
-  (`upload_contacts_to_brevo()` also picks up inserted email addresses),
-  also for people created with a primary contact who left and
-  reassigned since.
-- Invoices in preparation of people who left only show on "All users"
-  (`maybe_actionable()` only passes overdue ones), e.g. those of their
-  recurring invoices; changing a recurring invoice's owner doesn't warn
-  that the invoices created already keep theirs.
+later period of a recurring invoice failed. Decided and done: deleting
+hours or absences of past years warns like changing them
+(`past-years-hours`, `past-years-absences`), invoices in preparation of
+people who left without open project are on "People who left" and go to
+bookkeeping, changing a recurring invoice's owner offers changing the
+owner of its invoices in preparation too (else `recurring-invoice-owner`).
+Fine: email addresses added to old contacts create an outreach (addresses
+are sometimes added late and should be picked up).
 
 Untested risks of round 48, probably fine: merging people leaves the
 duplicate's Basecamp to-dos of unsent outreaches; null refused by the
@@ -502,6 +496,16 @@ squeeze's internal type percentages over 100 aren't clamped (a
 misconfiguration); recurring invoices sending automatically have no Cc.
 
 ## Decided
+
+### Round 48 (2026-12-18)
+
+- Email addresses added to existing contacts create an outreach, also
+  years later: addresses are sometimes added late and should be picked
+  up. People created with a primary contact who left get none when
+  reassigned before the nightly task.
+- Invoices in preparation of people who left without open project (e.g.
+  of their recurring invoices) are actionable like overdue ones (People
+  who left, bookkeeping).
 
 ### Round 47 (2026-12-17)
 
