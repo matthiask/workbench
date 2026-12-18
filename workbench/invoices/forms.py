@@ -2483,8 +2483,41 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 for_billing=True,
             )
             self.propose_mail()
+            self.add_change_invoices_owner_field()
 
         self.limit_sites(customer=customer, contact=contact)
+
+    def add_change_invoices_owner_field(self):
+        """Invoices in preparation keep their owner when the recurring invoice
+        is handed over, unless they're changed too"""
+        self.invoices_in_preparation = (
+            list(
+                self.instance.invoices.filter(
+                    status=Invoice.IN_PREPARATION, owned_by=self.instance.owned_by
+                ).order_by("service_period_from")
+            )
+            if self.instance.pk
+            else []
+        )
+        if self.invoices_in_preparation:
+            self.fields["change_invoices_owner"] = forms.BooleanField(
+                label=_("Change the owner of the invoices in preparation too"),
+                required=False,
+                help_text=", ".join(str(i) for i in self.invoices_in_preparation),
+            )
+
+    def _changes_owner(self):
+        return "owned_by" in self.changed_data and bool(
+            getattr(self, "invoices_in_preparation", None)
+        )
+
+    def save(self):
+        instance = super().save()
+        if self._changes_owner() and self.cleaned_data.get("change_invoices_owner"):
+            for invoice in self.invoices_in_preparation:
+                invoice.owned_by = instance.owned_by
+                invoice.save(update_fields=["owned_by"])
+        return instance
 
     def initial_from_site(self, pk, initial):
         """Customer, site and title for a new recurring invoice of a site,
@@ -2645,6 +2678,12 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 self.add_warning(message, code="recurring-invoice-backlog")
 
         self._warn_about_invoices_created_already(data)
+        if self._changes_owner() and not data.get("change_invoices_owner"):
+            self.add_warning(
+                _("The invoices in preparation keep their owner: %s.")
+                % ", ".join(str(i) for i in self.invoices_in_preparation),
+                code="recurring-invoice-owner",
+            )
 
         # Invoices would go to the previous customer's address
         if (

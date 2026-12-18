@@ -2840,6 +2840,34 @@ planned_work:
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Unknown or inactive user", result.output)
 
+    def test_recurring_invoice_handover(self):
+        """Handing over a recurring invoice warns about its invoices in
+        preparation keeping their owner unless they're changed too"""
+        recurring = factories.RecurringInvoiceFactory.create(
+            postal_address="Org\nStreet\nCity"
+        )
+        invoice = factories.InvoiceFactory.create(
+            recurring_invoice=recurring, owned_by=recurring.owned_by
+        )
+        successor = factories.UserFactory.create()
+        args = ["recurring-invoices", "update", recurring.pk, "--owned-by"]
+        result = self.wb(*args, successor.get_short_name())
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("recurring-invoice-owner", result.output)
+
+        result = self.wb(*args, successor.get_short_name(), "--change-invoices-owner")
+        self.assertEqual(result.exit_code, 0, result.output)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.owned_by, successor)
+
+        # Ignored when there's nothing to ask
+        invoice.status = Invoice.SENT
+        invoice.save()
+        result = self.wb(*args, self.user.get_short_name(), "--keep-invoices-owner")
+        self.assertEqual(result.exit_code, 0, result.output)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.owned_by, successor)
+
     def test_recurring_invoice_update_frozen_start(self):
         """Recurring invoices which started before the freeze date can still
         be changed"""

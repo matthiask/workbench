@@ -1073,13 +1073,20 @@ def create_recurring_invoice(ignore_warnings, dry_run, as_json, **fields):
 @click.argument("invoice_id", type=int)
 @_recurring_invoice_options
 @click.option("--no-site", is_flag=True, help="Remove the site.")
+@click.option(
+    "--change-invoices-owner/--keep-invoices-owner",
+    default=None,
+    help="With --owned-by: change the owner of the invoices in preparation"
+    " too, or keep theirs.",
+)
 @change_options()
 def update_recurring_invoice(
     invoice_id, no_site, ignore_warnings, dry_run, as_json, **fields
 ):
     """Change a recurring invoice, only the given fields
 
-    E.g. hand it over (--owned-by), change the amount or cancel the
+    E.g. hand it over (--owned-by, with --change-invoices-owner for the
+    invoices in preparation), change the amount or cancel the
     auto-renewal (--ends-on). The next period is computed and cannot be
     changed; renewing an ended recurring invoice warns if it would create
     the invoices of the periods in between (recurring-invoice-backlog)."""

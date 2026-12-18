@@ -1314,6 +1314,12 @@ class RecurringInvoicePatch(InputSchema):
         description="ID of the hosted site (of the same customer), null"
         " removes it. Requires the hosting feature.",
     )
+    change_invoices_owner: bool | None = Field(
+        default=None,
+        description="When changing the owner: change the owner of the invoices"
+        " in preparation too, else they keep theirs (a warning,"
+        " recurring-invoice-owner). Ignored otherwise.",
+    )
 
 
 class RecurringInvoiceIn(RecurringInvoicePatch):

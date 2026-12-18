@@ -155,7 +155,9 @@ still invoiced in full, no later one. Invoices are created in advance:
 ending a recurring invoice or changing its amounts, customer or contact
 warns about the invoices of later periods created already,
 change, cancel or delete them too. Changing the customer also warns while
-the recipient or the postal address are still the previous customer's. New invoices are created in
+the recipient or the postal address are still the previous customer's.
+Changing the owner offers changing the owner of the invoices in
+preparation too (otherwise they keep theirs, a warning). New invoices are created in
 preparation, marked as sent, or mailed automatically (the list filters by it); the
 owner gets a mail (the people with bookkeeping if the owner has left, the
 admins while nobody has bookkeeping; their mail tells them to give it to

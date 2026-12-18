@@ -260,7 +260,7 @@ def _converted(patch, convert):
 
 # Questions which forms only ask sometimes (e.g. only when there's planned
 # work after this week); answers to questions which aren't asked are ignored
-SOMETIMES_ASKED = {"delete_planned_work"}
+SOMETIMES_ASKED = {"change_invoices_owner", "delete_planned_work"}
 
 
 def patch_with_form(

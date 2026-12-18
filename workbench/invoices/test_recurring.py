@@ -712,6 +712,58 @@ class RecurringTest(TestCase):
         self.assertRedirects(response, ri.urls["detail"])
 
     @travel("2026-12-15 08:00")
+    def test_changing_the_owner(self):
+        """Changing the owner offers changing the owner of the invoices in
+        preparation too, else warns that they keep theirs"""
+        ri = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2026, 11, 1),
+            periodicity="monthly",
+            subtotal=100,
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        old_owner = ri.owned_by
+        ri.create_invoices()
+        sent, preparing, *_rest = ri.invoices.order_by("service_period_from")
+        sent.status = Invoice.SENT
+        sent.save()
+        new_owner = factories.UserFactory.create()
+        self.client.force_login(old_owner)
+        data = {
+            "customer": ri.customer_id,
+            "contact": ri.contact_id,
+            "title": ri.title,
+            "owned_by": new_owner.pk,
+            "postal_address": ri.postal_address,
+            "starts_on": ri.starts_on.isoformat(),
+            "periodicity": ri.periodicity,
+            "create_invoice_on_day": ri.create_invoice_on_day,
+            "subtotal": 100,
+            "discount": 0,
+            "liable_to_vat": "1",
+            "third_party_costs": 0,
+            "new_invoices": "prepare",
+        }
+        response = self.client.get(ri.urls["update"])
+        self.assertContains(response, 'name="change_invoices_owner"')
+        self.assertContains(response, str(preparing))
+
+        response = self.client.post(ri.urls["update"], data)
+        self.assertContains(response, "recurring-invoice-owner")
+
+        response = self.client.post(
+            ri.urls["update"], data | {"change_invoices_owner": "on"}
+        )
+        self.assertRedirects(response, ri.urls["detail"])
+        preparing.refresh_from_db()
+        sent.refresh_from_db()
+        self.assertEqual((preparing.owned_by, sent.owned_by), (new_owner, old_owner))
+
+        # Nothing to ask without invoices in preparation
+        ri.invoices.update(status=Invoice.SENT)
+        response = self.client.get(ri.urls["update"])
+        self.assertNotContains(response, 'name="change_invoices_owner"')
+
+    @travel("2026-12-15 08:00")
     def test_changing_the_customer(self):
         """Changing the customer warns while the recipient or the postal
         address are still the previous customer's, and about invoices of
