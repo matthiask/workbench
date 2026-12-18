@@ -465,6 +465,42 @@ alone change neither). Left alone: moving a sent invoice's date later on
 a project with budget transferred away doesn't warn (rare, it corrects
 itself on the date).
 
+Round 48 (2026-12-18, money over time and lifecycle, reports, time and
+planning, contacts, the outreach, the API and `wb`) fixed its verified
+bugs: adding a phone number through the API which the person had stored
+before the normalization, addresses in the send dialog's Cc differing
+only in case (recipient, owner and bookkeeping got the mail twice), year
+0000 in the key data details and periods far away in the reports
+(crashed; dates between 1900 and 2999 like in the API), people created
+with a primary contact who left getting an outreach when reassigned
+before the nightly task, the changes by others mail listing the move of
+a single-day absence twice (and whether it's vacation next to the
+reason), and owners not hearing about the invoices created before a
+later period of a recurring invoice failed. Open, to decide:
+
+- Deleting hours or absences of a past year doesn't warn
+  (`past-years-hours`, `past-years-absences`), changing them does
+  (`LoggedHours.allow_delete`, the delete routes of the logbook and
+  absences API, `ReportedDeleteView`).
+- Adding an email address to an old contact creates an outreach
+  (`upload_contacts_to_brevo()` also picks up inserted email addresses),
+  also for people created with a primary contact who left and
+  reassigned since.
+- Invoices in preparation of people who left only show on "All users"
+  (`maybe_actionable()` only passes overdue ones), e.g. those of their
+  recurring invoices; changing a recurring invoice's owner doesn't warn
+  that the invoices created already keep theirs.
+
+Untested risks of round 48, probably fine: merging people leaves the
+duplicate's Basecamp to-dos of unsent outreaches; null refused by the
+schema has `type` instead of `code`; changing the amount of a past year's
+cost doesn't warn (costs aren't working time); a failing project stops
+the Monday closing task (no trigger found); web date ranges were
+unbounded (bounded now); the organization page's gross margin per hour
+subtracts third party costs of invoices without project unfloored;
+squeeze's internal type percentages over 100 aren't clamped (a
+misconfiguration); recurring invoices sending automatically have no Cc.
+
 ## Decided
 
 ### Round 47 (2026-12-17)
@@ -1252,9 +1288,9 @@ itself on the date).
   `AWT_WARNING_ALL` stays one mail in the default language (decided
   2026-12-05).
 - Employments, planning and the logbook are kept separate (decided
-  2026-12-07): ending an employment doesn't warn about planned work after
-  it (someone leaving is known), logging hours outside employments doesn't
-  warn.
+  2026-12-07): logging hours outside employments doesn't warn. (Ending an
+  employment warns about planned work after it since 2026-12-09, see
+  Users.)
 - The vacation planning check's "two weeks in one piece" joins adjacent
   absences and weekends, not public holidays: enter one absence across
   them (decided 2026-12-07).
