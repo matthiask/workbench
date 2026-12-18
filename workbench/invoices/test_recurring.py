@@ -802,6 +802,29 @@ class RecurringTest(TestCase):
         self.assertEqual((failed.invoices.count(), created.invoices.count()), (0, 1))
         self.assertEqual([m.to for m in mail.outbox], [[created.owned_by.email]])
 
+    def test_create_and_notify_failing_later_period(self):
+        """Owners hear about the invoices of the periods created before a
+        later period failed"""
+        recurring = factories.RecurringInvoiceFactory.create(
+            periodicity="monthly", starts_on=in_days(-70)
+        )
+        create, calls = RecurringInvoice.create_single_invoice, []
+
+        def fail_second(self, **kwargs):
+            calls.append(1)
+            if len(calls) == 2:
+                raise ValueError("Broken")
+            return create(self, **kwargs)
+
+        with (
+            mock.patch.object(RecurringInvoice, "create_single_invoice", fail_second),
+            self.assertRaises(ValueError),
+        ):
+            create_recurring_invoices_and_notify()
+        first = recurring.invoices.get()
+        [message] = mail.outbox
+        self.assertIn(first.get_absolute_url(), message.body)
+
     @override_settings(RECURRING_INVOICES_CC=["hosting@example.com"])
     def test_create_and_notify(self):
         """The recurring invoices task notifies owners, replies reach the

@@ -25,9 +25,10 @@ def create_recurring_invoices_and_notify():
             invoices = ri.create_invoices()
         except Exception as exc:  # noqa: BLE001
             # Create the others, fail afterwards (each period is saved on
-            # its own, the next run continues with the pending ones)
+            # its own, the next run continues with the pending ones); the
+            # periods created before the failure are notified
             error = error or exc
-            continue
+            invoices = getattr(exc, "invoices", [])
         for invoice in invoices:
             # Invoices of owners who left go to the people with bookkeeping
             for user in User.objects.responsible(invoice.owned_by):

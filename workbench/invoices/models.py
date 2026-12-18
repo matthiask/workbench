@@ -1183,26 +1183,36 @@ class RecurringInvoice(ModelWithTotal):
         create a period twice, and a failure midway doesn't create the periods
         done again. Invoices are mailed after their period has been saved
         (committed outside a transaction); if the mail fails, the invoice
-        stays in preparation (``invoice.sending`` says why)."""
+        stays in preparation (``invoice.sending`` says why). Exceptions carry
+        the invoices created before them (``exc.invoices``)."""
+        invoices = []
+        try:
+            while invoice := self._create_next_invoice():
+                invoices.append(invoice)
+        except Exception as exc:
+            exc.invoices = invoices
+            raise
+        return invoices
+
+    def _create_next_invoice(self):
+        """The invoice of the next pending period, ``None`` if there's none"""
         from workbench.invoices.sending import send_automatically
 
-        invoices = []
-        while True:
-            with transaction.atomic():
-                locked = RecurringInvoice.objects.select_for_update().get(pk=self.pk)
-                if not (periods := locked.pending_periods()):
-                    break
-                starts_on, ends_on = periods[0]
-                invoice = locked.create_single_invoice(
-                    period_starts_on=starts_on, period_ends_on=ends_on
-                )
-                locked.next_period_starts_on = ends_on + dt.timedelta(days=1)
-                locked.save(update_fields=["next_period_starts_on"])
-            if locked.new_invoices == locked.SEND:
-                send_automatically(invoice, locked)
-            invoices.append(invoice)
+        with transaction.atomic():
+            locked = RecurringInvoice.objects.select_for_update().get(pk=self.pk)
+            self.next_period_starts_on = locked.next_period_starts_on
+            if not (periods := locked.pending_periods()):
+                return None
+            starts_on, ends_on = periods[0]
+            invoice = locked.create_single_invoice(
+                period_starts_on=starts_on, period_ends_on=ends_on
+            )
+            locked.next_period_starts_on = ends_on + dt.timedelta(days=1)
+            locked.save(update_fields=["next_period_starts_on"])
         self.next_period_starts_on = locked.next_period_starts_on
-        return invoices
+        if locked.new_invoices == locked.SEND:
+            send_automatically(invoice, locked)
+        return invoice
 
 
 class ProjectedInvoice(models.Model):
