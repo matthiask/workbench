@@ -4070,6 +4070,35 @@ class InvoicesTest(TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
 
+    @mock.patch.object(
+        settings.WORKBENCH, "BOOKKEEPING_EMAIL", "bookkeeping@example.com"
+    )
+    def test_send_with_cc_case_insensitive(self):
+        """Addresses in Cc are duplicates regardless of their case, also of
+        the recipient, the owner and the bookkeeping (in Bcc otherwise)"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        invoice.contact.emailaddresses.create(email="contact@example.com")
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(
+                cc=(
+                    f"Contact@Example.com, a@example.com, A@example.com,"
+                    f" {invoice.owned_by.email.upper()}, BOOKKEEPING@example.com"
+                )
+            ),
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        (message,) = mail.outbox
+        self.assertEqual(
+            message.cc,
+            ["a@example.com", "BOOKKEEPING@example.com", invoice.owned_by.email],
+        )
+        self.assertEqual(message.bcc, [])
+
     def test_send_with_cc(self):
         """Further recipients get the invoice in Cc with the owner, separated
         by commas or semicolons (duplicates once), each of them validated"""

@@ -100,21 +100,24 @@ def recurring_proposal(recurring_invoice, email):
 
 def invoice_mail(invoice, *, to, subject, body, cc=()):
     """The mail with the PDF to ``to``, ``cc`` and the owner in Cc, the owner
-    and the sender in Reply-To"""
+    and the sender in Reply-To; the sender in Bcc unless in Cc already
+    (addresses are compared regardless of their case)"""
     owner = [invoice.owned_by.email] if invoice.owned_by.is_active else []
     sender = [
         email
         for email in [settings.WORKBENCH.BOOKKEEPING_EMAIL]
-        if email and email not in owner
+        if email and email.lower() not in {address.lower() for address in owner}
     ]
+    known = {to.lower()} | {email.lower() for email in owner}
+    cc = [email for email in cc if email.lower() not in known] + owner
     mail = EmailMultiAlternatives(
         fill(subject, invoice),
         fill("\n".join(body.splitlines()), invoice),
         from_email=settings.WORKBENCH.BOOKKEEPING_EMAIL,
         to=[to],
-        cc=list(dict.fromkeys([*cc, *owner])),
+        cc=cc,
         reply_to=owner + sender,
-        bcc=sender,
+        bcc=[email for email in sender if email.lower() not in {c.lower() for c in cc}],
     )
     with io.BytesIO() as buf, override(settings.WORKBENCH.PDF_LANGUAGE):
         pdf = PDFDocument(buf)

@@ -69,11 +69,14 @@ class SuggestionsInput(forms.TextInput):
 
 class MultipleEmailField(forms.CharField):
     """Email addresses separated by commas or semicolons, cleaned into a list
-    without duplicates"""
+    without duplicates (regardless of their case)"""
 
     def to_python(self, value):
         value = super().to_python(value)
-        return list(dict.fromkeys(filter(None, re.split(r"[\s,;]+", value))))
+        emails = {}
+        for email in filter(None, re.split(r"[\s,;]+", value)):
+            emails.setdefault(email.lower(), email)
+        return list(emails.values())
 
     def validate(self, value):
         super().validate(value)

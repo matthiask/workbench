@@ -282,7 +282,8 @@ class SendInvoiceForm(ModelForm):
     def clean(self):
         data = super().clean()
         if "cc" in data:
-            data["cc"] = [email for email in data["cc"] if email != data.get("email")]
+            to = (data.get("email") or "").lower()
+            data["cc"] = [email for email in data["cc"] if email.lower() != to]
         if self.instance._orig_status != Invoice.IN_PREPARATION:
             raise forms.ValidationError(_("Only invoices in preparation can be sent."))
         if negative_total(self.instance):
