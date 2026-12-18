@@ -346,16 +346,6 @@ class SendInvoiceForm(ModelForm):
             self.add_error("due_on", _("Due date has to be after invoice date."))
         return data
 
-    def mail(self):
-        data = self.cleaned_data
-        return sending.invoice_mail(
-            self.instance,
-            to=data["email"],
-            cc=data["cc"],
-            subject=data["subject"],
-            body=data["body"],
-        )
-
     def save(self):
         data = self.cleaned_data
         sending.send(
