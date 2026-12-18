@@ -2020,6 +2020,26 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertIn("1.00d → 2.00d", html)
         self.assertNotIn("Secret", html)
 
+    def test_changes_by_others_moved_and_reason(self):
+        """Moving an absence of a single day is listed once, changing its
+        reason doesn't add whether it's vacation (follows from the reason)"""
+        factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        person = factories.UserFactory.create()
+        set_user_name(person)
+        absence = factories.AbsenceFactory.create(
+            user=person, starts_on=dt.date(2026, 4, 6)
+        )
+        set_user_name(factories.UserFactory.create())
+        absence.starts_on = dt.date(2026, 6, 1)
+        absence.reason = Absence.SICKNESS
+        absence.save()
+
+        changes_by_others_mails(today=in_days(7 - dt.date.today().weekday()))
+        [message] = mail.outbox
+        self.assertEqual(message.body.count("06.04.2026 → 01.06.2026"), 1)
+        self.assertIn("vacation → sickness", message.body)
+        self.assertNotIn("is vacation", message.body)
+
     def test_changes_by_others_failing_mail(self):
         """A failing mail doesn't keep the others from being sent"""
         for _i in range(2):

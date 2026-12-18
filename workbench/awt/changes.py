@@ -111,6 +111,9 @@ def _absence_changes(old, new, users):
         reasons = dict(Absence.REASON_CHOICES)
         changes.append(_change(reasons[old["reason"]], reasons[new["reason"]]))
     for field in ["is_vacation", "is_working_time"]:
+        # Whether it's vacation follows from the reason
+        if field == "is_vacation" and old["reason"] != new["reason"]:
+            continue
         if old[field] != new[field]:
             changes.append(
                 _change(
@@ -122,10 +125,13 @@ def _absence_changes(old, new, users):
                     ),
                 )
             )
+    moves = []
     for field in ["starts_on", "ends_on"]:
         old_day = _date(old[field] or old["starts_on"])
         new_day = _date(new[field] or new["starts_on"])
-        if is_reported_move(old_day, new_day):
+        # Absences of a single day (without end) move once
+        if is_reported_move(old_day, new_day) and (old_day, new_day) not in moves:
+            moves.append((old_day, new_day))
             changes.append(_change(old_day, new_day, local_date_format))
     return changes
 
