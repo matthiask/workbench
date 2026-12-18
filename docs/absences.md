@@ -27,8 +27,8 @@ except for corrections.
   Year into two absences.
 - Absences in past years can only be created and changed where late
   logging is allowed. Creating them warns, so do changing their dates,
-  days or reason and moving them out of a past year; changing only the
-  description doesn't.
+  days or reason, moving them out of a past year and deleting them;
+  changing only the description doesn't.
 - You can enter absences for others, e.g. when someone calls in sick.
   Changing and deleting them is up to the absent person, personnel
   administration and, on the same day, whoever entered them.

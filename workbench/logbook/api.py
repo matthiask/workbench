@@ -13,7 +13,7 @@ from ninja.pagination import paginate
 
 from workbench.accounts.models import User
 from workbench.api_keys import InvoiceStatus, key
-from workbench.awt.changes import HOURS_WARNING, reported_deletion
+from workbench.awt.changes import deletion_warnings
 from workbench.logbook.forms import (
     BreakForm,
     LogbookBatchForm,
@@ -491,16 +491,15 @@ def logged_hours_delete(
     late)
 
     Deleting someone else's hours is reported to personnel administration
-    weekly, a warning (``hours-of-others``) like logging them. Returns the
+    weekly, a warning (``hours-of-others``) like logging them; deleting
+    hours of past years warns (``past-years-hours``). Returns the
     deleted entry."""
     entry = get_object_or_404(
         LoggedHours.objects.select_related("service__project"), pk=hours_id
     )
     check_allow_delete(entry, request, ["path", "hours_id"])
-    if reported_deletion(entry, entry.rendered_by, request.user):
-        check_warning(
-            HOURS_WARNING, "hours-of-others", ignore_warnings, ["path", "hours_id"]
-        )
+    for warning, code in deletion_warnings(entry, request.user):
+        check_warning(warning, code, ignore_warnings, ["path", "hours_id"])
     result = _hours_out(entry, request)
     if not dry_run:
         entry.delete()

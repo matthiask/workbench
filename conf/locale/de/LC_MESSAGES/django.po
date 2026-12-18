@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:22+0100\n"
+"POT-Creation-Date: 2026-12-18 19:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -666,6 +666,14 @@ msgstr "Das sind die Stunden von jemand anderem. Das Erfassen, Ändern und Lösc
 #: workbench/awt/changes.py
 msgid "This is someone else's absence. Entering, changing and deleting it is reported to personnel administration weekly."
 msgstr "Das ist die Abwesenheit von jemand anderem. Das Erfassen, Ändern und Löschen wird der Personaladministration wöchentlich gemeldet."
+
+#: workbench/awt/changes.py
+msgid "Deleting absences of past years has effects on financial statements, carry-forward entries etc. Are you sure?"
+msgstr "Abwesenheiten vergangener Jahre löschen hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"
+
+#: workbench/awt/changes.py
+msgid "Deleting hours of past years has effects on the annual working time, financial statements etc. Are you sure?"
+msgstr "Stunden vergangener Jahre löschen hat Konsequenzen auf die Jahresarbeitszeit, Jahresabschlüsse usw. Bist Du sicher?"
 
 #: workbench/awt/changes.py workbench/planning/updates.py
 #: workbench/templatetags/workbench.py workbench/tools/history.py

@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from workbench import generic
 from workbench.accounts.features import FEATURES, feature_required
 from workbench.accounts.models import User
-from workbench.awt.changes import reported_deletion
+from workbench.awt.changes import deletion_warnings
 from workbench.awt.charts import (
     BALANCE_LIMIT,
     balance_chart,
@@ -321,16 +321,15 @@ def suggested_days(request):
 class ReportedDeleteView(generic.DeleteView):
     """
     Deleting someone else's logged hours or absences is listed in
-    ``changes_by_others_mails()``, the confirmation says so
+    ``changes_by_others_mails()``, deleting those of past years changes the
+    annual working time: the confirmation says so (``deletion_warnings()``)
     """
 
     template_name = "awt/reported_confirm_delete.html"
-    owner_field = None
-    warning = None
 
     def get_context_data(self, **kwargs):
-        if reported_deletion(
-            self.object, getattr(self.object, self.owner_field), self.request.user
-        ):
-            kwargs["reported_warning"] = self.warning
+        kwargs["deletion_warnings"] = [
+            warning
+            for warning, _code in deletion_warnings(self.object, self.request.user)
+        ]
         return super().get_context_data(**kwargs)

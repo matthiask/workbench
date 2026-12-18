@@ -1,7 +1,6 @@
 from django.urls import path
 
 from workbench import generic
-from workbench.awt.changes import ABSENCE_WARNING
 from workbench.awt.forms import AbsenceForm, AbsenceSearchForm
 from workbench.awt.models import Absence, Holiday
 from workbench.awt.views import (
@@ -38,9 +37,7 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/delete/",
-        ReportedDeleteView.as_view(
-            model=Absence, owner_field="user", warning=ABSENCE_WARNING
-        ),
+        ReportedDeleteView.as_view(model=Absence),
         name="awt_absence_delete",
     ),
     path("<int:pk>/confirm/", confirm_absence, name="awt_absence_confirm"),

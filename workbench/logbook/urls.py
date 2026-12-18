@@ -3,7 +3,6 @@ from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
 from workbench import generic
-from workbench.awt.changes import HOURS_WARNING
 from workbench.awt.views import ReportedDeleteView
 from workbench.logbook.forms import (
     BreakForm,
@@ -60,9 +59,7 @@ urlpatterns = [
     ),
     path(
         "hours/<int:pk>/delete/",
-        ReportedDeleteView.as_view(
-            model=LoggedHours, owner_field="rendered_by", warning=HOURS_WARNING
-        ),
+        ReportedDeleteView.as_view(model=LoggedHours),
         name="logbook_loggedhours_delete",
     ),
     path(

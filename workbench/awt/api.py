@@ -15,7 +15,7 @@ from workbench.accounts.api_auth import check_feature
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.api_keys import AbsenceReason
-from workbench.awt.changes import ABSENCE_WARNING, reported_deletion
+from workbench.awt.changes import deletion_warnings
 from workbench.awt.forms import AbsenceForm
 from workbench.awt.models import Absence
 from workbench.awt.reporting import (
@@ -255,15 +255,11 @@ def absence_delete(
 
     Deleting the absence of someone else is listed in the weekly mail to
     personnel administration, like all their changes, a warning
-    (``absence-of-others``) like entering it. Returns the deleted absence."""
+    (``absence-of-others``) like entering it; deleting absences of past
+    years warns (``past-years-absences``). Returns the deleted absence."""
     absence = _absence(request, absence_id)
-    if reported_deletion(absence, absence.user, request.user):
-        check_warning(
-            ABSENCE_WARNING,
-            "absence-of-others",
-            ignore_warnings,
-            ["path", "absence_id"],
-        )
+    for warning, code in deletion_warnings(absence, request.user):
+        check_warning(warning, code, ignore_warnings, ["path", "absence_id"])
     result = _absence_out(absence, request)
     delete_with_form(absence, request, loc=["path", "absence_id"], dry_run=dry_run)
     return result

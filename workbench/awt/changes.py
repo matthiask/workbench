@@ -70,6 +70,37 @@ def reported_deletion(instance, owner, user):
     return owner != user and is_reported(instance) and bool(personnel_administration())
 
 
+def deletion_warnings(instance, user):
+    """The warnings ``(message, code)`` about deleting hours or an absence,
+    like changing them"""
+    if isinstance(instance, Absence):
+        owner, day = instance.user, instance.starts_on
+        others = (ABSENCE_WARNING, "absence-of-others")
+        past_years = (
+            _(
+                "Deleting absences of past years has effects on financial"
+                " statements, carry-forward entries etc. Are you sure?"
+            ),
+            "past-years-absences",
+        )
+    else:
+        owner, day = instance.rendered_by, instance.rendered_on
+        others = (HOURS_WARNING, "hours-of-others")
+        past_years = (
+            _(
+                "Deleting hours of past years has effects on the annual"
+                " working time, financial statements etc. Are you sure?"
+            ),
+            "past-years-hours",
+        )
+    warnings = []
+    if reported_deletion(instance, owner, user):
+        warnings.append(others)
+    if day.year < dt.date.today().year:
+        warnings.append(past_years)
+    return warnings
+
+
 def _date(value):
     return dt.date.fromisoformat(value) if value else None
 

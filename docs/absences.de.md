@@ -28,8 +28,8 @@ bei Korrekturen.
   Neujahr in zwei Abwesenheiten.
 - Abwesenheiten in vergangenen Jahren lassen sich nur dort erstellen und
   ändern, wo spätes Erfassen erlaubt ist. Erstellen warnt, ebenso Daten,
-  Tage oder Grund ändern und sie aus einem vergangenen Jahr verschieben;
-  nur die Beschreibung ändern nicht.
+  Tage oder Grund ändern, sie aus einem vergangenen Jahr verschieben und
+  sie löschen; nur die Beschreibung ändern nicht.
 - Du kannst Abwesenheiten für andere erfassen, z.B. wenn sich jemand
   krank meldet. Ändern und löschen können sie die abwesende Person, die
   Personaladministration und, am selben Tag, wer sie erfasst hat.

@@ -13,7 +13,7 @@ from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
 from workbench.awt.changes import changes_by_others
 from workbench.awt.models import Absence, Holiday
-from workbench.tools.testing import weekday
+from workbench.tools.testing import MODAL, weekday
 
 
 class AbsencesAPITest(TestCase):
@@ -569,6 +569,40 @@ class AbsenceChangeAPITest(TestCase):
         self.client.force_login(user)
         response = self.client.delete(f"/api/absences/{flu.pk}/?dry_run=true")
         self.assertEqual(response.json()["description"], "Flu")
+
+    @travel("2026-01-07 12:00")
+    @override_settings(FEATURES={FEATURES.LATE_LOGGING: F.USER})
+    def test_delete_past_years(self):
+        """Deleting hours or absences of past years warns like changing them,
+        in the API and on the confirmation page"""
+        user = factories.UserFactory.create(_features=[FEATURES.LATE_LOGGING])
+        hours = factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2025, 12, 30)
+        )
+        absence = factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2025, 12, 29)
+        )
+        self.client.force_login(user)
+        for url, code, page in [
+            (
+                f"/api/logbook/hours/{hours.pk}/",
+                "past-years-hours",
+                hours.urls["delete"],
+            ),
+            (
+                f"/api/absences/{absence.pk}/",
+                "past-years-absences",
+                absence.urls["delete"],
+            ),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(page, headers=MODAL)
+                self.assertContains(response, "of past years has effects")
+                response = self.client.delete(url)
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(response.json()["detail"][0]["code"], code)
+                response = self.client.delete(f"{url}?ignore_warnings={code}")
+                self.assertEqual(response.status_code, 200, response.content)
 
     def test_delete(self):
         """Absences are deleted like in the web interface; deleting the
