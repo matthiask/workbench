@@ -977,6 +977,37 @@ class ContactsTest(TestCase):
             (other.job_title, kept.address_suffix), ("CEO", "Geschäftsführer")
         )
 
+    def test_normalize_phone_numbers_migration(self):
+        """Phone numbers saved before they were normalized are normalized,
+        invalid ones and numbers a person has twice then are deleted; the
+        search texts follow"""
+        migration = importlib.import_module(
+            "workbench.contacts.migrations.0042_normalize_phone_numbers"
+        )
+        organization = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=organization)
+        numbers = ["+410441234567", "", "12345", "+41441234567", "079 555 12 34"]
+        for number in numbers:
+            person.phonenumbers.create(phone_number=number)
+        Organization.objects.update(phone_number="044 555 12 01")
+        other = factories.PersonFactory.create()
+        other.phonenumbers.create(phone_number="+41441234567")
+
+        migration.forwards(apps, None)
+
+        self.assertEqual(
+            [(p.phone_number, p.position) for p in person.phonenumbers.all()],
+            [("+41441234567", 1), ("+41795551234", 2)],
+        )
+        self.assertEqual(
+            [p.phone_number for p in other.phonenumbers.all()], ["+41441234567"]
+        )
+        organization.refresh_from_db()
+        self.assertEqual(organization.phone_number, "+41445551201")
+        self.assertEqual(organization._fts, organization.fts_text())
+        person.refresh_from_db()
+        self.assertEqual(person._fts, person.fts_text())
+
     def test_refresh_fts_migration(self):
         """The search texts of people are recomputed like ``fts_text()``
         (the latest refresh, after moving post office boxes and job titles
@@ -1291,8 +1322,6 @@ class ContactsTest(TestCase):
         duplicate.emailaddresses.create(email="invoices@example.com")
         duplicate.emailaddresses.create(email="hans@example.com")
         duplicate.phonenumbers.create(phone_number="+41441234567")
-        # Also numbers stored before they were normalized
-        duplicate.phonenumbers.create(phone_number="044 123 45 67")
         merge_people(duplicate=duplicate, keep=keep)
         self.assertEqual(
             [e.email for e in keep.emailaddresses.all()], ["hans@example.com"]
@@ -1320,18 +1349,6 @@ class ContactsTest(TestCase):
         merge_organizations(duplicate=duplicate, keep=other)
         self.assertEqual(
             [e.email for e in moved.emailaddresses.all()], ["beat@example.org"]
-        )
-
-    def test_merge_phone_numbers_before_normalization(self):
-        """Phone numbers stored before they were normalized are the same
-        numbers when merging"""
-        keep = factories.PersonFactory.create()
-        keep.phonenumbers.create(phone_number="+41441234567")
-        duplicate = factories.PersonFactory.create()
-        duplicate.phonenumbers.create(phone_number="044 123 45 67")
-        merge_people(duplicate=duplicate, keep=keep)
-        self.assertEqual(
-            [p.phone_number for p in keep.phonenumbers.all()], ["+41441234567"]
         )
 
     def test_merge_organization_groups(self):

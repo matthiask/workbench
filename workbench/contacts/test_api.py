@@ -302,26 +302,6 @@ class ContactsAPITest(TestCase):
         self.assertEqual(list(organization.groups.all()), [industry])
         self.assertEqual(list(person.groups.all()), [])
 
-    def test_shared_central_phone_number_stored_before_normalization(self):
-        """Central numbers of organizations stored before they were
-        normalized are found on their people too"""
-        organization = factories.OrganizationFactory.create()
-        Organization.objects.filter(pk=organization.pk).update(
-            phone_number="044 123 45 67"
-        )
-        person = factories.PersonFactory.create(organization=organization)
-        person.phonenumbers.create(phone_number="+41441234567")
-        self.client.force_login(person.primary_contact)
-
-        response = self.client.get("/api/contacts/people/shared-phone-numbers/")
-        self.assertEqual(
-            [
-                (row["phone_number"], row["is_organization_phone_number"])
-                for row in response.json()["items"]
-            ],
-            [("+41441234567", True)],
-        )
-
     def test_shared_accounts_payable_email(self):
         """The accounts payable address of an organization is central too"""
         organization = factories.OrganizationFactory.create(
@@ -812,11 +792,10 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(response.json()["removed_from_people"], [])
 
-    def test_central_phone_number_before_normalization(self):
-        """Organizations' phone numbers stored before they were normalized
-        are central numbers too, also when adding people and details"""
-        organization = factories.OrganizationFactory.create()
-        Organization.objects.update(phone_number="044 555 12 01")
+    def test_central_phone_number_written_differently(self):
+        """The central phone number written in another notation is an error
+        when adding people and details too"""
+        organization = factories.OrganizationFactory.create(phone_number="+41445551201")
         person = factories.PersonFactory.create(organization=organization)
         self.client.force_login(factories.UserFactory.create())
 
@@ -842,35 +821,6 @@ class ContactsAPITest(TestCase):
                 self.assertIn(
                     "The central phone number", response.json()["detail"][0]["msg"]
                 )
-
-    def test_change_phone_number_to_one_before_normalization(self):
-        """Changing a phone number into another number of the person stored
-        before the normalization is an error like for normalized ones"""
-        person = factories.PersonFactory.create()
-        person.phonenumbers.create(phone_number="044 555 12 01")
-        phone = person.phonenumbers.create(phone_number="+41795551202")
-        self.client.force_login(factories.UserFactory.create())
-        response = self.client.patch(
-            f"/api/contacts/people/{person.pk}/phone-numbers/{phone.pk}/",
-            {"phone_number": "+41 44 555 12 01"},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertIn("has this phone number already", response.content.decode())
-
-    def test_add_phone_number_stored_before_normalization(self):
-        """Adding a phone number the person has stored before the
-        normalization is an error like for normalized ones"""
-        person = factories.PersonFactory.create()
-        person.phonenumbers.create(phone_number="044 555 12 01")
-        self.client.force_login(factories.UserFactory.create())
-        response = self.client.post(
-            f"/api/contacts/people/{person.pk}/details/",
-            {"phone_numbers": [{"phone_number": "+41 44 555 12 01"}]},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 422, response.content)
-        self.assertIn("has this phone number already", response.content.decode())
 
     def test_organization_postal_address_unknown(self):
         """An address which isn't one of the organization's is an error of

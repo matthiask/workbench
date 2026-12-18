@@ -414,11 +414,6 @@ class SharedEmailOut(Schema):
     people: list[PersonSummary]
 
 
-def _normalized(phone_number):
-    """Also numbers saved before they were normalized, e.g. +4104412..."""
-    return normalize_phone_number(phone_number.strip(), "phone_number", {})
-
-
 def _shared_details(details, value, central):
     """``(value, organization, is_central, people)`` of contact details of
     several active people of the same organization (or without one), or one
@@ -498,9 +493,8 @@ def shared_phone_numbers(request):
         | _shared_out(organization, people, request)
         for number, organization, is_central, people in _shared_details(
             PhoneNumber.objects.all(),
-            # Also numbers saved before they were normalized
-            lambda detail: _normalized(detail.phone_number),
-            lambda organization: {_normalized(organization.phone_number)},
+            lambda detail: detail.phone_number,
+            lambda organization: {organization.phone_number},
         )
     ]
 
@@ -1453,10 +1447,7 @@ def person_add_details(
     )
     details = _details(data, errors)
     errors.extend(_central_phone_errors(details, person.organization_id))
-    numbers = {
-        _normalized(number)
-        for number in person.phonenumbers.values_list("phone_number", flat=True)
-    }
+    numbers = set(person.phonenumbers.values_list("phone_number", flat=True))
     errors.extend(
         {
             "loc": ["body", "data", "phone_numbers", index, "phone_number"],
@@ -1583,15 +1574,15 @@ def _email_addresses_to_remove(person, values, error):
 
 
 def _phone_numbers_to_remove(person, values, error):
-    """The person's phone numbers matching the values, also numbers saved
-    before they were normalized"""
+    """The person's phone numbers matching the values, however they're
+    written"""
     remove = []
     for index, value in enumerate(values):
-        number = _normalized(value)
+        number = normalize_phone_number(value.strip(), "phone_number", {})
         numbers = [
             detail
             for detail in person.phonenumbers.all()
-            if _normalized(detail.phone_number) == number
+            if detail.phone_number == number
         ]
         if numbers:
             remove.extend(numbers)
@@ -2181,10 +2172,11 @@ def person_change_phone_number(
             return
         # Normalized when validating the form
         number = form.instance.phone_number
-        if any(
-            # Also numbers stored before they were normalized
-            normalize_phone_number(other.phone_number, "phone_number", {}) == number
-            for other in phone.person.phonenumbers.exclude(pk=phone.pk)
+        if (
+            phone.person.phonenumbers
+            .exclude(pk=phone.pk)
+            .filter(phone_number=number)
+            .exists()
         ):
             error = _("%(person)s has this phone number already.") % {
                 "person": phone.person

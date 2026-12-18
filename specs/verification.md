@@ -506,6 +506,11 @@ misconfiguration); recurring invoices sending automatically have no Cc.
 - Invoices in preparation of people who left without open project (e.g.
   of their recurring invoices) are actionable like overdue ones (People
   who left, bookkeeping).
+- Phone numbers saved before they were normalized (July 2019) are
+  normalized by a migration (`0042_normalize_phone_numbers`), invalid ones
+  and a person's second copy of a number (mostly an old import's
+  "organization Work/Fax" copies) are deleted: stored numbers are compared
+  as they are now, numbers typed in the API are still normalized.
 
 ### Round 47 (2026-12-17)
 

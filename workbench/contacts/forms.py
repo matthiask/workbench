@@ -34,7 +34,6 @@ from workbench.contacts.models import (
     PostalAddress,
     archive_organization_without_people,
     in_group_q,
-    normalize_phone_number,
     organization_postal_addresses,
     person_archive_open_warning,
     postal_address_choices,
@@ -490,7 +489,6 @@ class OrganizationForm(ModelForm):
                 *(
                     phone
                     for phone in person.phonenumbers.all()
-                    # Also numbers stored before they were normalized
                     if central_detail_error(instance, phone_number=phone.phone_number)
                 ),
             ]
@@ -872,14 +870,12 @@ def central_detail_error(organization, *, email=None, phone_number=None):
             "The accounts payable address of %(organization)s (ID %(id)s),"
             " it belongs to the organization."
         ) % {"organization": organization, "id": organization.pk}
-    if phone_number and organization.phone_number:
-        # Numbers from before the normalization, too
-        central = normalize_phone_number(organization.phone_number, "phone_number", {})
-        if normalize_phone_number(phone_number, "phone_number", {}) == central:
-            return _(
-                "The central phone number of %(organization)s (ID %(id)s), it's"
-                " shown on its people."
-            ) % {"organization": organization, "id": organization.pk}
+    if phone_number and phone_number == organization.phone_number:
+        # Both are normalized
+        return _(
+            "The central phone number of %(organization)s (ID %(id)s), it's"
+            " shown on its people."
+        ) % {"organization": organization, "id": organization.pk}
     return None
 
 

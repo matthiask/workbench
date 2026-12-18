@@ -2206,8 +2206,7 @@ planned_work:
             for name in ["Anna", "Bea"]
         )
         anna.phonenumbers.create(phone_number="+41441234567")
-        # Saved before numbers were normalized
-        bea.phonenumbers.create(phone_number="+410441234567")
+        bea.phonenumbers.create(phone_number="+41441234567")
         bea.phonenumbers.create(phone_number="+41791234567")
         factories.PersonFactory.create().phonenumbers.create(
             phone_number="+41441234567"
@@ -2233,8 +2232,7 @@ planned_work:
         )
         self.assertIn("Beispiel AG", self.wb("people", "shared-phones").output)
 
-        # Set on the organization, it's removed from its people, also when
-        # stored before numbers were normalized
+        # Set on the organization, it's removed from its people
         result = self.wb(
             "organizations", "update", organization.pk, "--phone-number", "+41441234567"
         )
@@ -2246,9 +2244,9 @@ planned_work:
         result = self.wb("people", "update", bea.pk, "--remove-phone", "+41790000000")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("no phone number", result.output)
-        # Numbers saved before they were normalized are found too
-        bea.phonenumbers.create(phone_number="+410318501026")
-        result = self.wb("people", "update", bea.pk, "--remove-phone", "+410318501026")
+        # Numbers are found however they're written
+        bea.phonenumbers.create(phone_number="+41318501026")
+        result = self.wb("people", "update", bea.pk, "--remove-phone", "031 850 10 26")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             [p.phone_number for p in bea.phonenumbers.all()], ["+41791234567"]
