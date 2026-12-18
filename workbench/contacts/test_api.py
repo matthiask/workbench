@@ -858,6 +858,20 @@ class ContactsAPITest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn("has this phone number already", response.content.decode())
 
+    def test_add_phone_number_stored_before_normalization(self):
+        """Adding a phone number the person has stored before the
+        normalization is an error like for normalized ones"""
+        person = factories.PersonFactory.create()
+        person.phonenumbers.create(phone_number="044 555 12 01")
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            f"/api/contacts/people/{person.pk}/details/",
+            {"phone_numbers": [{"phone_number": "+41 44 555 12 01"}]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("has this phone number already", response.content.decode())
+
     def test_organization_postal_address_unknown(self):
         """An address which isn't one of the organization's is an error of
         the field, not a 404 (the organization exists)"""

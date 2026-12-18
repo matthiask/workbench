@@ -1453,7 +1453,10 @@ def person_add_details(
     )
     details = _details(data, errors)
     errors.extend(_central_phone_errors(details, person.organization_id))
-    numbers = set(person.phonenumbers.values_list("phone_number", flat=True))
+    numbers = {
+        _normalized(number)
+        for number in person.phonenumbers.values_list("phone_number", flat=True)
+    }
     errors.extend(
         {
             "loc": ["body", "data", "phone_numbers", index, "phone_number"],
