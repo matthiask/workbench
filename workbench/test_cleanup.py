@@ -309,6 +309,7 @@ class CleanupTest(TestCase):
             {stale.pk, running.pk, empty.pk, own.pk},
         )
 
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_invoices_of_inactive_users(self):
         """Invoices of people who left are listed for those who worked on
         the open project during the last 30 days, not for everyone"""
@@ -379,6 +380,20 @@ class CleanupTest(TestCase):
                 set(Invoice.objects.maybe_actionable(user=bookkeeping)),
                 {on_project, without_project},
             )
+
+    def test_invoices_in_preparation_of_inactive_users_without_open_project(self):
+        """Invoices in preparation of people who left without open project
+        (e.g. of their recurring invoices) are on "People who left" and go to
+        bookkeeping like overdue ones"""
+        inactive = factories.UserFactory.create(is_active=False)
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        invoice = factories.InvoiceFactory.create(subtotal=100, owned_by=inactive)
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+        with override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER}):
+            self.assertEqual(
+                list(Invoice.objects.maybe_actionable(user=bookkeeping)), [invoice]
+            )
+        self.assertEqual(list(Invoice.objects.maybe_actionable()), [invoice])
 
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_overdue_invoices_of_inactive_users_without_bookkeeping(self):

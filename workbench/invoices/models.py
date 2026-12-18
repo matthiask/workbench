@@ -76,13 +76,15 @@ class InvoiceQuerySet(SearchQuerySet):
 
     def maybe_actionable(self, *, user=None, shared=True, everyone=False):
         """Invoices in preparation and overdue invoices of the user and of
-        people who left on their projects; if ``shared`` also the overdue
-        invoices of people who left nobody else takes care of, for
-        bookkeeping (``user=None``: only those); ``everyone``: all of them"""
+        people who left on their projects; if ``shared`` also those of people
+        who left nobody else takes care of (e.g. of their recurring
+        invoices), for bookkeeping (``user=None``: only those); ``everyone``:
+        all of them"""
+        actionable = Q(status=Invoice.IN_PREPARATION) | overdue_q()
         return (
             self
             .filter(
-                Q(status=Invoice.IN_PREPARATION) | overdue_q(),
+                actionable,
                 (
                     # Invoices of people who left go to the owner of the open
                     # project and to those who worked on it recently
@@ -97,11 +99,11 @@ class InvoiceQuerySet(SearchQuerySet):
                         owned_by__is_active=False,
                         project__closed_on__isnull=True,
                     )
-                    # Without open project, overdue invoices go to the active
-                    # owner of the closed project, else to bookkeeping (or the
-                    # admins if nobody has bookkeeping)
+                    # Without open project, they go to the active owner of the
+                    # closed project, else to bookkeeping (or the admins if
+                    # nobody has bookkeeping)
                     | Q(
-                        overdue_q(),
+                        actionable,
                         owned_by__is_active=False,
                         project__closed_on__isnull=False,
                         project__owned_by=user,
@@ -116,7 +118,7 @@ class InvoiceQuerySet(SearchQuerySet):
                             project__closed_on__isnull=False,
                             project__owned_by__is_active=False,
                         ),
-                        overdue_q(),
+                        actionable,
                         owned_by__is_active=False,
                     )
                     if shared
