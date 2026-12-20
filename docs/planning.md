@@ -94,9 +94,9 @@ preview, "Import" applies it.
 ## Mails
 
 On Mondays, people involved get a mail with last week's changes to the
-planned work and milestones of their projects and with the absences of
+planned work, milestones and external work of their projects and with the absences of
 people in their projects (working time corrections aren't absences:
 an absence changed into one is listed as deleted; confirming paid leave
 isn't a change, neither are the notes or the service type of planned
-work). Nobody gets a mail listing only their own changes. A project can turn these mails off for everybody
+work and external work). Nobody gets a mail listing only their own changes. A project can turn these mails off for everybody
 (work moved there is reported on the project it came from).

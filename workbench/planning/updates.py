@@ -14,10 +14,16 @@ from django.utils.translation import gettext as _, override
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction, audit_user_id
 from workbench.awt.models import Absence
+from workbench.contacts.models import Organization
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
 from workbench.planning.forms import MILESTONE_COLORS
-from workbench.planning.models import Milestone, PlannedWork, week_ranges
+from workbench.planning.models import (
+    ExternalWork,
+    Milestone,
+    PlannedWork,
+    week_ranges,
+)
 from workbench.projects.models import Project
 from workbench.tools.formats import days as days_format, local_date_format
 from workbench.tools.mails import render_mail
@@ -70,7 +76,10 @@ def changed_back(actions, *, ignore=()):
 
 # Fields whose changes alone aren't mailed (``pretty_changes_work()`` leaves
 # them out)
-NOT_MAILED = {"planning_plannedwork": {"notes", "service_type_id"}}
+NOT_MAILED = {
+    "planning_plannedwork": {"notes", "service_type_id"},
+    "planning_externalwork": {"notes", "service_type_id"},
+}
 
 
 def without_changed_back(actions_by_object):
@@ -233,6 +242,46 @@ def pretty_changes_work(*, users, milestones, offers, projects):
     return prettifier
 
 
+def pretty_changes_external_work(*, organizations, milestones, projects):
+    fields = {field.column: field for field in ExternalWork._meta.concrete_fields}
+
+    def prettifier(changes):
+        def _row(row):
+            if field := fields.get(row["field"]):
+                row["pretty_field"] = field.verbose_name
+
+            if row["field"] == "provided_by_id":
+                row["old"] = _object(organizations, row["old"])
+                row["new"] = _object(organizations, row["new"])
+
+            elif row["field"] == "project_id":
+                row["old"] = _object(projects, row["old"])
+                row["new"] = _object(projects, row["new"])
+
+            elif row["field"] == "weeks":
+                row["old"] = _weeks(row["old"])
+                row["new"] = _weeks(row["new"])
+
+            elif row["field"] == "milestone_id":
+                row["old"] = _object(milestones, row["old"])
+                row["new"] = _object(milestones, row["new"])
+
+            return row
+
+        return [
+            _row(row)
+            for row in changes
+            if row["field"] not in NOT_MAILED["planning_externalwork"]
+        ]
+
+    return prettifier
+
+
+def pretty_deleted_object_external_work(x, *, organizations):
+    provided_by = _object(organizations, x["provided_by_id"])
+    return f"{x['title']} ({provided_by}, {_weeks(x['weeks'])})"
+
+
 def pretty_deleted_object_work(x, *, users):
     u = users.get(int(x["user_id"]))
     u = u.get_short_name() if u else x["user_id"]
@@ -252,10 +301,37 @@ def _actions(since, until, **filters):
     return actions.filter(created_at__lt=until) if until else actions
 
 
+def _by_id(queryset, actions_by_object):
+    """The objects of the queryset's table changed, by ID"""
+    table = queryset.model._meta.db_table
+    return queryset.in_bulk([pk for name, pk in actions_by_object if name == table])
+
+
+def _providers(actions):
+    """The organizations providing the external work of the actions, before
+    and after them"""
+    return Organization.objects.in_bulk({
+        int(value)
+        for action in actions
+        if action.table_name == "planning_externalwork"
+        for value in [
+            action.row_data.get("provided_by_id"),
+            (action.changed_fields or {}).get("provided_by_id"),
+        ]
+        if value
+    })
+
+
 def changes(*, since, until=None):
     users = {user.id: user for user in User.objects.all()}
     queryset = _actions(
-        since, until, table_name__in=["planning_milestone", "planning_plannedwork"]
+        since,
+        until,
+        table_name__in=[
+            "planning_milestone",
+            "planning_plannedwork",
+            "planning_externalwork",
+        ],
     ).order_by("created_at", "event_id")
     projects = {
         project.id: project
@@ -294,23 +370,16 @@ def changes(*, since, until=None):
         key = change_object_key(action)
         actions_by_object[key].append(action)
 
-    milestones_by_id = {
-        obj.id: obj
-        for obj in Milestone.objects.filter(
-            id__in=[
-                key[1] for key in actions_by_object if key[0] == "planning_milestone"
-            ]
-        )
-    }
-    work_by_id = {
-        obj.id: obj
-        for obj in PlannedWork.objects.filter(
-            id__in=[
-                key[1] for key in actions_by_object if key[0] == "planning_plannedwork"
-            ]
-        )
-    }
+    milestones_by_id = _by_id(Milestone.objects.all(), actions_by_object)
+    work_by_id = _by_id(PlannedWork.objects.all(), actions_by_object)
 
+    external_work_by_id = _by_id(
+        ExternalWork.objects.select_related("provided_by"), actions_by_object
+    )
+    organizations = _providers(queryset)
+
+    # Changes of milestones and external work concern everyone planned on
+    # the project
     milestones = defaultdict(list)
     changes = defaultdict(lambda: defaultdict(lambda: {"objects": []}))
     project_milestones = {
@@ -321,6 +390,32 @@ def changes(*, since, until=None):
         for o in Offer.objects.filter(project__in=projects.keys()).select_related(
             "owned_by", "project"
         )
+    }
+
+    # The objects and their formatting of the changes concerning everyone
+    # planned on the project
+    project_wide = {
+        "planning_milestone": (
+            milestones_by_id,
+            {
+                "pretty_changes": pretty_changes_milestone(),
+                "pretty_deleted_object": lambda x: f"{x['title']} ({_date(x['date'])})",
+            },
+        ),
+        "planning_externalwork": (
+            external_work_by_id,
+            {
+                "pretty_changes": pretty_changes_external_work(
+                    organizations=organizations,
+                    milestones=project_milestones,
+                    projects=projects,
+                ),
+                "pretty_deleted_object": partial(
+                    pretty_deleted_object_external_work,
+                    organizations=organizations,
+                ),
+            },
+        ),
     }
 
     for key, actions in without_changed_back(actions_by_object):
@@ -343,16 +438,14 @@ def changes(*, since, until=None):
         # Changes without a user (migrations, the shell) aren't attributed
         by = set(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))
 
-        if key[0] == "planning_milestone":
+        if key[0] in project_wide:
+            objects, formatting = project_wide[key[0]]
             milestones[project].append(
                 change_obj(
                     type,
                     actions,
-                    aux={"object": milestones_by_id.get(key[1]), "by": by},
-                    pretty_changes=pretty_changes_milestone(),
-                    pretty_deleted_object=lambda x: (
-                        f"{x['title']} ({_date(x['date'])})"
-                    ),
+                    aux={"object": objects.get(key[1]), "by": by},
+                    **formatting,
                 )
             )
 
@@ -387,7 +480,8 @@ def changes(*, since, until=None):
         else:  # pragma: no cover
             raise NotImplementedError
 
-    # Affected users are all those with planned work on the milestones' projects
+    # Affected users are all those with planned work on the milestones' and
+    # external work's projects
     affected = {
         p: {p.owned_by}
         | {

@@ -13,6 +13,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.planning import updates
+from workbench.planning.models import ExternalWork
 from workbench.tools.testing import html_mail
 from workbench.tools.validation import in_days
 
@@ -641,6 +642,50 @@ class ChangesTest(TestCase):
         [milestone] = c[pw.user][pw.project]["objects"]
         self.assertEqual(milestone["type"], updates.DELETE)
         self.assertEqual(milestone["object"], "Launch (01.11.2021)")
+
+    @travel("2021-10-18")
+    def test_external_work(self):
+        """Changes of external work (e.g. a customer's delivery moved) are
+        mailed like milestones to everyone planned on the project"""
+        self.set_current_user()
+
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(d) for d in (0, 7)])
+        agency = factories.OrganizationFactory.create(name="Beispiel AG")
+        moved = ExternalWork.objects.create(
+            project=pw.project,
+            provided_by=agency,
+            created_by=pw.project.owned_by,
+            title="Photos",
+            weeks=[in_days(7)],
+        )
+        deleted = ExternalWork.objects.create(
+            project=pw.project,
+            provided_by=agency,
+            created_by=pw.project.owned_by,
+            title="Texts",
+            weeks=[in_days(14)],
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+        moved.weeks = [in_days(14)]
+        moved.save()
+        deleted.delete()
+
+        c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
+        self.assertEqual(set(c), {pw.user, pw.project.owned_by})
+        objects = c[pw.user][pw.project]["objects"]
+        self.assertEqual(
+            [(obj["type"], str(obj["object"])) for obj in objects],
+            [
+                (updates.UPDATE, "Photos (Beispiel AG)"),
+                (updates.DELETE, "Texts (Beispiel AG, 01.11.2021 - 07.11.2021)"),
+            ],
+        )
+        self.assertEqual(
+            [(row["field"], row["old"], row["new"]) for row in objects[0]["changes"]],
+            [("weeks", "25.10.2021 - 31.10.2021", "01.11.2021 - 07.11.2021")],
+        )
 
     def test_changes_without_user(self):
         """Changes without a user (migrations, the shell) don't break the
