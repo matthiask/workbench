@@ -1526,6 +1526,37 @@ class ContactsTest(TestCase):
         self.assertContains(response, "you may merge them into")
         self.assertTrue(Person.objects.filter(pk=person.pk).exists())
 
+    def test_person_delete_archives_organization(self):
+        """Deleting the last active person archives their organization like
+        archiving them, unless it's in use"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        organization = person.organization
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.post(person.urls["delete"])
+        self.assertRedirects(response, person.urls["list"])
+        organization.refresh_from_db()
+        self.assertTrue(organization.is_archived)
+        self.assertEqual(
+            messages(response),
+            [
+                f"{organization.name} has been archived with its last person.",
+                f"Person '{person}' has been deleted successfully.",
+            ],
+        )
+
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        organization = person.organization
+        factories.ProjectFactory.create(customer=organization)
+        response = self.client.post(person.urls["delete"])
+        self.assertRedirects(response, person.urls["list"])
+        organization.refresh_from_db()
+        self.assertFalse(organization.is_archived)
+
     def test_person_merge(self):
         """People are merged in a modal which goes to the person kept"""
         person = factories.PersonFactory.create()

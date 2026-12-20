@@ -99,8 +99,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   sowie vor ihren Personen, die Kontaktperson offener Projekte und
   Geschäfte oder laufender Stapelrechnungen anderer Kundschaft sind; wird
   ihre letzte Person archiviert (oder zu einer anderen Organisation
-  verschoben oder mit einer Person einer anderen Organisation
-  zusammengeführt), wird auch die Organisation archiviert,
+  verschoben, mit einer Person einer anderen Organisation
+  zusammengeführt oder gelöscht), wird auch die Organisation archiviert,
   ausser sie hat offene Projekte oder Geschäfte, Kundenarbeit auf offenen
   Projekten, aktive Sites oder laufende Stapelrechnungen. Wird eine Organisation mit solchen oder mit aktiven
   Personen mit einer archivierten zusammengeführt, ist diese nicht mehr

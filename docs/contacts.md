@@ -90,8 +90,8 @@ fields follow for sorting and filtering.
   active sites and running recurring invoices, and about its people who
   are the contact of other customers' open projects and deals or running
   recurring invoices; archiving its
-  last person (or moving it to another organization, or merging it into a
-  person of another organization) archives the organization too, unless it has open projects
+  last person (or moving it to another organization, merging it into a
+  person of another organization or deleting it) archives the organization too, unless it has open projects
   or deals, external work on open projects, active sites or running
   recurring invoices. Merging an
   organization with any of those or with active people into an archived one

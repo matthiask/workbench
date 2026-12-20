@@ -670,7 +670,15 @@ class PersonDeleteForm(ModelForm):
         return data
 
     def delete(self):
+        organization = self.instance.organization
         self.instance.delete()
+        # Like archiving, the organization may have no active people anymore
+        if organization and archive_organization_without_people(organization):
+            messages.info(
+                self.request,
+                _("%(organization)s has been archived with its last person.")
+                % {"organization": organization.name},
+            )
 
 
 @add_prefix("modal")
