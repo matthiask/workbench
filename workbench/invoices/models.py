@@ -78,7 +78,7 @@ class InvoiceQuerySet(SearchQuerySet):
         """Invoices in preparation and overdue invoices of the user and of
         people who left on their projects; if ``shared`` also those of people
         who left nobody else takes care of (e.g. of their recurring
-        invoices), for bookkeeping (``user=None``: only those); ``everyone``:
+        invoices and their projects), for bookkeeping (``user=None``: only those); ``everyone``:
         all of them"""
         actionable = Q(status=Invoice.IN_PREPARATION) | overdue_q()
         return (
@@ -117,6 +117,19 @@ class InvoiceQuerySet(SearchQuerySet):
                         | Q(
                             project__closed_on__isnull=False,
                             project__owned_by__is_active=False,
+                        )
+                        # Open projects of people who left nobody active
+                        # worked on recently (e.g. the projects of their
+                        # recurring invoices)
+                        | Q(
+                            Q(project__closed_on__isnull=True),
+                            Q(project__owned_by__is_active=False),
+                            ~Q(
+                                project__in=LoggedHours.objects.filter(
+                                    rendered_by__is_active=True,
+                                    rendered_on__gte=in_days(-30),
+                                ).values("service__project")
+                            ),
                         ),
                         actionable,
                         owned_by__is_active=False,

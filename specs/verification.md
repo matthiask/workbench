@@ -1626,7 +1626,8 @@ returning instead of continuing.
   so the project isn't old anyway.
 - Mails about things of owners who left go to the active project owner,
   else to the people with `BOOKKEEPING`, else to the admins (with a note
-  why). Invoices in preparation of people who left stay unassigned.
+  why). Invoices in preparation of people who left go there too when
+  nobody active takes care of their project (decided 2026-12-20).
 - The notes digest only covers yesterday and leaves out notes on objects of
   owners who left (needs action covers those).
 - Brevo only receives new people and email addresses; the upload window

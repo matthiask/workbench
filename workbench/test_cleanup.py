@@ -395,6 +395,40 @@ class CleanupTest(TestCase):
             )
         self.assertEqual(list(Invoice.objects.maybe_actionable()), [invoice])
 
+    def test_invoices_of_inactive_users_on_their_open_projects(self):
+        """Invoices of people who left on open projects of people who left
+        (e.g. the projects of their recurring invoices) nobody active worked
+        on recently are on "People who left" and go to bookkeeping"""
+        inactive = factories.UserFactory.create(is_active=False)
+        bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+        project = factories.ProjectFactory.create(owned_by=inactive)
+        invoice = factories.InvoiceFactory.create(
+            project=project, subtotal=100, owned_by=inactive
+        )
+        overdue = factories.InvoiceFactory.create(
+            project=project,
+            subtotal=100,
+            owned_by=inactive,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-30),
+            status=Invoice.SENT,
+        )
+        with override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER}):
+            self.assertEqual(
+                set(Invoice.objects.maybe_actionable(user=bookkeeping)),
+                {invoice, overdue},
+            )
+        self.assertEqual(set(Invoice.objects.maybe_actionable()), {invoice, overdue})
+
+        # Someone active working on the project takes care of them
+        service = factories.ServiceFactory.create(project=project)
+        hours = factories.LoggedHoursFactory.create(service=service)
+        self.assertEqual(set(Invoice.objects.maybe_actionable()), set())
+        self.assertEqual(
+            set(Invoice.objects.maybe_actionable(user=hours.rendered_by)),
+            {invoice, overdue},
+        )
+
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_overdue_invoices_of_inactive_users_without_bookkeeping(self):
         """Without people with bookkeeping, overdue invoices of people who

@@ -10,7 +10,9 @@ action" card. Replaces the to-dos which controlling writes by hand
 
 - `/cleanup/?user=<id>`, `-1` for oneself, `0` for "People who left"
   (what nobody else takes care of: their deals, offers, invoices in
-  preparation (e.g. of their recurring invoices) and overdue invoices,
+  preparation (e.g. of their recurring invoices) and overdue invoices
+  without open project or on open projects of people who left nobody
+  active worked on during the last 30 days,
   recurring invoices and old projects), everyone if empty (the default);
   the selector groups the users like the other user filters.
 - Recommendations are grouped by kind, each with its object, a short reason
