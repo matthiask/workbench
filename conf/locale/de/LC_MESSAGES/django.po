@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 21:57+0100\n"
+"POT-Creation-Date: 2026-12-20 21:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6035,12 +6035,12 @@ msgstr "Stundensatz im Zeitraum"
 
 #: workbench/reporting/squeeze.py
 #, python-brace-format
-msgid "hours at default rate ({}/h)"
-msgstr "Stunden zum Standardansatz ({}/h)"
+msgid "hours without rate (valued at {}/h)"
+msgstr "Stunden ohne Stundensatz (bewertet mit {}/h)"
 
 #: workbench/reporting/squeeze.py
-msgid "hours at default rate"
-msgstr "Stunden zum Standardansatz"
+msgid "hours without rate"
+msgstr "Stunden ohne Stundensatz"
 
 #: workbench/reporting/squeeze.py
 msgid "Employment %"
@@ -8354,7 +8354,7 @@ msgstr "Pro Projekt wird der grössere Wert aus den Fremdkosten auf Rechnungen u
 
 #: workbench/templates/reporting/labor_costs.html
 #: workbench/templates/reporting/labor_costs_by_user.html
-#: workbench/templates/reporting/squeeze.html workbench/tools/xlsx.py
+#: workbench/tools/xlsx.py
 msgid "Undefined rate"
 msgstr "Stundensatz fehlt"
 
@@ -8491,9 +8491,13 @@ msgid "Squeeze"
 msgstr "Squeeze"
 
 #: workbench/templates/reporting/squeeze.html
+msgid "Without rate"
+msgstr "Ohne Stundensatz"
+
+#: workbench/templates/reporting/squeeze.html
 #, python-format
-msgid "Hours with undefined rate: default of %(rate)s/h applied"
-msgstr "Stundensatz fehlt: Standard von %(rate)s/h angewendet"
+msgid "Hours on services without rate (empty or 0.00) are valued at %(rate)s/h"
+msgstr "Stunden auf Leistungen ohne Stundensatz (leer oder 0.00) werden mit %(rate)s/h bewertet"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Projects"
@@ -8514,13 +8518,6 @@ msgstr "Deckungsbeitrag im Zeitraum"
 #: workbench/templates/reporting/squeeze.html
 msgid "User breakdown"
 msgstr "Aufschlüsselung nach Person"
-
-#: workbench/templates/reporting/squeeze.html
-#, python-format
-msgid ""
-"Hours with undefined rate: default of\n"
-"                          %(rate)s/h applied"
-msgstr "Stundensatz fehlt: Standard von %(rate)s/h angewendet"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Users"
@@ -9043,6 +9040,16 @@ msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #, python-format
+#~ msgid "Hours with undefined rate: default of %(rate)s/h applied"
+#~ msgstr "Stundensatz fehlt: Standard von %(rate)s/h angewendet"
+
+#, python-format
+#~ msgid ""
+#~ "Hours with undefined rate: default of\n"
+#~ "                          %(rate)s/h applied"
+#~ msgstr "Stundensatz fehlt: Standard von %(rate)s/h angewendet"
+
+#, python-format
 #~ msgid "The invoices in preparation keep their owner: %s."
 #~ msgstr "Die Rechnungen in Vorbereitung behalten ihre:n Owner: %s."
 
@@ -9325,9 +9332,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 #, python-format
 #~ msgid "But your secret side job: %(title)s. Who would have thought?"
 #~ msgstr "Aber deine heimliche Nebenrolle: %(title)s. Wer hätte das gedacht?"
-
-#~ msgid "Without internal type"
-#~ msgstr "Ohne internen Typ"
 
 #, python-format
 #~ msgid "%(days)s days, %(projects)s projects, %(customers)s customers."

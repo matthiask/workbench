@@ -441,7 +441,7 @@ def squeeze_data(date_range):  # noqa: C901
 
     # HOURS_FOR_INVOICING × COALESCE(effort_rate, default) is the value of the work.
     # A rate of 0.00 means the work is paid elsewhere (e.g. a package price),
-    # not that it is worth nothing, so it gets the default rate too.
+    # not that it is worth nothing, so it gets the base rate too.
     _weighted_hours_expr = ExpressionWrapper(
         HOURS_FOR_INVOICING
         * Coalesce(
@@ -449,7 +449,7 @@ def squeeze_data(date_range):  # noqa: C901
         ),
         output_field=DecimalField(max_digits=14, decimal_places=4),
     )
-    # Hours where no or a zero effort_rate was set (default rate was applied)
+    # Hours where no or a zero effort_rate was set (valued at the base rate)
     _hours_rate_unknown_expr = Sum(
         Case(
             When(
@@ -874,7 +874,7 @@ def build_xlsx(data):
             _("period hours for invoicing"),
             _("period gross margin"),
             _("period rate"),
-            _("hours at default rate ({}/h)").format(BASE_HOURLY_RATE),
+            _("hours without rate (valued at {}/h)").format(BASE_HOURLY_RATE),
             *list(chain.from_iterable((str(u), "", "", "", "") for u in all_users)),
         ],
         [
@@ -899,7 +899,7 @@ def build_xlsx(data):
                         _("hours for invoicing"),
                         _("gross margin"),
                         _("rate"),
-                        _("hours at default rate"),
+                        _("hours without rate"),
                     )
                     for _u in all_users
                 )
@@ -938,7 +938,7 @@ def build_xlsx(data):
             _("expected hourly rate"),
             _("Target value: gross margin"),
             "",
-            _("hours at default rate ({}/h)").format(BASE_HOURLY_RATE),
+            _("hours without rate (valued at {}/h)").format(BASE_HOURLY_RATE),
         ],
         [
             _("Total"),

@@ -551,15 +551,17 @@ Anna: `4'000 / 7'000 × 6'000 = 3'428.57` (171.43/h); Ben: `3'000 / 7'000 ×
 
 Per-project modal ("User breakdown"): header Gross margin /
 Hours (= relevant hours) / Rate; per person Hours, Hours for invoicing
-(`HOURS_FOR_INVOICING` in the period), Undefined rate
-(`hours_rate_unknown`), Gross margin (person margin), Rate (person
+(`HOURS_FOR_INVOICING` in the period), Without rate
+(`hours_rate_unknown`: hours on services with an empty rate or 0.00, which
+`BASE_HOURLY_RATE` values; unlike "undefined rate" on the project page,
+which only counts empty rates), Gross margin (person margin), Rate (person
 rate, red < 150); footer shows period totals and the project rate. Note "Hours
-with undefined rate: default of 150/h applied" if any.
+on services without rate (empty or 0.00) are valued at 150/h" if any.
 
 XLSX additionally: offered hours (only open projects), logged hours (all
 time), period hours for invoicing, period rate (`gross_margin_in_range /
-hours_in_range`), hours at default rate, and per user hours / hours for invoicing /
-gross margin / rate / hours at default rate.
+hours_in_range`), hours without rate (valued at 150/h), and per user hours /
+hours for invoicing / gross margin / rate / hours without rate.
 
 #### Users table ("Users"), sorted by Delta desc
 
@@ -573,7 +575,7 @@ Everyone who logged hours in the period (also only on internal projects).
 | Absence days | Σ absence days in the period (see below) |
 | Hours | `hours_in_range` = Σ all hours the person logged in the period on **all** projects (internal ones too) |
 | Rate | `gross_margin / hours_in_range`: the overall rate of the person, internal hours included on purpose (not only the rate on profitable projects) |
-| Gross margin | Σ the person's attributed period margins over all projects; links to the per-project modal (per project Hours, Hours for invoicing, Undefined rate, Gross margin, Rate) |
+| Gross margin | Σ the person's attributed period margins over all projects; links to the per-project modal (per project Hours, Hours for invoicing, Without rate, Gross margin, Rate) |
 | External % | `100 × external_hours / total_hours` (external = hours on non-internal projects, `workbench/projects/reporting.py:hours_per_type`) |
 | Target ext. % | `profitable_percentage = 100 − Σ InternalTypeUser.percentage` over the internal types the user is assigned to (`InternalTypeUser`; its percentage, else the internal type's default). Users assigned to none count as 100 % external. |
 | Δ ext. % | `External % − Target ext. %`, red if < 0 |

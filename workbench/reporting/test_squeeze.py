@@ -265,6 +265,38 @@ class SqueezeTest(TestCase):
         )
         self.assertEqual(unrated_contrib["hours_rate_unknown"], 10)
 
+    def test_without_rate_labels(self):
+        """Hours on services without rate or with a rate of 0.00 are "without
+        rate", valued at the base rate (not a default rate of anyone); the
+        project page's "undefined rate" only counts empty rates"""
+        project = factories.ProjectFactory.create()
+        package = factories.ServiceFactory.create(project=project, effort_rate=0)
+        factories.LoggedHoursFactory.create(service=package, hours=10)
+        self.client.force_login(project.owned_by)
+        period = f"date_from={in_days(-1)}&date_until={in_days(1)}"
+
+        response = self.client.get(f"/report/squeeze/?{period}")
+        self.assertContains(response, "Without rate")
+        self.assertContains(
+            response,
+            "Hours on services without rate (empty or 0.00) are valued at 150.00/h",
+        )
+        self.assertNotContains(response, "ndefined rate")
+
+        response = self.client.get(f"/report/squeeze/?{period}&export=xlsx")
+        workbook = load_workbook(io.BytesIO(response.content))
+        values = {
+            cell.value
+            for sheet in workbook
+            for row in sheet.iter_rows(max_row=3)
+            for cell in row
+        }
+        self.assertIn("hours without rate (valued at 150/h)", values)
+        self.assertIn("hours without rate", values)
+        self.assertFalse([
+            value for value in values if value and "default rate" in str(value)
+        ])
+
     def test_hours_for_invoicing_split_the_gross_margin(self):
         """The gross margin is split by the value of the work, the project's
         share of the period and the rates use the time spent"""
