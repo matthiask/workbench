@@ -3468,6 +3468,29 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "No overdue invoices for this contact.")
         self.assertEqual(len(mail.outbox), 0)
 
+    @mock.patch.object(
+        settings.WORKBENCH, "BOOKKEEPING_EMAIL", "bookkeeping@example.com"
+    )
+    def test_send_reminder_recipients_once(self):
+        """Owners sending their own reminder get it once (in Cc), like the
+        recipient and the bookkeeping, regardless of the case"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            invoiced_on=in_days(-60),
+            due_on=in_days(-45),
+            status=Invoice.SENT,
+        )
+        self.client.force_login(invoice.owned_by)
+        self.client.post(
+            f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/send/",
+            {"email": "Bookkeeping@example.com"},
+            headers=MODAL,
+        )
+        (message,) = mail.outbox
+        self.assertEqual(message.to, ["Bookkeeping@example.com"])
+        self.assertEqual(message.cc, [invoice.owned_by.email])
+        self.assertEqual(message.bcc, [])
+
     def test_dunning_letter_address(self):
         """Dunning letters use the address of the newest overdue invoice"""
         old = factories.InvoiceFactory.create(

@@ -2816,21 +2816,26 @@ class SendReminderForm(Form):
             if invoice.owned_by.is_active
         })
         sender = settings.WORKBENCH.BOOKKEEPING_EMAIL
+        # Everyone once, regardless of the case
+        known = {to.lower()}
+        cc = []
+        for email in owners:
+            if email.lower() not in known:
+                known.add(email.lower())
+                cc.append(email)
+        bcc = []
+        for email in [self.request.user.email, sender]:
+            if email and email.lower() not in known:
+                known.add(email.lower())
+                bcc.append(email)
         return {
             "to": [to],
-            "cc": owners,
+            "cc": cc,
             "reply_to": [
                 *([sender] if sender and sender not in owners else []),
                 *owners,
             ],
-            "bcc": [
-                email
-                for email in [
-                    self.request.user.email,
-                    settings.WORKBENCH.BOOKKEEPING_EMAIL,
-                ]
-                if email
-            ],
+            "bcc": bcc,
         }
 
     def process(self):
