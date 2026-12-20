@@ -4122,6 +4122,22 @@ class InvoicesTest(TestCase):
         )
         self.assertEqual(message.bcc, [])
 
+    def test_send_to_owner(self):
+        """Invoices sent to their owner list them once (in To)"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            self.send_data(email=invoice.owned_by.email.upper()),
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+        (message,) = mail.outbox
+        self.assertEqual(message.to, [invoice.owned_by.email.upper()])
+        self.assertEqual(message.cc, [])
+
     def test_send_with_cc(self):
         """Further recipients get the invoice in Cc with the owner, separated
         by commas or semicolons (duplicates once), each of them validated"""

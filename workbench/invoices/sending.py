@@ -99,8 +99,9 @@ def recurring_proposal(recurring_invoice, email):
 
 
 def invoice_mail(invoice, *, to, subject, body, cc=()):
-    """The mail with the PDF to ``to``, ``cc`` and the owner in Cc, the owner
-    and the sender in Reply-To; the sender in Bcc unless in Cc already
+    """The mail with the PDF to ``to``, ``cc`` and the owner in Cc (unless in
+    To), the owner and the sender in Reply-To; the sender in Bcc unless in Cc
+    already
     (addresses are compared regardless of their case)"""
     owner = [invoice.owned_by.email] if invoice.owned_by.is_active else []
     sender = [
@@ -109,7 +110,9 @@ def invoice_mail(invoice, *, to, subject, body, cc=()):
         if email and email.lower() not in {address.lower() for address in owner}
     ]
     known = {to.lower()} | {email.lower() for email in owner}
-    cc = [email for email in cc if email.lower() not in known] + owner
+    cc = [email for email in cc if email.lower() not in known] + [
+        email for email in owner if email.lower() != to.lower()
+    ]
     mail = EmailMultiAlternatives(
         fill(subject, invoice),
         fill("\n".join(body.splitlines()), invoice),
