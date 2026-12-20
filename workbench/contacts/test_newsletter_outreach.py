@@ -1,3 +1,4 @@
+import datetime as dt
 import io
 import json
 import tempfile
@@ -8,8 +9,10 @@ from django.core.management import call_command
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from workbench import factories
+from workbench.audit.models import LoggedAction
 from workbench.contacts import basecamp
 from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
@@ -233,6 +236,63 @@ class CreateOutreachTest(TestCase):
         ) as create:
             upload_contacts_to_brevo()
         create.assert_called()
+
+    def test_added_corrected_and_merged_addresses(self):
+        """Addresses added to, corrected on or merged into existing people
+        are proposed too, the to-do says why and names their earlier
+        outreaches; the primary contact decides (and may reject it)"""
+        user = factories.UserFactory.create(
+            portrait_url="https://cdn.example.com/a.jpg"
+        )
+        mailed = _person_with_email(primary_contact=user)
+        NewsletterOutreach.objects.create(
+            person=mailed,
+            email="hans@example.com",
+            given_name="Hans",
+            family_name="Muster",
+            primary_contact=user,
+            email_sent=True,
+            sent_at=timezone.make_aware(dt.datetime(2024, 5, 3, 10)),
+        )
+        corrected = factories.PersonFactory.create(primary_contact=user)
+        wrong = corrected.emailaddresses.create(email="anna@exmaple.com")
+        merged = factories.PersonFactory.create(primary_contact=user)
+        LoggedAction.objects.update(created_at=timezone.now() - dt.timedelta(days=400))
+
+        mailed.emailaddresses.create(email="h.muster@example.org")
+        wrong.email = "anna@example.com"
+        wrong.save()
+        duplicate = factories.PersonFactory.create(
+            given_name=merged.given_name,
+            family_name=merged.family_name,
+            primary_contact=user,
+        )
+        duplicate.emailaddresses.create(email="fritz@example.com")
+        merge_people(duplicate=duplicate, keep=merged)
+
+        with (
+            mock.patch("workbench.contacts.basecamp.find_person_id", return_value=None),
+            mock.patch(
+                "workbench.contacts.basecamp.create_todo",
+                side_effect=[{"id": 1}, {"id": 2}, {"id": 3}],
+            ) as create_todo,
+        ):
+            upload_contacts_to_brevo()
+        todos = {
+            NewsletterOutreach.objects.get(basecamp_todo_id=i + 1).email: call.kwargs
+            for i, call in enumerate(create_todo.call_args_list)
+        }
+        self.assertEqual(
+            sorted(todos),
+            ["anna@example.com", "fritz@example.com", "h.muster@example.org"],
+        )
+        self.assertIn("neue E-Mail-Adresse", todos["h.muster@example.org"]["content"])
+        self.assertIn(
+            "Am 03.05.2024 an hans@example.com versendet",
+            todos["h.muster@example.org"]["description"],
+        )
+        self.assertIn("korrigiert", todos["anna@example.com"]["content"])
+        self.assertIn("zusammengeführt", todos["fritz@example.com"]["content"])
 
     def test_created_with_primary_contact_who_left_then_reassigned(self):
         """People created with a primary contact who left get no outreach,

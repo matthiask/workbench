@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
-from html import unescape
+from html import escape, unescape
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -60,18 +60,62 @@ def strip_html(value: str) -> str:
     return re.sub(r"[ \t]+\n", "\n", re.sub(r"[ \t]{2,}", " ", text)).strip()
 
 
-def todo_content(outreach: NewsletterOutreach) -> str:
+# Why an address is proposed
+NEW_PERSON = "new_person"
+NEW_ADDRESS = "new_address"
+CORRECTED_ADDRESS = "corrected_address"
+MERGED_ADDRESS = "merged_address"
+
+
+def todo_content(outreach: NewsletterOutreach, reason: str = NEW_PERSON) -> str:
     pronoun = "sie" if outreach.address == "Frau" else "er"
+    name = f"{outreach.given_name} {outreach.family_name}"
+    why = {
+        NEW_ADDRESS: f"{name} hat in Workbench eine neue E-Mail-Adresse:"
+        f" {outreach.email}.",
+        CORRECTED_ADDRESS: f"Die E-Mail-Adresse von {name} wurde in Workbench"
+        f" korrigiert: {outreach.email}.",
+        MERGED_ADDRESS: f"{name} wurde in Workbench mit einem Duplikat"
+        f" zusammengeführt und hat neu die E-Mail-Adresse {outreach.email}.",
+    }.get(reason, f"{name} ist neu ein Kontakt in Workbench.")
     return (
-        f"{outreach.given_name} {outreach.family_name} ist neu ein Kontakt in"
-        f" Workbench. Wann und mit welcher Grussbotschaft soll {pronoun} auf"
+        f"{why} Wann und mit welcher Grussbotschaft soll {pronoun} auf"
         f" unseren NL aufmerksam gemacht werden?"
+    )
+
+
+def todo_history(outreach: NewsletterOutreach) -> str:
+    """The person's other outreaches, so that the primary contact can decide
+    whether to send another mail"""
+    items = []
+    for other in outreach.person.newsletter_outreaches.exclude(pk=outreach.pk).order_by(
+        "created_at", "pk"
+    ):
+        if other.email_sent and other.sent_at:
+            items.append(
+                f"Am {timezone.localtime(other.sent_at):%d.%m.%Y} an {other.email}"
+                " versendet."
+            )
+        elif other.email_sent:
+            items.append(f"An {other.email} versendet.")
+        elif other.skipped_reason == SKIP_REJECTED:
+            items.append(f"Für {other.email} abgelehnt.")
+        else:
+            items.append(f"Für {other.email} offen.")
+    if not items:
+        return ""
+    return (
+        "Bisherige Transaktions-E-Mails:\n<ul>\n"
+        + "".join(f"<li>{escape(item)}</li>\n" for item in items)
+        + "</ul>\n\n"
     )
 
 
 def todo_description(outreach: NewsletterOutreach) -> str:
     pronoun = "sie" if outreach.address == "Frau" else "er"
-    return f"""\
+    return (
+        todo_history(outreach)
+        + f"""\
 Via diesem To-Do kann der Zeitpunkt und die persönliche Anrede einer
 Transaktions-E-Mail gesteuert werden, in der {outreach.given_name}
 {outreach.family_name} von {outreach.organization_name or "—"} auf unseren
@@ -116,19 +160,26 @@ idempotent).</li>
 den Newsletter nicht.</li>
 </ul>
 """
+    )
 
 
-def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
-    """Create outreach + Basecamp to-do for a person with an email.
+def create_outreach_for_person(
+    person: Person,
+    email_obj: EmailAddress | None = None,
+    *,
+    reason: str = NEW_PERSON,
+) -> NewsletterOutreach | None:
+    """Create outreach + Basecamp to-do for a person's address (the
+    preferred one by default), the to-do says why (``reason``).
 
-    Idempotent: skips if an outreach already exists for the preferred
-    email, also a sent one or one of another person (only one mail is sent
+    Idempotent: skips if an outreach already exists for the address, also
+    a sent or rejected one or one of another person (only one mail is sent
     per address).
     """
     if not outreach_enabled():
         return None
 
-    email_obj = preferred_email(person)
+    email_obj = email_obj or preferred_email(person)
     if not email_obj:
         return None
 
@@ -162,7 +213,7 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     try:
         with transaction.atomic():
             outreach.save()
-            _create_todo(outreach, user)
+            _create_todo(outreach, user, reason=reason)
     except basecamp.BasecampError, IntegrityError:
         logger.exception("Newsletter outreach create failed for person %s", person.pk)
         # Drop incomplete row without todo id
@@ -173,13 +224,13 @@ def create_outreach_for_person(person: Person) -> NewsletterOutreach | None:
     return outreach
 
 
-def _create_todo(outreach, user):
+def _create_todo(outreach, user, *, reason=NEW_PERSON):
     """The Basecamp to-do collecting the greeting, assigned to the user"""
     assignee_id = basecamp.find_person_id(
         email=user.email, full_name=user.get_full_name()
     )
     todo = basecamp.create_todo(
-        content=todo_content(outreach),
+        content=todo_content(outreach, reason),
         description=todo_description(outreach),
         assignee_ids=[assignee_id] if assignee_id else [],
         due_on=(dt.date.today() + dt.timedelta(days=14)).isoformat(),

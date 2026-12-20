@@ -41,6 +41,11 @@ scenario ("Zwischenstation"). Optional per installation; the help
   sent); sending skips addresses sent the mail by another outreach
   (`address_sent_already`, e.g. older or imported data). Merging people
   keeps one outreach per address, the one sent if any.
+- The nightly task proposes the preferred address of new people and
+  addresses added to, corrected on or moved to (merging) existing people
+  (`_create_outreaches()`); the to-do says why and lists the person's
+  earlier outreaches. In doubt one mail too many: the primary contact
+  decides and rejects what shouldn't be sent (decided 2026-12-20).
 - Nothing is created or sent in the name of a primary contact who left:
   sending takes the person's current primary contact instead, if active
   (else `primary_contact_left`, retried). People created with a primary

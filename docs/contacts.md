@@ -151,7 +151,9 @@ ones.
 ## Newsletter outreach (optional)
 
 Where your installation has enabled it, new people with an email address
-get a Basecamp to-do for their primary contact. Write the greeting as the
+get a Basecamp to-do for their primary contact, also addresses added to,
+corrected on or merged into existing people: the to-do says why and lists
+the mails the person got before. Write the greeting as the
 first comment and complete the to-do: Workbench then sends them one
 welcome mail in your name, with your portrait, inviting them to the
 newsletter. Complete the to-do without a comment or delete it if nothing

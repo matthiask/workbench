@@ -165,7 +165,10 @@ aktiven.
 ## Newsletter-Outreach (optional)
 
 Wo deine Installation es eingeschaltet hat, erhält die Hauptkontaktperson
-neuer Personen mit E-Mail-Adresse ein Basecamp-To-Do. Schreibe die
+neuer Personen mit E-Mail-Adresse ein Basecamp-To-Do, ebenso für
+Adressen, die bestehenden Personen hinzugefügt, bei ihnen korrigiert oder
+beim Zusammenführen übernommen wurden: Das To-Do sagt, weshalb, und
+nennt die E-Mails, welche die Person schon erhalten hat. Schreibe die
 Grussbotschaft als ersten Kommentar und schliesse das To-Do: Workbench
 sendet ihnen dann eine Willkommens-E-Mail in deinem Namen, mit deinem
 Porträt, mit der Einladung zum Newsletter. Soll nichts versendet werden,

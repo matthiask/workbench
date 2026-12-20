@@ -19,6 +19,10 @@ from workbench.contacts.models import (
     PostalAddress,
 )
 from workbench.contacts.outreach import (
+    CORRECTED_ADDRESS,
+    MERGED_ADDRESS,
+    NEW_ADDRESS,
+    NEW_PERSON,
     create_outreach_for_person,
     outreach_enabled,
     send_approved_outreaches,
@@ -28,6 +32,57 @@ from workbench.hosting.models import Site, SiteContact
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import Campaign, Project
+
+
+def _create_outreaches(*, since, inserted, left):
+    """Outreaches for new people (their preferred address) and for
+    addresses added to, corrected on or merged into existing people; the
+    primary contact decides whether to send another mail (the to-do names
+    the earlier ones) and may reject it"""
+    # The address (``None``: the preferred one) and why, by person
+    proposed = {(pk, None): NEW_PERSON for pk in inserted}
+    for row in LoggedAction.objects.filter(
+        created_at__gte=since, table_name=EmailAddress._meta.db_table
+    ).order_by("event_id"):
+        if row.action == "I":
+            person_id = int(row.row_data["person_id"])
+            if person_id not in inserted:
+                proposed.setdefault((person_id, int(row.row_data["id"])), NEW_ADDRESS)
+        elif row.action == "U" and row.changed_fields:
+            # Merging moves the duplicate's addresses
+            if "person_id" in row.changed_fields:
+                proposed.setdefault(
+                    (
+                        int(row.changed_fields["person_id"]),
+                        int(row.row_data["id"]),
+                    ),
+                    MERGED_ADDRESS,
+                )
+            elif "email" in row.changed_fields:
+                proposed.setdefault(
+                    (int(row.row_data["person_id"]), int(row.row_data["id"])),
+                    CORRECTED_ADDRESS,
+                )
+
+    # People created with a primary contact who left get no outreach, also
+    # when reassigned since (bulk reassignments mustn't send anything)
+    excluded = {pk for pk, user in inserted.items() if user in left}
+    people = Person.objects.active().select_related("primary_contact", "organization")
+    people = people.in_bulk({pk for pk, _email in proposed} - excluded)
+    addresses = EmailAddress.objects.in_bulk({
+        email for _pk, email in proposed if email
+    })
+    for (person_id, email_id), reason in proposed.items():
+        if not (person := people.get(person_id)):
+            continue
+        email = addresses.get(email_id) if email_id else None
+        # Deleted or moved to another person since
+        if email_id and (not email or email.person_id != person_id):
+            continue
+        try:
+            create_outreach_for_person(person, email, reason=reason)
+        except RequestException as err:  # pragma: no cover - defensive
+            print(err)
 
 
 def upload_contacts_to_brevo():
@@ -64,11 +119,7 @@ def upload_contacts_to_brevo():
 
     # In-app newsletter outreach (Basecamp + Brevo) replaces the Make webhook
     if outreach_enabled():
-        for person in persons_to_sync.select_related("primary_contact", "organization"):
-            try:
-                create_outreach_for_person(person)
-            except RequestException as err:  # pragma: no cover - defensive
-                print(err)
+        _create_outreaches(since=since, inserted=inserted, left=left)
         return
 
     # The preferred address of each person, like the contact list
