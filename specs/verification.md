@@ -496,21 +496,20 @@ squeeze's internal type percentages over 100 aren't clamped (a
 misconfiguration); recurring invoices sending automatically have no Cc.
 
 Round 49 (2026-12-20, money over time and lifecycle, reports, time and
-planning, contacts and the outreach, the API and `wb`) verified bugs, to
-fix: reminders reaching the sender twice (owner in Cc and sender or
-bookkeeping in Bcc), invoices sent to their owner listing them in To and
-Cc, deleting external work not listing the milestone it emptied (API,
-`wb`, also with `--dry-run`). To fix besides: deleting a person doesn't
-archive an organization left without active people, milestone dates have
-no limit ahead (a typo stretches the planning and the Gantt chart).
-Asked: addresses moved in by merging or corrected in place get no
-outreach (the nightly task only reads inserts); merging keeps the
-duplicate's unsent outreach for another address when the person kept was
-mailed (a second mail); invoices on open projects of owners who left
-(e.g. projects created by recurring invoices) reach nobody; the planning
-changes mail leaves out external work (documented); `false` for
-`change_invoices_owner` (`--keep-invoices-owner`) still warns; "Undefined
-rate" in squeeze also counts rates of 0.00 (elsewhere only empty rates).
+planning, contacts and the outreach, the API and `wb`) fixed its verified
+bugs: reminders reached the sender twice (owner in Cc and sender or
+bookkeeping in Bcc), invoices sent to their owner listed them in To and
+Cc, deleting external work didn't list the milestone it emptied (API,
+`wb`, also with `--dry-run`), deleting the last active person didn't
+archive the organization, milestones had no limit ahead. Decided and done:
+invoices of people who left on open projects of people who left nobody
+active works on go to bookkeeping, the newsletter outreach proposes added,
+corrected and merged addresses (the to-do says why and lists earlier
+mails) and completing the to-do without a greeting or trashing it rejects
+it, the planning changes mail lists external work, changing a recurring
+invoice's owner asks a yes/no question about the invoices in preparation
+(instead of warning `recurring-invoice-owner`), squeeze says "without
+rate" for empty rates and 0.00 (valued at 150/h).
 
 Untested risks of round 49: squeeze's targets with internal type
 memberships and a specialist field's expected rate, the hours per type
@@ -527,6 +526,28 @@ date, the other figures projects open today; `changes_by_others_mails()`
 returning instead of continuing.
 
 ## Decided
+
+### Round 49 (2026-12-20)
+
+- Newsletter outreach: one mail per person in principle, but in doubt one
+  too many. Instead of rules suppressing outreaches, the nightly task
+  proposes more (addresses added, corrected or merged in), the to-do says
+  why and lists the person's earlier mails, and the primary contact
+  rejects what shouldn't be sent (completing without a greeting or
+  trashing the to-do). Merging keeps one outreach per address.
+- Invoices of people who left on open projects of people who left nobody
+  active worked on during the last 30 days go to "People who left" and
+  bookkeeping (changing a recurring invoice's owner doesn't move its
+  projects).
+- Questions which the web asks only sometimes are required yes/no
+  questions, not warnings: `false` answers them in the API and `wb`.
+- Squeeze values hours on services with an empty rate or 0.00 at
+  `BASE_HOURLY_RATE` (an assumption, not a default rate) and labels them
+  "without rate"; "undefined rate" elsewhere means empty rates only.
+- Deleting costs of past years doesn't warn (round 48: costs aren't
+  working time); the deal API filling `customer: null` from the contact's
+  organization and `/api/projects/internal-types/` without the feature are
+  fine.
 
 ### Round 48 (2026-12-18)
 
