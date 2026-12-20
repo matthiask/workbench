@@ -1644,6 +1644,32 @@ class PlanningAPITest(TestCase):
             [{"loc": ["body", "data"], "msg": "The project is closed."}],
         )
 
+    def test_delete_external_work_milestone(self):
+        """Deleting external work lists the future milestone it emptied (also
+        in dry runs, which keep it), like deleting planned work"""
+        project = factories.ProjectFactory.create()
+        milestone = factories.MilestoneFactory.create(project=project, date=in_days(60))
+        ew = ExternalWork.objects.create(
+            project=project,
+            provided_by=project.customer,
+            created_by=project.owned_by,
+            title="Photos",
+            weeks=[monday() + dt.timedelta(days=14)],
+            milestone=milestone,
+        )
+        self.client.force_login(project.owned_by)
+        url = f"/api/planning/external-work/{ew.pk}/"
+
+        response = self.client.delete(url + "?dry_run=true")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["deleted_milestones"], [milestone.pk])
+        self.assertTrue(project.milestones.exists())
+
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["deleted_milestones"], [milestone.pk])
+        self.assertFalse(project.milestones.exists())
+
     def test_single_external_work(self):
         """External work is added, changed and deleted one by one through the
         web interface's form"""

@@ -190,19 +190,24 @@ def week_ranges(weeks):
     yield start, maybe_end
 
 
-def emptied_milestones(milestone_ids, *, deleted_work=()):
+def emptied_milestones(milestone_ids, *, deleted_work=(), deleted_external_work=()):
     """The milestones after the current week without planned or external
-    work (besides the planned work ``deleted_work`` about to be deleted), of
-    those whose work has been deleted"""
+    work (besides the planned work ``deleted_work`` and the external work
+    ``deleted_external_work`` about to be deleted), of those whose work has
+    been deleted"""
     return Milestone.objects.filter(
         ~Exists(
             PlannedWork.objects.filter(milestone=OuterRef("pk")).exclude(
                 pk__in=deleted_work
             )
         ),
+        ~Exists(
+            ExternalWork.objects.filter(milestone=OuterRef("pk")).exclude(
+                pk__in=deleted_external_work
+            )
+        ),
         pk__in=set(milestone_ids) - {None},
         date__gt=monday() + dt.timedelta(days=6),
-        externalwork__isnull=True,
     )
 
 

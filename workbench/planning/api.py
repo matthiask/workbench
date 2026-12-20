@@ -1294,8 +1294,14 @@ def external_work_update(
 def external_work_delete(request, work_id: int, *, dry_run: DryRun = False):
     """Delete external work"""
     ew = get_object_or_404(ExternalWork, pk=work_id)
+    # Future milestones left without work are deleted too
+    emptied = list(
+        emptied_milestones(
+            {ew.milestone_id}, deleted_external_work=[ew.pk]
+        ).values_list("pk", flat=True)
+    )
     delete_with_form(ew, request, loc=["path", "work_id"], dry_run=dry_run)
-    return _import_result(deleted_external_work=[work_id])
+    return _import_result(deleted_milestones=emptied, deleted_external_work=[work_id])
 
 
 class PlanningExportFilter(DateRangeFilter, UsersFilter):
