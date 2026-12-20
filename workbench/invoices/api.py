@@ -1316,9 +1316,9 @@ class RecurringInvoicePatch(InputSchema):
     )
     change_invoices_owner: bool | None = Field(
         default=None,
-        description="When changing the owner: change the owner of the invoices"
-        " in preparation too, else they keep theirs (a warning,"
-        " recurring-invoice-owner). Ignored otherwise.",
+        description="Required when changing the owner of a recurring invoice"
+        " with invoices in preparation: change their owner too or keep"
+        " theirs. Ignored otherwise.",
     )
 
 
@@ -1441,7 +1441,10 @@ def recurring_invoice_update(
         out=lambda invoice: recurring_invoice_out(invoice, request),
         ignore_warnings=ignore_warnings,
         dry_run=dry_run,
-        field_map={"owned_by": active_user_or(invoice.owned_by)},
+        field_map={
+            "owned_by": active_user_or(invoice.owned_by),
+            "change_invoices_owner": int,
+        },
         form_kwargs={"request": without_query(request)},
     )
 

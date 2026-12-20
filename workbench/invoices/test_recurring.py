@@ -747,16 +747,36 @@ class RecurringTest(TestCase):
         self.assertContains(response, 'name="change_invoices_owner"')
         self.assertContains(response, str(preparing))
 
+        # A question to answer, not a warning
         response = self.client.post(ri.urls["update"], data)
-        self.assertContains(response, "recurring-invoice-owner")
+        self.assertContains(
+            response,
+            "Please decide whether the invoices in preparation should change"
+            " their owner too.",
+        )
+        self.assertNotContains(response, "recurring-invoice-owner")
 
         response = self.client.post(
-            ri.urls["update"], data | {"change_invoices_owner": "on"}
+            ri.urls["update"], data | {"change_invoices_owner": "0"}
+        )
+        self.assertRedirects(response, ri.urls["detail"])
+        preparing.refresh_from_db()
+        self.assertEqual(preparing.owned_by, old_owner)
+
+        ri.refresh_from_db()
+        ri.owned_by = old_owner
+        ri.save()
+        response = self.client.post(
+            ri.urls["update"], data | {"change_invoices_owner": "1"}
         )
         self.assertRedirects(response, ri.urls["detail"])
         preparing.refresh_from_db()
         sent.refresh_from_db()
         self.assertEqual((preparing.owned_by, sent.owned_by), (new_owner, old_owner))
+
+        # Not asked when the owner stays
+        response = self.client.post(ri.urls["update"], data)
+        self.assertRedirects(response, ri.urls["detail"])
 
         # Nothing to ask without invoices in preparation
         ri.invoices.update(status=Invoice.SENT)

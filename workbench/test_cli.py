@@ -2839,8 +2839,8 @@ planned_work:
         self.assertIn("Unknown or inactive user", result.output)
 
     def test_recurring_invoice_handover(self):
-        """Handing over a recurring invoice warns about its invoices in
-        preparation keeping their owner unless they're changed too"""
+        """Handing over a recurring invoice with invoices in preparation asks
+        whether to change their owner too or keep theirs"""
         recurring = factories.RecurringInvoiceFactory.create(
             postal_address="Org\nStreet\nCity"
         )
@@ -2851,8 +2851,17 @@ planned_work:
         args = ["recurring-invoices", "update", recurring.pk, "--owned-by"]
         result = self.wb(*args, successor.get_short_name())
         self.assertEqual(result.exit_code, 1)
-        self.assertIn("recurring-invoice-owner", result.output)
+        self.assertIn("change_invoices_owner", result.output)
 
+        owner = recurring.owned_by
+        result = self.wb(*args, successor.get_short_name(), "--keep-invoices-owner")
+        self.assertEqual(result.exit_code, 0, result.output)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.owned_by, owner)
+
+        recurring.refresh_from_db()
+        recurring.owned_by = owner
+        recurring.save()
         result = self.wb(*args, successor.get_short_name(), "--change-invoices-owner")
         self.assertEqual(result.exit_code, 0, result.output)
         invoice.refresh_from_db()

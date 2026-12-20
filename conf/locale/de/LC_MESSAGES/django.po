@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 19:17+0100\n"
+"POT-Creation-Date: 2026-12-20 21:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1654,6 +1654,11 @@ msgid "%(person)s is the contact of %(related)s, which lose their contact when d
 msgstr "%(person)s ist Kontakt von %(related)s, die beim Löschen ihren Kontakt verlieren. Führe die Person stattdessen mit einer anderen zusammen, wenn sie doppelt erfasst ist."
 
 #: workbench/contacts/forms.py
+#, python-format
+msgid "%(organization)s has been archived with its last person."
+msgstr "%(organization)s wurde mit der letzten Person archiviert."
+
+#: workbench/contacts/forms.py
 msgid "Moves projects, deals, invoices, contact details and groups to this person, e.g. if someone exists twice. This person is deleted."
 msgstr "Verschiebt Projekte, Deals, Rechnungen, Kontaktangaben und Gruppen zu dieser Person, z.B. wenn jemand doppelt erfasst ist. Diese Person wird gelöscht."
 
@@ -1709,11 +1714,6 @@ msgstr "Bitte ein beliebiges Jahr und den Tag und Monat des Geburtstags eingeben
 #, python-format
 msgid "%(user)s is now also the primary contact of %(organization)s."
 msgstr "%(user)s ist jetzt auch Hauptkontakt von %(organization)s."
-
-#: workbench/contacts/forms.py
-#, python-format
-msgid "%(organization)s has been archived with its last person."
-msgstr "%(organization)s wurde mit der letzten Person archiviert."
 
 #: workbench/contacts/forms.py workbench/hosting/forms.py
 #: workbench/tools/forms.py
@@ -3494,8 +3494,16 @@ msgid "Cannot be changed anymore once invoices have been created. End this recur
 msgstr "Lässt sich nicht mehr ändern, sobald Rechnungen erstellt wurden. Beende diese Stapelrechnung und erstelle stattdessen eine neue."
 
 #: workbench/invoices/forms.py
-msgid "Change the owner of the invoices in preparation too"
-msgstr "Auch Owner der Rechnungen in Vorbereitung ändern"
+msgid "Change the owner of the invoices in preparation too when changing the owner?"
+msgstr "Beim Ändern des Owners auch Owner der Rechnungen in Vorbereitung ändern?"
+
+#: workbench/invoices/forms.py
+msgid "Yes, change their owner"
+msgstr "Ja, ihre:n Owner ändern"
+
+#: workbench/invoices/forms.py
+msgid "No, they keep theirs"
+msgstr "Nein, sie behalten ihre:n Owner"
 
 #: workbench/invoices/forms.py
 msgid "Propose again"
@@ -3535,9 +3543,8 @@ msgid "Sent invoices of past periods are overdue at once."
 msgstr "Versandte Rechnungen vergangener Perioden sind sofort überfällig."
 
 #: workbench/invoices/forms.py
-#, python-format
-msgid "The invoices in preparation keep their owner: %s."
-msgstr "Die Rechnungen in Vorbereitung behalten ihre:n Owner: %s."
+msgid "Please decide whether the invoices in preparation should change their owner too."
+msgstr "Bitte entscheide, ob die Rechnungen in Vorbereitung auch den neuen Owner erhalten sollen."
 
 #: workbench/invoices/forms.py
 #, python-format
@@ -5040,6 +5047,10 @@ msgid "The phase cannot start after the milestone."
 msgstr "Die Phase kann nicht nach dem Meilenstein beginnen."
 
 #: workbench/planning/models.py
+msgid "Milestones more than two years ahead aren't allowed."
+msgstr "Meilensteine mehr als zwei Jahre voraus sind nicht erlaubt."
+
+#: workbench/planning/models.py
 #: workbench/templates/planning/planning_import.html
 msgid "primary service type"
 msgstr "Primärer Leistungstyp"
@@ -5069,9 +5080,6 @@ msgstr "%(user)s hat in den Wochen vom %(weeks)s kein Anstellungsverhältnis."
 
 #: workbench/planning/models.py
 #, python-format
-msgid "Milestones more than two years ahead aren't allowed."
-msgstr "Meilensteine mehr als zwei Jahre voraus sind nicht erlaubt."
-
 msgid "Weeks more than two years ahead aren't allowed: %s."
 msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 
@@ -9033,6 +9041,10 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#, python-format
+#~ msgid "The invoices in preparation keep their owner: %s."
+#~ msgstr "Die Rechnungen in Vorbereitung behalten ihre:n Owner: %s."
 
 #~ msgid "Worked hours"
 #~ msgstr "Gearbeitete Stunden"

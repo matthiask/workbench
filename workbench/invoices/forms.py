@@ -2500,8 +2500,19 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             else []
         )
         if self.invoices_in_preparation:
-            self.fields["change_invoices_owner"] = forms.BooleanField(
-                label=_("Change the owner of the invoices in preparation too"),
+            # Required when changing the owner (see clean())
+            self.fields["change_invoices_owner"] = forms.TypedChoiceField(
+                label=_(
+                    "Change the owner of the invoices in preparation too when"
+                    " changing the owner?"
+                ),
+                choices=[
+                    (1, _("Yes, change their owner")),
+                    (0, _("No, they keep theirs")),
+                ],
+                coerce=int,
+                empty_value=None,
+                widget=forms.RadioSelect,
                 required=False,
                 help_text=", ".join(str(i) for i in self.invoices_in_preparation),
             )
@@ -2678,11 +2689,16 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 self.add_warning(message, code="recurring-invoice-backlog")
 
         self._warn_about_invoices_created_already(data)
-        if self._changes_owner() and not data.get("change_invoices_owner"):
-            self.add_warning(
-                _("The invoices in preparation keep their owner: %s.")
-                % ", ".join(str(i) for i in self.invoices_in_preparation),
-                code="recurring-invoice-owner",
+        if self._changes_owner() and data.get("change_invoices_owner") is None:
+            self.add_error(
+                "change_invoices_owner",
+                forms.ValidationError(
+                    _(
+                        "Please decide whether the invoices in preparation"
+                        " should change their owner too."
+                    ),
+                    code="required",
+                ),
             )
 
         # Invoices would go to the previous customer's address
