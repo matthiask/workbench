@@ -5069,6 +5069,9 @@ msgstr "%(user)s hat in den Wochen vom %(weeks)s kein Anstellungsverhältnis."
 
 #: workbench/planning/models.py
 #, python-format
+msgid "Milestones more than two years ahead aren't allowed."
+msgstr "Meilensteine mehr als zwei Jahre voraus sind nicht erlaubt."
+
 msgid "Weeks more than two years ahead aren't allowed: %s."
 msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 

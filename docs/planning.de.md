@@ -26,7 +26,7 @@ deine Installation sie eingeschaltet hat.
   insgesamt oder pro Woche. Optional eine Offerte und ein Meilenstein.
   **Provisorische** Arbeit ist geplant, aber nicht fest, z.B. bevor eine
   Offerte akzeptiert ist.
-- **Meilensteine**: ein Datum, optional der Beginn ihrer Phase und eine
+- **Meilensteine**: ein Datum (höchstens zwei Jahre voraus), optional der Beginn ihrer Phase und eine
   Farbe; Arbeit eines Meilensteins wird in seiner Farbe gezeichnet.
 - **Kundenarbeit**: Arbeit der Kundschaft oder anderer (z.B.
   Feedbackrunden, eine Druckerei), ohne Stunden.

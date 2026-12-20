@@ -81,6 +81,16 @@ class Milestone(Model):
         errors = {}
         if self.date and self.phase_starts_on and self.phase_starts_on > self.date:
             errors["phase_starts_on"] = _("The phase cannot start after the milestone.")
+        # Like weeks of planned work (e.g. typos), stored dates stay saveable
+        if (
+            self.date
+            and self.date > monday() + dt.timedelta(days=7 * WEEKS_AHEAD + 6)
+            and not (
+                self.pk
+                and Milestone.objects.filter(pk=self.pk, date=self.date).exists()
+            )
+        ):
+            errors["date"] = _("Milestones more than two years ahead aren't allowed.")
         raise_if_errors(errors, exclude)
 
 

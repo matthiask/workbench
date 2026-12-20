@@ -1103,6 +1103,35 @@ class PlanningAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_milestones_too_far_ahead(self):
+        """Milestones more than two years ahead are refused like weeks (e.g.
+        typos stretching the planning), stored dates stay saveable"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+
+        def create(date):
+            return self.client.post(
+                f"/api/projects/{project.pk}/planning/milestones/",
+                {"title": "Launch", "date": date.isoformat()},
+                content_type="application/json",
+            )
+
+        response = create(monday() + dt.timedelta(days=7 * 105))
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()["detail"][0]["loc"][-1], "date")
+        response = create(monday() + dt.timedelta(days=7 * 100))
+        self.assertEqual(response.status_code, 200, response.content)
+
+        (milestone,) = project.milestones.all()
+        far = monday() + dt.timedelta(days=7 * 110)
+        type(milestone).objects.filter(pk=milestone.pk).update(date=far)
+        response = self.client.patch(
+            f"/api/planning/milestones/{milestone.pk}/",
+            {"title": "Renamed", "date": far.isoformat()},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_single_planned_work(self):
         """Planned work is added, changed and deleted one by one"""
         project = factories.ProjectFactory.create()

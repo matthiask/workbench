@@ -24,7 +24,7 @@ Planning is available where your installation has enabled it.
   per week.
   Optionally an offer and a milestone. **Provisional** work is planned
   but not definite, e.g. before an offer is accepted.
-- **Milestones**: a date, optionally the start of their phase and a
+- **Milestones**: a date (at most two years ahead), optionally the start of their phase and a
   colour; work belonging to a milestone is drawn in its colour.
 - **External work**: work done by the customer or others (e.g. feedback
   rounds, a print shop), without hours.
