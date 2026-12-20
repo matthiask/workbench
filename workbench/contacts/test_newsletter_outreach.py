@@ -19,6 +19,7 @@ from workbench.contacts.outreach import (
     SKIP_EMAIL_REMOVED,
     SKIP_PERSON_ARCHIVED,
     SKIP_PRIMARY_CONTACT_LEFT,
+    SKIP_REJECTED,
     approve_from_basecamp_todo,
     create_outreach_for_person,
     send_approved_outreaches,
@@ -569,6 +570,75 @@ class WebhookTest(TestCase):
         self.outreach.refresh_from_db()
         self.assertTrue(self.outreach.send_approved)
         self.assertEqual(self.outreach.greeting_message, "Gruss")
+
+    def test_webhook_rejects_todo(self):
+        """Completing the to-do without a greeting or trashing it rejects the
+        outreach: nothing is sent and the address isn't proposed again;
+        completing it with a greeting later approves it after all"""
+        for kind, comments in [
+            ("todo_completed", []),
+            ("todo_trashed", [{"content": "Gruss"}]),
+        ]:
+            with self.subTest(kind=kind):
+                type(self.outreach).objects.filter(pk=self.outreach.pk).update(
+                    skipped_reason=""
+                )
+                payload = {
+                    "kind": kind,
+                    "recording": {
+                        "id": 888,
+                        "parent": {
+                            "app_url": (
+                                "https://app.basecamp.com/100/buckets/200/todolists/300"
+                            )
+                        },
+                    },
+                }
+                with mock.patch(
+                    "workbench.contacts.basecamp.list_todo_comments",
+                    return_value=comments,
+                ):
+                    response = self.client.post(
+                        self.url + "?secret=s3cret",
+                        data=json.dumps(payload),
+                        content_type="application/json",
+                    )
+                self.assertEqual(response.status_code, 200)
+                self.outreach.refresh_from_db()
+                self.assertEqual(
+                    (self.outreach.send_approved, self.outreach.skipped_reason),
+                    (False, SKIP_REJECTED),
+                )
+                with mock.patch(
+                    "workbench.contacts.basecamp.create_todo"
+                ) as create_todo:
+                    self.assertEqual(
+                        create_outreach_for_person(self.person), self.outreach
+                    )
+                create_todo.assert_not_called()
+
+        approve = {
+            "kind": "todo_completed",
+            "recording": {
+                "id": 888,
+                "parent": {
+                    "app_url": "https://app.basecamp.com/100/buckets/200/todolists/300"
+                },
+            },
+        }
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "Gruss"}],
+        ):
+            self.client.post(
+                self.url + "?secret=s3cret",
+                data=json.dumps(approve),
+                content_type="application/json",
+            )
+        self.outreach.refresh_from_db()
+        self.assertEqual(
+            (self.outreach.send_approved, self.outreach.skipped_reason), (True, "")
+        )
 
     def test_webhook_basecamp_error(self):
         """Basecamp failing answers with an error so that Basecamp delivers

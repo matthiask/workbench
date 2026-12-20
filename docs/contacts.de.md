@@ -168,7 +168,8 @@ Wo deine Installation es eingeschaltet hat, erhält die Hauptkontaktperson
 neuer Personen mit E-Mail-Adresse ein Basecamp-To-Do. Schreibe die
 Grussbotschaft als ersten Kommentar und schliesse das To-Do: Workbench
 sendet ihnen dann eine Willkommens-E-Mail in deinem Namen, mit deinem
-Porträt, mit der Einladung zum Newsletter. Jede Adresse erhält sie nur
+Porträt, mit der Einladung zum Newsletter. Soll nichts versendet werden,
+schliesse das To-Do ohne Kommentar oder lösche es. Jede Adresse erhält sie nur
 einmal, auch wenn mehrere Personen sie teilen; im Namen von Personen, die
 gegangen sind, wird nichts versendet, stattdessen sendet die aktuelle
 Hauptkontaktperson der Person sie. Personen, die mit einer

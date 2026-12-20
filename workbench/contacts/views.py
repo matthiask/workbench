@@ -98,12 +98,14 @@ def organization_duplicates(request):
 @csrf_exempt
 @require_POST
 def basecamp_newsletter_webhook(request):
-    """Basecamp to-do completion webhook for newsletter outreach approval."""
+    """Basecamp to-do webhook for newsletter outreaches: completing approves
+    them (rejects them without greeting), trashing rejects them."""
     from workbench.contacts import basecamp
     from workbench.contacts.outreach import (
         approve_from_basecamp_todo,
         logger,
         outreach_enabled,
+        reject_from_basecamp_todo,
         todolist_matches_recording,
     )
 
@@ -125,7 +127,7 @@ def basecamp_newsletter_webhook(request):
     parent = recording.get("parent") or {}
     parent_url = parent.get("app_url") or ""
 
-    if kind != "todo_completed":
+    if kind not in {"todo_completed", "todo_trashed"}:
         return JsonResponse({"ok": True, "ignored": kind})
 
     if not todolist_matches_recording(parent_url):
@@ -134,6 +136,14 @@ def basecamp_newsletter_webhook(request):
     todo_id = recording.get("id")
     if not todo_id:
         return JsonResponse({"error": "missing todo id"}, status=400)
+
+    if kind == "todo_trashed":
+        outreach = reject_from_basecamp_todo(int(todo_id))
+        return JsonResponse({
+            "ok": True,
+            "outreach_id": outreach.pk if outreach else None,
+            "approved": False,
+        })
 
     try:
         outreach = approve_from_basecamp_todo(int(todo_id))

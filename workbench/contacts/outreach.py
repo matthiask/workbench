@@ -40,6 +40,7 @@ SKIP_MISSING_SENDER = "missing_sender_email"
 SKIP_PRIMARY_CONTACT_LEFT = "primary_contact_left"
 SKIP_EMAIL_REMOVED = "email_removed"
 SKIP_PERSON_ARCHIVED = "person_archived"
+SKIP_REJECTED = "rejected"
 
 
 def outreach_enabled() -> bool:
@@ -81,6 +82,8 @@ am Anfang der Transaktions-E-Mail eingefügt werden soll.</li>
 <li>Schliesse anschliessend das To-Do, wenn die Transaktions-E-Mail versendet
 werden soll. Das Schliessen des To-Dos löst den Versand der
 Transaktions-E-Mail aus.</li>
+<li>Soll keine Transaktions-E-Mail versendet werden, schliesse das To-Do ohne
+Kommentar oder lösche es.</li>
 </ol>
 
 Informationen zur Grussbotschaft:
@@ -187,6 +190,22 @@ def _create_todo(outreach, user):
     outreach.save(update_fields=["basecamp_todo_id"])
 
 
+def reject_outreach(outreach: NewsletterOutreach) -> NewsletterOutreach:
+    """Nothing is sent, the address isn't proposed again (one outreach per
+    address); completing the to-do with a greeting later approves it"""
+    if not outreach.email_sent:
+        outreach.send_approved = False
+        outreach.skipped_reason = SKIP_REJECTED
+        outreach.save(update_fields=["send_approved", "skipped_reason"])
+    return outreach
+
+
+def reject_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
+    """Trashing the to-do rejects the outreach"""
+    outreach = NewsletterOutreach.objects.filter(basecamp_todo_id=todo_id).first()
+    return reject_outreach(outreach) if outreach else None
+
+
 def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
     """Mark outreach approved using the first Basecamp comment as greeting."""
     try:
@@ -211,20 +230,20 @@ def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
             break
 
     if not greeting:
-        logger.warning("Basecamp todo %s completed without comment greeting", todo_id)
-        # Still mark approved so support can fill greeting later? Plan: need greeting
-        # to send. Approve only when greeting present.
-        return outreach
+        # Completing the to-do without a greeting rejects the outreach
+        return reject_outreach(outreach)
 
     outreach.greeting_message = greeting
     outreach.send_approved = True
     outreach.approved_at = timezone.now()
+    outreach.skipped_reason = ""
     outreach.refresh_sender_from_user()
     outreach.save(
         update_fields=[
             "greeting_message",
             "send_approved",
             "approved_at",
+            "skipped_reason",
             *outreach.SENDER_FIELDS,
         ]
     )

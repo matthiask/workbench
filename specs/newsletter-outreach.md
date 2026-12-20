@@ -14,7 +14,7 @@ scenario ("Zwischenstation"). Optional per installation; the help
 - Brevo: `BREVO_API_KEY`, `BREVO_TEMPLATE_ID`, `BREVO_CONTACT_LIST_ID`,
   `BREVO_NEWSLETTER_LIST_ID`, optionally `NEWSLETTER_OUTREACH_BCC` and
   `NEWSLETTER_OUTREACH_SENDER_SUFFIX` (appended to the sender's name).
-- The Basecamp webhook for completed to-dos posts to
+- The Basecamp webhook for to-dos (completed and trashed) posts to
   `/contacts/newsletter-outreach/basecamp/?secret=…`
   (`NEWSLETTER_OUTREACH_WEBHOOK_SECRET`). The view is exempt from login
   and CSRF: without a secret configured it refuses everything.
@@ -23,6 +23,8 @@ scenario ("Zwischenstation"). Optional per installation; the help
 
 1. The assignee writes the greeting as the first comment of the to-do and
    completes it. The webhook stores the greeting and approves sending.
+   Completing it without a greeting or trashing it rejects the outreach
+   (`rejected`): nothing is sent, the address isn't proposed again.
 2. `send_newsletter_outreaches` (also a fairy task) creates or updates the
    Brevo contact, skips people already on the newsletter list and sends
    the transactional template. The primary contact's `portrait_url` is
