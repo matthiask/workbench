@@ -495,6 +495,37 @@ subtracts third party costs of invoices without project unfloored;
 squeeze's internal type percentages over 100 aren't clamped (a
 misconfiguration); recurring invoices sending automatically have no Cc.
 
+Round 49 (2026-12-20, money over time and lifecycle, reports, time and
+planning, contacts and the outreach, the API and `wb`) verified bugs, to
+fix: reminders reaching the sender twice (owner in Cc and sender or
+bookkeeping in Bcc), invoices sent to their owner listing them in To and
+Cc, deleting external work not listing the milestone it emptied (API,
+`wb`, also with `--dry-run`). To fix besides: deleting a person doesn't
+archive an organization left without active people, milestone dates have
+no limit ahead (a typo stretches the planning and the Gantt chart).
+Asked: addresses moved in by merging or corrected in place get no
+outreach (the nightly task only reads inserts); merging keeps the
+duplicate's unsent outreach for another address when the person kept was
+mailed (a second mail); invoices on open projects of owners who left
+(e.g. projects created by recurring invoices) reach nobody; the planning
+changes mail leaves out external work (documented); `false` for
+`change_invoices_owner` (`--keep-invoices-owner`) still warns; "Undefined
+rate" in squeeze also counts rates of 0.00 (elsewhere only empty rates).
+
+Untested risks of round 49: squeeze's targets with internal type
+memberships and a specialist field's expected rate, the hours per type
+target values, the budget chart's monthly mode (values computed as
+documented in throwaway tests, to pin); `hours_per_type_distribution()`
+(German labels, division by zero without employments); maintenance
+without deal counting a project netting to zero in a person's count but
+not the total; squeeze querying the specialist field per user; absences
+after the employment's end lowering the planning capacity twice; the
+timer's timestamp endpoint accepting sessions without CSRF (SameSite=Lax
+only); a concurrent payment assignment unassigned again by the form's 20
+loaded entries; the cash data's accruals counting projects open on the
+date, the other figures projects open today; `changes_by_others_mails()`
+returning instead of continuing.
+
 ## Decided
 
 ### Round 48 (2026-12-18)
