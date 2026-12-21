@@ -3861,6 +3861,11 @@ planned_work:
         result = self.wb("me")
         self.assertIn(project.code, result.output)
         self.assertIn("Big deal", result.output)
+        # A blank line before each section
+        lines = result.output.splitlines()
+        for title in ["Your open projects", "Deals"]:
+            index = next(i for i, line in enumerate(lines) if line.strip() == title)
+            self.assertEqual(lines[index - 1].strip(), "", title)
 
         factories.TeamFactory.create(name="Design").members.add(self.user)
         result = self.wb("teams", "search")
