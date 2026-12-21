@@ -2,7 +2,11 @@
 
 Die Planung zeigt, wer in welchen Wochen woran arbeitet, neben den
 Abwesenheiten und der verbleibenden Kapazität. Es geht um Stunden pro
-Woche, nicht um einzelne Aufgaben. Die Planung steht zur Verfügung, wo
+Woche, nicht um Tage oder einzelne Aufgaben: Ein grobes Budget über ein
+paar Wochen («Design, 3 Wochen, total 40 h») zeigt, ob die Arbeit Platz
+hat und wann es eng wird, und bleibt gültig, wenn sich Tage verschieben.
+Wer genauer plant, muss ständig nachführen; an welchem Tag etwas passiert
+und die Aufgaben selbst gehören ins Aufgabenmanagement-Tool. Die Planung steht zur Verfügung, wo
 deine Installation sie eingeschaltet hat.
 
 ## Wo

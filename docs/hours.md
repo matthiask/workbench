@@ -27,7 +27,9 @@ form fills in:
 
 A new project has no services yet: fill in "New service" in the same
 form instead of choosing one. Use specific titles and descriptions, they
-may end up on an offer or invoice.
+may end up on an offer or invoice. Log on the service you worked on, also
+when its budget is used up ([keeping the figures
+right](reports.md#keeping-the-figures-right)).
 
 **Hours for invoicing** stay empty in most cases: then the hours worked
 are invoiced. Fill them in when a different number of hours should be

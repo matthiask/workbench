@@ -22,6 +22,21 @@ computed: which records count, which fields and dates.
   costs are deducted once, the larger of invoiced and logged.
 - Cancelled invoices never count.
 
+## Keeping the figures right
+
+Every report is only as good as what is entered:
+
+- Log hours promptly and on the right service, also beyond its budget:
+  hours logged elsewhere make budgets and profitability look better than
+  they are.
+- Every service needs a rate: hours on services without rate are worth
+  nothing in the reports about logged work.
+- Keep the status of offers current: forgotten offers in preparation
+  inflate budgets.
+- Enter projected invoices and close finished projects: open projects
+  distort accruals and profitability.
+- Enter absences: they lower the capacity in planning.
+
 ## Working time
 
 - **Annual working time** and the **absence calendar**: see [Absences and
@@ -32,7 +47,11 @@ computed: which records count, which fields and dates.
 - **Key data**: revenue per month over the last years, corrected for
   third party costs and accruals, full-time equivalents, a projection of
   the current year and the split of the hours. Last month is final once
-  the nightly tasks of the new month have run.
+  the nightly tasks of the new month have run. Accruals make work count
+  when it's done, not when it's invoiced: a down payment of 10'000 in
+  March without work yet earns nothing in March, 6'000 of work in April
+  without invoice earn 6'000 in April. Without them, March would look
+  like a record and April like a slump.
 - **Project budget statistics**: per project what was sold, the logged
   work valued at the services' rates, what was invoiced and the
   difference: work not invoiced yet, or invoiced ahead (accruals). Hours
@@ -102,7 +121,13 @@ The tiles on a project show the logged hours against the budgeted ones
 and, with access to controlling, the logged work and costs, the
 budgeted work (some of it not accepted yet), the accepted offers total,
 what isn't part of a services invoice yet and the total invoiced.
-"Profitability" estimates the project's rate per hour. A **budget
+"Profitability" estimates the project's rate per hour: its gross margin
+divided by the hours it takes, the larger of the budgeted and the logged
+hours on its budgeted services plus the hours on other services. It
+shows two views, everything budgeted and the accepted offers only (as if
+no further offers were accepted and no work happened outside of them).
+Compare it with your expected rate: below it, renegotiate, check the
+scope or learn for the next offer. A **budget
 alert** on the project mails its owner once when the logged work
 reaches the amount set (the people with bookkeeping if the owner has
 left, the admins while nobody has bookkeeping, whose mail says why);

@@ -69,7 +69,16 @@ completed month. The weekly chart counts up to today without the
 vacation correction (vacation beyond the entitlement counts there), the
 year-end balance includes all twelve months and the vacation days left,
 so the three may differ; the monthly table is the reference. Future months already count their full target time,
-so the totals of the whole year are negative during the year.
+so the totals of the whole year are negative during the year. Absences
+spanning the end of a month are split between the months by calendar
+days, so single months may differ slightly while the year is right:
+split long absences at the end of the month if the months should be
+right too.
+
+The balance tile and "Active users" mark balances beyond ±40 hours, the
+weekly chart draws the limit as dashed lines. Where enabled, the people
+concerned get a mail at the beginning of a month once the previous one
+is locked, and those responsible an overview.
 
 "Active users" lists everybody's vacation days of the current and the
 previous year, it helps with planning; older years, other people's

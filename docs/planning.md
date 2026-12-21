@@ -1,8 +1,13 @@
 # Planning
 
 Planning shows who works on what in which weeks, next to absences and
-the capacity left. It's about hours per week, not individual tasks.
-Planning is available where your installation has enabled it.
+the capacity left. It's about hours per week, not days or individual
+tasks: a rough budget over a few weeks ("design, 3 weeks, 40 h in total")
+shows whether the work fits and when it gets tight, and stays valid when
+days shift. Planning more precisely means updating it all the time; which
+day something happens and the tasks themselves belong in the task
+management tool. Planning is available where your installation has
+enabled it.
 
 ## Where
 

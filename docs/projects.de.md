@@ -43,6 +43,17 @@ Zusammenführen mit einer Leistung, auf der nicht mehr erfasst werden
 kann: Danach könnte niemand mehr auf dieser Arbeit erfassen.
 Verrechnete Leistungen lassen sich nicht löschen.
 
+Erstelle im Zweifel eine neue Leistung: Zusammenführen geht schnell,
+Aufteilen ist aufwändiger (die neue Leistung erstellen, dann im Menü der
+alten ihre Einträge zuweisen). Der Leistungstyp schlägt Aufwandtyp und
+Stundensatz vor; beides lässt sich pro Leistung ändern, z.B. für einen
+vereinbarten Ansatz. Halte den Grund in der Beschreibung oder einer Notiz
+fest, damit die nächste Person ihn versteht. Ein **Pauschalsatz** auf
+dem Projekt gilt für alle seine Leistungen: Neue erhalten ihn, und ihn
+zu setzen oder zu ändern überschreibt Aufwandtyp und Stundensatz der
+bestehenden, ausser verrechneter Leistungen und solcher versandter oder
+akzeptierter Offerten.
+
 Wartungsprojekte brauchen keine Anzahlung, aber die Seite «Aufräumen»
 führt sie auf, wenn Stunden älter als drei Monate nicht verrechnet sind
 (und mindestens 500 erfasste Arbeit nicht).

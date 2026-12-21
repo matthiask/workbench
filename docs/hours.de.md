@@ -30,7 +30,9 @@ immer). Das Formular füllt aus:
 Ein neues Projekt hat noch keine Leistungen: Fülle im selben Formular
 «Neue Leistung» aus, statt eine auszuwählen. Verwende spezifische Titel
 und Beschreibungen, sie landen vielleicht auf einer Offerte oder
-Rechnung.
+Rechnung. Erfasse auf der Leistung, an der du gearbeitet hast, auch wenn
+ihr Budget aufgebraucht ist ([Damit die Zahlen
+stimmen](reports.de.md#damit-die-zahlen-stimmen)).
 
 **Stunden für Verrechnung** bleiben meistens leer: Dann werden die
 gearbeiteten Stunden verrechnet. Fülle sie aus, wenn eine andere Anzahl

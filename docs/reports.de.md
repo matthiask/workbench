@@ -24,6 +24,21 @@ Daten.
   einmal abgezogen, das Grössere von verrechnet und erfasst.
 - Stornierte Rechnungen zählen nie.
 
+## Damit die Zahlen stimmen
+
+Jeder Bericht ist nur so gut wie das, was erfasst wird:
+
+- Stunden zeitnah und auf der richtigen Leistung erfassen, auch über ihr
+  Budget hinaus: Anderswo erfasste Stunden lassen Budgets und
+  Rentabilität besser aussehen, als sie sind.
+- Jede Leistung braucht einen Stundensatz: Stunden auf Leistungen ohne
+  Stundensatz sind in den Berichten über erfasste Leistungen nichts wert.
+- Den Status der Offerten aktuell halten: Vergessene Offerten in
+  Vorbereitung blähen Budgets auf.
+- Geplante Rechnungen erfassen und fertige Projekte schliessen: Offene
+  Projekte verfälschen Abgrenzungen und Rentabilität.
+- Abwesenheiten eintragen: Sie senken die Kapazität in der Planung.
+
 ## Arbeitszeit
 
 - **Jahresarbeitszeit** und **Abwesenheitskalender**: siehe
@@ -35,7 +50,11 @@ Daten.
   Fremdkosten und Abgrenzungen, Vollzeitstellen, eine Hochrechnung des
   laufenden Jahres und die Aufteilung der Stunden. Der letzte Monat ist
   endgültig, sobald die nächtlichen Aufgaben im neuen Monat gelaufen
-  sind.
+  sind. Die Abgrenzungen lassen Arbeit zählen, wenn sie geleistet wird,
+  nicht wenn sie verrechnet wird: Eine Anzahlung von 10'000 im März ohne
+  Arbeit verdient im März nichts, 6'000 Arbeit im April ohne Rechnung
+  verdienen im April 6'000. Ohne sie sähe der März wie ein Rekord aus und
+  der April wie ein Einbruch.
 - **Projekt-Budgetstatistik**: pro Projekt, was verkauft wurde, die
   erfassten Leistungen zu den Ansätzen der Leistungen, was verrechnet
   wurde, und die Differenz: noch nicht verrechnete Arbeit oder im Voraus
@@ -110,7 +129,14 @@ budgetierten Stunden und, mit Zugriff aufs Controlling, die erfassten
 Leistungen und Kosten, die budgetierten Leistungen (teils noch nicht
 akzeptiert), das akzeptierte Offertentotal, was noch keiner
 Leistungsrechnung zugeordnet ist, und das Total verrechnet.
-«Rentabilität» schätzt den Stundensatz des Projekts. Eine
+«Rentabilität» schätzt den Stundensatz des Projekts: den Umsatz
+bereinigt geteilt durch die Stunden, die es braucht, das Grössere aus
+budgetierten und erfassten Stunden auf seinen budgetierten Leistungen
+plus die Stunden auf anderen Leistungen. Sie zeigt zwei Sichten: alles
+Budgetierte, und nur die akzeptierten Offerten (wie wenn keine weiteren
+Offerten akzeptiert würden und nichts ausserhalb von ihnen passiert).
+Vergleiche sie mit deinem erwarteten Ansatz: Liegt sie darunter,
+verhandle nach, prüfe den Umfang oder lerne fürs nächste Mal. Eine
 **Budgetwarnung** auf dem Projekt schickt Owner einmal eine Mail, wenn
 die erfassten Leistungen den eingestellten Betrag erreichen (den
 Personen mit Buchhaltung, wenn Owner nicht mehr da ist, den Admins,

@@ -74,7 +74,15 @@ Ferienkorrektur (Ferien über den Anspruch hinaus zählen darin), die
 Bilanz Ende Jahr alle zwölf Monate und die verbleibenden Ferientage; die
 drei können sich also unterscheiden, massgebend ist die Monatstabelle. Künftige Monate zählen schon ihre vollen
 Sollstunden, deshalb sind die Totale des ganzen Jahres unter dem Jahr
-negativ.
+negativ. Abwesenheiten über ein Monatsende werden nach Kalendertagen auf
+die Monate verteilt: Einzelne Monate können deshalb leicht abweichen, das
+Jahr stimmt. Teile lange Abwesenheiten am Monatsende, wenn auch die
+Monate stimmen sollen.
+
+Die Kachel Stundensaldo und «Aktive Mitarbeiter:innen» markieren Saldi
+über ±40 Stunden, das Wochendiagramm zeichnet die Grenze gestrichelt. Wo eingeschaltet, erhalten die
+Betroffenen Anfang Monat eine Mail, sobald der Vormonat gesperrt ist, und
+die Verantwortlichen eine Übersicht.
 
 «Aktive Mitarbeiter:innen» zeigt die Ferientage aller im laufenden und im
 vergangenen Jahr, das hilft bei der Planung; ältere Jahre, die Details

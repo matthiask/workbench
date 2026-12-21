@@ -54,8 +54,8 @@ Projekt ein.
   der Betrag ändert sich nicht, wenn sich die Leistungen ändern. Er kann
   nicht grösser sein als die Leistungen, auch nicht durch das
   Verschieben von Leistungen aus der Offerte.
-- Auf Projekten mit Pauschalsatz erhalten neue Leistungen den
-  Pauschalsatz.
+- Auf Projekten mit [Pauschalsatz](projects.de.md#leistungen) erhalten
+  neue Leistungen den Pauschalsatz.
 
 ## Status
 

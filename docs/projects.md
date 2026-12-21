@@ -38,6 +38,15 @@ doesn't allow logging anymore: nobody could log on the work afterwards.
 Services which have
 been invoiced can't be deleted.
 
+When in doubt, create a new service: merging is quick, splitting takes
+more work (create the new service, then reassign the entries from the old
+one's menu). The service type suggests the effort type and rate; both can
+be changed per service, e.g. for an agreed rate. Note the reason in the
+description or a note, so the next person understands it. A **flat rate**
+on the project applies to all its services: new ones get it, and setting
+or changing it overwrites the effort type and rate of the existing ones,
+except invoiced services and those of sent or accepted offers.
+
 Maintenance projects don't need a down payment, but the clean-up page
 lists them when hours older than three months haven't been invoiced (and
 at least 500 of logged work isn't).
