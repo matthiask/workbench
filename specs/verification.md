@@ -530,7 +530,49 @@ timestamps controller works without signing in (a phone's home screen),
 so it can't send a CSRF token. Posts without token (session only) need
 CSRF now.
 
+Round 50 (2026-12-21, money over time, reports, time and planning,
+contacts, the API and `wb`) fixed its verified bugs: moving a service to
+its own project, changing a deal's customer didn't warn
+`other-customer` when its project stayed, deleting a person deleted its
+decided newsletter outreaches (now kept without person, undecided ones
+go), planning listed absences after the employment's end (left over from
+round 49), `wb me` and the other commands had no or doubled blank lines
+between sections, `wb teams` printed `[bold]`. Decided and done: ready to
+close keeps projects with hours on services without rate open while
+nothing has been invoiced, the deal stats' users filter selects the deals
+they contribute to and counts their share (like the web), the forms of
+people, organizations, sites and servers warn `changed-since-loaded`,
+open invoices keep an organization from being archived with its last
+person, people and teams show their planning two years ahead, changing
+your own absences in a completed month warns `past-months-absences`.
+
+Untested risks of round 50: the Basecamp webhook answers a non-numeric
+to-do ID with a 500 (`int(todo_id)`); `archive_people` may archive people
+linked to active users; "Maintenance not invoiced" cuts off at the month
+end; the flat rate's guard against overwriting invoiced services is only
+tested in the offer form; cancelled invoices are unlinked from their
+logged hours again on every save; unconfirmed paid leave isn't filtered
+by owner; old projects ignore logged costs; overdue projected invoices of
+internal projects; the work anniversaries mail when one recipient fails;
+milestones of closed projects can be moved; the capacity doesn't reduce
+absence days falling on holidays (documented).
+
 ## Decided
+
+### Round 50 (2026-12-21)
+
+- Search filters for projects, offers etc. (`--project`, `project=`)
+  take IDs only, not codes: the code format may change.
+- The `last-outage-contact` warning names the sites to everyone, also
+  without the hosting feature: the outage contact matters and site titles
+  aren't secret.
+- Ready to close: hours on services without rate keep a project open
+  while nothing has been invoiced (they may still need a rate).
+- Deal stats for users (web, API and `wb`) count the deals they
+  contribute to and their share of the value.
+- Your own absences in a month of the current year before the logbook
+  lock's month warn (`past-months-absences`), they aren't locked; those of
+  others are reported to personnel administration instead.
 
 ### Round 49 (2026-12-20)
 
