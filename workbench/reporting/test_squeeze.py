@@ -2,17 +2,20 @@ import datetime as dt
 import io
 from decimal import Decimal
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils.translation import deactivate_all
 from openpyxl import load_workbook
 from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES
+from workbench.accounts.models import SpecialistField
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
-from workbench.projects.models import InternalType, Project
+from workbench.projects.models import InternalType, InternalTypeUser, Project
 from workbench.reporting.squeeze import (
     BASE_HOURLY_RATE,
     project_gross_margin,
@@ -610,3 +613,63 @@ class SqueezeTest(TestCase):
         data = squeeze_data((dt.date(2026, 11, 1), dt.date(2026, 11, 30)))
         (row,) = data["users"]
         self.assertAlmostEqual(row["employment_percentage"], Decimal(1250) / 30, 4)
+
+    def test_expected_gross_margin_of_internal_types_and_specialist_field(self):
+        """The expected gross margin uses the specialist field's expected
+        hourly rate and leaves out the internal types' percentages (the
+        user's own, else the type's default); users without either expect
+        150/h on 100 %"""
+        field = SpecialistField.objects.create(
+            name="Development", expected_hourly_rate=180
+        )
+        user = factories.UserFactory.create(specialist_field=field)
+        other = factories.UserFactory.create()
+        admin = InternalType.objects.create(name="Admin", percentage=20)
+        sales = InternalType.objects.create(name="Sales", percentage=10)
+        InternalTypeUser.objects.create(user=user, internal_type=admin)
+        InternalTypeUser.objects.create(user=user, internal_type=sales, _percentage=15)
+        for u in [user, other]:
+            factories.EmploymentFactory.create(user=u, date_from=dt.date(2020, 1, 1))
+            factories.LoggedHoursFactory.create(
+                rendered_by=u, rendered_on=dt.date(2026, 9, 10)
+            )
+
+        data = squeeze_data((dt.date(2026, 9, 1), dt.date(2026, 9, 30)))
+        rows = {row["user"]: row for row in data["users"]}
+        working_days = Decimal(30) * 250 / Decimal("365.24")
+
+        self.assertEqual(rows[user]["profitable_percentage"], 65)
+        self.assertEqual(rows[user]["expected_hourly_rate"], 180)
+        self.assertAlmostEqual(
+            rows[user]["expected_gross_margin"],
+            180 * 8 * working_days * Decimal("0.65"),
+            places=2,
+        )
+        self.assertEqual(
+            rows[user]["internal_type_percentages"], [(admin, -20), (sales, -15)]
+        )
+
+        self.assertEqual(rows[other]["profitable_percentage"], 100)
+        self.assertEqual(rows[other]["expected_hourly_rate"], BASE_HOURLY_RATE)
+        self.assertAlmostEqual(
+            rows[other]["expected_gross_margin"],
+            BASE_HOURLY_RATE * 8 * working_days,
+            places=2,
+        )
+
+    def test_queries_do_not_grow_with_users(self):
+        """Squeeze doesn't load the specialist field of every user one by one"""
+        period = (dt.date(2026, 9, 1), dt.date(2026, 9, 30))
+
+        def users_with_field(count):
+            for _i in range(count):
+                field = SpecialistField.objects.create(name="Design")
+                factories.LoggedHoursFactory.create(
+                    rendered_by=factories.UserFactory.create(specialist_field=field),
+                    rendered_on=dt.date(2026, 9, 10),
+                )
+            with CaptureQueriesContext(connection) as queries:
+                squeeze_data(period)
+            return len(queries)
+
+        self.assertEqual(users_with_field(1), users_with_field(3))

@@ -437,7 +437,7 @@ def squeeze_data(date_range):  # noqa: C901
             "by_project": {},
         }
     )
-    user_dict = {u.id: u for u in User.objects.all()}
+    user_dict = {u.id: u for u in User.objects.select_related("specialist_field")}
 
     # HOURS_FOR_INVOICING × COALESCE(effort_rate, default) is the value of the work.
     # A rate of 0.00 means the work is paid elsewhere (e.g. a package price),
