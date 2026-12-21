@@ -12,6 +12,7 @@ from ninja.pagination import paginate
 
 from workbench.accounts.api_auth import user_auth
 from workbench.accounts.features import FEATURES
+from workbench.api_keys import Periodicity
 from workbench.contacts.api import (
     OrganizationOut,
     PersonSummary,
@@ -269,6 +270,7 @@ class SiteRecurringInvoiceOut(Schema):
     id: int
     url: str
     title: str
+    periodicity: Periodicity
     periodicity_label: str
     starts_on: dt.date
     ends_on: dt.date | None
@@ -336,6 +338,7 @@ def _site_out(site, request):
                 "id": invoice.id,
                 "url": request.build_absolute_uri(invoice.get_absolute_url()),
                 "title": invoice.title,
+                "periodicity": invoice.periodicity,
                 "periodicity_label": invoice.get_periodicity_display(),
                 "starts_on": invoice.starts_on,
                 "ends_on": invoice.ends_on,

@@ -293,7 +293,10 @@ class HostingAPITest(TestCase):
         self.assertEqual(response.json()["count"], 1)
 
         response = self.client.get(f"/api/hosting/sites/{site.pk}/")
-        self.assertEqual(response.json()["recurring_invoices"][0]["id"], invoice.pk)
+        [nested] = response.json()["recurring_invoices"]
+        self.assertEqual(nested["id"], invoice.pk)
+        # A stable key besides the label, like the recurring invoices' API
+        self.assertEqual(nested["periodicity"], invoice.periodicity)
 
         response = self.client.patch(
             f"/api/recurring-invoices/{invoice.pk}/",
