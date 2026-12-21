@@ -644,6 +644,22 @@ class CleanupTest(TestCase):
             FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
         }
     )
+    def test_projected_invoices_overdue_on_internal_projects(self):
+        """Projections overdue on internal projects are listed too, like in
+        the reminder of unsent projected invoices"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user, type=Project.INTERNAL)
+        project.projected_invoices.create(invoiced_on=in_days(-40), gross_margin=1000)
+        self.assertEqual(
+            [(p, p.overdue) for p in projections_overdue(user)], [(project, 1000)]
+        )
+
+    @override_settings(
+        FEATURES={
+            FEATURES.CONTROLLING: F.ALWAYS,
+            FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
+        }
+    )
     def test_projected_invoices(self):
         """Accepted offers' gross margin neither invoiced nor projected, and
         projections of past months not invoiced; small differences don't

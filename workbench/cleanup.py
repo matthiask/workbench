@@ -367,8 +367,10 @@ def projections_overdue(owner):
     today = dt.date.today()
     this = (today.year, today.month)
     overdue = {}
+    # Internal projects too, like the reminder of unsent projected invoices
     for row in projected_gross_margin(
-        _owned_projects(owner), invoiced_until=month_range()[1]
+        Project.objects.open().filter(owned_by_q(owner)),
+        invoiced_until=month_range()[1],
     )["projects"]:
         amount = sum(
             (total for month, total in row["monthly"].items() if month < this), Z2
