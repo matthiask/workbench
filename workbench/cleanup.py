@@ -625,8 +625,10 @@ def ready_to_close(owner):
         if not (row := statistics.get(project.pk)):
             return True
         return (
-            # Logged work invoiced
+            # Logged work invoiced; hours on services with an empty rate have
+            # no value yet (0.00 is paid elsewhere), they wait for an invoice
             row["delta"] <= READY_TO_CLOSE_THRESHOLD
+            and not (row["effort_hours_with_rate_undefined"] and not row["invoiced"])
             # Accepted offers invoiced (budget transferred in counts as
             # invoiced in the delta, it isn't owed by the customer)
             and row["accepted"] - row["invoiced"] <= READY_TO_CLOSE_THRESHOLD

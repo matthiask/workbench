@@ -831,6 +831,34 @@ class CleanupTest(TestCase):
         )
         self.assertEqual(ready_to_close(user), [project])
 
+    def test_ready_to_close_with_hours_without_rate(self):
+        """Hours on services with an empty rate keep an order off "Ready to
+        close" until it has an invoice (the rate is missing); 0.00 means
+        paid elsewhere"""
+        user = factories.UserFactory.create()
+        project = factories.ProjectFactory.create(owned_by=user)
+        Project.objects.filter(pk=project.pk).update(
+            created_at=timezone.now() - dt.timedelta(days=40)
+        )
+        service = factories.ServiceFactory.create(project=project, effort_rate=0)
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_on=in_days(-30), hours=20
+        )
+        self.assertEqual(ready_to_close(user), [project])
+
+        service.effort_rate = None
+        service.save()
+        self.assertEqual(ready_to_close(user), [])
+
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            owned_by=user,
+            subtotal=100,
+            status=Invoice.SENT,
+        )
+        self.assertEqual(ready_to_close(user), [project])
+
     def test_ready_to_close_with_budget_transferred(self):
         """Budget transferred in pays for the work like an invoice, only
         accepted offers have to be invoiced"""
