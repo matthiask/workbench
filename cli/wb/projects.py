@@ -19,6 +19,7 @@ from wb.core import (
     echo_json,
     echo_more,
     echo_offer_list,
+    echo_section,
     echo_stats,
     echo_stats_csv,
     format_bool,
@@ -145,15 +146,15 @@ def show_project(project_id, as_json):
         url=project["url"],
     )
     if project["description"]:
-        console.print()
+        echo_section()
         console.print(project["description"])
     if project.get("budget_transfers"):
-        console.print()
+        echo_section()
         console.print(
             _budget_transfer_table(project["budget_transfers"], project["id"])
         )
     if offers is not None:
-        console.print()
+        echo_section()
         echo_offer_list(offers)
 
 
@@ -299,13 +300,15 @@ def _echo_saved_project(data, *, dry_run, as_json):
         ],
         url=data["url"],
     )
+    echo_section()
     # Offers discarded or declined by closing the project
     for offer in data.get("settled_offers", ()):
-        click.echo(f"{offer['status_label']}: {offer['code']} {offer['title']}")
+        console.print(f"{offer['status_label']}: {offer['code']} {offer['title']}")
     # Deals declined by closing, reopening the project doesn't reopen them
     for deal in data.get("deals_staying_declined") or ():
-        click.echo(f"Stays declined: {deal['code']} {deal['title']}")
+        console.print(f"Stays declined: {deal['code']} {deal['title']}")
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -514,6 +517,7 @@ def _echo_budget_transfer(data, *, dry_run=False, as_json=False):
         return
     console.print(_budget_transfer_table([data]))
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -703,4 +707,5 @@ def set_projected_invoices(project_id, invoices, file, clear, dry_run, as_json):
         )
     console.print(table)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")

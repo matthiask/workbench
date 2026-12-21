@@ -16,6 +16,7 @@ from wb.core import (
     echo_fields,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     ignore_warnings_option,
     link,
@@ -155,6 +156,7 @@ def create_absence(
         return
     _echo_absence(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -251,6 +253,7 @@ def update_absence(
         return
     _echo_absence(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 

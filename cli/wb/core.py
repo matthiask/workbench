@@ -31,6 +31,7 @@ import yaml
 from click.shell_completion import CompletionItem
 from rich import box
 from rich.console import Console
+from rich.segment import Segments
 from rich.style import Style
 from rich.table import Table
 from rich.text import Text
@@ -61,7 +62,44 @@ def _version():
 VERSION = _version()
 
 
-console = Console(markup=False, highlight=False)
+def _table(renderable):
+    """Tables of ``make_table()`` start and end with a blank line (their
+    edges), titled ones start with their title"""
+    return isinstance(renderable, Table) and renderable.box and renderable.show_edge
+
+
+class _Console(Console):
+    """Separates sections with one blank line, see ``echo_section()``"""
+
+    def reset_sections(self):
+        self._ends_with = None  # "blank" or "text" line, None before any output
+        self._section = False
+
+    def print(self, *objects, **kwargs):
+        first = objects[0] if objects else None
+        ends_blank = not objects or _table(objects[-1])
+        if not _table(first) or first.title:
+            # Titled tables start a section
+            if self._ends_with == "text" and (self._section or _table(first)):
+                super().print()
+        elif self._ends_with == "blank" and len(objects) == 1:
+            # Leave out the blank top edge, there's a blank line already
+            lines = self.render_lines(first, pad=False, new_lines=True)[1:]
+            objects = (Segments([segment for line in lines for segment in line]),)
+        self._section = False
+        super().print(*objects, **kwargs)
+        self._ends_with = "blank" if ends_blank else "text"
+
+
+console = _Console(markup=False, highlight=False)
+console.reset_sections()
+
+
+def echo_section():
+    """The next output starts a new section: one blank line separates it from
+    the previous output, if any (titled tables always start a section, tables
+    end with a blank line and untitled ones start with one)"""
+    console._section = True
 
 
 class Number(click.types.FloatParamType):
@@ -150,6 +188,7 @@ class _Group(click.Group):
 
     def main(self, args=None, **kwargs):
         args = sys.argv[1:] if args is None else list(args)
+        console.reset_sections()
         try:
             return super().main(args, **kwargs)
         except Exception as exc:
@@ -988,7 +1027,7 @@ def echo_deleted(data, echo, *, what, dry_run, as_json):
         echo_json(data)
         return
     echo(data)
-    console.print()
+    echo_section()
     console.print(
         "Dry run, nothing has been deleted." if dry_run else f"Deleted {what}."
     )
@@ -1198,6 +1237,7 @@ def format_percentage(value):
 def echo_period(data):
     hours = " (hours for invoicing)" if data.get("hours") == "invoicing" else ""
     console.print(f"{data['since']} – {data['until']}{hours}", style="bold")
+    echo_section()
 
 
 @click.group(cls=_Group)

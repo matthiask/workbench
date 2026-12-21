@@ -13,6 +13,7 @@ from wb.core import (
     echo_fields,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     link,
     make_table,
@@ -98,7 +99,7 @@ def show_server(server, emails, as_json):
         click.echo(", ".join(person["email"] for person in contacts if person["email"]))
         return
     _echo_server(data)
-    console.print()
+    echo_section()
     table = make_table("Person", "Organization", "Email", "Phone", "Sites")
     for person in contacts:
         organization = person["organization"]

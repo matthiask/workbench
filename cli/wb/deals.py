@@ -17,6 +17,7 @@ from wb.core import (
     echo_json,
     echo_more,
     echo_period,
+    echo_section,
     format_amount,
     format_bool,
     ignore_warnings_option,
@@ -160,6 +161,7 @@ def _echo_saved_deal(data, *, dry_run, as_json):
         return
     _echo_deal(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -515,6 +517,7 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
             )
         console.print(table)
     declined = data["declined"]
+    echo_section()
     console.print(
         f"Declined: {declined['count']} deals, {format_amount(declined['sum'])}"
     )
@@ -557,6 +560,7 @@ def deal_history(period, since, until, users, team, as_json):
     echo_period(data)
     for change in data["changes"]:
         deal = change["deal"]
+        echo_section()
         console.print(
             link(f"{deal['code']} {deal['title']}", deal["url"])
             if deal
@@ -708,4 +712,5 @@ def _echo_deal(data):
     console.print(table)
     for text in (data["description"], data["closing_notice"]):
         if text:
+            echo_section()
             console.print(text)

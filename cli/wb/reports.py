@@ -11,6 +11,7 @@ from wb.core import (
     echo_invoice_list,
     echo_json,
     echo_period,
+    echo_section,
     format_amount,
     format_bool,
     format_days,
@@ -429,7 +430,7 @@ def working_time(year, user, all_, weekly, as_csv, as_json):
                 f"Balance on {row['as_of']}: {format_hours(totals['balance_as_of'])}h",
                 style="bold",
             )
-        console.print()
+        echo_section()
 
 
 @reports.command("projected-gross-margin")

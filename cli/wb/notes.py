@@ -12,6 +12,7 @@ from wb.core import (
     echo_deleted,
     echo_json,
     echo_more,
+    echo_section,
     link,
     page_options,
     page_params,
@@ -44,7 +45,7 @@ def _echo_note(note):
 def _echo_notes(notes):
     for note in notes:
         _echo_note(note)
-        console.print()
+        echo_section()
 
 
 @notes.command("search")
@@ -176,7 +177,7 @@ def update_note(note_id, title, description, dry_run, as_json):
         return
     _echo_note(data)
     if dry_run:
-        console.print()
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 

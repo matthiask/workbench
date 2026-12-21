@@ -13,6 +13,7 @@ from wb.core import (
     echo_fields,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     ignore_warnings_option,
     link,
@@ -157,7 +158,7 @@ def _echo_organization(data):
         url=data["url"],
     )
     if data["notes"]:
-        console.print()
+        echo_section()
         console.print(data["notes"])
     table = make_table("ID>", "Name", title="People")
     for person in data["people"]:
@@ -533,6 +534,7 @@ def merge_organization(organization_id, into, dry_run, as_json):
         echo_json(data)
         return
     _echo_organization(data)
+    echo_section()
     console.print(
         f"Dry run, nothing changed: {organization_id} would be merged into {into}."
         if dry_run
@@ -1010,7 +1012,7 @@ def _remove_detail(path, *, what, dry_run, as_json):
         echo_json(data)
         return
     _echo_person(data)
-    console.print()
+    echo_section()
     console.print(
         "Dry run, nothing has been removed." if dry_run else f"Removed {what}."
     )
@@ -1308,6 +1310,7 @@ def merge_person(person_id, into, dry_run, ignore_warnings, as_json):
         echo_json(data)
         return
     _echo_person(data)
+    echo_section()
     console.print(
         f"Dry run, nothing changed: {person_id} would be merged into {into}."
         if dry_run
@@ -1355,6 +1358,7 @@ def create_person(file, dry_run, allow_duplicates, ignore_warnings, as_json):
         return
     _echo_person(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -1386,6 +1390,7 @@ def add_person_details(person_id, file, dry_run, ignore_warnings, as_json):
         return
     _echo_person(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -1429,7 +1434,7 @@ def _echo_person(data):
         url=data["url"],
     )
     if data["notes"]:
-        console.print()
+        echo_section()
         console.print(data["notes"])
 
 

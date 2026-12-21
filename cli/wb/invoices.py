@@ -20,6 +20,7 @@ from wb.core import (
     echo_invoice_list,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     ignore_warnings_option,
     link,
@@ -177,7 +178,7 @@ def _echo_invoice(data):
         url=data["url"],
     )
     if data["description"]:
-        console.print()
+        echo_section()
         console.print(data["description"])
     if data.get("services"):
         table = make_table(
@@ -201,7 +202,7 @@ def _echo_invoice(data):
                 service["effort_rate"] or "",
                 service["service_cost"],
             )
-        console.print()
+        echo_section()
         console.print(table)
 
 
@@ -542,6 +543,7 @@ def update_invoice(
         return
     _echo_invoice(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -931,10 +933,10 @@ def _echo_recurring_invoice(data):
         url=data["url"],
     )
     if data["description"]:
-        console.print()
+        echo_section()
         console.print(data["description"])
     if sending and data["mail_body"]:
-        console.print()
+        echo_section()
         console.print(Text(data["mail_body"]))
 
 
@@ -1066,6 +1068,7 @@ def create_recurring_invoice(ignore_warnings, dry_run, as_json, **fields):
         return
     _echo_recurring_invoice(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 
@@ -1106,6 +1109,7 @@ def update_recurring_invoice(
         return
     _echo_recurring_invoice(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 

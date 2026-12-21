@@ -21,6 +21,7 @@ from wb.core import (
     echo_invoice_list,
     echo_json,
     echo_offer_list,
+    echo_section,
     find_installation,
     installation_url,
     link,
@@ -189,7 +190,7 @@ def me(as_json):
         ],
         url=user["url"],
     )
-    console.print()
+    echo_section()
     table = make_table("ID>", "Code", "Title", "Customer", title="Your open projects")
     for project in data["projects"]:
         table.add_row(
@@ -202,7 +203,7 @@ def me(as_json):
 
     # Null without planning
     if data["planned_work"] is not None:
-        console.print()
+        echo_section()
         table = make_table(
             "Project",
             "Planned work",
@@ -220,13 +221,12 @@ def me(as_json):
             )
         console.print(table)
 
-    # A blank line before each section
     if data["offers"] is not None:
-        console.print()
+        echo_section()
         echo_offer_list(data["offers"], title="Offers")
     if data["invoices"] is not None:
-        console.print()
+        echo_section()
         echo_invoice_list(data["invoices"])
     if data["deals"] is not None:
-        console.print()
+        echo_section()
         echo_deal_list(data["deals"], title="Deals")

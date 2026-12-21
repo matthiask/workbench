@@ -12,6 +12,7 @@ from wb.core import (
     echo_fields,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     link,
     make_table,
@@ -88,6 +89,7 @@ def _echo_saved_campaign(data, *, dry_run, as_json):
         return
     _echo_campaign(data)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 

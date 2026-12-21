@@ -127,6 +127,14 @@ class CLITest(TestCase):
             raise result.exception
         return result
 
+    def assertSections(self, output, titles):
+        """One blank line before each title, never two in a row (tables end
+        with a blank line, untitled ones start with one)"""
+        lines = [line.strip() for line in output.splitlines()]
+        for title in titles:
+            self.assertEqual(lines[lines.index(title) - 1], "", title)
+        self.assertNotIn("\n\n\n", "\n".join(lines), output)
+
     def test_html_error(self):
         """Pages which aren't API responses (e.g. a 404 of an older server)
         print their status and a hint, not their HTML"""
@@ -558,6 +566,8 @@ class CLITest(TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Budget transfers", result.output)
         self.assertIn("-3000.00", result.output)
+        # Fields, budget transfers and offers
+        self.assertSections(result.output, [])
 
         result = self.wb(*update, "--reserve")
         self.assertEqual(result.exit_code, 0, result.output)
@@ -2689,6 +2699,7 @@ planned_work:
 
         result = self.wb("organizations", "show", organization.pk)
         self.assertIn("Altweg 2, 8000 Zürich", result.output)
+        self.assertSections(result.output, ["People", "Postal addresses"])
         self.assertIn(f"Bea Nachname ({bea.pk})", result.output)
         # Private addresses aren't the organization's
         result = self.wb("organizations", "show", other.pk)
@@ -3864,11 +3875,9 @@ planned_work:
         result = self.wb("me")
         self.assertIn(project.code, result.output)
         self.assertIn("Big deal", result.output)
-        # A blank line before each section
-        lines = result.output.splitlines()
-        for title in ["Your open projects", "Deals"]:
-            index = next(i for i, line in enumerate(lines) if line.strip() == title)
-            self.assertEqual(lines[index - 1].strip(), "", title)
+        self.assertSections(
+            result.output, ["Your open projects", "No offers yet.", "Deals"]
+        )
 
         factories.TeamFactory.create(name="Design").members.add(self.user)
         result = self.wb("teams", "search")

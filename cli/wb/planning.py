@@ -15,6 +15,7 @@ from wb.core import (
     console,
     echo_json,
     echo_period,
+    echo_section,
     format_bool,
     format_error,
     format_hours,
@@ -287,6 +288,7 @@ def _echo_import_result(data, *, dry_run, as_json):
     for warning in data["warnings"]:
         click.secho(f"Warning: {format_error(warning)}", fg="yellow", err=True)
     if dry_run:
+        echo_section()
         console.print("Dry run, nothing has been saved.")
 
 

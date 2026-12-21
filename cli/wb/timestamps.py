@@ -12,6 +12,7 @@ from wb.core import (
     cli,
     console,
     echo_json,
+    echo_section,
     link,
     make_table,
     request,
@@ -169,7 +170,7 @@ def _echo_deleted(timestamp, dry_run, as_json):
         return
     if dry_run:
         _echo_timestamp(timestamp)
-        console.print()
+        echo_section()
         console.print("Dry run, nothing has been deleted.")
         return
     _echo_timestamp(timestamp, "Deleted ")
@@ -247,9 +248,9 @@ def split_timestamp(timestamp, parts, day, dry_run, as_json):
     for part in data:
         _echo_timestamp(part)
     if dry_run:
-        console.print()
+        echo_section()
         console.print("Dry run, nothing has been split.")
         return
     day = dt.datetime.fromisoformat(data[-1]["created_at"]).date().isoformat()
-    console.print()
+    echo_section()
     _echo_timestamps(request("GET", "timestamps/", params={"day": day}))

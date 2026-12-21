@@ -15,6 +15,7 @@ from wb.core import (
     echo_fields,
     echo_json,
     echo_more,
+    echo_section,
     format_bool,
     link,
     make_table,
@@ -132,10 +133,10 @@ def _echo_site(data):
         url=data["url"],
     )
     if data["notes"]:
-        console.print()
+        echo_section()
         console.print(data["notes"])
     if data["contacts"]:
-        console.print()
+        echo_section()
         table = make_table(
             "Contact ID>",
             "Person ID>",
@@ -158,7 +159,7 @@ def _echo_site(data):
             )
         console.print(table)
     if data["recurring_invoices"]:
-        console.print()
+        echo_section()
         table = make_table("Recurring invoice ID>", "Title", "Periodicity", "Ends on")
         for invoice in data["recurring_invoices"]:
             table.add_row(
