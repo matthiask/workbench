@@ -809,6 +809,21 @@ class PlanningTest(TestCase):
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    def test_user_and_team_planning_as_far_as_work_is_planned(self):
+        """People and teams show their planning as far ahead as work may be
+        planned (two years)"""
+        pw = factories.PlannedWorkFactory.create(
+            title="Far ahead", weeks=[monday() + dt.timedelta(days=7 * 100)]
+        )
+        team = factories.TeamFactory.create()
+        team.members.add(pw.user)
+        self.client.force_login(pw.user)
+        for url in [
+            reverse("accounts_user_planning", kwargs={"pk": pw.user.pk}),
+            reverse("accounts_team_planning", kwargs={"pk": team.pk}),
+        ]:
+            self.assertContains(self.client.get(url), "Far ahead")
+
     def test_weeks_too_far_ahead_in_forms(self):
         """The forms refuse submitted weeks more than two years ahead, those
         stored already (e.g. from before the limit) stay saveable and can be

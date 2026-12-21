@@ -12,11 +12,11 @@ from workbench.accounts.models import Team, User
 from workbench.planning import reporting
 from workbench.planning.api import project_planning_context
 from workbench.planning.forms import PlannedWorkBatchForm
-from workbench.planning.models import PlannedWork
+from workbench.planning.models import WEEKS_AHEAD, PlannedWork
 from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.projects.models import Campaign, Project
 from workbench.tools.modals import modal_saved
-from workbench.tools.validation import in_days
+from workbench.tools.validation import in_days, monday
 
 
 planning_only = feature_required(FEATURES.PLANNING)
@@ -66,10 +66,15 @@ def project_planning_import(request, pk):
     )
 
 
+def _ahead():
+    """From two weeks ago as far ahead as work may be planned"""
+    return [in_days(-14), monday() + dt.timedelta(days=7 * WEEKS_AHEAD + 6)]
+
+
 @planning_only
 def user_planning(request, pk, *, retro=False):
     instance = get_object_or_404(User, pk=pk)
-    date_range = [in_days(-180), in_days(14)] if retro else [in_days(-14), in_days(400)]
+    date_range = [in_days(-180), in_days(14)] if retro else _ahead()
 
     return render(
         request,
@@ -85,7 +90,7 @@ def user_planning(request, pk, *, retro=False):
 @planning_only
 def team_planning(request, pk, *, retro=False):
     instance = get_object_or_404(Team.objects.all(), pk=pk)
-    date_range = [in_days(-180), in_days(14)] if retro else [in_days(-14), in_days(400)]
+    date_range = [in_days(-180), in_days(14)] if retro else _ahead()
 
     return render(
         request,
