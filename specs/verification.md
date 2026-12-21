@@ -522,12 +522,14 @@ stale payment assignment form, the cash data's project sets (current
 figures only for the current week), the absence changes mail
 (`return` is right: the changes don't depend on the recipient).
 
+Decided and done: a stale payment assignment form warns (a message, no
+form error) that entries were assigned in the meantime and their chosen
+invoices ignored; week labels are "CW" in English, "KW" in German.
 Open, to decide: the timer's `/create-timestamp/` is `csrf_exempt` for
-the token client and so also accepts a session POST without CSRF token
-(SameSite=Lax only, creates timestamps of the victim); a stale payment
-assignment form silently drops an invoice chosen for an entry someone
-else assigned meanwhile; week labels are "KW" in every language
-(charts, planning, timestamps).
+the token of the timestamps controller (CORS for all origins, exempt from
+the HTTPS redirect) and so also accepts a session POST without CSRF token
+(SameSite=Lax only, creates timestamps of the victim); maybe nobody uses
+the token anymore (`POST /api/timestamps/` with a personal API token).
 
 ## Decided
 
