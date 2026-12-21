@@ -525,11 +525,10 @@ figures only for the current week), the absence changes mail
 Decided and done: a stale payment assignment form warns (a message, no
 form error) that entries were assigned in the meantime and their chosen
 invoices ignored; week labels are "CW" in English, "KW" in German.
-Open, to decide: the timer's `/create-timestamp/` is `csrf_exempt` for
-the token of the timestamps controller (CORS for all origins, exempt from
-the HTTPS redirect) and so also accepts a session POST without CSRF token
-(SameSite=Lax only, creates timestamps of the victim); maybe nobody uses
-the token anymore (`POST /api/timestamps/` with a personal API token).
+The timer's `/create-timestamp/` stays `csrf_exempt` for the token: the
+timestamps controller works without signing in (a phone's home screen),
+so it can't send a CSRF token. Posts without token (session only) need
+CSRF now.
 
 ## Decided
 

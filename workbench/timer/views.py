@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.contrib import messages
 from django.http import HttpResponseRedirect, JsonResponse
+from django.middleware.csrf import CsrfViewMiddleware
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.timezone import make_aware
@@ -89,6 +90,15 @@ class TimestampForm(TokenUserMixin, ModelForm):
 @csrf_exempt
 @require_POST
 def create_timestamp(request):
+    # The timestamps controller works without signing in (e.g. on a phone's
+    # home screen) and authenticates with the user's token, so it can't send
+    # a CSRF token; requests authenticated by their session alone need one
+    if not (request.POST.get("token") or request.GET.get("token")) and (
+        response := CsrfViewMiddleware(lambda request: None).process_view(
+            request, None, (), {}
+        )
+    ):
+        return response
     form = TimestampForm(request.POST, request=request)
     if not form.is_valid():
         return JsonResponse({"errors": form.errors.as_json()}, status=400)

@@ -100,7 +100,7 @@ class TimestampsTest(TestCase):
 
     def test_create_timestamp_csrf(self):
         """The controller posts with the token and without CSRF token (it runs
-        without a session elsewhere too), the API checks CSRF for sessions"""
+        without a session elsewhere too), sessions need a CSRF token"""
         user = factories.UserFactory.create()
         client = Client(enforce_csrf_checks=True)
         response = client.post(
@@ -113,7 +113,14 @@ class TimestampsTest(TestCase):
             "/api/timestamps/", {"type": "stop"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 403)
+        response = client.post("/create-timestamp/", {"type": "stop"})
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(Timestamp.objects.count(), 1)
+
+        response = client.post(
+            "/create-timestamp/", {"type": "stop", "token": user.token}
+        )
+        self.assertEqual(response.status_code, 201)
 
     def test_timestamps_of_inactive_users(self):
         """Tokens of users who left don't work anymore"""
