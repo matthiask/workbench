@@ -892,3 +892,39 @@ class CreditEntriesTest(TestCase):
             response,
             "This invoice has already been assigned to a previous credit entry in this form.",
         )
+
+    def test_concurrent_assignment(self):
+        """Submitting a stale assignment form doesn't undo or overwrite what
+        somebody else assigned since loading it"""
+        invoices = [
+            factories.InvoiceFactory.create(
+                subtotal=10, liable_to_vat=False, status=Invoice.SENT
+            )
+            for _i in range(2)
+        ]
+        entry = factories.CreditEntryFactory.create(total=10)
+
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/credit-control/assign/")
+        self.assertContains(response, f"entry_{entry.pk}_invoice")
+
+        # Assigned by somebody else in the meantime
+        entry.invoice = invoices[0]
+        entry.save()
+
+        # Left blank in the stale form
+        response = self.client.post(
+            "/credit-control/assign/", {f"entry_{entry.pk}_notes": ""}
+        )
+        self.assertRedirects(
+            response, "/credit-control/assign/", fetch_redirect_response=False
+        )
+        entry.refresh_from_db()
+        self.assertEqual(entry.invoice, invoices[0])
+
+        # Another invoice selected in the stale form
+        response = self.client.post(
+            "/credit-control/assign/", {f"entry_{entry.pk}_invoice": invoices[1].pk}
+        )
+        entry.refresh_from_db()
+        self.assertEqual(entry.invoice, invoices[0])
