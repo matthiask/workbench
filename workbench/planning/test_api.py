@@ -115,7 +115,8 @@ class PlanningAPITest(TestCase):
     def test_context_free_hours(self):
         """People's free hours per week, with their employment, holidays,
         absences and all planned work subtracted, from this week for half a
-        year or until the project's last milestone (at most a year)"""
+        year or until the project's last milestone (at most two years, as far
+        as work may be planned)"""
         project = factories.ProjectFactory.create()
         user = factories.UserFactory.create(planning_hours_per_day=8)
         factories.EmploymentFactory.create(
@@ -148,6 +149,13 @@ class PlanningAPITest(TestCase):
         factories.MilestoneFactory.create(project=project, date=in_days(7 * 40))
         data = self.client.get(url).json()
         self.assertEqual(len(data["users"][0]["free_hours"]), 41)
+
+        # As far ahead as work may be planned (two years), absences too
+        factories.MilestoneFactory.create(project=project, date=in_days(7 * 90))
+        factories.AbsenceFactory.create(user=user, starts_on=in_days(7 * 90), days=1)
+        data = self.client.get(url).json()
+        self.assertEqual(len(data["users"][0]["free_hours"]), 91)
+        self.assertEqual(len(data["absences"]), 1)
 
     def test_import(self):
         """Importing adds milestones and planned work, or nothing at all"""

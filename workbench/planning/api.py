@@ -25,6 +25,7 @@ from workbench.planning.forms import (
     work_after_milestone_warning,
 )
 from workbench.planning.models import (
+    WEEKS_AHEAD,
     ExternalWork,
     Milestone,
     PlannedWork,
@@ -193,14 +194,14 @@ def plannable_users():
 def _free_hours(project, users, milestones):
     """The free hours of the users per week (by its Monday as ISO date), from
     this week for half a year or until the last milestone or planned week of
-    the project, at most a year"""
+    the project, at most as far as work may be planned (``WEEKS_AHEAD``)"""
     first = monday()
     last = max([
         first + dt.timedelta(days=7 * 25),
         *(monday(milestone.date) for milestone in milestones),
         *(week for pw in project.planned_work.all() for week in pw.weeks),
     ])
-    last = min(last, first + dt.timedelta(days=7 * 51))
+    last = min(last, first + dt.timedelta(days=7 * WEEKS_AHEAD))
     weeks = [
         first + dt.timedelta(days=7 * index)
         for index in range((last - first).days // 7 + 1)
@@ -234,7 +235,7 @@ def project_planning_context(project):
         Absence.objects
         .filter(
             user__in=users.values(),
-            starts_on__lte=today + dt.timedelta(days=366),
+            starts_on__lte=monday(today) + dt.timedelta(days=7 * WEEKS_AHEAD + 6),
         )
         .exclude(reason=Absence.CORRECTION)
         .exclude(ends_on__lt=monday(today))

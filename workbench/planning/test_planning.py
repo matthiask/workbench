@@ -20,7 +20,12 @@ from workbench.awt.models import Absence, Holiday
 from workbench.offers.models import Offer
 from workbench.planning import reporting
 from workbench.planning.forms import MilestoneForm, PlannedWorkSearchForm
-from workbench.planning.models import PLANNED_HOURS, ExternalWork, PlannedWork
+from workbench.planning.models import (
+    PLANNED_HOURS,
+    WEEKS_AHEAD,
+    ExternalWork,
+    PlannedWork,
+)
 from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, messages
@@ -823,6 +828,16 @@ class PlanningTest(TestCase):
             reverse("accounts_team_planning", kwargs={"pk": team.pk}),
         ]:
             self.assertContains(self.client.get(url), "Far ahead")
+
+    def test_forms_offer_all_weeks_ahead(self):
+        """The forms of planned and external work offer every week work may be
+        planned in (two years)"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        last = monday() + dt.timedelta(days=7 * WEEKS_AHEAD)
+        for url in [project.urls["creatework"], project.urls["createexternalwork"]]:
+            response = self.client.get(url, headers=MODAL)
+            self.assertContains(response, f'value="{last.isoformat()}"')
 
     def test_weeks_too_far_ahead_in_forms(self):
         """The forms refuse submitted weeks more than two years ahead, those

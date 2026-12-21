@@ -11,6 +11,7 @@ from workbench.accounts.models import User
 from workbench.contacts.models import Organization
 from workbench.invoices.utils import recurring
 from workbench.planning.models import (
+    WEEKS_AHEAD,
     ExternalWork,
     Milestone,
     PlannedWork,
@@ -28,11 +29,14 @@ from workbench.tools.validation import monday
 
 
 def _week_count(date_from, weeks):
-    """80 weeks, or more to include all weeks of existing planned work (e.g.
-    imported far ahead) and of new work dragged far ahead in the planning"""
-    if not weeks:
-        return 80
-    return max(80, (max(weeks) - date_from).days // 7 + 5)
+    """Every week work may be planned in (``WEEKS_AHEAD``), or more to
+    include all weeks of existing work (e.g. stored before the limit) and of
+    new work dragged far ahead in the planning"""
+    last = max([
+        monday() + dt.timedelta(days=7 * WEEKS_AHEAD),
+        *(week + dt.timedelta(days=7 * 4) for week in weeks),
+    ])
+    return (last - date_from).days // 7 + 1
 
 
 class MilestoneSearchForm(Form):
