@@ -3891,6 +3891,8 @@ planned_work:
 
         result = self.wb("teams", "create", "Web team", "--member", "ab")
         self.assertEqual(result.exit_code, 0, result.output)
+        # Bold, not markup printed literally
+        self.assertNotIn("[bold]", result.output)
         team = Team.objects.get()
         self.assertEqual(team.name, "Web team")
         self.assertFalse(cache.exists())

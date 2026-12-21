@@ -3,6 +3,8 @@
 from urllib.parse import quote
 
 import click
+from rich.style import Style
+from rich.text import Text
 
 from wb.core import (
     change_options,
@@ -97,7 +99,9 @@ def search_teams(query, limit, offset, as_json):
 
 
 def _echo_team(team):
-    console.print(f"[bold]{link(team['name'], team['url'])}[/bold] (ID {team['id']})")
+    # The console prints no markup: the name in bold, linked
+    name = Text(str(team["name"]), style=Style(bold=True, link=team["url"]))
+    console.print(Text.assemble(name, f" (ID {team['id']})"))
     console.print(f"Members: {', '.join(team['members'])}")
 
 
