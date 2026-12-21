@@ -29,6 +29,10 @@ except for corrections.
   logging is allowed. Creating them warns, so do changing their dates,
   days or reason, moving them out of a past year and deleting them;
   changing only the description doesn't.
+- Your own absences in an earlier month of the current year warn the same
+  way once hours of that month can't be logged anymore: its annual working
+  time has been completed, e.g. its balance warnings have gone out.
+  Absences of others are reported to personnel administration instead.
 - You can enter absences for others, e.g. when someone calls in sick.
   Changing and deleting them is up to the absent person, personnel
   administration and, on the same day, whoever entered them.

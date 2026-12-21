@@ -30,6 +30,11 @@ bei Korrekturen.
   ändern, wo spätes Erfassen erlaubt ist. Erstellen warnt, ebenso Daten,
   Tage oder Grund ändern, sie aus einem vergangenen Jahr verschieben und
   sie löschen; nur die Beschreibung ändern nicht.
+- Deine eigenen Abwesenheiten in einem früheren Monat des laufenden Jahres
+  warnen genauso, sobald sich in diesem Monat keine Stunden mehr erfassen
+  lassen: Seine Jahresarbeitszeit ist abgeschlossen, z.B. sind seine
+  Saldo-Warnungen schon verschickt. Abwesenheiten anderer werden
+  stattdessen der Personaladministration gemeldet.
 - Du kannst Abwesenheiten für andere erfassen, z.B. wenn sich jemand
   krank meldet. Ändern und löschen können sie die abwesende Person, die
   Personaladministration und, am selben Tag, wer sie erfasst hat.

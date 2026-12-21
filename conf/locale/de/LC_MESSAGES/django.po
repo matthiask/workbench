@@ -783,6 +783,10 @@ msgstr "Abwesenheiten in vergangenen Jahren erstellen ist nicht erlaubt."
 msgid "Changing absences of past years has effects on financial statements, carry-forward entries etc. Are you sure?"
 msgstr "Abwesenheiten vergangener Jahre ändern hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"
 
+#: workbench/awt/changes.py
+msgid "This changes the annual working time of a month which has been completed already (e.g. after its balance warnings). Are you sure?"
+msgstr "Das ändert die Jahresarbeitszeit eines bereits abgeschlossenen Monats (z.B. nach seinen Saldo-Warnungen). Bist Du sicher?"
+
 #: workbench/awt/forms.py
 msgid "Creating absences for past years has effects on financial statements, carry-forward entries etc. Are you sure?"
 msgstr "Abwesenheiten in vergangenen Jahren erstellen hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"

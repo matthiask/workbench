@@ -1210,6 +1210,51 @@ class AWTTest(TestCase):
         response = self.client.post(absence.urls["update"], data, headers=headers)
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    @travel("2026-05-13 12:00")
+    def test_changing_own_absences_of_past_months(self):
+        """Changing your own absences in a month whose working time has been
+        completed (before the logbook lock's month) warns, deleting them too;
+        the description alone and the current month don't"""
+        user = factories.UserFactory.create()
+        absence = factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2026, 4, 20), days=1
+        )
+        self.client.force_login(user)
+        data = {
+            "modal-user": user.pk,
+            "modal-starts_on": "2026-04-20",
+            "modal-days": "1.00",
+            "modal-reason": absence.reason,
+            "modal-description": "Changed",
+        }
+        for changes in [{"modal-days": "2.00"}, {"modal-starts_on": "2026-05-11"}]:
+            response = self.client.post(
+                absence.urls["update"], data | changes, headers=MODAL
+            )
+            self.assertContains(response, "past-months-absences")
+
+        response = self.client.post(absence.urls["update"], data, headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+        # The confirmation says so
+        response = self.client.get(absence.urls["delete"], headers=MODAL)
+        self.assertContains(response, "month which has been completed already")
+
+        current = factories.AbsenceFactory.create(
+            user=user, starts_on=dt.date(2026, 5, 4), days=1
+        )
+        response = self.client.post(
+            current.urls["update"],
+            data
+            | {
+                "modal-starts_on": "2026-05-04",
+                "modal-ends_on": "2026-05-05",
+                "modal-days": "2.00",
+            },
+            headers=MODAL,
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
     def test_initialize_days(self):
         """Initialize values using query parameters"""
         user = factories.UserFactory.create()

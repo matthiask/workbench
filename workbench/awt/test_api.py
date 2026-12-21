@@ -375,7 +375,8 @@ class AbsenceCreateAPITest(TestCase):
         user = factories.UserFactory.create()
         self.client.force_login(user)
         response = self.client.post(
-            "/api/absences/?ignore_warnings=more-days-than-weekdays",
+            "/api/absences/?ignore_warnings=more-days-than-weekdays"
+            "&ignore_warnings=past-months-absences",
             {
                 "starts_on": "2026-01-05",
                 "ends_on": "2026-07-03",

@@ -12,6 +12,8 @@ from workbench.accounts.features import FEATURES
 from workbench.accounts.models import Team, User
 from workbench.awt.changes import (
     ABSENCE_WARNING,
+    PAST_MONTHS_ABSENCES,
+    in_completed_month,
     is_reported_move,
     personnel_administration,
 )
@@ -161,18 +163,36 @@ class AbsenceForm(ModelForm, WarningsForm):
                 if choice[0] != Absence.CORRECTION
             ]
 
-    def _changes_past_years(self, data):
-        """Whether the working time of a past year changes, before or after
-        (absences don't span the year end)"""
+    def _changed_days(self, data):
+        """The start days whose working time changes, before and after;
+        none when only the description changes"""
         days = [data["starts_on"]]
         if self.instance.pk:
             if all(
                 data.get(field) == getattr(self.instance, field)
                 for field in ["user", "starts_on", "ends_on", "days", "reason"]
             ):
-                return False
+                return []
             days.append(self.instance.starts_on)
-        return min(days).year < dt.date.today().year
+        return days
+
+    def _changes_past_years(self, data):
+        """Whether the working time of a past year changes, before or after
+        (absences don't span the year end)"""
+        days = self._changed_days(data)
+        return bool(days) and min(days).year < dt.date.today().year
+
+    def _changes_own_completed_months(self, data):
+        """Whether your own working time of a completed month changes;
+        changes of others are reported to personnel administration"""
+        own = data["user"] == self.request.user and (
+            not self.instance.pk or self.instance.user == self.request.user
+        )
+        return (
+            own
+            and Absence.CORRECTION not in {self.instance.reason, data.get("reason")}
+            and any(in_completed_month(day) for day in self._changed_days(data))
+        )
 
     def _reported_to_personnel_administration(self, data):
         """Whether ``changes_by_others_mails()`` will list this change"""
@@ -225,6 +245,9 @@ class AbsenceForm(ModelForm, WarningsForm):
                     ),
                     code="past-years-absences",
                 )
+
+            elif self._changes_own_completed_months(data):
+                self.add_warning(PAST_MONTHS_ABSENCES, code="past-months-absences")
 
             elif (starts_on - today).days > 366 and (
                 not self.instance.pk or "starts_on" in self.changed_data

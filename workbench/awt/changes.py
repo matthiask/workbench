@@ -19,7 +19,7 @@ from workbench.logbook.models import LoggedHours
 from workbench.projects.models import Service
 from workbench.tools.formats import days, hours, local_date_format
 from workbench.tools.mails import render_mail
-from workbench.tools.validation import monday
+from workbench.tools.validation import logbook_lock, monday
 
 
 #: Changes of an entry by the same person this close to each other are one
@@ -70,6 +70,19 @@ def reported_deletion(instance, owner, user):
     return owner != user and is_reported(instance) and bool(personnel_administration())
 
 
+PAST_MONTHS_ABSENCES = gettext_lazy(
+    "This changes the annual working time of a month which has been"
+    " completed already (e.g. after its balance warnings). Are you sure?"
+)
+
+
+def in_completed_month(day):
+    """Whether the day is in a month of this year whose working time has been
+    completed: before the month of the logbook lock (past years are handled
+    separately)"""
+    return day.year == dt.date.today().year and day < logbook_lock().replace(day=1)
+
+
 def deletion_warnings(instance, user):
     """The warnings ``(message, code)`` about deleting hours or an absence,
     like changing them"""
@@ -98,6 +111,14 @@ def deletion_warnings(instance, user):
         warnings.append(others)
     if day.year < dt.date.today().year:
         warnings.append(past_years)
+    elif (
+        isinstance(instance, Absence)
+        and owner == user
+        and instance.reason != Absence.CORRECTION
+        and in_completed_month(day)
+    ):
+        # Changes of others are reported to personnel administration
+        warnings.append((PAST_MONTHS_ABSENCES, "past-months-absences"))
     return warnings
 
 
