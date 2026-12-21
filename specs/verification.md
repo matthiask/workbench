@@ -557,7 +557,51 @@ internal projects; the work anniversaries mail when one recipient fails;
 milestones of closed projects can be moved; the capacity doesn't reduce
 absence days falling on holidays (documented).
 
+Round 51 (2026-12-21, money over time, reports, time and planning,
+contacts, the API and `wb`, mails and nightly tasks) fixed its verified
+bugs: deleting the last contact for outages didn't warn
+`last-outage-contact`, the annual working time warnings of January 1st
+linked to the new year, absences after the employment's end showed with
+0h in the planning (round 50), services holding invoiced entries
+reassigned from another service could change their rate, the logging
+report's API output a localized string instead of a key, recurring
+invoices nested in sites had no `periodicity`, internal mails reached
+addresses in To and Cc twice (now deduplicated in `render_mail()`), null
+in create bodies had no code `null`, and the rate test posted prefixed
+fields. Decided and done: people without any employment see their
+absences in the planning with their hours, the invoice form's "Invoiced
+so far" subtracts credits, the clean-up lists overdue projections of
+internal projects, open invoices keep their contact active and archiving
+their contact or customer warns, the planning import and the forms of
+planned and external work reach two years ahead.
+
+Untested risks of round 51: ready to close lists internal projects
+whatever their projections; key data summed over all months against
+`gross_margin_components()` for a project with down payments and logged
+costs in different months; "thereof beyond offers" mixes cutoff bases
+(sold includes later transfers); the open items chart with invoiced
+invoices without `due_on` (old data); the capacity's SQL and
+`absence_week_shares()` for weekend absences at an employment's start;
+`in_completed_month()` early in a month and in January; `wb` commands
+without test (`people remove-phone`, `offers context`, several reports,
+`servers list`, `tokens list`); `wb reports logging --csv` loses the
+count of days with short breaks.
+
 ## Decided
+
+### Round 51 (2026-12-21)
+
+- Hours have no `past-months-hours` warning: they're locked by week, only
+  late logging changes completed months (unlike absences).
+- API validation errors keep pydantic's `type` and English messages for
+  type errors; only null gets the code `null`.
+- People without any employment see their absences in the planning with
+  all their days (freelancers); with employments only days within them
+  count.
+- Credits lower what has been invoiced everywhere, also in the invoice
+  form's helper.
+- Overdue projections of internal projects count in the reminder and the
+  clean-up.
 
 ### Round 50 (2026-12-21)
 
