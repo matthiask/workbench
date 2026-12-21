@@ -1350,6 +1350,31 @@ class DealsTest(TestCase):
         )
         self.assertEqual(data["by_month"][0]["maintenance_without_deal"], "300.00")
 
+    def test_maintenance_without_deal_credited_in_full(self):
+        """A maintenance project whose invoice is credited in full is listed
+        with 0 and counted once, for its owner and in the total alike"""
+        project = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        for type, subtotal in [(Invoice.FIXED, 1000), (Invoice.CREDIT, -1000)]:
+            factories.InvoiceFactory.create(
+                project=project,
+                customer=project.customer,
+                status=Invoice.SENT,
+                type=type,
+                subtotal=subtotal,
+                liable_to_vat=False,
+            )
+
+        stats = accepted_deals([dt.date.today(), dt.date.today()])
+        self.assertEqual(
+            [(row["project"], row["sum"]) for row in stats["maintenance"]],
+            [(project, 0)],
+        )
+        self.assertEqual((stats["count"], stats["sum"]), (1, 0))
+        self.assertEqual(
+            [(row["user"], row["count"], row["sum"]) for row in stats["by_user"]],
+            [(project.owned_by, 1, 0)],
+        )
+
     def test_maintenance_with_declined_deals(self):
         """Declined deals don't cover maintenance, like accepted offers whose
         deals have all been declined"""
