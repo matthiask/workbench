@@ -48,7 +48,7 @@ from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import MODAL, html_mail, messages
+from workbench.tools.testing import MODAL, html_mail, loaded_form_data, messages
 from workbench.tools.validation import monday
 from workbench.tools.vcard import person_to_vcard
 
@@ -81,6 +81,27 @@ def person_to_dict(person, **kwargs):
 class ContactsTest(TestCase):
     def setUp(self):
         deactivate_all()
+
+    def test_changed_since_loaded(self):
+        """Saving a person or organization form opened before it has been
+        changed elsewhere (e.g. archived through the API) warns instead of
+        putting back the old values"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(person.primary_contact)
+        for obj in [person, person.organization]:
+            response = self.client.get(obj.urls["update"])
+            data = loaded_form_data(response)
+            type(obj).objects.filter(pk=obj.pk).update(is_archived=True)
+
+            response = self.client.post(obj.urls["update"], data)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                list(response.context["form"].warnings), ["changed-since-loaded"]
+            )
+            obj.refresh_from_db()
+            self.assertTrue(obj.is_archived)
 
     def test_search_details(self):
         """People are found by their organization, job title and details"""

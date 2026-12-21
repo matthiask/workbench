@@ -10,12 +10,28 @@ from workbench.contacts.merge import merge_people
 from workbench.hosting.models import Server, Site, SiteContact
 from workbench.invoices.models import RecurringInvoice
 from workbench.tools.forms import WarningsForm
-from workbench.tools.testing import MODAL
+from workbench.tools.testing import MODAL, loaded_form_data
 
 
 class SiteTest(TestCase):
     def setUp(self):
         self.enterContext(translation.override("en"))
+
+    def test_changed_since_loaded(self):
+        """Saving a site or server form opened before it has been changed
+        elsewhere warns instead of putting back the old values"""
+        site = factories.SiteFactory.create()
+        self.client.force_login(site.owned_by)
+        for obj in [site, site.server]:
+            response = self.client.get(obj.urls["update"])
+            data = loaded_form_data(response)
+            type(obj).objects.filter(pk=obj.pk).update(notes="Changed")
+
+            response = self.client.post(obj.urls["update"], data)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                list(response.context["form"].warnings), ["changed-since-loaded"]
+            )
 
     def test_problems(self):
         """Active sites need a running recurring invoice (or a reason why

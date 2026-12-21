@@ -90,6 +90,8 @@ class ServerSearchForm(Form):
 
 @add_prefix("modal")
 class ServerForm(ModelForm):
+    warn_if_changed_since_loaded = True
+
     class Meta:
         model = Server
         fields = ["title", "notes", "is_archived"]
@@ -120,6 +122,7 @@ class ServerForm(ModelForm):
 
 class SiteForm(ModelForm):
     user_fields = default_to_current_user = ("owned_by",)
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Site

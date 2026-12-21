@@ -387,6 +387,7 @@ class PersonSearchForm(Form):
 
 class OrganizationForm(ModelForm):
     user_fields = default_to_current_user = ("primary_contact",)
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Organization
@@ -895,6 +896,7 @@ def short_salutation_warning(salutation):
 
 class PersonForm(ModelForm):
     user_fields = default_to_current_user = ["primary_contact"]
+    warn_if_changed_since_loaded = True
 
     class Meta:
         model = Person

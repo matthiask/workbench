@@ -40,7 +40,8 @@ shows a warning, `wb` stops and prints the warning's code;
 `--ignore-warning CODE` accepts it after you've checked.
 
 `update` changes only the fields you give it. The web forms of projects,
-offers (with their services), invoices and deals save all of their fields
+offers (with their services), invoices, deals, people, organizations,
+sites and servers save all of their fields
 though: when one of them has been changed since the form has been opened,
 e.g. with `wb` or a project closed in the meantime, saving the form
 warns first, so it doesn't silently put back the old values.

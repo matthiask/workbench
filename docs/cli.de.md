@@ -41,8 +41,9 @@ eine Warnung zeigt, hält `wb` an und gibt den Code der Warnung aus;
 `--ignore-warning CODE` akzeptiert sie, nachdem du sie geprüft hast.
 
 `update` ändert nur die Felder, die du angibst. Die Formulare der
-Weboberfläche für Projekte, Offerten (mit ihren Leistungen), Rechnungen
-und Geschäfte speichern hingegen alle ihre Felder: Wurde etwas davon
+Weboberfläche für Projekte, Offerten (mit ihren Leistungen), Rechnungen,
+Geschäfte, Personen, Organisationen, Sites und Server speichern hingegen
+alle ihre Felder: Wurde etwas davon
 geändert, seit das Formular geöffnet wurde, z.B. mit `wb` oder ein
 inzwischen geschlossenes Projekt, warnt das Speichern zuerst,
 damit es nicht stillschweigend die alten Werte zurückschreibt.

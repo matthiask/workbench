@@ -1117,7 +1117,8 @@ CSRF now.
 - Services can be created on closed projects, logging stays possible for 14
   days after closing (known gap, see `AGENTS.md`).
 - Web forms of projects, offers (with their services and headings),
-  invoices and deals warn once when their object changed since they were
+  invoices, deals, people, organizations, sites and servers (round 50)
+  warn once when their object changed since they were
   opened (`changed-since-loaded`); saving again goes through. API PATCHes
   only change the fields they're given and don't warn. Recurring invoices
   and the invoice services form aren't covered.
