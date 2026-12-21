@@ -82,6 +82,16 @@ It changes only what the user told it, and never closes, declines or reopens
 deals on its own or invents values, probabilities, dates or reasons; values
 it derives from offers and invoices are proposals the user approves.
 
+## workbench-from-mail
+
+Files a mail as a note on a deal, project or invoice: a sales
+conversation, a customer's decision, a payment promise. It finds the deal,
+project or invoice by the sender, their organization and the subject and
+asks when several or none fit; for a lead without deal it proposes a new
+deal. The note summarizes the mail, says who wrote when and quotes where
+the wording matters. Notes hold text only, attachments are named but not
+attached. The owner reads the note in the daily notes digest.
+
 ## workbench-hosting
 
 Keeps the hosted sites current (requires the hosting feature): compares
