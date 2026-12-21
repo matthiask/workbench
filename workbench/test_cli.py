@@ -3820,6 +3820,9 @@ planned_work:
             status=Deal.DECLINED,
             closed_on=dt.date.today(),
         )
+        # The users filter selects the deals they contribute to (the owner
+        # always does)
+        deal.contributions.create(user=self.user)
         result = self.wb("deals", "stats", "--user", "ab")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Relaunch", result.output)
