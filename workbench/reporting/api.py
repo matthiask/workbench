@@ -685,7 +685,10 @@ class UserLogging(Schema):
     user: str
     logged_hours: ReportLoggedHours
     mean_logging_delay_hours: Hours
-    logging: str
+    logging: Literal["same_day", "next_day", "late"] = Field(
+        description="When hours are logged on average: same_day, next_day or late."
+    )
+    logging_label: str
     insufficient_breaks: InsufficientBreaks | None = Field(
         description="Null where breaks aren't nagged about."
     )
@@ -715,7 +718,8 @@ def logging_api(request, filters: Query[DateRangeFilter]):
                 "user": _user(row["user"]),
                 "logged_hours": row["logged_hours_stats"],
                 "mean_logging_delay_hours": row["mean_logging_delay"]["delay"],
-                "logging": str(row["mean_logging_delay"]["classification"][0]),
+                "logging": row["mean_logging_delay"]["classification"][3],
+                "logging_label": str(row["mean_logging_delay"]["classification"][0]),
                 "insufficient_breaks": {
                     "days": breaks["days"],
                     "of": breaks["of"],

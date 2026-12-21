@@ -9,14 +9,15 @@ from workbench.tools.reporting import query
 
 
 def classify_logging_delay(delay):
+    """``(label, badge class, explanation, key)``, the key is stable (API)"""
     explanation = _("Average logging time is %s after noon.") % hours(delay)
     if delay < 8:
-        return _("Same day"), "success", explanation
+        return _("Same day"), "success", explanation, "same_day"
     if delay < 30:
-        return _("Next day"), "light", explanation
+        return _("Next day"), "light", explanation, "next_day"
 
     explanation = _("Average logging delay is %s.") % days(delay / 24)
-    return _("Late"), "caveat", explanation
+    return _("Late"), "caveat", explanation, "late"
 
 
 def mean_logging_delay(date_range):

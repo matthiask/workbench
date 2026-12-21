@@ -171,7 +171,9 @@ class ReportsAPITest(TestCase):
         data = self.get("/api/reports/logging/")
         [user] = data["users"]
         self.assertEqual(user["logged_hours"]["sum"], "3.0")
-        self.assertIsInstance(user["logging"], str)
+        # A stable key and a localized label
+        self.assertIn(user["logging"], {"same_day", "next_day", "late"})
+        self.assertIsInstance(user["logging_label"], str)
 
         # A team without members means nobody, not everybody
         factories.TeamFactory.create(name="Empty")

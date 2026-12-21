@@ -118,6 +118,7 @@ COLUMNS = {
         "logged_hours.avg",
         "mean_logging_delay_hours",
         "logging",
+        "logging_label",
         "insufficient_breaks.days",
         "insufficient_breaks.of",
         "insufficient_breaks.warning",
@@ -903,7 +904,7 @@ def logging_report(period, since, until, as_csv, as_json):
             format_hours(row["logged_hours"]["sum"]),
             format_hours(row["logged_hours"]["avg"]),
             f"{format_number(row['mean_logging_delay_hours'], 0)}h",
-            row["logging"],
+            row["logging_label"],
             f"{len(breaks['days'])}/{breaks['of']} days",
             style="red" if breaks["warning"] else None,
         )
