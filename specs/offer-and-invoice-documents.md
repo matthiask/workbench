@@ -161,39 +161,20 @@ printed page and an envelope.
 
 ### Sections
 
-The original request: headings between services, optionally with some text.
+Done, though not as first proposed here (fields on the service): offers
+have headings (`OfferHeading`, a title and a description), which share
+the positions of the offer's services (`Offer.items()`,
+`save_positions()`, `reorder_services()`), can be sorted with the services
+in the form and are in the API and `wb`. The reportlab PDF keeps a heading
+together with the following service.
 
-Proposal: sections are attributes of services, not separate objects.
+The new documents add a subtotal per section when an offer has at least
+two headings: the services after a heading up to the next one, optional
+services left out (they have their own total). Services before the first
+heading get no subtotal; they're usually an introduction.
 
-```python
-class Service(ServiceBase):  # projects.Service
-    section_title = models.CharField(_("section title"), max_length=200, blank=True)
-    section_description = models.TextField(_("section description"), blank=True)
-```
-
-A service with a section title starts a new section; all following services
-(by position) belong to it until the next one. The offer PDF renders the
-heading and text before the service, and a subtotal per section if there's
-more than one section (optional, see open questions).
-
-Why on the service and not a separate `OfferSection` model:
-
-- Services are ordered by `position` already, reordering them keeps the
-  heading with the service it introduces. A separate model would need its own
-  position in the same sequence.
-- Totals, the API, copying offers, creating invoices from offers: all of
-  these work on services and keep working unchanged.
-- Old offers have empty fields and render exactly as before.
-
-The downside: a section can't exist without a service, and moving the first
-service of a section moves the heading along. Acceptable.
-
-The project detail page (services grouped by offer) shows the sections too,
-so the structure is visible where offers are edited, not only in the PDF.
-
-Invoices created from offers (`create_services_from_offer`) could copy the
-sections to `invoices.Service`. Not needed at first; invoices are usually
-shorter and structured by period, not by topic.
+Invoices have no headings; they're usually shorter and structured by
+period, not by topic.
 
 ### Rich text
 
@@ -236,8 +217,8 @@ below.
 | Field | Headings | Notes |
 |---|---|---|
 | `Offer.description` | yes | intro text, may have its own structure |
-| `projects.Service.section_description` | yes | see sections above |
-| `projects.Service.description` | — | headings would compete with sections |
+| `OfferHeading.description` | yes | see sections above |
+| `projects.Service.description` | — | headings would compete with the offer's headings |
 | `Invoice.description` | yes | |
 | `invoices.Service.description` | — | copied from project services |
 | `RecurringInvoice.description` | yes | copied to the invoices it creates |
@@ -264,7 +245,7 @@ instead of "CommonMark minus something":
   level (`#` becomes `<h2>`), the document title is the only `<h1>`. In
   the preset without headings, a line starting with `#` stays text.
 
-Titles (`title`, `section_title`) stay plain text. So do logbook
+Titles (also of headings) stay plain text. So do logbook
 descriptions, deals etc. Notes use the same Markdown, with the notes'
 own configuration.
 
@@ -314,46 +295,59 @@ text. Nothing is stripped or converted. Syntax a field doesn't support
 
 The `workbench-offer` skill lists what's supported: lists, bold, italic,
 links everywhere, headings (`#`, `##`) only in the offer, invoice and
-section descriptions.
+heading descriptions.
 
 This is not a breaking change of the API: plain text is valid Markdown.
 Older CLI versions keep working.
 
 ### API and CLI
 
-- `workbench/offers/api.py`: descriptions as Markdown (above); accept
-  `section_title` and `section_description` per service when creating and
-  replacing offers; return them in the offer detail. Same for the invoices
-  API where it exposes descriptions.
-- `wb offers show` prints sections and the descriptions as they are (the
-  Markdown source reads fine in a terminal); `wb offers create` takes them
-  from the JSON input. Bump the CLI version.
-- `workbench-offer` skill: explain when to use sections (a few groups of
-  related services, not one section per service), and which Markdown is
-  supported (lists, bold, italic, links; headings only in the offer and
-  section descriptions).
+- Headings are in the offers API and `wb` already. Descriptions stay
+  text in the API (Markdown, above); `wb offers show` prints them as they
+  are (the Markdown source reads fine in a terminal).
+- `workbench-offer` skill: which Markdown is supported (lists, bold,
+  italic, links; headings only in the offer and heading descriptions).
 
 ## 5. Layout
 
-Not specified in detail here, that's a design task. Starting points:
+One layout for all installations, with a stationery layer per
+installation (`documents/<namespace>/base.html`, extending
+`documents/base.html`); installations without one get the neutral base:
+company name instead of a logo, the address in the footer.
 
-- Logo top left on every page (request from 2025), as SVG.
-- Section headings at about H2 size, clearly separated.
+Calm: no filled table cells or coloured rows, lines and whitespace
+structure the documents. Hours, not days.
+
+- Page margins and the address window as today (address 20 mm from the
+  left, 55 to 95 mm from the top), unless the stationery says otherwise.
+- Section headings clearly separated, a subtotal per section (above).
 - Service rows: title, description, amount aligned right; details (hours ×
-  rate, fixed costs) as a secondary line, as today with
-  `show_service_details`.
-- Optional services visibly different (as today: italic amount, "(optional)"),
-  and their total separately.
-- Totals block: subtotal, discount, down payments, VAT, total. Keep it
+  rate, fixed costs) as a secondary line with `show_service_details`.
+- Optional services visibly different (italic amount, "(optional)"), and
+  their total separately.
+- Totals block: subtotal, discount, down payments, VAT, total. Kept
   together on one page.
 - Terms and the signature block (agreement) on the last page, kept together.
-- Watermark ("In Vorbereitung", "Abgelehnt") as a rotated element on every
-  page via a fixed-position element or `@page` background.
+- Watermark ("In Vorbereitung", "Abgelehnt") on every page.
+- Page numbers "Seite 2 von 3".
+- No title page or table of contents.
 - Same base layout for offers, invoices, credits, down payment invoices and
   the dunning letter, so they look like a family.
 
-Before switching, render a sample of real recent offers and invoices with
-both renderers side by side and review them.
+### Feinheit
+
+From the stationery (letter and concept templates in Word):
+
+- DM Sans (Google Fonts, OFL), 10 pt body text, text colour #1e1e1e.
+  Also used for the internal reportlab PDFs (`FONTS`).
+- First page: the wordmark top left (11.5 mm from the left, 11 mm from the
+  top, 36 mm wide), the address block in the footer, right aligned:
+  company, both offices, website and email.
+- Later pages: a blue triangle (#009fe4) at the right edge, no address.
+- Text 25 mm from the left. The address follows the text, which still
+  fits the window of C5/C6 envelopes; check with a printed page.
+- No contact person's phone number in the footer (people who need it have
+  it).
 
 ## 6. Plan
 
@@ -363,31 +357,28 @@ separately.
 
 1. **WeasyPrint renderer** for offers, invoices (QR bill, credits, down
    payments), the dunning letter and the project offers PDF. System
-   dependencies in the container, templates, CSS, fonts, logo. Developed
-   behind `?renderer=weasyprint` to compare against reportlab, with plain
-   text descriptions rendered through `linebreaks` in the meantime.
+   dependencies in the container and CI, templates, CSS, fonts, logo.
+   Developed behind `?renderer=weasyprint` on the PDF views to compare
+   against reportlab, with plain text descriptions rendered through
+   `linebreaks` in the meantime. On macOS, `manage.py` restarts itself
+   with Homebrew's library path (uv drops `DYLD_*` variables).
 2. **Markdown**: the two presets, rendering in the document templates and
    on the web pages, the hint and a preview in the forms, the skill update. The
    script listing old texts which render differently, its review, and the
    data migration escaping the texts whose meaning would change.
-   From then on WeasyPrint is the only renderer for offers and invoices; remove
-   `process_offer()`, `process_invoice()` and friends from `pdf.py`. Keep
-   `PDFDocument` for the internal reports (or move those too, later).
-3. **Sections** on services: model, form, project detail page, offer
-   template, API, CLI, skill.
-4. Maybe: a preview of the whole document on the offer page while editing,
-   PDF/A, storing sent documents (section 2).
+   From then on WeasyPrint is the only renderer for offers and invoices
+   (also the invoice mails, the reminders, the bookkeeping export and the
+   API); remove `process_offer()`, `process_invoice()` and friends from
+   `pdf.py`. Keep `PDFDocument` for the internal reports (or move those
+   too, later).
+3. Maybe: a preview of the whole document on the offer page while editing,
+   PDF/A, storing sent documents (section 2), the logo as SVG.
 
 ## 7. Open questions
 
-- Subtotals per section: always, never, or a checkbox on the offer?
 - Unsupported Markdown (e.g. a heading in a service description): render it
   as text (the default), or warn in the form and the API? A warning teaches
   LLMs the rule through the response; rejecting would be too strict for
   old texts.
-- With headings allowed in the offer description, are sections still needed
-  as fields, or could the offer description and service descriptions carry
-  all the structure? Sections are the only way to put text *between*
-  services, so probably yes.
 - Terms and payment texts: keep them as settings, or move them into
   per-namespace templates now that documents are HTML?
