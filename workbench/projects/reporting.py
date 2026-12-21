@@ -1,5 +1,6 @@
 import datetime as dt
 from collections import defaultdict
+from decimal import Decimal
 from itertools import starmap
 from types import SimpleNamespace
 
@@ -232,14 +233,15 @@ def hours_per_type_distribution(year):
 
     table = [
         [
-            "Fachbereich",
+            _("Specialist field"),
             external_type.name,
             *(type.name for type in internal_types),
-            "Total",
+            _("Total"),
         ]
     ]
 
-    overall = sum(fte_per_field.values()) / 100
+    # Without employments in the year everything is 0, avoid dividing by 0
+    overall = sum(fte_per_field.values(), Z2) / 100 or Decimal(1)
 
     internal_total_per_type = defaultdict(lambda: Z2)
     for field, types in sorted(fte_per_field_and_type.items()):
@@ -248,7 +250,7 @@ def hours_per_type_distribution(year):
 
         internal = [types[type] for type in internal_types]
         table.append([
-            field.name if field else "??",
+            field.name if field else _("<unknown>"),
             ((fte_per_field[field] - sum(internal)) / overall).quantize(Z2),
             *((number / overall).quantize(Z2) for number in internal),
             (fte_per_field[field] / overall).quantize(Z2),
@@ -258,7 +260,7 @@ def hours_per_type_distribution(year):
             internal_total_per_type[type] += total
 
     table.append([
-        "Gesamtes Team",
+        _("Whole team"),
         (
             (sum(fte_per_field.values()) - sum(internal_total_per_type.values()))
             / overall

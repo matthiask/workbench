@@ -5,14 +5,20 @@ from decimal import Decimal
 
 from django.test import TestCase
 from django.utils import timezone
+from django.utils.translation import override
 from openpyxl import load_workbook
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.models import SpecialistField
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
-from workbench.projects.models import Project
-from workbench.projects.reporting import hours_per_customer
+from workbench.projects.models import InternalType, InternalTypeUser, Project
+from workbench.projects.reporting import (
+    hours_per_customer,
+    hours_per_type,
+    hours_per_type_distribution,
+)
 from workbench.reporting import green_hours, project_budget_statistics
 from workbench.reporting.models import Accruals
 from workbench.tools.formats import Z1, Z2
@@ -901,3 +907,122 @@ class StatisticsTest(TestCase):
         invoice.save()
         self.assertEqual(third_party_costs(in_days(-10)), 400)
         self.assertEqual(third_party_costs(None), 0)
+
+    def test_hours_per_type_target_values(self):
+        """Target values of internal types are the user's own percentage,
+        else the type's default, 0 if not assigned; external is the rest"""
+        admin = InternalType.objects.create(name="Admin", percentage=20)
+        sales = InternalType.objects.create(name="Sales", percentage=10)
+        user = factories.UserFactory.create()
+        InternalTypeUser.objects.create(user=user, internal_type=admin)
+        InternalTypeUser.objects.create(user=user, internal_type=sales, _percentage=5)
+        other = factories.UserFactory.create()
+        factories.LoggedHoursFactory.create(rendered_by=user, hours=3)
+        factories.LoggedHoursFactory.create(
+            rendered_by=user,
+            hours=1,
+            service=factories.ServiceFactory.create(
+                project=factories.ProjectFactory.create(
+                    type=Project.INTERNAL, internal_type=admin
+                )
+            ),
+        )
+        factories.LoggedHoursFactory.create(rendered_by=other, hours=2)
+
+        stats = hours_per_type((in_days(-1), in_days(1)))
+        rows = {
+            row["user"]: [(t["expected"], t["reached"]) for t in row["hours_per_type"]]
+            for row in stats["users"]
+        }
+        self.assertEqual(rows[user], [(75, 75), (20, 25), (5, 0)])
+        self.assertEqual(rows[other], [(100, 100), (0, 0), (0, 0)])
+        self.assertEqual(stats["total"], {"internal": 1, "external": 5, "total": 6})
+
+    def test_hours_per_type_distribution(self):
+        """The internal types' share of the team's FTE per specialist field,
+        in percent of the whole team; people without field are "<unknown>" """
+        admin = InternalType.objects.create(name="Admin", percentage=20)
+        field = SpecialistField.objects.create(name="Development")
+        user = factories.UserFactory.create(specialist_field=field)
+        InternalTypeUser.objects.create(user=user, internal_type=admin)
+        factories.EmploymentFactory.create(user=user, date_from=dt.date(2020, 1, 1))
+        factories.EmploymentFactory.create(
+            user=factories.UserFactory.create(),
+            date_from=dt.date(2020, 1, 1),
+            percentage=50,
+        )
+        with override("en"):
+            header, *rows = hours_per_type_distribution(2026)
+        self.assertEqual(header[1:3], ["External", "Admin"])
+        self.assertEqual(
+            rows,
+            [
+                ["Development", Decimal("53.33"), Decimal("13.33"), Decimal("66.67")],
+                ["<unknown>", Decimal("33.33"), Decimal("0.00"), Decimal("33.33")],
+                [rows[-1][0], Decimal("86.67"), Decimal("13.33"), Decimal("100.00")],
+            ],
+        )
+
+    def test_hours_per_type_distribution_labels(self):
+        """The labels of the distribution are in the language of the
+        report, not partly German"""
+        factories.EmploymentFactory.create(date_from=dt.date(2020, 1, 1))
+        with override("en"):
+            table = hours_per_type_distribution(2026)
+        self.assertNotIn("Fachbereich", table[0])
+        self.assertNotIn("Gesamtes Team", table[-1])
+
+    def test_hours_per_type_distribution_without_employments(self):
+        """A year without employments gives an empty table, no crash"""
+        table = hours_per_type_distribution(2026)
+        self.assertEqual(len(table), 2)
+
+    def test_budget_chart_per_month(self):
+        """Projects longer than half a year are charted per month, from the
+        first entry until today, cumulatively"""
+        from workbench.projects.charts import budget_chart
+
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(
+            project=project,
+            status=factories.Offer.ACCEPTED,
+            closed_on=dt.date(2026, 1, 15),
+        )
+        service = factories.ServiceFactory.create(
+            project=project, offer=offer, effort_rate=100, effort_hours=10
+        )
+        offer.save()
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_on=dt.date(2026, 1, 20), hours=2
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, rendered_on=dt.date(2026, 4, 30), hours=3
+        )
+        factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            status=factories.Invoice.SENT,
+            invoiced_on=dt.date(2026, 3, 1),
+            subtotal=500,
+        )
+
+        with override("en"):
+            chart = budget_chart(project, today=dt.date(2026, 8, 15))
+        self.assertEqual(
+            [column["title"] for column in chart["columns"]],
+            [
+                f"{month}\nlogbook: {logbook}\ninvoiced: {invoiced}"
+                "\naccepted offers: 1’000.00"
+                for month, logbook, invoiced in [
+                    ("Jan 26", "200.00", "0.00"),
+                    ("Feb 26", "200.00", "0.00"),
+                    ("Mar 26", "200.00", "500.00"),
+                    ("Apr 26", "500.00", "500.00"),
+                    ("May 26", "500.00", "500.00"),
+                    ("Jun 26", "500.00", "500.00"),
+                    ("Jul 26", "500.00", "500.00"),
+                    ("Aug 26", "500.00", "500.00"),
+                ]
+            ],
+        )

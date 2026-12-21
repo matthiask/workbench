@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 21:58+0100\n"
+"POT-Creation-Date: 2026-12-21 07:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1136,7 +1136,8 @@ msgid "vacation days credit"
 msgstr "Guthaben an Ferientagen"
 
 #: workbench/awt/pdf.py workbench/invoices/models.py
-#: workbench/reporting/squeeze.py workbench/templates/awt/_year_details.html
+#: workbench/projects/reporting.py workbench/reporting/squeeze.py
+#: workbench/templates/awt/_year_details.html
 #: workbench/templates/logbook/loggedcost_list.html
 #: workbench/templates/logbook/loggedhours_list.html
 #: workbench/templates/projects/project_statistics.html
@@ -5861,6 +5862,19 @@ msgstr "Budget auf dasselbe Projekt zu verschieben bewirkt nichts."
 msgid "Hours per type go back to %(date)s: users who left are anonymized %(years)s years later, their internal types are gone."
 msgstr "Stunden pro Typ reichen bis %(date)s zurück: Mitarbeiter:innen, die gegangen sind, werden %(years)s Jahre später anonymisiert, ihre internen Typen sind dann gelöscht."
 
+#: workbench/projects/reporting.py workbench/templates/reporting/squeeze.html
+msgid "Specialist field"
+msgstr "Fachbereich"
+
+#: workbench/projects/reporting.py workbench/reporting/squeeze.py
+#: workbench/templates/reporting/squeeze.html
+msgid "<unknown>"
+msgstr "<unbekannt>"
+
+#: workbench/projects/reporting.py
+msgid "Whole team"
+msgstr "Gesamtes Team"
+
 #: workbench/projects/urls.py
 #, python-format
 msgid "Close %(instance)s"
@@ -5984,10 +5998,6 @@ msgstr "Einfrierdaten"
 #, python-format
 msgid "Squeeze goes back to %(date)s: users who left are anonymized %(years)s years later, their absences and internal types are gone."
 msgstr "Squeeze reicht bis %(date)s zurück: Mitarbeiter:innen, die gegangen sind, werden %(years)s Jahre später anonymisiert, ihre Abwesenheiten und internen Typen sind dann gelöscht."
-
-#: workbench/reporting/squeeze.py workbench/templates/reporting/squeeze.html
-msgid "<unknown>"
-msgstr "<unbekannt>"
 
 #: workbench/reporting/squeeze.py
 msgid "offered (only open projects)"
@@ -8522,10 +8532,6 @@ msgstr "Aufschlüsselung nach Person"
 #: workbench/templates/reporting/squeeze.html
 msgid "Users"
 msgstr "Mitarbeiter:innen"
-
-#: workbench/templates/reporting/squeeze.html
-msgid "Specialist field"
-msgstr "Fachbereich"
 
 #: workbench/templates/reporting/squeeze.html
 #, python-format
