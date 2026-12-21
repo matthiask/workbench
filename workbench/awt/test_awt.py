@@ -2040,6 +2040,26 @@ class AbsenceChangesByOthersTest(TestCase):
         self.assertIn("vacation → sickness", message.body)
         self.assertNotIn("is vacation", message.body)
 
+    def test_changes_by_others_mail_to_everyone(self):
+        """Each recipient gets the mail in their language, the changes don't
+        depend on the recipient (nothing to send for one is nothing for all)"""
+        german = factories.UserFactory.create(
+            _features=[FEATURES.PERSONNEL_ADMINISTRATION], language="de"
+        )
+        english = factories.UserFactory.create(
+            _features=[FEATURES.PERSONNEL_ADMINISTRATION], language="en"
+        )
+        set_user_name(factories.UserFactory.create())
+        factories.AbsenceFactory.create(
+            user=factories.UserFactory.create(), starts_on=dt.date(2026, 3, 2)
+        )
+
+        changes_by_others_mails(today=in_days(7 - dt.date.today().weekday()))
+        self.assertEqual(
+            sorted(message.to for message in mail.outbox),
+            sorted([[german.email], [english.email]]),
+        )
+
     def test_changes_by_others_failing_mail(self):
         """A failing mail doesn't keep the others from being sent"""
         for _i in range(2):
