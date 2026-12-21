@@ -14,6 +14,7 @@ import {
   parseTimeInput,
   position,
   prettyDuration,
+  runningTitle,
 } from "./utils.js"
 
 test("dates and times are local, also after midnight", () => {
@@ -183,4 +184,18 @@ test("comboboxEntries finds all words in the group and the option", () => {
     comboboxEntries([{ label: "2026-0001 Beispiel AG", value: 1 }], "beisp"),
     [{ option: { label: "2026-0001 Beispiel AG", value: 1 } }],
   )
+})
+
+test("the page title shows the running activity and its time", () => {
+  const project = { label: "2026-0001-03 Beispiel AG: Website", value: 3 }
+  assert.equal(
+    runningTitle({ title: "Support", project, seconds: 3725 }, "Timer"),
+    "1:02:05 Support – Timer",
+  )
+  // The project without its code, like the activity's title
+  assert.equal(
+    runningTitle({ title: "", project, seconds: 59 }, "Timer"),
+    "0:59 Beispiel AG: Website – Timer",
+  )
+  assert.equal(runningTitle({ seconds: 60 }, "Timer"), "1:00 – Timer")
 })

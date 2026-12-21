@@ -167,7 +167,8 @@ the recommended way to keep track of your work.
 
 Its activities stay where you put them. On a smaller screen the page
 scrolls, and the − and + buttons below "+ Break" make the activities
-smaller or larger in this browser.
+smaller or larger in this browser. While an activity runs, the browser
+tab shows it with its time.
 
 To move several activities at once, drag a rectangle over them on an empty
 spot (or Shift-click their titles) and drag one of them. A click on an

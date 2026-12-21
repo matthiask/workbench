@@ -338,3 +338,12 @@ export function comboboxEntries(options, term, { empty = null } = {}) {
   }
   return entries
 }
+
+// The browser tab shows the running activity and its time, the project
+// without its code like the activity's title
+export function runningTitle(activity, pageTitle) {
+  const name =
+    activity.title || activity.project?.label.replace(/^[-0-9\s]+/, "") || ""
+  const running = [prettyDuration(activity.seconds), name].filter(Boolean)
+  return `${running.join(" ")} – ${pageTitle}`
+}

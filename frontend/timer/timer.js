@@ -11,11 +11,13 @@ import {
   arrange,
   position,
   prettyDuration,
+  runningTitle,
   startAutoScroll,
   timestamp,
 } from "./utils.js"
 
 const hours = JSON.parse(document.getElementById("user-hours").textContent)
+const pageTitle = document.title
 
 // Empty space where dragging draws a rectangle to select activities
 const isEmptySpace = (el, area) =>
@@ -200,6 +202,13 @@ export const Timer = connect(({ activities, current, zoom }) => ({
       isActive: true,
     }
   })
+
+  // The running activity in the browser tab, the page's title otherwise
+  const running = activities.find((activity) => activity.isActive)
+  useEffect(() => {
+    document.title = running ? runningTitle(running, pageTitle) : pageTitle
+  })
+  useEffect(() => () => (document.title = pageTitle), [])
 
   const totalSeconds = Math.ceil(
     activities
