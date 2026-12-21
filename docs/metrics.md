@@ -974,7 +974,7 @@ Code: `workbench/management/commands/workload.py`.
 
 ### Accepted deals
 
-Web: `/report/accepted-deals/` (`report_accepted_deals`), feature DEALS; per-user modal `accepted-deals/deals/?user=ID`. API: `GET /api/deals/stats/` → `accepted` (DEALS; `users` filter = deal owners). `workbench/deals/reporting.py:accepted_deals`, `workbench/deals/api.py:deal_stats`
+Web: `/report/accepted-deals/` (`report_accepted_deals`), feature DEALS; per-user modal `accepted-deals/deals/?user=ID`. API: `GET /api/deals/stats/` → `accepted` (DEALS; the `users` filter selects the deals they contribute to and counts the users' shares, in `by_user`, the totals and by value type and month, like the web interface filters deals by contributor; accepted offers and maintenance without deal by their owner, declined deals by contributor). `workbench/deals/reporting.py:accepted_deals`, `workbench/deals/api.py:deal_stats`
 Answers: what value of deals was won in the period, per value type, month and person, vs. targets.
 
 Deals: status ACCEPTED, `closed_on` in [Date from, Date until] (default this week Mon–Sun). `Deal.value` = Σ of its `Value.value` rows (recomputed on save unless `skip_value_calculation`). Changing a deal between accepted and declined dates it today unless another date is entered, so that past months don't change; declining an accepted deal warns (`deal-accepted`) like reopening it.

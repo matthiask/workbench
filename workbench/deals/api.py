@@ -365,14 +365,15 @@ class DealHistory(Schema):
 def deal_stats(request, filters: Query[DealStatsFilter]):
     """Deals accepted and declined in the period (this week by default), with
     accepted deals per user (split by contributions), month and value type,
-    compared to the value types' weekly targets. Users filter the deals'
-    owners. Ages are the days between creating and closing deals."""
+    compared to the value types' weekly targets. Users filter the deals they
+    contribute to and count their shares (offers and maintenance without deal
+    by their owner). Ages are the days between creating and closing deals."""
     period = date_range(filters, default=_this_week())
     users = filter_users(filters)
     accepted = accepted_deals(period, users=users)
     declined = declined_deals(period).select_related("closing_type")
     if users is not None:
-        declined = declined.filter(owned_by__in=users)
+        declined = declined.filter(contributions__user__in=users).distinct()
 
     by_closing_type = {}
     for deal in declined:

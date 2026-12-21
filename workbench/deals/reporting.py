@@ -1,5 +1,6 @@
 import datetime as dt
 from collections import defaultdict
+from decimal import Decimal
 
 from django.db.models import Prefetch
 from django.utils import timezone
@@ -79,7 +80,11 @@ def accepted_deals(date_range, *, users=None):
     offers = offers_beyond_deals(date_range)
 
     if users is not None:
-        queryset = queryset.filter(owned_by__in=users)
+        # The users' contributions, also to deals of others (like the web
+        # interface filters deals); offers and maintenance by their owner
+        queryset = queryset.filter(
+            pk__in=Contribution.objects.filter(user__in=users).values("deal")
+        )
         offers = [offer for offer in offers if offer.owned_by in users]
 
     maintenance_by_user, maintenance_by_month, maintenance_by_project = (
@@ -93,16 +98,28 @@ def accepted_deals(date_range, *, users=None):
 
     valuetypes = set()
 
+    deals_sum = Z2
     for deal in queryset:
         contributions = deal.contributions.all()
         weight = sum((c.weight for c in contributions), 0)
+        # The share of the users when filtered, else the whole deal (also
+        # without contributors)
+        share = 1
+        if users is not None:
+            contributions = [c for c in contributions if c.user in users]
+            share = (
+                Decimal(sum((c.weight for c in contributions), 0)) / weight
+                if weight
+                else 0
+            )
         for c in contributions:
             by_user[c.user][deal] = deal.value * c.weight / weight if weight else Z2
 
         month = deal.closed_on.replace(day=1)
         for value in deal.values.all():
-            by_month_and_valuetype[month][value.type] += value.value
+            by_month_and_valuetype[month][value.type] += value.value * share
             valuetypes.add(value.type)
+        deals_sum += deal.value * share
 
     # Third party costs aren't won business, deals don't contain them either
     for offer in offers:
@@ -177,7 +194,7 @@ def accepted_deals(date_range, *, users=None):
         ),
         "maintenance_sum": sum(maintenance_by_month.values(), Z2),
         # Deals may have several or no contributors
-        "sum": sum((deal.value for deal in queryset), Z2)
+        "sum": deals_sum
         + sum(offers_by_month.values(), Z2)
         + sum(maintenance_by_month.values(), Z2),
         "count": len(queryset) + len(offers) + len(maintenance_by_project),

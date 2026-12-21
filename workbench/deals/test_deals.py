@@ -48,6 +48,29 @@ class DealsTest(TestCase):
         self.assertEqual(initial("contact=x"), (None, None))
         self.assertEqual(initial("customer=x"), (None, None))
 
+    def test_accepted_deals_of_users(self):
+        """The users filter counts the users' contributions, also to deals of
+        others, not the deals they own"""
+        a, b = factories.UserFactory.create(), factories.UserFactory.create()
+        type = factories.ValueTypeFactory.create()
+        for owner, value, weights in [(a, 1000, {a: 50, b: 50}), (b, 1000, {a: 100})]:
+            deal = factories.DealFactory.create(owned_by=owner)
+            deal.values.create(type=type, value=value)
+            for user, weight in weights.items():
+                deal.contributions.create(user=user, weight=weight)
+            deal.status = Deal.ACCEPTED
+            deal.closed_on = dt.date.today()
+            deal.save()
+
+        stats = accepted_deals([dt.date.today(), dt.date.today()], users=[a])
+        self.assertEqual(
+            [(row["user"], row["sum"]) for row in stats["by_user"]],
+            [(a, Decimal(1500))],
+        )
+        self.assertEqual(stats["sum"], Decimal(1500))
+        self.assertEqual(stats["by_valuetype"][0]["sum"], Decimal(1500))
+        self.assertEqual(stats["count"], 2)
+
     def test_project_counted_on_own(self):
         """Linking a project whose accepted offers or invoiced maintenance
         count on their own in the accepted deals report warns: they count
