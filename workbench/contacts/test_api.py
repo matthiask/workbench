@@ -80,6 +80,30 @@ class ContactsAPITest(TestCase):
                     ["body", "data", "primary_contact"],
                 )
 
+        # Text and choices too, with the code null like when changing
+        for url, data in [
+            ("organizations/", {"name": "Beispiel AG", "notes": None}),
+            ("organizations/", {"name": None}),
+            ("groups/", {"title": None}),
+            (
+                "people/",
+                {
+                    "given_name": "Hans",
+                    "family_name": "Muster",
+                    "salutation": "Lieber Hans",
+                    "job_title": None,
+                },
+            ),
+        ]:
+            with self.subTest(url=url, data=data):
+                response = self.client.post(
+                    f"/api/contacts/{url}", data, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                [error] = response.json()["detail"]
+                self.assertEqual(error["code"], "null", error)
+                self.assertEqual(error["msg"], "This field cannot be null.")
+
     def test_search(self):
         """Organizations and people can be searched"""
         organization = factories.OrganizationFactory.create(name="Beispiel")

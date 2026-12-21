@@ -164,6 +164,22 @@ def http_error(request, exc):
     return _error(request, str(exc), exc.status_code)
 
 
+@api.exception_handler(ValidationError)
+def validation_error(request, exc):
+    """Null refused by ``InputSchema`` carries the code null, like null
+    refused when changing (``null_errors()``)"""
+    return api.create_response(
+        request,
+        {
+            "detail": [
+                error | {"code": "null"} if error.get("type") == "null" else error
+                for error in exc.errors
+            ]
+        },
+        status=422,
+    )
+
+
 @api.exception_handler(Http404)
 def not_found(request, exc):
     return _error(request, gettext("Not found."), 404)

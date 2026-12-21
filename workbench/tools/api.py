@@ -2,7 +2,7 @@ import copy
 import datetime as dt
 import re
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Annotated, get_args
+from typing import Annotated, Any, get_args
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import models, transaction
@@ -566,20 +566,22 @@ ProjectID = Annotated[int | None, Field(description="ID of the project.")]
 class InputSchema(Schema):
     """Request bodies reject unknown fields: data under a wrong key (often
     from LLMs) would be lost silently. Yes/no fields reject null, which is
-    neither (it would empty the field, i.e. mean no); null for text is
-    refused by ``null_errors()``"""
+    neither (it would empty the field, i.e. mean no), and so do fields not
+    accepting null at all (text and choices when creating); null for text
+    of changes is refused by ``null_errors()``"""
 
     model_config = ConfigDict(extra="forbid")
 
     @field_validator("*", mode="before")
     @classmethod
-    def _no_null_booleans(cls, value, info):
-        # Unanswered questions are null
-        if (
-            value is None
-            and info.field_name not in SOMETIMES_ASKED
-            and set(get_args(cls.model_fields[info.field_name].annotation))
-            == {bool, type(None)}
+    def _no_null(cls, value, info):
+        if value is not None or info.field_name in SOMETIMES_ASKED:
+            # Unanswered questions are null
+            return value
+        annotation = cls.model_fields[info.field_name].annotation
+        args = set(get_args(annotation))
+        if args == {bool, type(None)} or not (
+            annotation in {Any, type(None)} or type(None) in args
         ):
             raise PydanticCustomError("null", _("This field cannot be null."))
         return value
