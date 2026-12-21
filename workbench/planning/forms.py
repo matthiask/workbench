@@ -22,7 +22,7 @@ from workbench.planning.models import (
     weeks_too_far_ahead,
 )
 from workbench.projects.models import Project
-from workbench.tools.formats import local_date_format
+from workbench.tools.formats import calendar_week, local_date_format
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
 from workbench.tools.validation import monday
 
@@ -289,11 +289,7 @@ class PlannedWorkForm(ModelForm):
             choices=[
                 (
                     day,
-                    "KW{} ({} - {})".format(
-                        local_date_format(day, fmt="W"),
-                        local_date_format(day),
-                        local_date_format(day + dt.timedelta(days=6)),
-                    ),
+                    f"{calendar_week(day)} ({local_date_format(day)} - {local_date_format(day + dt.timedelta(days=6))})",
                 )
                 for day in islice(
                     recurring(date_from, "weekly"),
@@ -501,11 +497,7 @@ class ExternalWorkForm(ModelForm):
             choices=[
                 (
                     day,
-                    "KW{} ({} - {})".format(
-                        local_date_format(day, fmt="W"),
-                        local_date_format(day),
-                        local_date_format(day + dt.timedelta(days=6)),
-                    ),
+                    f"{calendar_week(day)} ({local_date_format(day)} - {local_date_format(day + dt.timedelta(days=6))})",
                 )
                 for day in islice(
                     recurring(date_from, "weekly"),

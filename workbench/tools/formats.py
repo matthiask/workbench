@@ -81,3 +81,8 @@ def hours_and_minutes(seconds):
         ngettext("%s minute", "%s minutes", minutes) % minutes,
     ]
     return " ".join(filter(None, parts))
+
+
+def calendar_week(day):
+    """The calendar week of the day, e.g. "CW12" (German "KW12")"""
+    return _("CW%(week)s") % {"week": day.isocalendar()[1]}

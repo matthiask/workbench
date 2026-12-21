@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:22+0100\n"
+"POT-Creation-Date: 2026-12-21 07:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -85,6 +85,17 @@ msgstr "Pause"
 msgid "Close"
 msgstr "Schliessen"
 
+#: conf/strings.js frontend/absences/absences.js frontend/planning/drag.js
+#: frontend/weeks.js
+#, javascript-format
+msgid "CW %s"
+msgstr "KW %s"
+
+#: conf/strings.js frontend/planning/drag.js
+#, javascript-format
+msgid "CW %s–%s"
+msgstr "KW %s–%s"
+
 #: conf/strings.js frontend/absences/absences.js
 msgid "Days"
 msgstr "Tage"
@@ -118,16 +129,6 @@ msgstr "Warnungen ignorieren"
 #: conf/strings.js frontend/planning/index.js
 msgid "is provisional"
 msgstr "ist provisorisch"
-
-#: conf/strings.js frontend/planning/drag.js frontend/weeks.js
-#, javascript-format
-msgid "KW %s"
-msgstr "KW %s"
-
-#: conf/strings.js frontend/planning/drag.js
-#, javascript-format
-msgid "KW %s–%s"
-msgstr "KW %s–%s"
 
 #: conf/strings.js frontend/timer/createActivity.js
 msgid "Larger"
@@ -298,11 +299,6 @@ msgstr "Nicht bestätigt"
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: conf/strings.js frontend/absences/absences.js
-#, javascript-format
-msgid "Week %s"
-msgstr "KW%s"
-
 #: conf/strings.js frontend/timer/i18n.js
 msgid "What outcome do you seek?"
 msgstr "Welches Ergebnis strebst Du an?"
@@ -346,6 +342,10 @@ msgstr "Mi"
 msgctxt "provisional"
 msgid "prov."
 msgstr "prov."
+
+#, javascript-format
+#~ msgid "Week %s"
+#~ msgstr "KW%s"
 
 #~ msgid "Concurrent absences"
 #~ msgstr "Parallele Absenzen"

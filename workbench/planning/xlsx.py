@@ -102,7 +102,8 @@ class PlanningXLSXDocument:
         # Add week headers
         week_start_col = len(headers) + 1
         headers.extend(
-            f"KW {week_data['week']}" for week_data in planning_data["weeks"]
+            _("CW%(week)s") % {"week": week_data["week"]}
+            for week_data in planning_data["weeks"]
         )
 
         # Write headers
@@ -404,7 +405,9 @@ class PlanningXLSXDocument:
         ws = self.workbook.create_sheet(_("Capacity Analysis"))
 
         # Headers
-        headers = [_("User")] + [f"KW {w['week']}" for w in planning_data["weeks"]]
+        headers = [_("User")] + [
+            _("CW%(week)s") % {"week": w["week"]} for w in planning_data["weeks"]
+        ]
         for col, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col, value=header)
             cell.font = Font(bold=True)

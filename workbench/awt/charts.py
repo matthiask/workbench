@@ -4,7 +4,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.tools.charts import bar_chart
-from workbench.tools.formats import Z1, hours
+from workbench.tools.formats import Z1, calendar_week, hours
 
 
 #: The limit of the running balance in the employment contracts, independent
@@ -27,7 +27,7 @@ def balance_chart(weeks, *, as_of):
         ]
 
     return bar_chart(
-        [f"KW{row['week']:%V}" for row in weeks],
+        [calendar_week(row["week"]) for row in weeks],
         bars=[
             {
                 "label": _("Balance per week"),

@@ -35,7 +35,7 @@ from workbench.reporting.cash_data_api import is_overdue
 from workbench.reporting.utils import date_ranges
 from workbench.tools.api import DATES, validate_date
 from workbench.tools.charts import bar_chart, series_color
-from workbench.tools.formats import Z0, Z2, currency, local_date_format
+from workbench.tools.formats import Z0, Z2, calendar_week, currency, local_date_format
 from workbench.tools.forms import DateInput, Form
 from workbench.tools.validation import (
     filter_form,
@@ -123,7 +123,7 @@ def _open_items_chart(invoices, *, cutoff):
     labels, values = [_("overdue")], [None]
     week = monday(cutoff)
     while due and week <= max(due):
-        labels.append(f"KW{week:%V}")
+        labels.append(calendar_week(week))
         values.append(due.get(week, Z2))
         week += dt.timedelta(days=7)
     return bar_chart(

@@ -167,6 +167,10 @@ class StatisticsTest(TestCase):
             ["logbook", "invoiced", "accepted offers"],
         )
         first, *_weeks, last = chart["columns"]
+        # Calendar weeks in the language of the page
+        self.assertRegex(first["title"], r"^CW\d+\n")
+        with override("de"):
+            self.assertRegex(budget_chart(project)["columns"][0]["title"], r"^KW\d+\n")
         self.assertIn("logbook: 200.00", first["title"])
         self.assertIn("accepted offers: 1’000.00", first["title"])
         # Invoiced hours, not the time spent, and the logged costs

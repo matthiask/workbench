@@ -177,7 +177,7 @@ const Scale = ({ scaleValues }) => {
             <br />
             {entry.date.getDate()}.
             <small className="text-nowrap">
-              {interpolate(gettext("Week %s"), [entry.week])}
+              {interpolate(gettext("CW %s"), [entry.week])}
             </small>
           </div>
         )

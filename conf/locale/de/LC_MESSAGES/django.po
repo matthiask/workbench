@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07+0100\n"
+"POT-Creation-Date: 2026-12-21 07:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5109,7 +5109,7 @@ msgstr "%.1fh pro Woche"
 
 #: workbench/planning/reporting.py
 #, python-brace-format
-msgid "KW {from}-{until}"
+msgid "CW {from}-{until}"
 msgstr "KW {from}-{until}"
 
 #: workbench/planning/updates.py
@@ -5195,6 +5195,13 @@ msgstr "Ende"
 #: workbench/planning/xlsx.py
 msgid "Status"
 msgstr "Status"
+
+#: workbench/planning/xlsx.py
+#: workbench/templates/reporting/open_items_list.html
+#: workbench/templates/timestamps.html workbench/tools/formats.py
+#, python-format
+msgid "CW%(week)s"
+msgstr "KW%(week)s"
 
 #: workbench/planning/xlsx.py
 msgid "Provisional"

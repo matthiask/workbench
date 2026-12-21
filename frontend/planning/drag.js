@@ -56,8 +56,8 @@ export function describeWeeks(weeks, work) {
   const last = kw(weeks[weeks.length - 1])
   const parts = [
     first === last
-      ? interpolate(gettext("KW %s"), [first])
-      : interpolate(gettext("KW %s–%s"), [first, last]),
+      ? interpolate(gettext("CW %s"), [first])
+      : interpolate(gettext("CW %s–%s"), [first, last]),
     weeks.length === 1
       ? gettext("1 week")
       : interpolate(gettext("%s weeks"), [weeks.length]),

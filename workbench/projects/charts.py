@@ -9,7 +9,7 @@ from django.utils import timezone
 from workbench.invoices.models import Invoice
 from workbench.reporting.squeeze import gross_margin_components
 from workbench.tools.charts import nice_step
-from workbench.tools.formats import Z2, currency, local_date_format
+from workbench.tools.formats import Z2, calendar_week, currency, local_date_format
 
 
 WIDTH, HEIGHT = 720, 260
@@ -200,7 +200,7 @@ def budget_chart(project, *, today=None):
         while period <= last:
             periods.append(period)
             period += dt.timedelta(days=7)
-        labels = [f"KW{period:%V}" for period in periods]
+        labels = [calendar_week(period) for period in periods]
 
         def key(day):
             return monday(day)

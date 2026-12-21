@@ -53,7 +53,7 @@ export function applyRange(selected, from, to, select) {
   return result
 }
 
-// Runs of consecutive selected weeks, e.g. "KW 45–47, 50"; the weeks are
+// Runs of consecutive selected weeks, e.g. "CW 45–47, 50"; the weeks are
 // consecutive mondays
 export function describeSelection(weeks, selected) {
   const runs = []
@@ -76,7 +76,7 @@ export function describeSelection(weeks, selected) {
     )
     .join(", ")
   return [
-    interpolate(gettext("KW %s"), [ranges]),
+    interpolate(gettext("CW %s"), [ranges]),
     count === 1 ? gettext("1 week") : interpolate(gettext("%s weeks"), [count]),
   ].join(", ")
 }

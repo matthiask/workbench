@@ -71,10 +71,10 @@ test("describeSelection lists runs of weeks", () => {
   )
   assert.equal(
     describeSelection(weeks, [true, false, false, false, false, false]),
-    "KW 49, 1 week",
+    "CW 49, 1 week",
   )
   assert.equal(
     describeSelection(weeks, [true, true, false, true, true, true]),
-    "KW 49–50, 52–1, 5 weeks",
+    "CW 49–50, 52–1, 5 weeks",
   )
 })

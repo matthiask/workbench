@@ -11,7 +11,7 @@
         <h1 class="mb-1">{% translate "timestamps"|capfirst %}</h1>
         <div class="wb-meta">
           <span>{{ day|local_date_format:'l d.m.Y' }}</span>
-          <span>KW{{ week_range.0|date:'W' }}</span>
+          <span>{% blocktranslate with week=week_range.0|date:'W' %}CW{{ week }}{% endblocktranslate %}</span>
         </div>
       </div>
       <div class="wb-page-actions">
