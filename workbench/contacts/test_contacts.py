@@ -1578,6 +1578,24 @@ class ContactsTest(TestCase):
         organization.refresh_from_db()
         self.assertFalse(organization.is_archived)
 
+        # Open invoices keep it too, like in the automatic archiving
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        organization = person.organization
+        invoice = factories.InvoiceFactory.create(
+            customer=organization,
+            contact=None,
+            project=None,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            subtotal=100,
+        )
+        response = self.client.post(person.urls["delete"])
+        organization.refresh_from_db()
+        self.assertFalse(organization.is_archived)
+        self.assertTrue(Invoice.objects.filter(pk=invoice.pk).exists())
+
     def test_person_merge(self):
         """People are merged in a modal which goes to the person kept"""
         person = factories.PersonFactory.create()

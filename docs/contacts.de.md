@@ -102,7 +102,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   verschoben, mit einer Person einer anderen Organisation
   zusammengeführt oder gelöscht), wird auch die Organisation archiviert,
   ausser sie hat offene Projekte oder Geschäfte, Kundenarbeit auf offenen
-  Projekten, aktive Sites oder laufende Stapelrechnungen. Wird eine Organisation mit solchen oder mit aktiven
+  Projekten, aktive Sites, laufende Stapelrechnungen oder offene Rechnungen
+  (in Vorbereitung oder versendet). Wird eine Organisation mit solchen oder mit aktiven
   Personen mit einer archivierten zusammengeführt, ist diese nicht mehr
   archiviert, ebenso Personen, die Kontaktperson offener Projekte oder
   Geschäfte oder laufender Stapelrechnungen sind.

@@ -92,8 +92,8 @@ fields follow for sorting and filtering.
   recurring invoices; archiving its
   last person (or moving it to another organization, merging it into a
   person of another organization or deleting it) archives the organization too, unless it has open projects
-  or deals, external work on open projects, active sites or running
-  recurring invoices. Merging an
+  or deals, external work on open projects, active sites, running
+  recurring invoices or open invoices (in preparation or sent). Merging an
   organization with any of those or with active people into an archived one
   unarchives it, likewise people who are the contact of open projects or
   deals or of running recurring invoices. Archiving the last
