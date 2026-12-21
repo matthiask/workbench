@@ -382,3 +382,37 @@ class CashDataAPITest(TestCase):
             {"month": "2026-12", "amount_excl_tax": 0.0},
         )
         self.assertEqual(data["planned_invoicing_overdue_excl_tax"], 1000.0)
+
+    @travel("2026-10-28 08:00")
+    def test_project_closed_since_the_date(self):
+        """Projects closed after the date count in the past accruals; in the
+        current week every figure uses today's open projects"""
+        project = factories.ProjectFactory.create()
+        offer(project, 3000, Offer.ACCEPTED)
+        factories.ProjectedInvoiceFactory.create(
+            project=project,
+            invoiced_on=dt.date(2026, 11, 15),
+            gross_margin=Decimal(2000),
+        )
+        invoice(project=project, subtotal=1000, invoiced_on=dt.date(2026, 10, 1))
+        project.closed_on = dt.date(2026, 10, 27)
+        project.save()
+
+        url = "/api/reports/cash-data/?date="
+        data = self.client.get(url + "2026-10-23", headers=AUTH).json()
+        self.assertEqual(data["accruals"], -1000.0)
+        self.assertIsNone(data["accepted_offers_not_invoiced"])
+
+        # Monday of the current week: evaluated today, the project is closed
+        data = self.client.get(url + "2026-10-26", headers=AUTH).json()
+        self.assertEqual(data["accruals"], 0.0)
+        self.assertEqual(data["planned_invoicing_overdue_excl_tax"], 0.0)
+        self.assertEqual(
+            sum(row["amount_excl_tax"] for row in data["planned_invoicing_by_month"]),
+            0.0,
+        )
+        self.assertEqual(
+            data["accepted_offers_not_invoiced"],
+            {"total_excl_tax": 0.0, "not_in_planned_invoicing_excl_tax": 0.0},
+        )
+        self.assertEqual(data["work_not_invoiced"]["total_excl_tax"], 0.0)
