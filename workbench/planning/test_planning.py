@@ -1685,6 +1685,9 @@ class CapacityTest(TestCase):
         )
         # 3 days × 8h, nothing after the end
         self.assertEqual(planning.capacity()["total"], [24, 0])
+        # The absences in the planning agree
+        planning.add_absences(Absence.objects.all())
+        self.assertEqual(planning.report()["by_week"], [0, 0])
 
     def test_hours_per_week_computed_on_the_fly(self):
         """Work with hours per week stores no total, everything computes it

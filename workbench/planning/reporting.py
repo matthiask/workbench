@@ -10,7 +10,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
 from workbench.accounts.models import User
-from workbench.awt.models import Absence
+from workbench.awt.models import Absence, Employment
 from workbench.contacts.models import Organization
 from workbench.deals.models import Deal
 from workbench.invoices.utils import recurring
@@ -30,19 +30,24 @@ def _sorted_work(work_list):
     )
 
 
-def absence_week_shares(starts_on, ends_on):
+def absence_week_shares(starts_on, ends_on, *, employed=None):
     """The shares of an absence per week (Monday) as ``(weekdays, total)``:
     by the weekdays it covers in each week; absences on a weekend only count
-    in their week (the capacity's SQL uses the same rule)"""
+    in their week (the capacity's SQL uses the same rule). With
+    ``employed(day)``, only the weekdays within an employment count, like in
+    the capacity (the others have no working days already)."""
     ends_on = ends_on or starts_on
+    employed = employed or (lambda day: True)
     weekdays = defaultdict(int)
+    total = 0
     day = starts_on
     while day <= ends_on:
         if day.weekday() < 5:
-            weekdays[monday(day)] += 1
+            total += 1
+            weekdays[monday(day)] += employed(day)
         day += dt.timedelta(days=1)
-    if not (total := sum(weekdays.values())):
-        return {monday(starts_on): (1, 1)}
+    if not total:
+        return {monday(starts_on): (1, 1)} if employed(starts_on) else {}
     return {week: (count, total) for week, count in weekdays.items()}
 
 
@@ -232,6 +237,10 @@ class Planning:
             )
 
     def add_absences(self, queryset):
+        employments = defaultdict(list)
+        for employment in Employment.objects.filter(user__in=self._user_ids):
+            employments[employment.user_id].append(employment)
+
         # Corrections of the working time aren't absences
         for absence in (
             queryset
@@ -247,7 +256,13 @@ class Planning:
             # Spread over all weeks of the absence by their weekdays, also
             # those not shown
             hours = absence.days * absence.user.planning_hours_per_day
-            shares = absence_week_shares(absence.starts_on, absence.ends_on)
+            shares = absence_week_shares(
+                absence.starts_on,
+                absence.ends_on,
+                employed=lambda day, user_id=absence.user_id: any(
+                    e.date_from <= day <= e.date_until for e in employments[user_id]
+                ),
+            )
             weeks = [
                 (idx, week, hours * shares[week][0] / shares[week][1])
                 for idx, week in enumerate(self.weeks)
