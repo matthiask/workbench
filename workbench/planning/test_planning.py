@@ -1702,7 +1702,10 @@ class CapacityTest(TestCase):
         self.assertEqual(planning.capacity()["total"], [24, 0])
         # The absences in the planning agree
         planning.add_absences(Absence.objects.all())
-        self.assertEqual(planning.report()["by_week"], [0, 0])
+        report = planning.report()
+        self.assertEqual(report["by_week"], [0, 0])
+        # ... and don't show up with 0h
+        self.assertEqual(report["absences"], [])
 
     def test_hours_per_week_computed_on_the_fly(self):
         """Work with hours per week stores no total, everything computes it
@@ -1970,8 +1973,10 @@ class CapacityTest(TestCase):
 
         planning = reporting.Planning(weeks=[week], users=[user])
         planning.add_absences(Absence.objects.all())
-        [(_hours, text, _url, reason)] = planning._absences[user][0]
+        [(hours, text, _url, reason)] = planning._absences[user][0]
         self.assertEqual((text, reason), ("sickness", Absence.SICKNESS))
+        # People without any employment see their absences with their hours
+        self.assertEqual(hours, user.planning_hours_per_day)
 
     def test_public_holidays(self):
         """Public holidays show how they reduce the person's hours"""

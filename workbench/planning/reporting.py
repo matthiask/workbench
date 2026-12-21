@@ -48,7 +48,8 @@ def absence_week_shares(starts_on, ends_on, *, employed=None):
         day += dt.timedelta(days=1)
     if not total:
         return {monday(starts_on): (1, 1)} if employed(starts_on) else {}
-    return {week: (count, total) for week, count in weekdays.items()}
+    # Weeks without employed weekdays have no share at all
+    return {week: (count, total) for week, count in weekdays.items() if count}
 
 
 class Planning:
@@ -256,12 +257,18 @@ class Planning:
             # Spread over all weeks of the absence by their weekdays, also
             # those not shown
             hours = absence.days * absence.user.planning_hours_per_day
+            # People without any employment (e.g. freelancers) see their
+            # absences with all their days
             shares = absence_week_shares(
                 absence.starts_on,
                 absence.ends_on,
-                employed=lambda day, user_id=absence.user_id: any(
-                    e.date_from <= day <= e.date_until for e in employments[user_id]
-                ),
+                employed=(
+                    lambda day, user_id=absence.user_id: any(
+                        e.date_from <= day <= e.date_until for e in employments[user_id]
+                    )
+                )
+                if employments[absence.user_id]
+                else None,
             )
             weeks = [
                 (idx, week, hours * shares[week][0] / shares[week][1])
