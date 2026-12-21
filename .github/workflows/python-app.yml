@@ -39,6 +39,8 @@ jobs:
           python-version: "3.15"
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install WeasyPrint's libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation
       - name: Install dependencies
         run: uv sync
       - name: Test with the Django testsuite

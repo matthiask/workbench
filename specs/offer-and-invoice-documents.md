@@ -339,7 +339,9 @@ structure the documents. Hours, not days.
 From the stationery (letter and concept templates in Word):
 
 - DM Sans (Google Fonts, OFL), 10 pt body text, text colour #1e1e1e.
-  Also used for the internal reportlab PDFs (`FONTS`).
+  The stationery loads it; `FONTS` (also used by the internal reportlab
+  PDFs) switches to it with step 2, so the live documents don't change
+  before.
 - First page: the wordmark top left (11.5 mm from the left, 11 mm from the
   top, 36 mm wide), the address block in the footer, right aligned:
   company, both offices, website and email.

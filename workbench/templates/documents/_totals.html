@@ -1,0 +1,12 @@
+<table class="totals">
+  {% for label, value in totals.rows %}
+    <tr>
+      <td>{{ label }}</td>
+      <td class="amount">{{ value }}</td>
+    </tr>
+  {% endfor %}
+  <tr class="total">
+    <td>{{ totals.title }}</td>
+    <td class="amount">{{ totals.total }}</td>
+  </tr>
+</table>

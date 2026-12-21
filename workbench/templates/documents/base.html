@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+  <head>
+    <meta charset="utf-8">
+    <title>{{ title }}</title>
+    <meta name="author" content="{{ company }}">
+    <style>
+      {% block fonts %}
+      @font-face { font-family: "Document"; src: url("{{ fonts.regular.as_uri }}"); }
+      @font-face { font-family: "Document"; src: url("{{ fonts.bold.as_uri }}"); font-weight: bold; }
+      @font-face { font-family: "Document"; src: url("{{ fonts.italic.as_uri }}"); font-style: italic; }
+      @font-face { font-family: "Document"; src: url("{{ fonts.bolditalic.as_uri }}"); font-weight: bold; font-style: italic; }
+      {% endblock fonts %}
+
+      @page {
+        size: A4;
+        margin: 22mm 20mm 20mm 20mm;
+        @top-left {
+          content: {{ company_css|safe }};
+          font-weight: bold;
+          font-size: 10pt;
+          vertical-align: bottom;
+          padding-bottom: 5mm;
+        }
+        @bottom-left {
+          content: {{ address_css|safe }};
+          font-size: 6.5pt;
+          vertical-align: top;
+          padding-top: 5mm;
+        }
+        @bottom-right {
+          content: {{ page_numbers_css|safe }};
+          font-size: 6.5pt;
+          vertical-align: top;
+          padding-top: 5mm;
+        }
+      }
+
+      /* The QR bill fills the bottom of its own page */
+      @page qr {
+        margin: 0;
+        background: none;
+        @top-left { content: none; }
+        @bottom-left { content: none; }
+        @bottom-right { content: none; }
+      }
+
+      {% include "documents/document.css" %}
+
+      {% block style %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    {% if watermark %}<div class="watermark">{{ watermark }}</div>{% endif %}
+    <div class="address-window"><p class="address">{{ postal_address|linebreaksbr }}</p></div>
+    {% block content %}{% endblock %}
+  </body>
+</html>

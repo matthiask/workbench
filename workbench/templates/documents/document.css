@@ -1,0 +1,237 @@
+html {
+  font-family: "Document", sans-serif;
+  font-size: 9pt;
+  line-height: 1.4;
+  color: #000;
+  hyphens: auto;
+}
+body {
+  margin: 0;
+}
+p {
+  margin: 0 0 0.6em;
+}
+h1 {
+  font-size: 14pt;
+  line-height: 1.2;
+  margin: 0 0 4mm;
+}
+h2 {
+  font-size: 10.5pt;
+  line-height: 1.25;
+  margin: 0;
+  break-after: avoid;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.missing {
+  font-weight: bold;
+}
+
+/* Address window of C5/C6 envelopes: 55 to 95mm from the top */
+.address-window {
+  height: 40mm;
+  margin-top: 33mm;
+}
+.address {
+  margin: 0;
+  hyphens: manual;
+}
+
+.watermark {
+  position: fixed;
+  top: 110mm;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 54pt;
+  font-weight: bold;
+  color: rgba(0, 0, 0, 0.08);
+  transform: rotate(-30deg);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 0;
+  vertical-align: top;
+  text-align: left;
+  font-weight: normal;
+}
+.amount {
+  text-align: right;
+  white-space: nowrap;
+  width: 28mm;
+}
+.optional-amount {
+  text-align: right;
+  white-space: nowrap;
+  width: 24mm;
+  font-style: italic;
+}
+
+.meta {
+  width: auto;
+  margin-bottom: 8mm;
+}
+.meta th {
+  padding-right: 6mm;
+}
+
+.intro {
+  margin-bottom: 6mm;
+}
+
+/* Services */
+.services {
+  margin-top: 2mm;
+}
+.services thead th {
+  font-weight: bold;
+  border-bottom: 0.5pt solid #000;
+  padding-bottom: 1.5mm;
+}
+.services tbody {
+  break-inside: avoid;
+}
+.services tbody td {
+  padding-top: 2.5mm;
+}
+.services .title {
+  font-weight: bold;
+}
+.services .description {
+  margin: 0.5mm 0 0;
+}
+.services .details {
+  color: #555;
+  margin: 0.5mm 0 0;
+}
+.services .heading td {
+  padding-top: 7mm;
+}
+.services thead + tbody .heading td {
+  padding-top: 3mm;
+}
+.services .heading .description {
+  margin-top: 1mm;
+}
+.services .subtotal td {
+  padding-top: 1.5mm;
+}
+.services .subtotal .label,
+.services .subtotal .amount {
+  border-top: 0.5pt solid #bbb;
+  padding-top: 1.5mm;
+}
+
+/* Totals */
+.totals {
+  margin-top: 5mm;
+  break-inside: avoid;
+}
+.totals td {
+  padding: 0.6mm 0;
+}
+.totals tr:first-child td {
+  border-top: 0.5pt solid #000;
+  padding-top: 1.5mm;
+}
+.totals .total td {
+  font-weight: bold;
+  border-top: 0.5pt solid #000;
+  border-bottom: 0.5pt solid #000;
+  padding: 1.5mm 0;
+}
+.optional-total {
+  margin-top: 2mm;
+}
+.optional-total td {
+  padding: 0.6mm 0;
+}
+
+.closing {
+  margin-top: 6mm;
+  orphans: 3;
+  widows: 3;
+}
+
+/* Signatures */
+.agreement {
+  margin-top: 8mm;
+  break-inside: avoid;
+}
+.agreement .customer {
+  font-weight: bold;
+}
+.signatures {
+  margin-top: 2mm;
+}
+.signatures th {
+  width: 30mm;
+  padding-top: 7mm;
+  vertical-align: bottom;
+}
+.signatures td {
+  border-bottom: 0.5pt solid #000;
+  padding-top: 7mm;
+}
+.signatures .gap {
+  border: none;
+  width: 6mm;
+}
+
+/* Lists of offers and invoices in letters */
+.list {
+  margin-top: 4mm;
+}
+.list thead th {
+  font-weight: bold;
+  border-bottom: 0.5pt solid #000;
+  padding-bottom: 1.5mm;
+}
+.list tbody td {
+  padding-top: 1.5mm;
+}
+.list td:first-child,
+.list th:first-child {
+  padding-right: 4mm;
+}
+.list .date {
+  padding-right: 4mm;
+}
+.list .date {
+  width: 24mm;
+  white-space: nowrap;
+}
+.list + .totals {
+  margin-top: 3mm;
+}
+
+.enclosures {
+  margin-top: 10mm;
+}
+.enclosures p {
+  margin: 0;
+}
+
+.qr-bill {
+  page: qr;
+  break-before: page;
+  position: relative;
+  height: 296mm;
+}
+.qr-bill img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 210mm;
+  height: 105mm;
+}

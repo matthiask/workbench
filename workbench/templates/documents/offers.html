@@ -1,0 +1,31 @@
+{% extends base_template %}
+{% load i18n %}
+
+{% block content %}
+  <p>{{ date }}</p>
+  <h1>{{ project.title }}</h1>
+  {% if project.description %}<p class="intro">{{ project.description|linebreaksbr }}</p>{% endif %}
+  <table class="list">
+    <thead>
+      <tr>
+        <th>{% translate "offer"|capfirst %}</th>
+        <th class="date">{% translate "offered on"|capfirst %}</th>
+        <th class="amount">{% translate "total"|capfirst %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for offer in offers %}
+        <tr>
+          <td>{{ offer.title }}</td>
+          <td class="date">
+            {% if offer.offered_on %}{{ offer.offered_on }}{% else %}<span
+                class="missing"
+              >{% translate "NO DATE YET" %}</span>{% endif %}
+          </td>
+          <td class="amount">{{ offer.total }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "documents/_totals.html" %}
+{% endblock content %}

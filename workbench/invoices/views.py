@@ -20,6 +20,12 @@ from workbench.invoices.forms import (
 )
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
+from workbench.tools.documents import (
+    document_response,
+    render_dunning_letter,
+    render_invoice,
+    use_weasyprint,
+)
 from workbench.tools.modals import modal_saved
 from workbench.tools.pdf import invoice_filename, pdf_response
 from workbench.tools.xlsx import WorkbenchXLSXDocument
@@ -30,6 +36,13 @@ class InvoicePDFView(generic.DetailView):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+
+        if use_weasyprint(request):
+            return document_response(
+                render_invoice(self.object),
+                invoice_filename(self.object),
+                as_attachment=request.GET.get("disposition") == "attachment",
+            )
 
         try:
             with pdf_response(
@@ -190,6 +203,12 @@ def dunning_letter(request, customer_id, contact_id):
         .filter(customer=customer_id, contact=contact_id)
         .select_related("customer", "contact__organization", "owned_by", "project")
     ):
+        if use_weasyprint(request):
+            return document_response(
+                render_dunning_letter(invoices),
+                f"reminders-{slugify(invoices[0].contact.name_with_organization)}",
+                as_attachment=True,
+            )
         with pdf_response(
             f"reminders-{slugify(invoices[0].contact.name_with_organization)}",
             as_attachment=True,

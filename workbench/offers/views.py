@@ -10,6 +10,12 @@ from workbench.offers.forms import OfferCopyForm, OfferDeleteForm, OfferSetStatu
 from workbench.offers.history import YEARS, offer_states, state_by_event_id
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
+from workbench.tools.documents import (
+    document_response,
+    render_offer,
+    render_offers,
+    use_weasyprint,
+)
 from workbench.tools.modals import modal_redirect
 from workbench.tools.pdf import offer_filename, offers_filename, pdf_response
 
@@ -19,6 +25,15 @@ class OfferPDFView(generic.DetailView):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        as_attachment = request.GET.get("disposition") == "attachment"
+        signature_line = bool(request.GET.get("signature_line"))
+
+        if use_weasyprint(request):
+            return document_response(
+                render_offer(self.object, signature_line=signature_line),
+                offer_filename(self.object),
+                as_attachment=as_attachment,
+            )
 
         try:
             with pdf_response(
@@ -47,6 +62,17 @@ class ProjectOfferPDFView(generic.DetailView):
         if not offers:
             messages.error(request, gettext("No offers in project."))
             return redirect(self.object)
+
+        if use_weasyprint(request):
+            return document_response(
+                render_offers(
+                    project=self.object,
+                    offers=offers,
+                    signature_line=bool(request.GET.get("signature_line")),
+                ),
+                offers_filename(self.object),
+                as_attachment=request.GET.get("disposition") == "attachment",
+            )
 
         with pdf_response(
             offers_filename(self.object),
@@ -105,6 +131,14 @@ def offer_history_pdf(request, pk, event_id):
         offer = next((o for o in offers if str(o.pk) == offer_id), None)
         if offer is None:
             raise Http404
+        if use_weasyprint(request):
+            return document_response(
+                render_offer(
+                    offer, items=offer.history_items, version=state.created_at
+                ),
+                offer_filename(offer),
+                as_attachment=as_attachment,
+            )
         with pdf_response(offer_filename(offer), as_attachment=as_attachment) as (
             pdf,
             response,
@@ -120,6 +154,12 @@ def offer_history_pdf(request, pk, event_id):
     if not offers:
         messages.error(request, gettext("No offers in project."))
         return redirect(project.urls["offer_history"])
+    if use_weasyprint(request):
+        return document_response(
+            render_offers(project=project, offers=offers, version=state.created_at),
+            offers_filename(project),
+            as_attachment=as_attachment,
+        )
     with pdf_response(offers_filename(project), as_attachment=as_attachment) as (
         pdf,
         response,

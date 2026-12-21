@@ -1,0 +1,9 @@
+{% load i18n %}
+<table class="meta">
+  {% for label, value in meta %}
+    <tr>
+      <th>{{ label }}</th>
+      <td>{% if value %}{{ value }}{% else %}<span class="missing">{% translate "NO DATE YET" %}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+</table>

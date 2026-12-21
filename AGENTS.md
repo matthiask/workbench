@@ -8,6 +8,9 @@ Use `./runtests.sh` to run the full test suite. Accepts an optional module argum
 ```
 
 The tests need the local PostgreSQL container: `podman start local_postgres_1`.
+Offers and invoices are rendered with WeasyPrint, which needs Pango
+(`brew install pango`); `manage.py` restarts itself with Homebrew's
+library path on macOS (uv drops `DYLD_*` variables).
 
 The timer's JavaScript (`frontend/timer/`: reducers, store, helpers), the helpers of the
 weeks field (`frontend/weeks.js`) and of the absence

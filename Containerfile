@@ -6,6 +6,11 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PYTHON_CACHE_DIR=/root/.cache/uv/python \
     UV_NO_DEV=1 \
     UV_FROZEN=1
+# WeasyPrint renders offers and invoices with Pango; the QR bill needs
+# Arial or a font with its metrics (Liberation Sans)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
 ADD pyproject.toml uv.lock .
 RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv uv sync
 ADD . /src

@@ -94,7 +94,8 @@ class ListView(ToolsMixin, vanilla.ListView):
             set(request.GET)
             - set(self.search_form.fields)
             # Also see frontend/shortcuts.js
-            - {"disposition", "error", "export", "page"}
+            # renderer: WeasyPrint for PDFs until it replaces reportlab
+            - {"disposition", "error", "export", "page", "renderer"}
         ):
             messages.warning(request, _("Invalid parameters to form."))
             return HttpResponseRedirect("?error=1")

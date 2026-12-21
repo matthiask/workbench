@@ -42,6 +42,7 @@ from workbench.projects.models import (
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import accepted_offers_by_project, sum_by, sum_of
 from workbench.services.models import ServiceType
+from workbench.tools.documents import document_response, render_invoices
 from workbench.tools.formats import (
     Z1,
     Z2,
@@ -131,6 +132,13 @@ class InvoiceSearchForm(Form):
                     request, _("%s invoices in selection, that's too many.") % count
                 )
                 return HttpResponseRedirect("?error=1")
+
+            if request.GET.get("renderer") == "weasyprint":
+                return document_response(
+                    render_invoices(queryset),
+                    "invoices",
+                    as_attachment=request.GET.get("disposition") == "attachment",
+                )
 
             with pdf_response(
                 "invoices",

@@ -102,6 +102,13 @@ class OfferHistoryTest(TestCase):
             f"/projects/{project.pk}/offer-history/{states[2].event_id}/pdf/"
         )
         self.assertEqual(response.status_code, 200)
+        # Also with WeasyPrint, which replaces reportlab
+        for query in [f"?offer={offer.pk}&renderer=weasyprint", "?renderer=weasyprint"]:
+            response = self.client.get(
+                f"/projects/{project.pk}/offer-history/{states[1].event_id}/pdf/{query}"
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.content.startswith(b"%PDF"))
         response = self.client.get(f"/projects/{project.pk}/offer-history/1/pdf/")
         self.assertEqual(response.status_code, 404)
 

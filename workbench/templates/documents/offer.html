@@ -1,0 +1,36 @@
+{% extends base_template %}
+{% load i18n %}
+
+{% block content %}
+  <h1>{{ offer.title }}</h1>
+  {% include "documents/_meta.html" %}
+  {% if offer.description %}<p class="intro">{{ offer.description|linebreaksbr }}</p>{% endif %}
+  {% include "documents/_services.html" %}
+  {% include "documents/_totals.html" %}
+  {% if optional_total %}
+    <table class="optional-total">
+      <tr>
+        <td>{{ optional_total.title }}</td>
+        <td class="optional-amount">{{ optional_total.amount }}</td>
+        <td class="amount"></td>
+      </tr>
+    </table>
+  {% endif %}
+  <p class="closing">{{ terms|linebreaksbr }}</p>
+  {% if agreement %}
+    <div class="agreement">
+      <p class="customer">{{ agreement.customer }}</p>
+      <p>{{ agreement.text }}</p>
+      <table class="signatures">
+        {% for line in agreement.lines %}
+          <tr>
+            <th>{{ line }}</th>
+            <td></td>
+            <td class="gap"></td>
+            <td></td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endif %}
+{% endblock content %}

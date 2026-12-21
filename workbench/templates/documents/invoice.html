@@ -1,0 +1,15 @@
+{% extends base_template %}
+{% load i18n %}
+
+{% block content %}
+  <h1>{{ invoice.title }}</h1>
+  {% include "documents/_meta.html" %}
+  {% if invoice.description %}<p class="intro">{{ invoice.description|linebreaksbr }}</p>{% endif %}
+  {% if service_period %}<p>{% translate "Service period" %}: {{ service_period }}</p>{% endif %}
+  {% include "documents/_services.html" %}
+  {% include "documents/_totals.html" %}
+  {% if payment %}<p class="closing">{{ payment }}</p>{% endif %}
+  {% if qr_bill %}
+    <div class="qr-bill"><img src="{{ qr_bill }}" alt=""></div>
+  {% endif %}
+{% endblock content %}

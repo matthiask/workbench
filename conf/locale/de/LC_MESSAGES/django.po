@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:39+0100\n"
+"POT-Creation-Date: 2026-12-21 18:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1071,9 +1071,10 @@ msgid "company holiday"
 msgstr "Betriebsferien"
 
 #: workbench/awt/models.py workbench/awt/pdf.py workbench/planning/models.py
+#: workbench/templates/documents/dunning_letter.html
 #: workbench/templates/planning/planning_import.html
 #: workbench/templates/reporting/key_data_third_party_costs.html
-#: workbench/tools/pdf.py
+#: workbench/tools/documents.py workbench/tools/pdf.py
 msgid "date"
 msgstr "Datum"
 
@@ -2167,7 +2168,9 @@ msgstr "Die hochgeladene Liste enthält nur neue Zahlungen. Das ist zumindest un
 msgid "invoiced on"
 msgstr "Verrechnet am"
 
-#: workbench/credit_control/forms.py workbench/tools/pdf.py
+#: workbench/credit_control/forms.py workbench/templates/documents/_meta.html
+#: workbench/templates/documents/offers.html workbench/tools/documents.py
+#: workbench/tools/pdf.py
 msgid "NO DATE YET"
 msgstr "NOCH KEIN DATUM"
 
@@ -2236,6 +2239,8 @@ msgstr "Valuta"
 #: workbench/expenses/models.py workbench/expenses/views.py
 #: workbench/templates/awt/year_detail.html
 #: workbench/templates/credit_control/creditentry_list.html
+#: workbench/templates/documents/dunning_letter.html
+#: workbench/templates/documents/offers.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurring_invoices_mail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
@@ -2267,12 +2272,13 @@ msgstr "Zahlungsnotiz"
 #: workbench/templates/contacts/person_detail.html
 #: workbench/templates/credit_control/creditentry_detail.html
 #: workbench/templates/credit_control/creditentry_list.html
+#: workbench/templates/documents/dunning_letter.html
 #: workbench/templates/invoices/reminders.html
 #: workbench/templates/projects/project_detail.html
 #: workbench/templates/reporting/key_data_gross_profit.html
 #: workbench/templates/reporting/key_data_third_party_costs.html
-#: workbench/templates/reporting/open_items_list.html workbench/tools/pdf.py
-#: workbench/tools/xlsx.py
+#: workbench/templates/reporting/open_items_list.html
+#: workbench/tools/documents.py workbench/tools/pdf.py workbench/tools/xlsx.py
 msgid "invoice"
 msgstr "Rechnung"
 
@@ -3294,7 +3300,7 @@ msgstr "Durch Projekt bestimmt."
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
 #: workbench/templates/projects/_create_invoice_items.html
-#: workbench/tools/pdf.py
+#: workbench/tools/documents.py workbench/tools/pdf.py
 msgid "Down payment"
 msgstr "Anzahlung"
 
@@ -3600,7 +3606,8 @@ msgstr "Versendet"
 msgid "Fixed amount"
 msgstr "Fixbetrag"
 
-#: workbench/invoices/models.py workbench/tools/pdf.py
+#: workbench/invoices/models.py workbench/templates/documents/_services.html
+#: workbench/tools/pdf.py
 msgid "Services"
 msgstr "Leistungen"
 
@@ -4100,9 +4107,11 @@ msgstr "externe Referenz"
 
 #: workbench/logbook/forms.py workbench/offers/models.py
 #: workbench/planning/models.py workbench/projects/models.py
+#: workbench/templates/documents/offers.html
 #: workbench/templates/planning/planning_import.html
 #: workbench/templates/projects/project_detail.html
-#: workbench/templates/projects/service_form.html workbench/tools/pdf.py
+#: workbench/templates/projects/service_form.html workbench/tools/documents.py
+#: workbench/tools/pdf.py
 msgid "offer"
 msgstr "Offerte"
 
@@ -4753,11 +4762,13 @@ msgstr "Offeriert"
 msgid "Discarded"
 msgstr "Verworfen"
 
-#: workbench/offers/models.py workbench/tools/pdf.py
+#: workbench/offers/models.py workbench/templates/documents/offers.html
+#: workbench/tools/pdf.py
 msgid "offered on"
 msgstr "offeriert am"
 
-#: workbench/offers/models.py workbench/tools/pdf.py
+#: workbench/offers/models.py workbench/tools/documents.py
+#: workbench/tools/pdf.py
 msgid "valid until"
 msgstr "Gültig bis"
 
@@ -7118,6 +7129,15 @@ msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Ge
 msgid "No project. Choose the project the deal sells work on when updating the deal."
 msgstr "Kein Projekt. Wähle beim Bearbeiten des Geschäfts das Projekt, für das es Arbeit verkauft."
 
+#: workbench/templates/documents/_services.html workbench/tools/pdf.py
+msgid "(optional)"
+msgstr "(optional)"
+
+#: workbench/templates/documents/invoice.html
+#: workbench/templates/invoices/invoice_detail.html workbench/tools/pdf.py
+msgid "Service period"
+msgstr "Zeitraum"
+
 #: workbench/templates/expenses/expensereport_detail.html
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/invoice_list.html
@@ -7237,10 +7257,6 @@ msgstr "Zahlungserinnerungen verschickt am"
 msgid "None yet"
 msgstr "Noch keine"
 
-#: workbench/templates/invoices/invoice_detail.html workbench/tools/pdf.py
-msgid "Service period"
-msgstr "Zeitraum"
-
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/tools/models.py
@@ -7251,7 +7267,8 @@ msgstr "Zwischentotal"
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/projects/projection_basis.html
 #: workbench/templates/reporting/_budget_statistics_table.html
-#: workbench/tools/models.py workbench/tools/pdf.py workbench/tools/xlsx.py
+#: workbench/tools/documents.py workbench/tools/models.py
+#: workbench/tools/pdf.py workbench/tools/xlsx.py
 msgid "discount"
 msgstr "Rabatt"
 
@@ -7325,7 +7342,8 @@ msgid "thereof services excl. third party costs"
 msgstr "davon Leistungen ohne Fremdkosten"
 
 #: workbench/templates/invoices/invoice_form.html
-#: workbench/templates/offers/offer_form.html workbench/tools/pdf.py
+#: workbench/templates/offers/offer_form.html workbench/tools/documents.py
+#: workbench/tools/pdf.py
 msgid "tax"
 msgstr "MwSt"
 
@@ -8896,6 +8914,32 @@ msgstr "Unbekannte Mitarbeiter:innen: %s"
 msgid "Not in the team %(team)s: %(users)s"
 msgstr "Nicht im Team %(team)s: %(users)s"
 
+#: workbench/tools/documents.py
+#, python-brace-format
+msgid "Page {page} of {pages}"
+msgstr "Seite {page} von {pages}"
+
+#: workbench/tools/documents.py workbench/tools/pdf.py
+msgid "fixed costs"
+msgstr "Fixkosten"
+
+#: workbench/tools/documents.py
+#, python-format
+msgid "Total %(heading)s"
+msgstr "Total %(heading)s"
+
+#: workbench/tools/documents.py workbench/tools/pdf.py
+msgid "Down payments"
+msgstr "Anzahlungen"
+
+#: workbench/tools/documents.py workbench/tools/pdf.py
+msgid "Our reference"
+msgstr "Unsere Referenz"
+
+#: workbench/tools/documents.py workbench/tools/pdf.py
+msgid "Version of"
+msgstr "Stand vom"
+
 #: workbench/tools/formats.py
 msgid "incl. tax"
 msgstr "inkl. MwSt"
@@ -9020,26 +9064,6 @@ msgstr "%s exkl. MwSt"
 #, python-format
 msgid "Page %d"
 msgstr "Seite %d"
-
-#: workbench/tools/pdf.py
-msgid "(optional)"
-msgstr "(optional)"
-
-#: workbench/tools/pdf.py
-msgid "fixed costs"
-msgstr "Fixkosten"
-
-#: workbench/tools/pdf.py
-msgid "Down payments"
-msgstr "Anzahlungen"
-
-#: workbench/tools/pdf.py
-msgid "Our reference"
-msgstr "Unsere Referenz"
-
-#: workbench/tools/pdf.py
-msgid "Version of"
-msgstr "Stand vom"
 
 #: workbench/tools/pdf.py
 msgid "down payment invoice"
