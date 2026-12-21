@@ -283,6 +283,12 @@ class InvoicesTest(TestCase):
         )
         self.assertContains(response, 'data-field-value="15000.00"')
 
+        # Credits lower what has been invoiced, like in the reports
+        factories.InvoiceFactory.create(**common, type=Invoice.CREDIT, subtotal=-2000)
+        response = self.client.get(project.urls["createinvoice"] + "?type=fixed")
+        self.assertContains(response, "Invoiced so far: 3’000.00")
+        self.assertContains(response, 'data-field-value="17000.00"')
+
         # Percentages are rounded to 5 cents
         factories.ServiceFactory.create(
             project=project, offer=offer, cost=Decimal("0.05")

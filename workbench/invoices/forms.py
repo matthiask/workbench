@@ -489,9 +489,10 @@ def amount_help_text(invoice):
     """The accepted offers, what has been invoiced so far and percentages of
     the accepted offers for down payments and fixed amount invoices
 
-    Invoiced so far is the work invoiced (subtotal minus discount), down
-    payments are listed separately: the final invoice deducts the ones it
-    applies from its subtotal, the rest mustn't deduct them a second time"""
+    Invoiced so far is the work invoiced (subtotal minus discount) minus
+    credits, like in the reports; down payments are listed separately: the
+    final invoice deducts the ones it applies from its subtotal, the rest
+    mustn't deduct them a second time"""
     project = invoice.project
     accepted = accepted_offers_by_project([project.pk])
     if project.pk not in accepted:
@@ -510,7 +511,9 @@ def amount_help_text(invoice):
         return sum(
             (
                 row.subtotal - row.discount
-                for row in invoices.filter(type__in=[Invoice.FIXED, Invoice.SERVICES])
+                for row in invoices.filter(
+                    type__in=[Invoice.FIXED, Invoice.SERVICES, Invoice.CREDIT]
+                )
             ),
             Z2,
         ) + sum(
