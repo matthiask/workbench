@@ -1322,8 +1322,11 @@ class AWTTest(TestCase):
                 "Annual working time warning - August 2021",
             ],
         )
+        # The link opens the year of the month (on January 1st December of
+        # the year before)
         for msg in mail.outbox:
-            self.assertIn(f"?user={user.pk}", html_mail(msg))
+            self.assertIn(f"?year=2021&user={user.pk}", msg.body)
+            self.assertIn(f"?year=2021&amp;user={user.pk}", html_mail(msg))
 
         # The individual warning is in the recipient's language
         mail.outbox = []

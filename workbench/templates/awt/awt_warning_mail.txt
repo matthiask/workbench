@@ -4,5 +4,5 @@
 {% for row in stats.warnings %}
 {{ row.user }}
 {% translate 'net work hours' %}: {{ row.running_sum|hours }} ({{ row.monthly_sum|hours:True }})
-{{ WORKBENCH.URL }}{% url 'awt_year_report' %}?user={{ row.user.pk }}
+{{ WORKBENCH.URL }}{% url 'awt_year_report' %}?year={{ stats.month.year }}&user={{ row.user.pk }}
 {% endfor %}{% endautoescape %}

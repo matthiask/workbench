@@ -14,7 +14,7 @@
   </p>
   {% url "awt_year_report" as report %}
   {% translate "annual working time"|capfirst as label %}
-  {% with user_id=user.pk|stringformat:"s" %}
-    {% include "mails/_button.html" with url=WORKBENCH.URL|add:report|add:"?user="|add:user_id label=label %}
+  {% with user_id=user.pk|stringformat:"s" year=month|date:"Y" %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:report|add:"?year="|add:year|add:"&user="|add:user_id label=label %}
   {% endwith %}
 {% endblock content %}
