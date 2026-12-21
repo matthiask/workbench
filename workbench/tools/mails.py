@@ -12,7 +12,13 @@ def render_mail(template, context, **kwargs):
     which extends ``mails/base.html`` and gets the subject too
 
     Keyword arguments go to ``EmailMultiAlternatives`` (``to``, ``cc``,
-    ``reply_to``). Render in the recipient's language (``override()``)."""
+    ``reply_to``), everyone gets the mail once (``unique_recipients()``).
+    Render in the recipient's language (``override()``)."""
+    kwargs |= unique_recipients(
+        to=kwargs.get("to") or (),
+        cc=kwargs.get("cc") or (),
+        bcc=kwargs.get("bcc") or (),
+    )
     # Rendered without request, context processors don't run
     context = {
         "WORKBENCH": settings.WORKBENCH,
@@ -31,6 +37,20 @@ def render_mail(template, context, **kwargs):
         "text/html",
     )
     return message
+
+
+def unique_recipients(*, to, cc, bcc):
+    """Each address once, case-insensitively: in To rather than Cc, in Cc
+    rather than Bcc"""
+    seen = set()
+    result = {}
+    for field, addresses in [("to", to), ("cc", cc), ("bcc", bcc)]:
+        result[field] = []
+        for address in addresses:
+            if address.lower() not in seen:
+                seen.add(address.lower())
+                result[field].append(address)
+    return result
 
 
 def attachment_mail(subject, *, filename, content, mimetype, text="", **kwargs):
