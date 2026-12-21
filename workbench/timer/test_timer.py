@@ -1,7 +1,7 @@
 import datetime as dt
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import localtime
@@ -97,6 +97,23 @@ class TimestampsTest(TestCase):
             "/timestamps/", headers={"origin": "https://example.com"}
         )
         self.assertNotIn("Access-Control-Allow-Origin", response.headers)
+
+    def test_create_timestamp_csrf(self):
+        """The controller posts with the token and without CSRF token (it runs
+        without a session elsewhere too), the API checks CSRF for sessions"""
+        user = factories.UserFactory.create()
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            "/create-timestamp/", {"type": "start", "token": user.token}
+        )
+        self.assertEqual(response.status_code, 201)
+
+        client.force_login(user)
+        response = client.post(
+            "/api/timestamps/", {"type": "stop"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Timestamp.objects.count(), 1)
 
     def test_timestamps_of_inactive_users(self):
         """Tokens of users who left don't work anymore"""
