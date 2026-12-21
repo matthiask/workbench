@@ -941,6 +941,12 @@ class StatisticsTest(TestCase):
         self.assertEqual(rows[user], [(75, 75), (20, 25), (5, 0)])
         self.assertEqual(rows[other], [(100, 100), (0, 0), (0, 0)])
         self.assertEqual(stats["total"], {"internal": 1, "external": 5, "total": 6})
+        # Over all: the target values weighted with each user's hours, what
+        # the shares would be if everyone reached their targets
+        self.assertEqual(
+            [round(row["expected"], 2) for row in stats["overall"]],
+            [Decimal("83.33"), Decimal("13.33"), Decimal("3.33")],
+        )
 
     def test_hours_per_type_distribution(self):
         """The internal types' share of the team's FTE per specialist field,

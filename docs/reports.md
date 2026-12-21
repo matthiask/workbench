@@ -85,7 +85,8 @@ Every report is only as good as what is entered:
   Like planning vs logbook, it counts the worked hours; the "Hours" menu
   next to the heading switches to the hours for invoicing.
 - **Hours per type**: per person external and internal hours against
-  the target shares. It goes back ten years at most: the internal types
+  the target shares. The total row weighs everybody's target shares with
+  their hours: the shares if everyone reached their own. It goes back ten years at most: the internal types
   of people who left are deleted then.
 - **Planning vs logbook**: planned and logged hours per customer;
   "allocation" is a customer's share of the logged hours divided by its

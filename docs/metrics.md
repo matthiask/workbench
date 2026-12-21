@@ -875,6 +875,8 @@ Code: `workbench/reporting/green_hours.py:green_hours`, `green_hours_by_month`.
 | Target value, external | `100 − Σ` of the user's internal target values |
 | Reached | `100 × hours of the type / user's total hours` |
 | Total / external / internal | per user and summed over users |
+| Target value, total row | the users' target values weighted with their total hours in the period, `Σ (user's hours × target value) / Σ hours`: the shares if everyone reached their own |
+| Reached, total row | `100 × hours of the type / all users' hours` |
 
 Periods before `complete_since()` are refused like squeeze's (`hours_per_type_too_far_back()`): the internal types of anonymized users are gone. The target values are today's for any period.
 

@@ -4105,6 +4105,10 @@ planned_work:
                 result = self.wb("reports", report, "--for-invoicing")
                 self.assertIn("(hours for invoicing)", result.output)
 
+        # A total row with the users' target values weighted with their hours
+        result = self.wb("reports", "hours-per-type")
+        self.assertRegex(result.output, r"Total .*3\.0 .*100%.*\(100%\)")
+
         result = self.wb("reports", "hours-per-type", "--period", "nope")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("period", result.output)

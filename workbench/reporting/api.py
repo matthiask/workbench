@@ -516,8 +516,15 @@ class UserTypeHours(HoursSplit):
     types: list[TypeHours]
 
 
+class TotalTypeHours(HoursSplit):
+    types: list[TypeHours] = Field(
+        description="Over all users; the expected percentages are the users'"
+        " weighted with their hours"
+    )
+
+
 class HoursPerType(Period):
-    total: HoursSplit
+    total: TotalTypeHours
     users: list[UserTypeHours]
 
 
@@ -537,7 +544,18 @@ def hours_per_type_api(request, filters: Query[PeriodFilter]):
     return {
         "since": period[0],
         "until": period[1],
-        "total": stats["total"],
+        "total": {
+            **stats["total"],
+            "types": [
+                {
+                    "type": str(type.name),
+                    "hours": row["hours"],
+                    "expected_percentage": row["expected"],
+                    "reached_percentage": row["reached"],
+                }
+                for type, row in zip(stats["types"], stats["overall"], strict=True)
+            ],
+        },
         "users": [
             {
                 "user": _user(row["user"]),

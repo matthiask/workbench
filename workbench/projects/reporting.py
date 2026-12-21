@@ -164,12 +164,32 @@ def hours_per_type(date_range, *, users=None):
             "hours_per_type": hours_per_type,
             "internal": total - row[0],
             "external": row[0],
-            "total_hours_per_type": {row["id"]: row["hours"] for row in hours_per_type},
             "total": total,
             "url": _logbook_url(rendered_by=u.id),
         }
 
     users = list(starmap(_user, sorted(hours.items())))
+    total = sum((row["total"] for row in users), Z1)
+
+    def _overall(index, url):
+        hours = sum((row["hours_per_type"][index]["hours"] for row in users), Z1)
+        return {
+            "hours": hours,
+            # The target values weighted with each user's hours: the shares
+            # if everyone reached their own
+            "expected": sum(
+                (
+                    row["total"] * row["hours_per_type"][index]["expected"]
+                    for row in users
+                ),
+                Z1,
+            )
+            / total
+            if total
+            else Z1,
+            "reached": 100 * hours / total if total else Z1,
+            "url": url,
+        }
 
     return {
         "types": [external_type, *internal_types],
@@ -177,22 +197,11 @@ def hours_per_type(date_range, *, users=None):
         "total": {
             "internal": sum((row["internal"] for row in users), Z1),
             "external": sum((row["external"] for row in users), Z1),
-            "total": sum((row["total"] for row in users), Z1),
+            "total": total,
         },
         "overall": [
-            {
-                "hours": sum((row["total_hours_per_type"][0] for row in users), Z1),
-                "url": _logbook_url(internal_type=-1),
-            }
-        ]
-        + [
-            {
-                "hours": sum(
-                    (row["total_hours_per_type"][type.id] for row in users), Z1
-                ),
-                "url": _logbook_url(internal_type=type.id),
-            }
-            for type in internal_types
+            _overall(index, _logbook_url(internal_type=type.id or -1))
+            for index, type in enumerate([external_type, *internal_types])
         ],
         "logbook_url": "{}{}".format(
             LoggedHours.urls["list"],

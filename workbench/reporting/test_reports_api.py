@@ -156,6 +156,8 @@ class ReportsAPITest(TestCase):
         self.assertEqual(user["user"], "ab")
         self.assertEqual(user["external"], "3.0")
         self.assertEqual(user["types"][0]["reached_percentage"], "100.0")
+        # The total's target values are weighted with the users' hours
+        self.assertEqual(data["total"]["types"][0]["expected_percentage"], "100.0")
 
         data = self.get("/api/reports/green-hours/")
         self.assertEqual(data["users"][0]["user"], "ab")

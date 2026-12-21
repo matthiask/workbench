@@ -758,17 +758,30 @@ def hours_per_type(period, since, until, users, team, as_csv, as_json):
     types = (
         [type["type"] for type in data["users"][0]["types"]] if data["users"] else []
     )
-    table = make_table("User", "Total>", *(f"{type}>" for type in types))
-    for row in data["users"]:
-        table.add_row(
-            row["user"],
+    table = make_table(
+        "User",
+        "Total>",
+        *(f"{type}>" for type in types),
+        show_footer=bool(data["users"]),
+    )
+
+    def cells(row):
+        return [
             format_hours(row["total"]),
             *(
                 f"{format_hours(type['hours'])} {format_percentage(type['reached_percentage'])}"
                 f" ({format_percentage(type['expected_percentage'])})"
                 for type in row["types"]
             ),
-        )
+        ]
+
+    for row in data["users"]:
+        table.add_row(row["user"], *cells(row))
+    if data["users"]:
+        # The expected percentages are the users' weighted with their hours
+        table.columns[0].footer = "Total"
+        for index, value in enumerate(cells(data["total"]), 1):
+            table.columns[index].footer = value
     console.print(table)
 
 

@@ -91,7 +91,8 @@ Jeder Bericht ist nur so gut wie das, was erfasst wird:
   Stunden; das Menü «Stunden» neben dem Titel wechselt zu den Stunden für
   Verrechnung.
 - **Stunden pro Typ**: pro Person externe und interne Stunden gegenüber
-  den Richtwerten. Der Bericht reicht höchstens zehn Jahre zurück: Die internen Typen von Mitarbeiter:innen, die gegangen sind,
+  den Richtwerten. Die Totalzeile gewichtet die Richtwerte aller mit ihren
+  Stunden: die Anteile, wenn alle ihre eigenen erreichen. Der Bericht reicht höchstens zehn Jahre zurück: Die internen Typen von Mitarbeiter:innen, die gegangen sind,
   werden dann gelöscht.
 - **Planung vs Logbuch**: geplante und erfasste Stunden pro Kundschaft;
   «Zuteilung» ist der Anteil einer Kundschaft an den erfassten Stunden

@@ -63,7 +63,8 @@
           <th class="text-end"><a href="{{ stats.logbook_url }}">{{ stats.total.total|hours }}</a></th>
           {% for row in stats.overall %}
             <th class="text-end"><a href="{{ row.url }}">{{ row.hours|hours }}</a></th>
-            <th class="text-end" colspan="2">{% percentage row.hours stats.total.total %}</th>
+            <th class="text-end">{{ row.expected|stringformat:".1f" }}%</th>
+            <th class="text-end">{{ row.reached|stringformat:".1f" }}%</th>
           {% endfor %}
         </tr>
       </tfoot>
