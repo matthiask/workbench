@@ -50,7 +50,9 @@ Offerte nicht verrechnet werden, und optionale Leistungen (eine Offerte zu
 verrechnen wählt sie nur aus, wenn darauf erfasst wurde; gemäss Offerte
 verrechnet die ganze Option). Der **Logbuch-Abgrenzungstermin** lässt
 spätere Einträge für die nächste Rechnung übrig, und «Erfassung sperren»
-schliesst eine Leistung für die Erfassung. Nur Leistungen mit etwas zu
+schliesst eine Leistung für die Erfassung; das Projekt zeigt sie als
+«Erfassung gesperrt», «Leistungserfassung erlauben» im Leistungsformular
+öffnet sie wieder. Nur Leistungen mit etwas zu
 verrechnen werden aufgeführt, «Alle Leistungen des Projekts anzeigen»
 zeigt den Rest. Eine mit 0 verrechnete Leistung verknüpft trotzdem ihre
 offenen Einträge und schreibt sie so ab. Stunden auf Leistungen ohne

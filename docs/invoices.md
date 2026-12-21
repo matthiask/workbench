@@ -45,7 +45,8 @@ Hints show logged hours and costs which aren't invoiced as offered, and
 optional services (invoicing an offer selects them only when work has
 been logged on them; as offered invoices the whole option). The
 **logbook cutoff date** leaves later entries for the next invoice, and
-"disable logging" closes a service for logging. Only services with
+"disable logging" closes a service for logging; the project marks it
+"logging disabled", and "allow logging" in the service form opens it again. Only services with
 something to invoice are listed, "List all services of the project"
 shows the rest. A service invoiced with 0 still links its open entries,
 which writes them off. Hours logged on services without hourly rate

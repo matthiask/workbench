@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 08:27+0100\n"
+"POT-Creation-Date: 2026-12-21 17:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -668,6 +668,10 @@ msgid "This is someone else's absence. Entering, changing and deleting it is rep
 msgstr "Das ist die Abwesenheit von jemand anderem. Das Erfassen, Ändern und Löschen wird der Personaladministration wöchentlich gemeldet."
 
 #: workbench/awt/changes.py
+msgid "This changes the annual working time of a month which has been completed already (e.g. after its balance warnings). Are you sure?"
+msgstr "Das ändert die Jahresarbeitszeit eines bereits abgeschlossenen Monats (z.B. nach seinen Saldo-Warnungen). Bist Du sicher?"
+
+#: workbench/awt/changes.py
 msgid "Deleting absences of past years has effects on financial statements, carry-forward entries etc. Are you sure?"
 msgstr "Abwesenheiten vergangener Jahre löschen hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"
 
@@ -782,10 +786,6 @@ msgstr "Abwesenheiten in vergangenen Jahren erstellen ist nicht erlaubt."
 #: workbench/awt/forms.py
 msgid "Changing absences of past years has effects on financial statements, carry-forward entries etc. Are you sure?"
 msgstr "Abwesenheiten vergangener Jahre ändern hat Konsequenzen auf Jahresabschlüsse, Überträge usw. Bist Du sicher?"
-
-#: workbench/awt/changes.py
-msgid "This changes the annual working time of a month which has been completed already (e.g. after its balance warnings). Are you sure?"
-msgstr "Das ändert die Jahresarbeitszeit eines bereits abgeschlossenen Monats (z.B. nach seinen Saldo-Warnungen). Bist Du sicher?"
 
 #: workbench/awt/forms.py
 msgid "Creating absences for past years has effects on financial statements, carry-forward entries etc. Are you sure?"
@@ -1890,6 +1890,7 @@ msgstr[0] "%(count)s offenes Geschäft"
 msgstr[1] "%(count)s offene Geschäfte"
 
 #: workbench/contacts/models.py
+#, python-format
 msgid "%(count)s open invoice"
 msgid_plural "%(count)s open invoices"
 msgstr[0] "%(count)s offene Rechnung"
@@ -8108,6 +8109,14 @@ msgstr "Status setzen"
 #: workbench/templates/projects/project_detail.html
 msgid "Move all services to"
 msgstr "Alle Leistungen verschieben nach"
+
+#: workbench/templates/projects/project_detail.html
+msgid "Nobody can log on this service anymore. Allow logging again in the service form."
+msgstr "Auf dieser Leistung kann niemand mehr erfassen. Im Leistungsformular lässt sich die Erfassung wieder erlauben."
+
+#: workbench/templates/projects/project_detail.html
+msgid "logging disabled"
+msgstr "Erfassung gesperrt"
 
 #: workbench/templates/projects/project_detail.html
 msgid "No services yet."

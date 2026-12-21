@@ -419,6 +419,19 @@ class ProjectsTest(TestCase):
             response, '<span class="wb-figure-note">Projektleitung</span>'
         )
 
+    def test_service_logging_disabled(self):
+        """The project page says which services don't allow logging anymore
+        (e.g. closed while invoicing), not only by leaving out the + button"""
+        project = factories.ProjectFactory.create()
+        factories.ServiceFactory.create(project=project, title="Open")
+        factories.ServiceFactory.create(
+            project=project, title="Closed", allow_logging=False
+        )
+        self.client.force_login(project.owned_by)
+
+        response = self.client.get(project.get_absolute_url())
+        self.assertContains(response, "logging disabled", count=1)
+
     def test_service_actions(self):
         """The services share one menu, rendering it per service made large
         projects slow"""

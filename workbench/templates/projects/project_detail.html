@@ -629,6 +629,12 @@
                   {% if row.service.is_optional %}
                     <em class="text-secondary">({% translate 'optional' %})</em>
                   {% endif %}
+                  {% if row.service.pk and not row.service.allow_logging %}
+                    <em
+                      class="text-secondary"
+                      title="{% translate 'Nobody can log on this service anymore. Allow logging again in the service form.' %}"
+                    >({% translate 'logging disabled' %})</em>
+                  {% endif %}
                   {% pin row.service request.user %}
                   {% history_link row.service %}
                 </div>
