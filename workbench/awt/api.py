@@ -256,7 +256,9 @@ def absence_delete(
     Deleting the absence of someone else is listed in the weekly mail to
     personnel administration, like all their changes, a warning
     (``absence-of-others``) like entering it; deleting absences of past
-    years warns (``past-years-absences``). Returns the deleted absence."""
+    years warns (``past-years-absences``), your own of completed months of
+    this year too (``past-months-absences``). Returns the deleted
+    absence."""
     absence = _absence(request, absence_id)
     for warning, code in deletion_warnings(absence, request.user):
         check_warning(warning, code, ignore_warnings, ["path", "absence_id"])
