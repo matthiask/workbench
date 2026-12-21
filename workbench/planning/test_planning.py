@@ -1653,6 +1653,39 @@ class CapacityTest(TestCase):
         )
         self.assertEqual(planning.capacity()["total"], [30, -10])
 
+    def test_capacity_absences_after_employment(self):
+        """Absences after the employment's end don't lower the capacity a
+        second time: those days have no working days already (like holidays,
+        only within the employment)"""
+        week = dt.date(2026, 11, 2)
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        # Ends on Wednesday
+        factories.EmploymentFactory.create(
+            user=user,
+            date_from=dt.date(2020, 1, 1),
+            date_until=week + dt.timedelta(days=2),
+            percentage=100,
+        )
+        # Thursday and Friday, and the whole next week
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=week + dt.timedelta(days=3),
+            ends_on=week + dt.timedelta(days=4),
+            days=2,
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=week + dt.timedelta(days=7),
+            ends_on=week + dt.timedelta(days=11),
+            days=5,
+        )
+
+        planning = reporting.Planning(
+            weeks=[week, week + dt.timedelta(days=7)], users=[user]
+        )
+        # 3 days × 8h, nothing after the end
+        self.assertEqual(planning.capacity()["total"], [24, 0])
+
     def test_hours_per_week_computed_on_the_fly(self):
         """Work with hours per week stores no total, everything computes it
         from the weeks: queries, the capacity and the comparison with the

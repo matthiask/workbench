@@ -588,7 +588,8 @@ left outer join lateral(
     --
     -- Distribute the planning hours of each absence over its weeks by the
     -- weekdays it covers in each week; absences on a weekend only count in
-    -- their week (absence_week_shares() uses the same rule)
+    -- their week (absence_week_shares() uses the same rule). Only days
+    -- within an employment count: the others have no working days already.
     --
     with absence_days as (
         select
@@ -596,7 +597,12 @@ left outer join lateral(
             days * planning_hours_per_day as hours,
             date_trunc('week', starts_on)::date as first_week,
             date_trunc('week', day)::date as day_week,
-            (extract('isodow' from day) < 6)::int as weekday
+            (extract('isodow' from day) < 6)::int as weekday,
+            exists (
+                select 1 from awt_employment
+                where awt_employment.user_id = users.user_id
+                  and day::date between date_from and date_until
+            )::int as employed
         from awt_absence,
             generate_series(starts_on, coalesce(ends_on, starts_on), '1 day') as day
         where awt_absence.user_id = users.user_id
@@ -608,8 +614,9 @@ left outer join lateral(
             hours,
             first_week,
             day_week,
-            sum(weekday) as weekdays,
-            sum(sum(weekday)) over (partition by id) as total
+            sum(weekday * employed) as weekdays,
+            sum(sum(weekday)) over (partition by id) as total,
+            bool_or(day_week = first_week and employed = 1) as first_employed
         from absence_days
         group by id, hours, first_week, day_week
     )
@@ -619,7 +626,7 @@ left outer join lateral(
       sum(
         case
           when total > 0 then hours * weekdays / total
-          when day_week = first_week then hours
+          when day_week = first_week and first_employed then hours
           else 0
         end
       ) as abs_hours
