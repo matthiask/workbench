@@ -1351,6 +1351,11 @@ class ServiceMoveForm(ModelForm):
         data = super().clean()
         if data.get("project") and data.get("project").closed_on:
             self.add_error("project", _("This project is already closed."))
+        # Nothing to move, and the flat rate would change the rate of
+        # invoiced services or of services of sent or accepted offers
+        if data.get("project") == self.instance.project:
+            self.add_error("project", _("The service is already in this project."))
+            return data
         moved = data.get("project") and data["project"] != self.instance.project
         # Like LoggedMoveForm: the logbook of closed projects stays as it is,
         # services without logged hours or costs may move

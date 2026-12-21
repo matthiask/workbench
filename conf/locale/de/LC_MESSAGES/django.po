@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:08+0100\n"
+"POT-Creation-Date: 2026-12-21 08:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5609,6 +5609,10 @@ msgstr "Leistungen, welche schon mit einer Offerte verbunden sind, können nicht
 #: workbench/projects/forms.py
 msgid "This project is already closed."
 msgstr "Dieses Projekt wurde schon geschlossen."
+
+#: workbench/projects/forms.py
+msgid "The service is already in this project."
+msgstr "Die Leistung ist bereits in diesem Projekt."
 
 #: workbench/projects/forms.py
 msgid "Logged hours or costs of this service have been invoiced already, it cannot be moved to another project."

@@ -985,6 +985,32 @@ class ProjectsTest(TestCase):
             response, "The offer must belong to the same project as the service."
         )
 
+    def test_move_service_to_its_own_project(self):
+        """Moving a service to its own project changes nothing: refused,
+        else the flat rate would change the rate of an accepted offer"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(
+            project=project, status=factories.Offer.ACCEPTED
+        )
+        service = factories.ServiceFactory.create(
+            project=project, offer=offer, effort_rate=150, effort_hours=10
+        )
+        project.flat_rate = 100
+        project.save()
+
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            service.urls["move"],
+            {
+                "modal-project": project.pk,
+                WarningsForm.ignore_warnings_id: "new-project-has-flat-rate",
+            },
+            headers=MODAL,
+        )
+        self.assertContains(response, "The service is already in this project.")
+        service.refresh_from_db()
+        self.assertEqual(service.effort_rate, 150)
+
     def test_move_service_with_invoiced_entries(self):
         """Services whose logged hours or costs have been invoiced stay with
         the project of the invoice"""
