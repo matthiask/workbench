@@ -511,19 +511,23 @@ invoice's owner asks a yes/no question about the invoices in preparation
 (instead of warning `recurring-invoice-owner`), squeeze says "without
 rate" for empty rates and 0.00 (valued at 150/h).
 
-Untested risks of round 49: squeeze's targets with internal type
-memberships and a specialist field's expected rate, the hours per type
-target values, the budget chart's monthly mode (values computed as
-documented in throwaway tests, to pin); `hours_per_type_distribution()`
-(German labels, division by zero without employments); maintenance
-without deal counting a project netting to zero in a person's count but
-not the total; squeeze querying the specialist field per user; absences
-after the employment's end lowering the planning capacity twice; the
-timer's timestamp endpoint accepting sessions without CSRF (SameSite=Lax
-only); a concurrent payment assignment unassigned again by the form's 20
-loaded entries; the cash data's accruals counting projects open on the
-date, the other figures projects open today; `changes_by_others_mails()`
-returning instead of continuing.
+Untested risks of round 49, tested (2026-12-21): fixed the planning
+capacity subtracting absences after the employment's end a second time,
+squeeze querying the specialist field per user, and the hours per type
+distribution dividing by zero without employments (its labels were
+German, now translated). Pinned as fine: squeeze's targets with internal
+types and a specialist field's rate, the hours per type targets, the
+budget chart per month, maintenance without deal credited in full, a
+stale payment assignment form, the cash data's project sets (current
+figures only for the current week), the absence changes mail
+(`return` is right: the changes don't depend on the recipient).
+
+Open, to decide: the timer's `/create-timestamp/` is `csrf_exempt` for
+the token client and so also accepts a session POST without CSRF token
+(SameSite=Lax only, creates timestamps of the victim); a stale payment
+assignment form silently drops an invoice chosen for an entry someone
+else assigned meanwhile; week labels are "KW" in every language
+(charts, planning, timestamps).
 
 ## Decided
 
