@@ -134,6 +134,38 @@ class CreateOutreachTest(TestCase):
         create_todo.assert_not_called()
         self.assertEqual(NewsletterOutreach.objects.count(), 1)
 
+    def test_deleting_the_person_keeps_decided_outreaches(self):
+        """Deleting a person keeps the sent and rejected outreaches (one mail
+        per address, also for a person created again), open ones go"""
+        user = factories.UserFactory.create()
+        person = _person_with_email(primary_contact=user)
+        person.emailaddresses.create(email="other@example.com", type="Work")
+        person.emailaddresses.create(email="open@example.com", type="Work")
+        for i, (email, sent, reason) in enumerate([
+            ("hans@example.com", True, ""),
+            ("other@example.com", False, SKIP_REJECTED),
+            ("open@example.com", False, ""),
+        ]):
+            NewsletterOutreach.objects.create(
+                person=person,
+                email=email,
+                given_name="Hans",
+                family_name="Muster",
+                primary_contact=user,
+                basecamp_todo_id=i + 1,
+                email_sent=sent,
+                skipped_reason=reason,
+            )
+        person.delete()
+        self.assertEqual(
+            sorted(NewsletterOutreach.objects.values_list("email", "person")),
+            [("hans@example.com", None), ("other@example.com", None)],
+        )
+
+        with mock.patch("workbench.contacts.basecamp.create_todo") as create_todo:
+            create_outreach_for_person(_person_with_email(primary_contact=user))
+        create_todo.assert_not_called()
+
     def test_primary_contact_left(self):
         """Nothing is sent in the name of a user who left"""
         person = _person_with_email(

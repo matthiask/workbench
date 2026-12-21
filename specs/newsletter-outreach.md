@@ -40,7 +40,10 @@ scenario ("Zwischenstation"). Optional per installation; the help
   sent and also for other people sharing the address (only one mail is
   sent); sending skips addresses sent the mail by another outreach
   (`address_sent_already`, e.g. older or imported data). Merging people
-  keeps one outreach per address, the one sent if any.
+  keeps one outreach per address, the one sent if any. Deleting a person
+  keeps its sent and skipped (rejected) outreaches without the person, so
+  a person created again with the address isn't proposed again; open ones
+  are deleted.
 - The nightly task proposes the preferred address of new people and
   addresses added to, corrected on or moved to (merging) existing people
   (`_create_outreaches()`); the to-do says why and lists the person's
