@@ -476,6 +476,14 @@ class DealForm(ModelForm):
     def _check_project(self, data):
         """Deals sell work on one project (``specs/deals-projects.md``)"""
         if "project" not in self.changed_data:
+            # A new customer of a deal keeping its project
+            if (
+                "customer" in self.changed_data
+                and (project := data.get("project"))
+                and (customer := data.get("customer"))
+                and project.customer_id != customer.pk
+            ):
+                self._other_customer_warning(project, customer)
             return
         # The previous project's offers waited for this open deal or were
         # covered by this accepted deal
@@ -494,22 +502,25 @@ class DealForm(ModelForm):
         if project.type == Project.INTERNAL:
             self.add_error("project", _("Internal projects can't be linked to deals."))
         elif (customer := data.get("customer")) and project.customer_id != customer.pk:
-            self.add_warning(
-                _(
-                    "The project %(project)s belongs to %(customer)s, not to the"
-                    " deal's customer %(deal_customer)s."
-                )
-                % {
-                    "project": project.code,
-                    "customer": project.customer,
-                    "deal_customer": customer,
-                },
-                code="other-customer",
-            )
+            self._other_customer_warning(project, customer)
         if project.closed_on and self.instance.status == Deal.OPEN:
             project_closed_warning(self, project)
         if self.instance.status != Deal.DECLINED:
             counted_on_own_warning(self, project)
+
+    def _other_customer_warning(self, project, customer):
+        self.add_warning(
+            _(
+                "The project %(project)s belongs to %(customer)s, not to the"
+                " deal's customer %(deal_customer)s."
+            )
+            % {
+                "project": project.code,
+                "customer": project.customer,
+                "deal_customer": customer,
+            },
+            code="other-customer",
+        )
 
     def save(self):
         instance = super().save(commit=False)

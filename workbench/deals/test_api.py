@@ -254,6 +254,18 @@ class DealsAPITest(TestCase):
         )
         self.assertIsNone(response.json()["project"])
 
+        # Changing the customer of a deal keeping its project warns too
+        Deal.objects.filter(pk=created.pk).update(project=project)
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        response = self.client.patch(
+            url,
+            {"customer": person.organization.pk, "contact": person.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.json()["detail"][0]["code"], "other-customer")
+
     def test_create_unarchives_contact(self):
         """Archived customers and contacts are unarchived when they're used
         again"""
