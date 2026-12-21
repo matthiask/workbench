@@ -50,6 +50,14 @@ class AssignCreditEntriesView(generic.CreateView):
             _("%(class)s have been updated successfully.")
             % {"class": self.model._meta.verbose_name_plural},
         )
+        if form.assigned_meanwhile():
+            messages.warning(
+                self.request,
+                _(
+                    "Credit entries have been assigned in the meantime,"
+                    " their invoices chosen here have been ignored."
+                ),
+            )
         return redirect(".")
 
     def get_context_data(self, **kwargs):

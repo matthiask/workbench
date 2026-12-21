@@ -370,6 +370,15 @@ class AssignCreditEntriesForm(forms.Form):
                 seen_ids.add(invoice_id)
         return data
 
+    def assigned_meanwhile(self):
+        """Whether an invoice was chosen for an entry which isn't unassigned
+        anymore (someone else assigned it since the form was loaded); the
+        choice is dropped, the other assignment stays"""
+        return any(
+            re.fullmatch(r"entry_\d+_invoice", key) and value and key not in self.fields
+            for key, value in self.data.items()
+        )
+
     def save(self):
         for entry, invoice_field, notes_field in self.entries:
             entry.invoice_id = self.cleaned_data.get(invoice_field) or None

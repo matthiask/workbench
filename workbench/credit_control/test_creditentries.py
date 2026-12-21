@@ -895,7 +895,7 @@ class CreditEntriesTest(TestCase):
 
     def test_concurrent_assignment(self):
         """Submitting a stale assignment form doesn't undo or overwrite what
-        somebody else assigned since loading it"""
+        somebody else assigned since loading it, and says so when it would"""
         invoices = [
             factories.InvoiceFactory.create(
                 subtotal=10, liable_to_vat=False, status=Invoice.SENT
@@ -922,9 +922,17 @@ class CreditEntriesTest(TestCase):
         entry.refresh_from_db()
         self.assertEqual(entry.invoice, invoices[0])
 
-        # Another invoice selected in the stale form
+        # Another invoice selected in the stale form: shown, not dropped silently
         response = self.client.post(
             "/credit-control/assign/", {f"entry_{entry.pk}_invoice": invoices[1].pk}
+        )
+        self.assertRedirects(
+            response, "/credit-control/assign/", fetch_redirect_response=False
+        )
+        self.assertEqual(
+            messages(response)[-1],
+            "Credit entries have been assigned in the meantime, their"
+            " invoices chosen here have been ignored.",
         )
         entry.refresh_from_db()
         self.assertEqual(entry.invoice, invoices[0])
