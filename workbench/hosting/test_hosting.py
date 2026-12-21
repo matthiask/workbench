@@ -231,10 +231,26 @@ class SiteTest(TestCase):
             self.assertTrue(response.headers.get("HX-Redirect"))
 
         response = self.client.post(
-            keep.urls["delete"], {WarningsForm.ignore_warnings_id: "lose-contact"}
+            keep.urls["delete"],
+            {WarningsForm.ignore_warnings_id: "lose-contact last-outage-contact"},
         )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(SiteContact.objects.exists())
+
+    def test_delete_last_outage_contact(self):
+        """Deleting the last contact for outages of an active site warns like
+        archiving them, also without HOSTING"""
+        site = factories.SiteFactory.create()
+        person = factories.PersonFactory.create()
+        SiteContact.objects.create(site=site, person=person, role=SiteContact.OUTAGE)
+        self.client.force_login(person.primary_contact)
+
+        response = self.client.post(person.urls["delete"])
+        self.assertContains(response, "last-outage-contact")
+        with override_settings(FEATURES={FEATURES.HOSTING: F.NEVER}):
+            response = self.client.post(person.urls["delete"])
+            self.assertContains(response, "last-outage-contact")
+            self.assertContains(response, "is the last active contact for outages")
 
     def test_active_sites_keep_contacts(self):
         """Contacts of active sites and the customers of active sites aren't

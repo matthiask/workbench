@@ -668,6 +668,11 @@ class PersonDeleteForm(ModelForm):
                 % {"person": self.instance, "related": ", ".join(related)},
                 code="lose-contact",
             )
+        if not self.protected and (
+            warning := last_outage_contact_warning(self.instance)
+        ):
+            # Like archiving them
+            self.add_warning(warning, code="last-outage-contact")
         return data
 
     def delete(self):
