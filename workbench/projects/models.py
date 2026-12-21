@@ -953,15 +953,27 @@ class Project(Model):
 
 class ServiceQuerySet(SearchQuerySet):
     def invoiced(self):
-        """Services invoiced from the logbook or from the offer, cancelled
+        """Services invoiced from the logbook or from the offer, or holding
+        invoiced logbook entries (reassigned from another service); cancelled
         invoices don't count"""
         from workbench.invoices.models import Invoice, Service as InvoiceService
+        from workbench.logbook.models import LoggedCost, LoggedHours
 
         return self.filter(
             Exists(
                 InvoiceService.objects.filter(project_service=OuterRef("pk")).exclude(
                     invoice__status=Invoice.CANCELED
                 )
+            )
+            | Exists(
+                LoggedHours.objects.filter(
+                    service=OuterRef("pk"), invoice_service__isnull=False
+                ).exclude(invoice_service__invoice__status=Invoice.CANCELED)
+            )
+            | Exists(
+                LoggedCost.objects.filter(
+                    service=OuterRef("pk"), invoice_service__isnull=False
+                ).exclude(invoice_service__invoice__status=Invoice.CANCELED)
             )
         )
 

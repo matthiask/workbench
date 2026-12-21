@@ -223,6 +223,10 @@ class ProjectsTest(TestCase):
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
         self.assertEqual(service.loggedhours.count(), 0)
         self.assertEqual(service.loggedcosts.count(), 0)
+        # The target holds invoiced work now: it keeps its rate (also with a
+        # flat rate) like services invoiced themselves
+        self.assertTrue(target.is_invoiced)
+        self.assertEqual(list(Service.objects.invoiced()), [service, target])
 
     def test_delete_service_of_service_group(self):
         """Services of service groups can be deleted, they haven't been sent"""
