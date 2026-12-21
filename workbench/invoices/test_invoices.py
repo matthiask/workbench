@@ -3,6 +3,7 @@ import io
 from decimal import Decimal
 from unittest import mock
 
+from authlib.email import render_to_mail
 from django.conf import settings
 from django.contrib.messages import get_messages
 from django.core import mail
@@ -4050,6 +4051,21 @@ class InvoicesTest(TestCase):
         response = self.client.get(invoice.urls["send"], headers=headers)
         self.assertContains(response, f"unsere Rechnung {invoice.code}")
         self.assertNotContains(response, "zahlbar bis")
+
+    def test_plain_text_mails_not_escaped(self):
+        """Mails to customers are plain text: titles and names aren't HTML
+        escaped"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, title="Wartung & Support <2026>"
+        )
+        _subject, body = sending.proposal(invoice, "")
+        self.assertIn("«Wartung & Support <2026>»", body)
+
+        mail = render_to_mail(
+            "invoices/reminder_mail", {"WORKBENCH": {"PDF_COMPANY": "Muster & Co."}}
+        )
+        self.assertEqual(mail.subject, "Zahlungserinnerung von Muster & Co.")
+        self.assertIn("Muster & Co.", mail.body)
 
     def test_fill_credit_total(self):
         """{total} of credits is the amount credited, like in the proposal"""

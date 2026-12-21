@@ -1,4 +1,4 @@
-{% load workbench %}{% comment %}
+{% load workbench %}{% autoescape off %}{% comment %}
   The proposal for the mails of SendInvoiceForm and recurring invoices;
   the placeholders are replaced when sending (see sending.fill()), "du"
   for contacts on first name terms
@@ -16,4 +16,4 @@ Falls Sie Fragen haben, stehen wir Ihnen gerne zur Verfügung.
 
 Freundliche Grüsse{% endif %}
 {{ owner.get_full_name }}
-{{ WORKBENCH.PDF_COMPANY }}
+{{ WORKBENCH.PDF_COMPANY }}{% endautoescape %}
