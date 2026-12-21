@@ -1846,6 +1846,43 @@ class ContactsTest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_archive_contact_of_open_invoices(self):
+        """Open invoices (in preparation or sent) keep their contact and
+        customer active like open projects: archiving them warns, merging and
+        anonymizing don't archive them"""
+        from workbench.contacts.models import person_in_use
+
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        invoice = factories.InvoiceFactory.create(
+            customer=person.organization,
+            contact=person,
+            project=None,
+            type=Invoice.FIXED,
+            status=Invoice.SENT,
+            subtotal=100,
+        )
+        self.client.force_login(person.primary_contact)
+        self.assertTrue(person_in_use(person))
+
+        for url in [
+            f"/api/contacts/people/{person.pk}/",
+            f"/api/contacts/organizations/{person.organization.pk}/",
+        ]:
+            response = self.client.patch(
+                url, {"is_archived": True}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            [error] = [
+                e for e in response.json()["detail"] if e["code"] == "archive-open"
+            ]
+            self.assertIn("1 open invoice", error["msg"])
+
+        invoice.status = Invoice.PAID
+        invoice.save()
+        self.assertFalse(person_in_use(person))
+
     def test_archive_organization_with_last_person(self):
         """Archiving the last active person archives the organization unless
         it has open projects or deals, unarchiving unarchives it"""

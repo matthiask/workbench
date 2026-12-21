@@ -86,26 +86,26 @@ fields follow for sorting and filtering.
   unarchives its customer and contact too (a site's contacts for
   outages).
   Archiving an organization offers to archive its people and warns about
-  its open projects and deals, its external work on open projects, its
-  active sites and running recurring invoices, and about its people who
-  are the contact of other customers' open projects and deals or running
-  recurring invoices; archiving its
+  its open projects, deals and invoices, its external work on open
+  projects, its active sites and running recurring invoices, and about its
+  people who are the contact of other customers' open projects, deals and
+  invoices or running recurring invoices; archiving its
   last person (or moving it to another organization, merging it into a
   person of another organization or deleting it) archives the organization too, unless it has open projects
   or deals, external work on open projects, active sites, running
   recurring invoices or open invoices (in preparation or sent). Merging an
   organization with any of those or with active people into an archived one
-  unarchives it, likewise people who are the contact of open projects or
-  deals or of running recurring invoices. Archiving the last
+  unarchives it, likewise people who are the contact of open projects,
+  deals or invoices or of running recurring invoices. Archiving the last
   contact for outages of an active site warns, also when archiving its
   organization archives it, and so does archiving the contact of open
-  projects or deals or of running recurring invoices.
+  projects, deals or invoices or of running recurring invoices.
 - Contacts unused for five years are archived automatically (open
   invoices and those in preparation keep them however old they are;
   changes count when people made them, not those of updates of Workbench
   or of its nightly tasks). So are those whose primary
   contact left ten years ago and is anonymized, except contacts still in
-  use like when archiving by hand (open projects or deals, running
+  use like when archiving by hand (open projects, deals or invoices, running
   recurring invoices, active sites, the last contacts for outages of
   active sites, people of active users) and organizations with active
   people of others.

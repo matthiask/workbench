@@ -94,10 +94,11 @@ Adressfelder folgen zum Sortieren und Filtern.
   Stapelrechnung, die wieder läuft.
   Beim Archivieren einer
   Organisation bietet Workbench an, ihre Personen mitzuarchivieren, und
-  warnt vor ihren offenen Projekten und Geschäften, ihrer Kundenarbeit auf
-  offenen Projekten, ihren aktiven Sites und laufenden Stapelrechnungen
-  sowie vor ihren Personen, die Kontaktperson offener Projekte und
-  Geschäfte oder laufender Stapelrechnungen anderer Kundschaft sind; wird
+  warnt vor ihren offenen Projekten, Geschäften und Rechnungen, ihrer
+  Kundenarbeit auf offenen Projekten, ihren aktiven Sites und laufenden
+  Stapelrechnungen sowie vor ihren Personen, die Kontaktperson offener
+  Projekte, Geschäfte und Rechnungen oder laufender Stapelrechnungen
+  anderer Kundschaft sind; wird
   ihre letzte Person archiviert (oder zu einer anderen Organisation
   verschoben, mit einer Person einer anderen Organisation
   zusammengeführt oder gelöscht), wird auch die Organisation archiviert,
@@ -105,19 +106,19 @@ Adressfelder folgen zum Sortieren und Filtern.
   Projekten, aktive Sites, laufende Stapelrechnungen oder offene Rechnungen
   (in Vorbereitung oder versendet). Wird eine Organisation mit solchen oder mit aktiven
   Personen mit einer archivierten zusammengeführt, ist diese nicht mehr
-  archiviert, ebenso Personen, die Kontaktperson offener Projekte oder
-  Geschäfte oder laufender Stapelrechnungen sind.
+  archiviert, ebenso Personen, die Kontaktperson offener Projekte,
+  Geschäfte oder Rechnungen oder laufender Stapelrechnungen sind.
   Workbench warnt, wenn die letzte Kontaktperson für
   Störungen einer aktiven Site archiviert wird, auch mit ihrer
-  Organisation, und wenn die Kontaktperson offener Projekte oder
-  Geschäfte oder laufender Stapelrechnungen archiviert wird.
+  Organisation, und wenn die Kontaktperson offener Projekte, Geschäfte
+  oder Rechnungen oder laufender Stapelrechnungen archiviert wird.
 - Kontakte, die fünf Jahre nicht verwendet wurden, werden automatisch
   archiviert (offene Rechnungen und solche in Vorbereitung behalten sie, egal wie alt
   sie sind; Änderungen zählen, wenn Mitarbeiter:innen sie gemacht haben,
   nicht jene von Updates von Workbench oder seinen nächtlichen Aufgaben).
   Ebenso jene, deren Hauptkontakt vor zehn Jahren gegangen ist und
   anonymisiert wird, ausser Kontakte, die noch verwendet werden, wie beim
-  Archivieren von Hand (offene Projekte oder Geschäfte, laufende
+  Archivieren von Hand (offene Projekte, Geschäfte oder Rechnungen, laufende
   Stapelrechnungen, aktive Sites, die letzten Kontaktpersonen für
   Störungen aktiver Sites, Personen aktiver Mitarbeiter:innen) und
   Organisationen mit aktiven Personen anderer.

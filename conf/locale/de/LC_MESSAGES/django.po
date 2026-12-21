@@ -1890,6 +1890,12 @@ msgstr[0] "%(count)s offenes Geschäft"
 msgstr[1] "%(count)s offene Geschäfte"
 
 #: workbench/contacts/models.py
+msgid "%(count)s open invoice"
+msgid_plural "%(count)s open invoices"
+msgstr[0] "%(count)s offene Rechnung"
+msgstr[1] "%(count)s offene Rechnungen"
+
+#: workbench/contacts/models.py
 #, python-format
 msgid "external work on %(count)s open project"
 msgid_plural "external work on %(count)s open projects"

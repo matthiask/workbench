@@ -252,9 +252,11 @@ class Organization(Model):
         }
 
     def archive_open_warning(self):
-        """Archiving an organization warns about its open projects and deals
-        and its external work on open projects, see ``organization_in_use()``"""
+        """Archiving an organization warns about its open projects, deals and
+        invoices and its external work on open projects, see
+        ``organization_in_use()``"""
         from workbench.deals.models import Deal
+        from workbench.invoices.models import Invoice
         from workbench.projects.models import Project
 
         related = []
@@ -266,6 +268,11 @@ class Organization(Model):
         if count := Deal.objects.filter(customer=self, status=Deal.OPEN).count():
             related.append(
                 ngettext("%(count)s open deal", "%(count)s open deals", count)
+                % {"count": count}
+            )
+        if count := Invoice.objects.open().filter(customer=self).count():
+            related.append(
+                ngettext("%(count)s open invoice", "%(count)s open invoices", count)
                 % {"count": count}
             )
         if count := (
@@ -724,10 +731,7 @@ def organization_in_use(organization):
 
     return (
         Project.objects.open().filter(customer=organization).exists()
-        or Invoice.objects.filter(
-            customer=organization,
-            status__in=[Invoice.IN_PREPARATION, Invoice.SENT],
-        ).exists()
+        or Invoice.objects.open().filter(customer=organization).exists()
         or ExternalWork.objects.filter(
             provided_by=organization, project__closed_on__isnull=True
         ).exists()
@@ -751,15 +755,17 @@ def person_open_projects_and_deals(person):
 
 
 def person_in_use(person):
-    """Open projects or deals, running recurring invoices and active users
-    linked to them keep people active, like ``organization_in_use()``"""
+    """Open projects, deals and invoices, running recurring invoices and
+    active users linked to them keep people active, like
+    ``organization_in_use()``"""
     from workbench.accounts.models import User
-    from workbench.invoices.models import RecurringInvoice
+    from workbench.invoices.models import Invoice, RecurringInvoice
 
     return any(
         queryset.exists()
         for queryset in [
             *person_open_projects_and_deals(person),
+            Invoice.objects.open().filter(contact=person),
             RecurringInvoice.objects.open().filter(contact=person),
             User.objects.filter(person=person, is_active=True),
         ]
@@ -767,9 +773,12 @@ def person_in_use(person):
 
 
 def person_archive_open_warning(person, *, exclude_customer=None):
-    """Warning (``archive-open``) when archiving the contact of open projects
-    and deals, like ``Organization.archive_open_warning()``, or None; those
-    of ``exclude_customer`` are left out (archiving it warns about them)"""
+    """Warning (``archive-open``) when archiving the contact of open projects,
+    deals and invoices, like ``Organization.archive_open_warning()``, or None;
+    those of ``exclude_customer`` are left out (archiving it warns about
+    them)"""
+    from workbench.invoices.models import Invoice
+
     projects, deals = (
         queryset.exclude(customer=exclude_customer) if exclude_customer else queryset
         for queryset in person_open_projects_and_deals(person)
@@ -783,6 +792,14 @@ def person_archive_open_warning(person, *, exclude_customer=None):
     if count := deals.count():
         related.append(
             ngettext("%(count)s open deal", "%(count)s open deals", count)
+            % {"count": count}
+        )
+    invoices = Invoice.objects.open().filter(contact=person)
+    if exclude_customer:
+        invoices = invoices.exclude(customer=exclude_customer)
+    if count := invoices.count():
+        related.append(
+            ngettext("%(count)s open invoice", "%(count)s open invoices", count)
             % {"count": count}
         )
     if not related:
