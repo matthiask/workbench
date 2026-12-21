@@ -1121,10 +1121,10 @@ class ProjectsTest(TestCase):
         response = self.client.post(
             service.urls["update"],
             {
-                "modal-title": service.title,
-                "modal-effort_type": "Programming",
-                "modal-effort_rate": 200,
-                "modal-allow_logging": True,
+                "title": service.title,
+                "effort_type": "Programming",
+                "effort_rate": 200,
+                "allow_logging": True,
             },
             headers=MODAL,
         )
