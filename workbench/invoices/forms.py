@@ -232,6 +232,40 @@ def warn_about_postponed_reminders(form, postpone):
         )
 
 
+def warn_about_tax_rate(form, data):
+    if (
+        data.get("liable_to_vat")
+        and (tax_rate := data.get("tax_rate"))
+        and (service_period_until := data.get("service_period_until"))
+    ):
+        if service_period_until >= dt.date(2024, 1, 1) and tax_rate == Decimal("7.70"):
+            form.add_warning(
+                _(
+                    "Are you sure the tax rate is correct? The service period extends into 2024 but you have selected the old tax rate."
+                ),
+                code="tax-rate",
+            )
+        if service_period_until < dt.date(2024, 1, 1) and tax_rate == Decimal("8.10"):
+            form.add_warning(
+                _(
+                    "Are you sure the tax rate is correct? The service period ends before 2024 but you have selected the new tax rate."
+                ),
+                code="tax-rate",
+            )
+
+
+def warn_about_future_invoice_date(form, data):
+    if (
+        (invoiced_on := data.get("invoiced_on"))
+        and invoiced_on > in_days(90)
+        and (not form.instance.pk or "invoiced_on" in form.changed_data)
+    ):
+        form.add_warning(
+            _("Attention! The invoice date is more than three months in the future!"),
+            code="invoiced-in-future",
+        )
+
+
 def warn_about_late_due_date(form, data):
     """Warns about invoices due long after the invoice date when dates change"""
     if (
@@ -1185,18 +1219,7 @@ class InvoiceForm(PostalAddressSelectionForm):
                 code="invoiced-in-past",
             )
 
-        if (
-            (invoiced_on := data.get("invoiced_on"))
-            and invoiced_on > in_days(90)
-            and (not self.instance.pk or "invoiced_on" in self.changed_data)
-        ):
-            self.add_warning(
-                _(
-                    "Attention! The invoice date is more than three months in the future!"
-                ),
-                code="invoiced-in-future",
-            )
-
+        warn_about_future_invoice_date(self, data)
         warn_about_late_due_date(self, data)
 
         if (
@@ -1255,29 +1278,7 @@ class InvoiceForm(PostalAddressSelectionForm):
         ):
             cancel_with_payment_warning(self, self.instance)
 
-        if (
-            data.get("liable_to_vat")
-            and (tax_rate := data.get("tax_rate"))
-            and (service_period_until := data.get("service_period_until"))
-        ):
-            if service_period_until >= dt.date(2024, 1, 1) and tax_rate == Decimal(
-                "7.70"
-            ):
-                self.add_warning(
-                    _(
-                        "Are you sure the tax rate is correct? The service period extends into 2024 but you have selected the old tax rate."
-                    ),
-                    code="tax-rate",
-                )
-            if service_period_until < dt.date(2024, 1, 1) and tax_rate == Decimal(
-                "8.10"
-            ):
-                self.add_warning(
-                    _(
-                        "Are you sure the tax rate is correct? The service period ends before 2024 but you have selected the new tax rate."
-                    ),
-                    code="tax-rate",
-                )
+        warn_about_tax_rate(self, data)
 
         if (
             has_status
@@ -2214,6 +2215,19 @@ class CreatePersonInvoiceForm(PostalAddressSelectionForm):
                 self.add_error(
                     "discount", _("The discount is larger than the subtotal.")
                 )
+        if (
+            (invoiced_on := data.get("invoiced_on"))
+            and (freeze := FreezeDate.objects.up_to())
+            and invoiced_on <= freeze
+        ):
+            self.add_error(
+                "invoiced_on",
+                _(
+                    "Cannot create an invoice with a date of {} or earlier anymore."
+                ).format(local_date_format(freeze)),
+            )
+        warn_about_tax_rate(self, data)
+        warn_about_future_invoice_date(self, data)
         warn_about_late_due_date(self, data)
         return data
 

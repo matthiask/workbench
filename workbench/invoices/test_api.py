@@ -27,6 +27,50 @@ class InvoicesAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
 
+    def test_create_without_project_checks_dates_and_tax(self):
+        """Invoices without project have the checks of the others"""
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(person.primary_contact)
+        data = {
+            "contact": person.pk,
+            "title": "Test",
+            "subtotal": "100",
+            "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
+            "tax_rate": "7.70",
+            "service_period_from": "2026-01-01",
+            "service_period_until": "2026-02-01",
+        }
+        response = self.client.post(
+            "/api/invoices/", data, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual([e["code"] for e in response.json()["detail"]], ["tax-rate"])
+
+        # Only the web form has dates
+        FreezeDate.objects.create(up_to=in_days(-10))
+        for days, message in [
+            (-20, "or earlier anymore"),
+            (200, "invoiced-in-future"),
+        ]:
+            with self.subTest(days=days):
+                response = self.client.post(
+                    f"/invoices/create/?contact={person.pk}",
+                    data
+                    | {
+                        "customer": person.organization_id,
+                        "owned_by": person.primary_contact_id,
+                        "discount": 0,
+                        "tax_rate": "8.10",
+                        "liable_to_vat": "1",
+                        "invoiced_on": in_days(days).isoformat(),
+                        "due_on": in_days(days + 14).isoformat(),
+                    },
+                )
+                self.assertContains(response, message)
+        self.assertEqual(Invoice.objects.count(), 0)
+
     def test_filter_id_zero(self):
         """There's nothing with the ID 0, the filter isn't ignored"""
         invoice = factories.InvoiceFactory.create()
