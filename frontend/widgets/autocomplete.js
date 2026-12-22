@@ -4,7 +4,9 @@ import { keepInViewport } from "./menu.js"
 // Search field filling a hidden input with the ID of the chosen result, see
 // Autocomplete in workbench/tools/forms.py
 function initAutocomplete(el) {
-  const input = document.getElementById(el.dataset.autocompleteId)
+  // Within the form: a dialog above a dialog shown as a page has the same IDs
+  const scope = el.closest("form") || document
+  const input = scope.querySelector(`#${CSS.escape(el.dataset.autocompleteId)}`)
   const menu = document.createElement("div")
   menu.className = "dropdown-menu wb-autocomplete"
   el.after(menu)
@@ -15,7 +17,7 @@ function initAutocomplete(el) {
   let request = 0
   // What's shown for the ID in the hidden input
   let label = el.value
-  const clear = document.querySelector(`[data-clear*="#${CSS.escape(el.id)}"]`)
+  const clear = scope.querySelector(`[data-clear*="#${CSS.escape(el.id)}"]`)
 
   const close = () => {
     menu.classList.remove("show")
@@ -97,14 +99,23 @@ function initAutocomplete(el) {
     label = input.value ? el.value : ""
     el.select()
   })
-  el.addEventListener("blur", settle)
+  el.addEventListener("blur", () => {
+    // Not when only the window lost the focus
+    if (document.activeElement !== el) settle()
+  })
   input.addEventListener("change", () => {
     if (clear) clear.disabled = !input.value
   })
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && active === null) {
-      // Submits the form
-      settle()
+      if (menu.classList.contains("show") && results.length) {
+        // The first result, like in comboboxes
+        e.preventDefault()
+        choose(0)
+      } else {
+        // Submits the form
+        settle()
+      }
       return
     }
     if (!menu.classList.contains("show")) return

@@ -1,4 +1,4 @@
-import { openModalUnlessChanged } from "./modal.js"
+import { openModal, openModalUnlessChanged } from "./modal.js"
 import { $, doSubmit, on } from "./utils.js"
 
 // Search form restoration
@@ -99,7 +99,10 @@ document.addEventListener("keydown", (e) => {
     const el = $(`[data-number-shortcut="${(e.keyCode - 38) % 10}"]`)
     if (!el) return
     e.preventDefault()
-    if ("modal" in el.dataset) {
+    if (el.closest("dialog")) {
+      // One of the dialog's own links
+      openModal(el.href)
+    } else if ("modal" in el.dataset) {
       openModalUnlessChanged(el.href)
     } else {
       window.location.href = el.href

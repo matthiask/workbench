@@ -14,7 +14,8 @@ const HEADERS = { "HX-Modal": "true" }
 
 let dialog = null
 let initial = null
-let submitted = false
+// The action of the form which has been submitted
+let submitted = null
 let lastEscape = Number.NEGATIVE_INFINITY
 
 const postForm = () => dialog.querySelector("form[method=post]")
@@ -41,7 +42,7 @@ function getDialog() {
   dialog.addEventListener("close", () => {
     dialog.replaceChildren()
     initial = null
-    submitted = false
+    submitted = null
     document.dispatchEvent(new CustomEvent("modal:closed"))
   })
   // Forms only close on escape as long as nothing has been changed, pressing
@@ -130,11 +131,11 @@ document.addEventListener("submit", (e) => {
   // Don't submit twice, but keep the form and its data until the server
   // answered: after errors it's still there to try again
   if (form.inert) return
-  submitted = form.method === "post"
   const method = e.submitter?.getAttribute("formmethod") || form.method
   const action = e.submitter?.hasAttribute("formaction")
     ? e.submitter.formAction
     : form.action
+  submitted = method.toLowerCase() === "post" ? action : null
   form.inert = true
   form.classList.add("wb-submitting")
   htmx.ajax(method, action, {
@@ -150,8 +151,9 @@ const isModal = (e) => dialog && e.detail.ctx?.target === dialog
 
 document.addEventListener("htmx:after:swap", (e) => {
   if (!isModal(e)) return
-  loaded({ unsaved: submitted })
-  submitted = false
+  // The same form again, not the next step (e.g. after choosing a project)
+  loaded({ unsaved: !!submitted && postForm()?.action === submitted })
+  submitted = null
 })
 
 document.addEventListener("htmx:before:response", (e) => {
@@ -182,6 +184,7 @@ document.addEventListener("htmx:before:response", (e) => {
 })
 
 function failed(e) {
+  submitted = null
   const form = dialog.querySelector("form.wb-submitting")
   if (form) {
     form.inert = false
@@ -196,7 +199,7 @@ function failed(e) {
 }
 
 // Errors (no permission, a server error) keep what's in the dialog: many
-// forms only exist in a dialog, their pages redirect elsewhere
+// forms only exist in a dialog
 document.addEventListener("htmx:after:request", (e) => {
   if (!isModal(e) || e.detail.ctx.response.status < 400) return
   e.preventDefault()

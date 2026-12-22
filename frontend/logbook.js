@@ -1,8 +1,16 @@
 import { serviceProgress } from "./amounts.js"
-import { $, on, onLoad, setValue } from "./utils.js"
+import { on, onLoad, setValue } from "./utils.js"
+
+// The fields of the form of ``el``: a dialog above a dialog shown as a page
+// has the same IDs
+const within = (el) => {
+  const form = el.closest("form")
+  return (sel) => form.querySelector(sel)
+}
 
 on("click", "[data-multiply-cost]", (e, el) => {
   e.preventDefault()
+  const $ = within(el)
   const factor = Number.parseFloat(el.dataset.multiplyCost)
   const tpc = Number.parseFloat($("#id_modal-third_party_costs")?.value)
   const cost = $("#id_modal-cost")
@@ -13,7 +21,8 @@ on("click", "[data-multiply-cost]", (e, el) => {
   }
 })
 
-on("click", "[data-convert]", async () => {
+on("click", "[data-convert]", async (_e, el) => {
+  const $ = within(el)
   const params = new URLSearchParams()
   params.append("day", $("#id_modal-rendered_on").value)
   params.append("currency", $("#id_modal-expense_currency").value)
@@ -29,6 +38,7 @@ on("click", "[data-convert]", async () => {
 
 on("click", "[data-new-service]", (e, el) => {
   e.preventDefault()
+  const $ = within(el)
   el.classList.add("invisible")
 
   // Reset the service dropdown and emit a change event for the progress
@@ -43,6 +53,7 @@ on("click", "[data-new-service]", (e, el) => {
 
 on("click", "[data-foreign-currency]", (e, el) => {
   e.preventDefault()
+  const $ = within(el)
   el.classList.add("invisible")
   $("#foreign-currency").classList.remove("d-none")
   $("#id_modal-are_expenses").checked = true

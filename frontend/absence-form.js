@@ -1,4 +1,4 @@
-import { $, follow, on, onLoad, setValue } from "./utils.js"
+import { follow, on, onLoad, setValue } from "./utils.js"
 
 // Some special cases...
 on("click", "[data-hours-button]", (_e, el) => {
@@ -6,7 +6,7 @@ on("click", "[data-hours-button]", (_e, el) => {
   // Also with a decimal comma (7,5)
   const value = prompt(el.dataset.hoursButton)?.replace(",", ".")
   if (Number.parseFloat(value)) {
-    const days = $("#id_modal-days")
+    const days = el.closest("form").querySelector("#id_modal-days")
     // The working time per day of the user's year, see initSuggestedDays()
     const hoursPerDay =
       Number.parseFloat(
@@ -61,7 +61,7 @@ function initSuggestedDays(el) {
 on("click", "[data-suggested-days]", (e, el) => {
   e.preventDefault()
   el.blur()
-  const days = $("#id_modal-days")
+  const days = el.closest("form").querySelector("#id_modal-days")
   setValue(days, el.dataset.days)
   days?.focus()
 })

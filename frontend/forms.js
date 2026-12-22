@@ -159,7 +159,8 @@ on(
 )
 
 on("click", "[data-clear]", (_e, el) => {
-  for (const field of document.querySelectorAll(el.dataset.clear)) {
+  const scope = el.closest("form") || document
+  for (const field of scope.querySelectorAll(el.dataset.clear)) {
     setValue(field, "", { change: true })
   }
 })

@@ -15,7 +15,7 @@ from workbench.tools import formats
 from workbench.tools.charts import bar_chart, nice_step
 from workbench.tools.forms import Autocomplete
 from workbench.tools.models import CalculationModel
-from workbench.tools.testing import messages
+from workbench.tools.testing import MODAL, messages
 from workbench.tools.validation import is_title_specific, last_month_range, month_range
 
 
@@ -111,8 +111,31 @@ class ToolsTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.client.get(response.url).status_code, 200)
         response = self.client.post(hours.urls["delete"])
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.client.get(response.url).status_code, 200)
+        self.assertRedirects(response, "/logbook/hours/")
+
+        # Services have no list
+        service = factories.ServiceFactory.create(project=project)
+        response = self.client.post(service.urls["delete"])
+        self.assertRedirects(response, project.urls["detail"])
+        response = self.client.post(invoice_service.urls["delete"])
+        self.assertRedirects(response, invoice_service.invoice.urls["detail"])
+
+    def test_deleting_from_the_own_page(self):
+        """The page of a deleted object can't be loaded again: dialogs above
+        it go to the list, above other pages they reload"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        for page, header, value in [
+            ("detail", "HX-Redirect", "/logbook/hours/"),
+            (None, "HX-Refresh", "true"),
+        ]:
+            hours = factories.LoggedHoursFactory.create(rendered_by=user)
+            url = hours.urls[page] if page else "/"
+            response = self.client.post(
+                hours.urls["delete"],
+                headers=MODAL | {"HX-Current-URL": f"http://testserver{url}"},
+            )
+            self.assertEqual(response.headers.get(header), value)
 
     def test_deletion(self):
         """Related objects are checked automatically when attempting deletion"""

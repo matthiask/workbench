@@ -1,16 +1,25 @@
+import contextlib
 import json
+from urllib.parse import urlsplit
 
 import vanilla
 from django.contrib import messages
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import NoReverseMatch
 from django.utils.decorators import classonlymethod
 from django.utils.functional import cached_property
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.services.models import ServiceType
-from workbench.tools.modals import is_modal, modal_saved, modal_saved_object, refused
+from workbench.tools.modals import (
+    is_modal,
+    modal_redirect,
+    modal_saved,
+    modal_saved_object,
+    refused,
+)
 
 
 class ToolsMixin:
@@ -244,6 +253,9 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         return self.render_to_response(context)
 
     def post(self, request, *args, **kwargs):
+        # Not available anymore afterwards
+        own_urls = self._own_urls()
+        success_url = self.get_success_url()
         if self.delete_form_class:
             form = self.delete_form_class(
                 request.POST, instance=self.object, request=request
@@ -270,9 +282,19 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         # Consequences of deleting which should be checked by hand
         for message in getattr(self.object, "delete_warnings", ()):
             messages.warning(self.request, message)
+        success_url = getattr(form, "success_url", None) or success_url
         if is_modal(request):
-            return modal_saved()
-        return redirect(getattr(form, "success_url", None) or self.get_success_url())
+            # The page of the deleted object can't be loaded again
+            current = urlsplit(request.headers.get("HX-Current-URL", "")).path
+            return modal_redirect(success_url) if current in own_urls else modal_saved()
+        return redirect(success_url)
+
+    def _own_urls(self):
+        urls = set()
+        for name in ["detail", "update", "delete"]:
+            with contextlib.suppress(NoReverseMatch):
+                urls.add(self.object.urls[name])
+        return urls
 
     def get_context_data(self, **kwargs):
         if self.delete_form_class and self.request.method == "GET":
@@ -282,7 +304,11 @@ class DeleteView(ToolsMixin, vanilla.DeleteView):
         return super().get_context_data(**kwargs)
 
     def get_success_url(self):
-        return self.model.urls["list"]
+        try:
+            return self.model.urls["list"]
+        except NoReverseMatch:
+            # E.g. services: the page of their project or invoice
+            return self.object.get_absolute_url().split("#")[0]
 
 
 class AutocompleteView(ToolsMixin, vanilla.ListView):
