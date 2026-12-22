@@ -546,17 +546,6 @@ open invoices keep an organization from being archived with its last
 person, people and teams show their planning two years ahead, changing
 your own absences in a completed month warns `past-months-absences`.
 
-Untested risks of round 50: the Basecamp webhook answers a non-numeric
-to-do ID with a 500 (`int(todo_id)`); `archive_people` may archive people
-linked to active users; "Maintenance not invoiced" cuts off at the month
-end; the flat rate's guard against overwriting invoiced services is only
-tested in the offer form; cancelled invoices are unlinked from their
-logged hours again on every save; unconfirmed paid leave isn't filtered
-by owner; old projects ignore logged costs; overdue projected invoices of
-internal projects; the work anniversaries mail when one recipient fails;
-milestones of closed projects can be moved; the capacity doesn't reduce
-absence days falling on holidays (documented).
-
 Round 51 (2026-12-21, money over time, reports, time and planning,
 contacts, the API and `wb`, mails and nightly tasks) fixed its verified
 bugs: deleting the last contact for outages didn't warn
@@ -574,18 +563,6 @@ so far" subtracts credits, the clean-up lists overdue projections of
 internal projects, open invoices keep their contact active and archiving
 their contact or customer warns, the planning import and the forms of
 planned and external work reach two years ahead.
-
-Untested risks of round 51: ready to close lists internal projects
-whatever their projections; key data summed over all months against
-`gross_margin_components()` for a project with down payments and logged
-costs in different months; "thereof beyond offers" mixes cutoff bases
-(sold includes later transfers); the open items chart with invoiced
-invoices without `due_on` (old data); the capacity's SQL and
-`absence_week_shares()` for weekend absences at an employment's start;
-`in_completed_month()` early in a month and in January; `wb` commands
-without test (`people remove-phone`, `offers context`, several reports,
-`servers list`, `tokens list`); `wb reports logging --csv` loses the
-count of days with short breaks.
 
 Round 52 (2026-12-22, the changes since round 51, money over time,
 reports, time and planning, contacts and nightly tasks, the API and `wb`)
@@ -608,19 +585,60 @@ Random scenarios through the API (seven runs of 120 steps) and random data
 in the reports (five seeds) kept all totals consistent, which covers round
 51's risk about key data summed over all months.
 
-Open from round 52 (low): NUL characters, lone surrogates and huge numbers
-(`offset`, `position`) give a 500 in some API routes instead of a 422.
+The untested risks of rounds 50 to 52 have been tested in round 53, each
+one: fixed or fine, see below.
 
-Untested risks of round 52: `anonymize_users()` stops at the first failing
-user; invalid JSON with status 200 from Brevo or Basecamp isn't caught;
-the digest of late due dates only looks at the previous seven days, a
-missed Monday loses that week; deleting an employment in the admin doesn't
-warn about planned work; Gantt chart titles starting with `=` become
-formulas in Excel; recurring invoices with their own project keep its down
-payments in the search "down payments not applied"; a newer `wb` against
-an older server may fail with a `KeyError` in two reports. The new
-documents need a check on paper (address window) and of the QR code with a
-banking app before they replace the reportlab ones.
+Round 53 (2026-12-22, the changes of round 52, the interface in a browser,
+recurring invoices and payments over time, the untested risks, concurrency,
+exports and the admin, working time and costs) fixed its verified bugs:
+saving at the same time wrote old values back (an invoice being sent went
+back to in preparation, parallel PATCHes lost changes; `locked()` in
+`workbench/tools/models.py`), the mail of recurring invoices handed over
+was still signed by the previous owner, unreadable answers of Brevo sent
+mails again every night. In the browser: the order of sorted contact
+details, autocompletes showing something else than what's stored, the timer
+without CSRF cookie, Escape closing rejected dialogs, removed offer rows
+blocking the form, the offer form on phones. Also: control characters and
+formulas in the Gantt chart, long texts in PDFs, breaks without their day,
+filters by deleted offers, totals of days across pages, invoices without
+project skipping checks, the CSV of invoices, quotes in vCards, the admin's
+rules for projected invoices, nonsense input to the API (now a 422),
+anonymizing with a failing user, leftovers of round 52.
+
+Random runs of nine seeds (120 to 170 steps, one and a half to two and a
+half years across the VAT change) kept all totals, open items, accruals,
+reminders and mails consistent.
+
+Open from round 53, waiting for a decision:
+
+- "Old projects" only looks at hours (decided in round 41), the help and
+  the closing count costs as activity too.
+- Dialogs for hours, costs and services opened in their own tab redirect
+  to lists (`get_redirect_url()`), against `specs/htmx-dialogs.md`.
+- "Down payments not applied" lists those of recurring invoices with their
+  own project, which are never applied by design.
+- The history shows expected hourly rates and internal percentages
+  without PRODUCTIVITY.
+- Reactivating a recurring invoice for a single period which started long
+  ago doesn't warn, the invoice sent is overdue at once.
+- A payment moved away from a frozen paid invoice leaves it paid, the
+  warning asks to change the status, which isn't possible.
+
+Open (low): mails of recurring invoices with a total of 0 ask for payment;
+running balances from -1000h overlap in the annual working time PDF;
+"Theme" and "Close" labels aren't translated; black lines at page breaks
+in the new documents.
+
+Untested risks of round 53: a recurring invoice's stored total keeps the
+old tax rate at the next change of the VAT until it's saved; two services
+invoices of a project created at the same moment, one fails with a 500;
+the audit log can be deleted in the admin with `READ_WRITE_ADMIN`;
+sorting services and pinning read the CSRF cookie like the timer did.
+Not covered: Firefox and Safari, touch, dragging services between offers.
+
+Decided since: a missed Monday loses that week's digest of late due dates
+(`?s=late-due-date` still lists them), a newer `wb` against an older server
+may fail (it says so before).
 
 ## Decided
 
