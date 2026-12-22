@@ -117,6 +117,11 @@ onLoad((root) => {
           row.querySelector("input[name$='-DELETE']").checked = true
         } else {
           row.querySelector("input[name$='-in_offer']").checked = false
+          // The browser doesn't submit forms with invalid numbers and can't
+          // show the message in hidden rows
+          for (const input of row.querySelectorAll("input:invalid")) {
+            input.value = input.defaultValue
+          }
           const item = form.querySelector(`[data-add-service="${row.id}"]`)
           if (item) item.hidden = false
         }

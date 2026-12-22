@@ -42,123 +42,125 @@
 
     <section class="card mb-4 wb-table-card">
       <div class="card-header">{% translate 'services'|capfirst %}</div>
-      <table class="table table-sm mb-0 table-offer-pricing">
-        <colgroup>
-          <col>
-          <col>
-          <col width="34%">
-          <col width="8%">
-        </colgroup>
-        <thead class="sticky">
-          <tr>
-            <th></th>
-            <th>
-              {% translate 'title'|capfirst %} / {% translate 'description' %}
-            </th>
-            <th>
-              {% translate 'effort'|capfirst %} / {% translate 'cost' %}
-            </th>
-            <th class="text-end">{% translate 'service cost'|capfirst %}</th>
-          </tr>
-        </thead>
-        <tbody data-services>
-          {{ services.management_form }}
-          {{ headings.management_form }}
-          {% if editable %}
-            <script type="text/template" id="services-empty">
-              {% include "offers/offer_form_service.html" with form=services.empty_form form_id="services-empty" %}
-            </script>
-            <script type="text/template" id="headings-empty">
-              {% include "offers/offer_form_heading.html" with form=headings.empty_form form_id="headings-empty" %}
-            </script>
-          {% endif %}
-          {% for kind, row in form.rows %}
-            {% if kind == "heading" %}
-              {% include "offers/offer_form_heading.html" with form=row form_id=row.prefix %}
-            {% else %}
-              {% include "offers/offer_form_service.html" with form=row form_id=row.prefix %}
-            {% endif %}
-          {% endfor %}
-        </tbody>
-        {% if editable %}
-          <tbody>
+      <div class="table-responsive-md">
+        <table class="table table-sm mb-0 table-offer-pricing">
+          <colgroup>
+            <col>
+            <col>
+            <col width="34%">
+            <col width="8%">
+          </colgroup>
+          <thead class="sticky">
             <tr>
-              <td colspan="4">
-                <button type="button" class="btn btn-quiet btn-sm" data-add-row="services">
-                  {% include 'svg/plus.svg' %}
-                  {% translate 'New service' %}
-                </button>
-                <span class="dropdown" data-existing-services>
-                  <button
-                    type="button"
-                    class="btn btn-quiet btn-sm dropdown-toggle"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                  >
-                    {% include 'svg/plus.svg' %}
-                    {% translate 'Existing service' %}
-                  </button>
-                  <div class="dropdown-menu">
-                    {% for service_form in services %}
-                      {% if service_form.instance.pk %}
-                        <button
-                          type="button"
-                          class="dropdown-item"
-                          data-add-service="{{ service_form.prefix }}"
-                          {% if service_form.in_offer.value %}hidden{% endif %}
-                        >
-                          <strong>{{ service_form.instance.title }}</strong>
-                          {{ service_form.instance.service_cost|currency }}
-                        </button>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                </span>
-                <button type="button" class="btn btn-quiet btn-sm" data-add-row="headings">
-                  {% include 'svg/plus.svg' %}
-                  {% translate 'heading'|capfirst %}
-                </button>
-              </td>
+              <th></th>
+              <th>
+                {% translate 'title'|capfirst %} / {% translate 'description' %}
+              </th>
+              <th>
+                {% translate 'effort'|capfirst %} / {% translate 'cost' %}
+              </th>
+              <th class="text-end">{% translate 'service cost'|capfirst %}</th>
             </tr>
+          </thead>
+          <tbody data-services>
+            {{ services.management_form }}
+            {{ headings.management_form }}
+            {% if editable %}
+              <script type="text/template" id="services-empty">
+              {% include "offers/offer_form_service.html" with form=services.empty_form form_id="services-empty" %}
+              </script>
+              <script type="text/template" id="headings-empty">
+              {% include "offers/offer_form_heading.html" with form=headings.empty_form form_id="headings-empty" %}
+              </script>
+            {% endif %}
+            {% for kind, row in form.rows %}
+              {% if kind == "heading" %}
+                {% include "offers/offer_form_heading.html" with form=row form_id=row.prefix %}
+              {% else %}
+                {% include "offers/offer_form_service.html" with form=row form_id=row.prefix %}
+              {% endif %}
+            {% endfor %}
           </tbody>
-        {% endif %}
-        <tfoot>
-          <tr>
-            <th colspan="3" class="text-end">{{ form.subtotal.label }}</th>
-            <td class="text-end text-nowrap" data-subtotal></td>
-          </tr>
-          <tr>
-            <th colspan="3" class="text-end">
-              <label for="{{ form.discount.id_for_label }}">{{ form.discount.label }}</label>
-              {{ form.discount.errors }}
-              <div class="fw-normal small">{{ form.discount_percentage }}</div>
-            </th>
-            <td>{{ form.discount }}</td>
-          </tr>
-          <tr data-tax-row>
-            <th colspan="3" class="text-end">{% translate 'total excl. tax'|capfirst %}</th>
-            <td class="text-end text-nowrap" data-total-excl-tax></td>
-          </tr>
-          <tr data-tax-row>
-            <th colspan="3" class="text-end"><span data-tax-rate></span>% {% translate 'tax' %}</th>
-            <td class="text-end text-nowrap" data-tax></td>
-          </tr>
-          <tr class="wb-total-row">
-            <th colspan="3" class="text-end">
-              <span data-tax-row>{{ titles.total_incl_tax }}</span>
-              <span data-no-tax-row>{{ titles.total }}</span>
-            </th>
-            <td class="text-end text-nowrap" data-total></td>
-          </tr>
-          <tr data-optional-total-row>
-            <th colspan="3" class="text-end fw-normal fst-italic">
-              <span data-tax-row>{{ titles.optional_excl_tax }}</span>
-              <span data-no-tax-row>{{ titles.optional }}</span>
-            </th>
-            <td class="text-end text-nowrap fst-italic" data-optional-total></td>
-          </tr>
-        </tfoot>
-      </table>
+          {% if editable %}
+            <tbody>
+              <tr>
+                <td colspan="4">
+                  <button type="button" class="btn btn-quiet btn-sm" data-add-row="services">
+                    {% include 'svg/plus.svg' %}
+                    {% translate 'New service' %}
+                  </button>
+                  <span class="dropdown" data-existing-services>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-sm dropdown-toggle"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false"
+                    >
+                      {% include 'svg/plus.svg' %}
+                      {% translate 'Existing service' %}
+                    </button>
+                    <div class="dropdown-menu">
+                      {% for service_form in services %}
+                        {% if service_form.instance.pk %}
+                          <button
+                            type="button"
+                            class="dropdown-item"
+                            data-add-service="{{ service_form.prefix }}"
+                            {% if service_form.in_offer.value %}hidden{% endif %}
+                          >
+                            <strong>{{ service_form.instance.title }}</strong>
+                            {{ service_form.instance.service_cost|currency }}
+                          </button>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </span>
+                  <button type="button" class="btn btn-quiet btn-sm" data-add-row="headings">
+                    {% include 'svg/plus.svg' %}
+                    {% translate 'heading'|capfirst %}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          {% endif %}
+          <tfoot>
+            <tr>
+              <th colspan="3" class="text-end">{{ form.subtotal.label }}</th>
+              <td class="text-end text-nowrap" data-subtotal></td>
+            </tr>
+            <tr>
+              <th colspan="3" class="text-end">
+                <label for="{{ form.discount.id_for_label }}">{{ form.discount.label }}</label>
+                {{ form.discount.errors }}
+                <div class="fw-normal small">{{ form.discount_percentage }}</div>
+              </th>
+              <td>{{ form.discount }}</td>
+            </tr>
+            <tr data-tax-row>
+              <th colspan="3" class="text-end">{% translate 'total excl. tax'|capfirst %}</th>
+              <td class="text-end text-nowrap" data-total-excl-tax></td>
+            </tr>
+            <tr data-tax-row>
+              <th colspan="3" class="text-end"><span data-tax-rate></span>% {% translate 'tax' %}</th>
+              <td class="text-end text-nowrap" data-tax></td>
+            </tr>
+            <tr class="wb-total-row">
+              <th colspan="3" class="text-end">
+                <span data-tax-row>{{ titles.total_incl_tax }}</span>
+                <span data-no-tax-row>{{ titles.total }}</span>
+              </th>
+              <td class="text-end text-nowrap" data-total></td>
+            </tr>
+            <tr data-optional-total-row>
+              <th colspan="3" class="text-end fw-normal fst-italic">
+                <span data-tax-row>{{ titles.optional_excl_tax }}</span>
+                <span data-no-tax-row>{{ titles.optional }}</span>
+              </th>
+              <td class="text-end text-nowrap fst-italic" data-optional-total></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </section>
 
     <section class="card mb-4">

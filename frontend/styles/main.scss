@@ -615,6 +615,13 @@ tbody th > a {
   margin-bottom: 0.5rem;
 }
 
+// Scrolls on narrow screens, the fields would be too small
+@media (max-width: 767.98px) {
+  .table-offer-pricing {
+    min-width: 44rem;
+  }
+}
+
 // The column headings say what the fields are
 .table-offer-pricing tbody :is(label, .form-text) {
   display: none;
