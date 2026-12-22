@@ -391,6 +391,18 @@ def _awt_own_cfg(fields):
     return cfg
 
 
+def _targets_cfg(fields):
+    """The targets of people are only visible with productivity, like in
+    squeeze"""
+
+    def cfg(user):
+        return {
+            "fields": EVERYTHING if user.features[FEATURES.PRODUCTIVITY] else fields
+        }
+
+    return cfg
+
+
 def _contacts_organization_cfg(user):
     related = [(Person, "organization_id")]
     if user.features[FEATURES.HOSTING]:
@@ -718,7 +730,7 @@ def generic_related(model, user):
 HISTORY = {
     User: _accounts_user_cfg,
     Team: {"fields": EVERYTHING},
-    SpecialistField: {"fields": EVERYTHING},
+    SpecialistField: _targets_cfg({"name", "value_type"}),
     Absence: _awt_absence_cfg,
     Year: {"fields": EVERYTHING},
     CreditEntry: _credit_control_creditentry_cfg,
@@ -759,7 +771,7 @@ HISTORY = {
     BudgetTransfer: _projects_budgettransfer_cfg,
     ProjectService: _projects_service_cfg,
     InternalType: {"fields": EVERYTHING},
-    InternalTypeUser: {"fields": EVERYTHING},
+    InternalTypeUser: _targets_cfg({"internal_type", "user"}),
     CostCenter: _reporting_costcenter_cfg,
     Note: _notes_note_cfg,
     Server: _hosting_cfg([(Site, "server_id")]),

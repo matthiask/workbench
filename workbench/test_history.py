@@ -9,12 +9,17 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
-from workbench.accounts.models import APIToken
+from workbench.accounts.models import APIToken, SpecialistField
 from workbench.audit.models import LoggedAction
 from workbench.awt.models import VacationDaysOverride
 from workbench.expenses.models import ExpenseReport
 from workbench.planning.models import ExternalWork
-from workbench.projects.models import BudgetTransfer, Project
+from workbench.projects.models import (
+    BudgetTransfer,
+    InternalType,
+    InternalTypeUser,
+    Project,
+)
 from workbench.tools.history import EVERYTHING, Prettifier
 from workbench.tools.validation import monday
 
@@ -540,6 +545,23 @@ class HistoryTest(TestCase):
         self.client.force_login(user)
         url = f"/history/accounts_user/id/{user.pk}/"
         self.assert_only_visible_with(url, "Planned work", FEATURES.PLANNING)
+
+    def test_targets_visibility(self):
+        """Expected hourly rates and the internal percentages of people are
+        only visible with PRODUCTIVITY"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        field = SpecialistField.objects.create(name="Design", expected_hourly_rate=171)
+        internal = InternalTypeUser.objects.create(
+            user=user,
+            internal_type=InternalType.objects.create(name="Admin", percentage=20),
+            _percentage=37,
+        )
+        for url, what in [
+            (f"/history/accounts_specialistfield/id/{field.pk}/", "171"),
+            (f"/history/projects_internaltypeuser/id/{internal.pk}/", "37"),
+        ]:
+            self.assert_only_visible_with(url, what, FEATURES.PRODUCTIVITY)
 
     def test_accounts_user_portrait(self):
         """Changes of the portrait, which mails to customers show"""
