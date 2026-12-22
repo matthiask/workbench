@@ -330,6 +330,7 @@ def _accounts_user_cfg(user):
         "_features",
         "date_of_employment",
         "specialist_field",
+        "portrait_url",
         "deactivated_on",
         "anonymize_on",
         "anonymized_on",

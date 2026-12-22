@@ -541,6 +541,16 @@ class HistoryTest(TestCase):
         url = f"/history/accounts_user/id/{user.pk}/"
         self.assert_only_visible_with(url, "Planned work", FEATURES.PLANNING)
 
+    def test_accounts_user_portrait(self):
+        """Changes of the portrait, which mails to customers show"""
+        user = factories.UserFactory.create()
+        user.portrait_url = "https://example.com/portrait.jpg"
+        user.save()
+        self.client.force_login(user)
+        self.assertContains(
+            self.client.get(f"/history/accounts_user/id/{user.pk}/"), "portrait.jpg"
+        )
+
     def assert_404_without_feature(self, url, *, feature):
         """Helper for checking that some models even 404 with a missing FEATURE"""
         with override_settings(FEATURES={feature: F.ALWAYS}):
