@@ -1445,7 +1445,10 @@ def recurring_invoice_update(
             "owned_by": active_user_or(invoice.owned_by),
             "change_invoices_owner": int,
         },
-        form_kwargs={"request": without_query(request)},
+        form_kwargs={
+            "request": without_query(request),
+            "given_fields": data.model_fields_set,
+        },
     )
 
 

@@ -1399,6 +1399,56 @@ class RecurringTest(TestCase):
         r.refresh_from_db()
         self.assertEqual(r.mail_body, "Hallo\n\nErika Alt, {total}")
 
+        # Extended titles and equal greetings are no previous values
+        r, changes = create()
+        self.assertEqual(patch(r, {"new_invoices": "send"}).status_code, 200)
+        response = patch(r, {"title": "Hosting alt und Wartung"})
+        self.assertEqual(response.status_code, 200, response.content)
+        response = patch(r, {"contact": changes["contact"]})
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # A recipient given explicitly stays
+        r, changes = create()
+        response = patch(
+            r, {"contact": changes["contact"], "send_to": "alice@example.com"}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["send_to"], "alice@example.com")
+
+        # A changed text greets the previous contact
+        r, changes = create()
+        type(r.contact).objects.filter(pk=r.contact_id).update(
+            given_name="Alice", salutation="", address_on_first_name_terms=True
+        )
+        self.assertEqual(patch(r, {"new_invoices": "send"}).status_code, 200)
+        r.refresh_from_db()
+        self.assertIn("Hallo Alice", r.mail_body)
+        self.assertEqual(
+            patch(r, {"mail_body": f"{r.mail_body}\n\nPS"}).status_code, 200
+        )
+        response = patch(r, {"contact": changes["contact"]})
+        self.assertEqual(response.status_code, 422, response.content)
+        [error] = response.json()["detail"]
+        self.assertEqual(error["code"], "recurring-invoice-mail-outdated")
+        self.assertIn("Hallo Alice", error["msg"])
+
+        # Moved to another customer together with the address
+        r, _changes = create(new_invoices="send")
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        person.emailaddresses.create(email="carl@example.com")
+        response = patch(
+            r,
+            {
+                "customer": person.organization_id,
+                "contact": person.pk,
+                "postal_address": "Muster AG\nMusterweg 2\n3000 Bern",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["send_to"], "carl@example.com")
+
     def test_send_automatically_form(self):
         """The form proposes the recipient and the mail with placeholders"""
         r = factories.RecurringInvoiceFactory.create(

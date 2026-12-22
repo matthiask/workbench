@@ -2526,7 +2526,10 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             not ends_on or ends_on >= dt.date.today()
         ) and RecurringInvoice.objects.closed().filter(pk=self.instance.pk).exists()
 
-    def __init__(self, *args, **kwargs):  # noqa: C901
+    def __init__(self, *args, given_fields=(), **kwargs):  # noqa: C901
+        # Fields the API request names, unlike those which only keep the
+        # values proposed by the form
+        self.given_fields = frozenset(given_fields)
         instance = kwargs.get("instance")
         contact = None
         customer = None
@@ -2723,8 +2726,8 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
     def update_mail(self, data):
         """The mail follows the owner, the contact, the customer and the title
         as long as it's the proposal: it would be signed by the previous owner
-        or go to the previous contact otherwise. Changed mails stay, with a
-        warning if they still name them."""
+        or go to the previous contact otherwise. Changed texts stay, with a
+        warning if they name or greet the previous ones."""
         if not (self.instance.pk and data.get("customer")):
             return
 
@@ -2733,20 +2736,19 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
         old = self.instance
         fields = ["send_to", "mail_subject", "mail_body"]
-        old_to = old.send_to or next(iter(sending.suggested_emails(old)), "")
-        proposed = dict(
-            zip(
-                fields,
-                [
-                    next(iter(sending.suggested_emails(old)), ""),
-                    *sending.recurring_proposal(old, old_to),
-                ],
-                strict=True,
-            )
-        )
-        is_proposal = {
-            field: normalized(data.get(field)) == normalized(proposed[field])
+        old_email = next(iter(sending.suggested_emails(old)), "")
+        old_to = old.send_to or old_email
+        proposed = [old_email, *sending.recurring_proposal(old, old_to)]
+        # What the user gave now is up to them
+        given = self.given_fields | {
+            field
             for field in fields
+            if normalized(data.get(field)) != normalized(self.initial.get(field))
+        }
+        is_proposal = {
+            field: field not in given
+            and normalized(data.get(field)) == normalized(value)
+            for field, value in zip(fields, proposed, strict=True)
         }
         moved = {"owned_by", "contact", "customer", "title"} & set(self.changed_data)
         if moved:
@@ -2763,25 +2765,12 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 if is_proposal[field] and not getattr(old, field):
                     data[field] = ""
 
-        text = "\n".join([data.get("mail_subject") or "", data.get("mail_body") or ""])
-        outdated = []
-        if "owned_by" in moved and (name := old.owned_by.get_full_name()) in text:
-            outdated.append(name)
-        if "title" in moved and old.title and old.title in text:
-            outdated.append(old.title)
-        if "contact" in moved and old.contact:
-            if (salutation := old.contact.salutation) and salutation in text:
-                outdated.append(salutation)
-            if (
-                (send_to := data.get("send_to"))
-                and send_to in sending.contact_emails(old)
-                and not (
-                    data.get("contact")
-                    and data["contact"].emailaddresses.filter(email=send_to).exists()
-                )
-            ):
-                outdated.append(send_to)
-        if outdated:
+        kept = {
+            field: data.get(field) or ""
+            for field in fields
+            if not is_proposal[field] and field not in given
+        }
+        if outdated := self._outdated_in_mail(data, kept=kept, moved=moved):
             self.add_warning(
                 _(
                     "The mail to the customer still contains previous values: %s."
@@ -2790,6 +2779,36 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 % ", ".join(outdated),
                 code="recurring-invoice-mail-outdated",
             )
+
+    def _outdated_in_mail(self, data, *, kept, moved):
+        """What the texts and the recipient which stay (``kept``) contain of
+        the values which changed (``moved``)"""
+        old = self.instance
+        text = "\n".join([kept.get("mail_subject", ""), kept.get("mail_body", "")])
+        outdated = []
+        for field, value in [
+            ("owned_by", lambda obj: obj.get_full_name()),
+            ("title", str),
+        ]:
+            before = value(getattr(old, field))
+            if field in moved and before and before in text:
+                after = value(data[field]) if data.get(field) else ""
+                if not after or after not in text:
+                    outdated.append(before)
+        if moved & {"contact", "customer"}:
+            # Greetings are written by hand too, the first line shows them
+            if greeting := kept.get("mail_body", "").strip().partition("\n")[0].strip():
+                outdated.append(greeting)
+            send_to = kept.get("send_to")
+            if send_to and send_to in sending.suggested_emails(old):
+                suggested = sending.suggested_emails(
+                    RecurringInvoice(
+                        customer=data["customer"], contact=data.get("contact")
+                    )
+                )
+                if send_to not in suggested:
+                    outdated.append(send_to)
+        return outdated
 
     def clean_mail(self, data):
         """Fills in the recipient and the proposal for sending by email,
@@ -2931,7 +2950,11 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     if field not in self.changed_data
                     and (value := data.get(field))
                     # The recipient may have been proposed again
-                    and value == (getattr(self.instance, field) or value)
+                    and value
+                    in {
+                        getattr(self.instance, field),
+                        *sending.suggested_emails(self.instance)[:1],
+                    }
                 ]
             )
         ):
