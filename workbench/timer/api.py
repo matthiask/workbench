@@ -326,8 +326,8 @@ def timestamp_list(
     """The slices of a day (today by default) made of timestamps, logged hours
     and breaks, like on the timestamps page
 
-    Hours aren't logged through the API on purpose, ``log_hours_url`` opens
-    the form of the web interface. ``running_since`` is the end of the last
+    ``log_hours_url`` opens the form for logging the hours of a slice in the
+    web interface. ``running_since`` is the end of the last
     slice (or the start of a task which hasn't been stopped yet) if the day
     is today, ``weekly_hours`` the hours logged in the day's week."""
     now = timezone.now()

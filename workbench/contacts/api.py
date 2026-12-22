@@ -679,8 +679,8 @@ def organization_update(
     (``duplicate-name``). Archiving warns
     about active people (`archive-people`), ignoring the warning archives them
     too, about active sites and running recurring invoices
-    (`archive-running`), about open projects and deals and external work on
-    open projects (`archive-open`) and about people who are the last active contacts
+    (`archive-running`), about open projects, deals and invoices and external
+    work on open projects (`archive-open`) and about people who are the last active contacts
     for outages of active sites (`last-outage-contact`)."""
     organization = get_object_or_404(Organization, pk=organization_id)
     errors = []
@@ -1808,11 +1808,11 @@ def person_update(
     and postal addresses, change their types (e.g. home for private ones)
     or archive them, with the rules of the person form; contact details are
     added with ``details/``. Archiving the
-    last active person of an organization without open projects or deals,
+    last active person of an organization without open projects, deals or invoices,
     active sites or running recurring invoices archives the organization too;
     archiving the last active contact for outages of active sites is a
     warning (``last-outage-contact``), so is archiving the contact of open
-    projects or deals (``archive-open``) or of running recurring invoices
+    projects, deals or invoices (``archive-open``) or of running recurring invoices
     (``archive-running``). Unarchiving a person unarchives their
     organization, so does moving an active person into it. A new primary
     contact also replaces the organization's if it isn't active anymore.
