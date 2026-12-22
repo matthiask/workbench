@@ -226,6 +226,6 @@ sind: seit mehr als zwei Wochen überfällige, solche mit aufgeschobenen
 Erinnerungen, mehr als 31 Tage nach dem Rechnungsdatum fällige, versendete
 mit einem Rechnungsdatum in der Zukunft, seit mehr als 30 Tagen in
 Vorbereitung stehende und Anzahlungen offener Projekte, die noch keine
-Rechnung abzieht.
+Rechnung abzieht (ohne jene von Stapelrechnungen mit eigenem Projekt).
 
 Wie Rechnungen beginnen: siehe [Offerten](offers.de.md).

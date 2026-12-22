@@ -216,6 +216,7 @@ The list's defined searches find invoices to look at: overdue for more
 than two weeks, with postponed reminders, due more than 31 days after
 their invoice date, sent with an invoice date in the future, in
 preparation for more than 30 days, and down payments of open projects
-which no invoice deducts yet.
+which no invoice deducts yet (without those of recurring invoices creating
+their own project).
 
 How invoices start: see [Offers](offers.md).

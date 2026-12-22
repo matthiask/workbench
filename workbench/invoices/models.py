@@ -90,11 +90,18 @@ class InvoiceQuerySet(SearchQuerySet):
         )
 
     def down_payments_not_applied(self):
-        """Down payments of open projects no invoice deducts yet"""
-        return self.invoiced().filter(
-            type=Invoice.DOWN_PAYMENT,
-            down_payment_applied_to__isnull=True,
-            project__closed_on__isnull=True,
+        """Down payments of open projects no invoice deducts yet; those of
+        recurring invoices with their own project pay for its work, usually
+        no invoice ever deducts them"""
+        return (
+            self
+            .invoiced()
+            .filter(
+                type=Invoice.DOWN_PAYMENT,
+                down_payment_applied_to__isnull=True,
+                project__closed_on__isnull=True,
+            )
+            .exclude(recurring_invoice__create_project=True)
         )
 
     def autodunning(self):

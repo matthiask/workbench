@@ -3819,6 +3819,12 @@ class InvoicesTest(TestCase):
             payment_notice="Mistake",
         )
         down_payment(closed_on=today)
+        # Never deducted by design
+        invoice = down_payment()
+        invoice.recurring_invoice = factories.RecurringInvoiceFactory.create(
+            create_project=True
+        )
+        invoice.save()
 
         self.client.force_login(invoices[""].owned_by)
         for search, invoice in invoices.items():
