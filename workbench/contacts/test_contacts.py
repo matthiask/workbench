@@ -561,6 +561,14 @@ class ContactsTest(TestCase):
         response = self.client.get("/contacts/people/?export=vcard")
         self.assertEqual(response.status_code, 200)
 
+    def test_vcard_types(self):
+        """Types are free text, quotes don't break the export of everyone"""
+        person = factories.PersonFactory.create()
+        person.phonenumbers.create(type='Mobil "privat"', phone_number="+41445551200")
+        self.client.force_login(person.primary_contact)
+        response = self.client.get("/contacts/people/?export=vcard")
+        self.assertContains(response, "Mobil privat")
+
     @override_settings(BATCH_MAX_ITEMS=1)
     def test_people_vcard_export_without_limit(self):
         """The vCard export of the people list contains everyone, unlike

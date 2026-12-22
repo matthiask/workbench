@@ -8,6 +8,12 @@ from vobject import vCard, vcard
 from workbench.tools.mails import attachment_mail
 
 
+def _type(value):
+    """Types are free text, vCard parameters allow neither double quotes nor
+    line breaks"""
+    return " ".join(value.replace('"', "").split())
+
+
 def person_to_vcard(person):
     v = vCard()
     v.add("n")
@@ -32,11 +38,11 @@ def person_to_vcard(person):
     for phone_number in person.phonenumbers.all():
         attr = v.add("tel")
         attr.value = phone_number.phone_number
-        attr.type_param = phone_number.type
+        attr.type_param = _type(phone_number.type)
     for email in person.emailaddresses.all():
         attr = v.add("email")
         attr.value = email.email
-        attr.type_param = email.type
+        attr.type_param = _type(email.type)
     # The organization's central details if they have none of their own
     if not person.phonenumbers.all() and (number := person.contact_phone_number):
         attr = v.add("tel")
@@ -69,7 +75,7 @@ def person_to_vcard(person):
                 country=address.country.name,
                 # region=
             )
-        attr.type_param = address.type
+        attr.type_param = _type(address.type)
     return v
 
 
