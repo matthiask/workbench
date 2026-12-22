@@ -32,6 +32,8 @@ a {
 
 /* Address window of C5/C6 envelopes: 55 to 95mm from the top */
 .address-window {
+  /* The margin of empty addresses counted twice */
+  display: flow-root;
   min-height: 40mm;
   margin-top: 33mm;
 }
@@ -167,6 +169,9 @@ th {
 }
 .totals tr + .total td {
   border-top: 0.5pt solid #ccc;
+}
+.optional-total {
+  break-before: avoid;
 }
 .optional-total td {
   color: #555;
