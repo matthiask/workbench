@@ -18,7 +18,6 @@ from workbench.tools.formats import (
     hours_and_minutes,
     local_date_format,
 )
-from workbench.tools.modals import is_modal
 from workbench.tools.models import HoursField, Model, MoneyField, SearchQuerySet
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import logbook_lock, monday, raise_if_errors
@@ -106,14 +105,6 @@ class LoggedHours(Model):
             messages.error(request, _("Cannot delete logged hours from past weeks."))
             return False
         return super().allow_delete(instance, request)
-
-    @classmethod
-    def get_redirect_url(cls, instance, request):
-        if not is_modal(request):
-            return cls.urls["list"] + "?project={}".format(
-                instance.service.project_id if instance else ""
-            )
-        return None
 
     def pretty(self):
         return f"{local_date_format(self.rendered_on)} {self.rendered_by.get_short_name()} {hours(self.hours)}: {self}"
@@ -207,14 +198,6 @@ class LoggedCost(Model):
             )
             return False
         return super().allow_delete(instance, request)
-
-    @classmethod
-    def get_redirect_url(cls, instance, request):
-        if not is_modal(request):
-            return cls.urls["list"] + "?project={}".format(
-                instance.service.project_id if instance else ""
-            )
-        return None
 
     def clean_fields(self, exclude):
         super().clean_fields(exclude)

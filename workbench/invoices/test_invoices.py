@@ -2549,9 +2549,6 @@ class InvoicesTest(TestCase):
         service = invoice.services.create(title="Test", cost=50)
 
         self.client.force_login(project.owned_by)
-        response = self.client.get(service.urls["update"])
-        self.assertRedirects(response, invoice.urls["detail"])
-
         response = self.client.get(service.urls["update"], headers=MODAL)
         self.assertEqual(response.status_code, 200)
 

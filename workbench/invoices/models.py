@@ -22,7 +22,6 @@ from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import sum_of
 from workbench.services.models import ServiceBase
 from workbench.tools.formats import Z1, Z2, currency, local_date_format
-from workbench.tools.modals import is_modal
 from workbench.tools.models import (
     ModelWithTotal,
     MoneyField,
@@ -932,12 +931,6 @@ class Service(ServiceBase):
             )
             return False
         return True
-
-    @classmethod
-    def get_redirect_url(cls, instance, request):
-        if not is_modal(request):
-            return instance.get_absolute_url() if instance else "invoices_invoice_list"
-        return None
 
     def delete(self, *args, **kwargs):
         invoice = self.invoice

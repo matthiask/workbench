@@ -33,7 +33,7 @@ Each step is one or a few commits on `main`, deployable on its own.
   `workbench/middleware.py`, 19 uses) decides:
   - success statuses instead of redirects (`generic.py`, several views);
   - `modal.html` instead of a redirect when access is denied (`generic.py`, `accounts/features.py`);
-  - modal-only views, which redirect plain requests elsewhere (`get_redirect_url()` of logged hours and costs, services, absences, invoice services; `select` views). Opening their URL directly therefore doesn't show the form.
+  - modal-only views, which redirect plain requests elsewhere (`get_redirect_url()` of logged hours and costs, services, absences, invoice services; `select` views). Opening their URL directly therefore doesn't show the form. (Removed since, they show in the page layout.)
 - Templates:
   - `modalform.html` (16 forms and `modal_confirm_delete.html` extend it);
   - `modal.html` (14 extend it: `history_modal.html`, the detail views of logged hours and costs, breaks, absences, holidays and planning, four report modals);

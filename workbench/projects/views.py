@@ -26,7 +26,7 @@ from workbench.reporting.utils import accepted_offers_by_project
 from workbench.services.models import ServiceType
 from workbench.templatetags.workbench import h
 from workbench.tools.formats import Z1, Z2, local_date_format
-from workbench.tools.modals import is_modal, modal_redirect
+from workbench.tools.modals import modal_redirect
 from workbench.tools.validation import query_id
 
 
@@ -234,8 +234,6 @@ class ProjectInvoicedHoursView(generic.DetailView):
 
 
 def select(request):
-    if not is_modal(request):
-        return redirect("/")
     form = ProjectAutocompleteForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         data = form.cleaned_data

@@ -6,12 +6,9 @@ from django.shortcuts import redirect, render
 from workbench.logbook import wrapped as w
 from workbench.projects.forms import ProjectAutocompleteForm
 from workbench.templatetags.workbench import h
-from workbench.tools.modals import is_modal
 
 
 def create(request, *, viewname, title):
-    if not is_modal(request):
-        return redirect("/")
     form = ProjectAutocompleteForm(
         request.POST if request.method == "POST" else None, logging=True
     )

@@ -69,11 +69,50 @@ class ToolsTest(TestCase):
         self.assertEqual(m.tax_amount, Decimal("99.99"))
         self.assertEqual(m.total_excl_tax + m.tax_amount, m.total)
 
-    def test_create_absence_redirect(self):
-        """The create view uses the get_redirect_url of models"""
-        self.client.force_login(factories.UserFactory.create())
-        response = self.client.get("/absences/create/")
-        self.assertRedirects(response, "/absences/")
+    def test_dialogs_in_their_own_tab(self):
+        """Dialogs opened in their own tab are shown there"""
+        hours = factories.LoggedHoursFactory.create()
+        cost = factories.LoggedCostFactory.create(service=hours.service)
+        project = hours.service.project
+        absence = factories.AbsenceFactory.create(user=hours.rendered_by)
+        invoice_service = factories.InvoiceFactory.create().services.create()
+        self.client.force_login(hours.rendered_by)
+        for url in [
+            "/absences/create/",
+            "/logbook/hours/create/",
+            "/projects/select/",
+            project.urls["createhours"],
+            project.urls["createcost"],
+            project.urls["createservice"],
+            hours.urls["detail"],
+            hours.urls["update"],
+            hours.urls["delete"],
+            cost.urls["detail"],
+            hours.service.urls["update"],
+            absence.urls["detail"],
+            absence.urls["update"],
+            invoice_service.urls["update"],
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'class="modal wb-modal-page"')
+
+        # Saving and deleting go on without the dialog
+        response = self.client.post(
+            project.urls["createhours"],
+            {
+                "modal-rendered_by": hours.rendered_by_id,
+                "modal-rendered_on": dt.date.today().isoformat(),
+                "modal-service": hours.service_id,
+                "modal-hours": "1.0",
+                "modal-description": "In a tab",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get(response.url).status_code, 200)
+        response = self.client.post(hours.urls["delete"])
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get(response.url).status_code, 200)
 
     def test_deletion(self):
         """Related objects are checked automatically when attempting deletion"""

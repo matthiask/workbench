@@ -1234,9 +1234,6 @@ class ProjectsTest(TestCase):
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
 
-        response = self.client.get(project.urls["select"])
-        self.assertRedirects(response, "/")
-
         response = self.client.get(project.urls["select"], headers=MODAL)
         self.assertContains(
             response,

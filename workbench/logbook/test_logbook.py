@@ -1370,32 +1370,6 @@ class LogbookTest(TestCase):
         code("not_archived=1")
         code("export=xlsx")
 
-    def test_non_ajax_redirect_hours(self):
-        """Non-AJAX requests to logged hours produce redirects"""
-        hours = factories.LoggedHoursFactory.create()
-        self.client.force_login(hours.rendered_by)
-        response = self.client.get(hours.urls["detail"])
-        self.assertRedirects(
-            response, hours.urls["list"] + "?project=" + str(hours.service.project_id)
-        )
-
-    def test_non_ajax_redirect_cost(self):
-        """Non-AJAX requests to logged costs produce redirects"""
-        cost = factories.LoggedCostFactory.create()
-        self.client.force_login(cost.created_by)
-        response = self.client.get(cost.urls["detail"])
-        self.assertRedirects(
-            response, cost.urls["list"] + "?project=" + str(cost.service.project_id)
-        )
-        response = self.client.get(cost.urls["update"])
-        self.assertRedirects(
-            response, cost.urls["list"] + "?project=" + str(cost.service.project_id)
-        )
-        response = self.client.get(cost.urls["delete"])
-        self.assertRedirects(
-            response, cost.urls["list"] + "?project=" + str(cost.service.project_id)
-        )
-
     def test_autofill_field(self):
         """The hours and services fields are automatically filled in"""
         hours = factories.LoggedHoursFactory.create(
@@ -1510,9 +1484,6 @@ class LogbookTest(TestCase):
         """Test the project selection modal"""
         project = factories.ProjectFactory.create()
         self.client.force_login(project.owned_by)
-
-        response = self.client.get("/logbook/hours/create/")
-        self.assertRedirects(response, "/")
 
         response = self.client.get("/logbook/hours/create/", headers=MODAL)
         self.assertContains(

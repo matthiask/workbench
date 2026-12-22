@@ -879,13 +879,6 @@ class AWTTest(TestCase):
             Decimal("8.40"),
         )
 
-    def test_non_ajax_redirect(self):
-        """The absence URL redirects when encountering a non-AJAX request"""
-        absence = factories.AbsenceFactory.create()
-        self.client.force_login(absence.user)
-        response = self.client.get(absence.urls["detail"])
-        self.assertRedirects(response, "/absences/?u=" + str(absence.user.pk))
-
     def test_list(self):
         """The absence list and its filters do not crash"""
         user = factories.UserFactory.create()
