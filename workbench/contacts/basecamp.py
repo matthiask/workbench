@@ -42,7 +42,10 @@ def request(method: str, path: str, **kwargs):
         raise BasecampError(str(err)) from err
     if response.status_code == 204 or not response.content:
         return None
-    return response.json()
+    try:
+        return response.json()
+    except ValueError as err:
+        raise BasecampError(f"Invalid answer: {err}") from err
 
 
 def list_project_people():

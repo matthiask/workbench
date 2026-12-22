@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+import requests
 from django.core.management import call_command
 from django.test import Client, TestCase
 from django.test.utils import override_settings
@@ -13,7 +14,7 @@ from django.utils import timezone
 
 from workbench import factories
 from workbench.audit.models import LoggedAction
-from workbench.contacts import basecamp
+from workbench.contacts import basecamp, brevo
 from workbench.contacts.merge import merge_people
 from workbench.contacts.models import NewsletterOutreach
 from workbench.contacts.outreach import (
@@ -617,6 +618,37 @@ class ApproveAndSendTest(TestCase):
             handled = send_approved_outreaches()
         self.assertEqual(handled, 1)
 
+    def test_invalid_answers(self):
+        """Mails Brevo accepted are sent, whatever the answer contains (they
+        went out again every night); other invalid answers are errors"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        sent = []
+
+        def answer(_session, method, url, **kwargs):
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b"{}"
+            if url.endswith("/smtp/email"):
+                sent.append(kwargs["json"]["to"][0]["email"])
+                response._content = b"<html>"
+            return response
+
+        with mock.patch("requests.Session.request", answer):
+            send_approved_outreaches()
+            send_approved_outreaches()
+        self.assertEqual(sent, [self.outreach.email])
+
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"<html>"
+        with mock.patch("requests.Session.request", return_value=response):
+            with self.assertRaises(brevo.BrevoError):
+                brevo.get_contact("hans@example.com")
+            with self.assertRaises(basecamp.BasecampError):
+                basecamp.list_todo_comments(1)
+
     def test_deleted_person(self):
         """Without the person nobody is left to send to: completing the to-do
         approves nothing, approved outreaches don't stop the others"""
@@ -777,6 +809,24 @@ class WebhookTest(TestCase):
         self.assertEqual(
             (self.outreach.send_approved, self.outreach.skipped_reason), (True, "")
         )
+
+    def test_webhook_malformed(self):
+        """Something else than expected is refused, not a server error"""
+        parent = {"app_url": "https://app.basecamp.com/100/buckets/200/todolists/300"}
+        url = reverse("contacts_newsletter_outreach_basecamp") + "?secret=s3cret"
+        for body in [
+            b"[]",
+            b"null",
+            b"\xff",
+            json.dumps({"kind": "todo_completed", "recording": "x"}),
+            json.dumps({
+                "kind": "todo_completed",
+                "recording": {"id": "abc", "parent": parent},
+            }),
+        ]:
+            with self.subTest(body=body):
+                response = self.client.post(url, body, content_type="application/json")
+                self.assertEqual(response.status_code, 400)
 
     def test_webhook_basecamp_error(self):
         """Basecamp failing answers with an error so that Basecamp delivers

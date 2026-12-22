@@ -23,7 +23,7 @@ def _session() -> Session:
     return session
 
 
-def request(method: str, path: str, **kwargs):
+def request(method: str, path: str, *, parse: bool = True, **kwargs):
     url = f"{BREVO_API}{path}"
     timeout = kwargs.pop("timeout", 30)
     try:
@@ -34,9 +34,12 @@ def request(method: str, path: str, **kwargs):
         response.raise_for_status()
     except RequestException as err:
         raise BrevoError(str(err)) from err
-    if response.status_code == 204 or not response.content:
+    if not parse or response.status_code == 204 or not response.content:
         return None
-    return response.json()
+    try:
+        return response.json()
+    except ValueError as err:
+        raise BrevoError(f"Invalid answer: {err}") from err
 
 
 def upsert_contact(*, email: str, attributes: dict, list_ids: list[int]):
@@ -76,4 +79,5 @@ def send_transactional_email(
     }
     if bcc_email:
         payload["bcc"] = [{"email": bcc_email}]
-    return request("POST", "/smtp/email", json=payload)
+    # Sent, whatever the answer contains: an error would send it again
+    return request("POST", "/smtp/email", json=payload, parse=False)

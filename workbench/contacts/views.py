@@ -119,13 +119,13 @@ def basecamp_newsletter_webhook(request):
 
     try:
         payload = json.loads(request.body.decode() or "{}")
-    except json.JSONDecodeError:
+        kind = str(payload.get("kind") or "")
+        recording = payload.get("recording") or {}
+        parent_url = (recording.get("parent") or {}).get("app_url") or ""
+        todo_id = int(recording.get("id") or 0)
+    except AttributeError, TypeError, ValueError:
+        # Not JSON, or something else than expected in it
         return JsonResponse({"error": "invalid json"}, status=400)
-
-    kind = payload.get("kind") or ""
-    recording = payload.get("recording") or {}
-    parent = recording.get("parent") or {}
-    parent_url = parent.get("app_url") or ""
 
     if kind not in {"todo_completed", "todo_trashed"}:
         return JsonResponse({"ok": True, "ignored": kind})
@@ -133,12 +133,11 @@ def basecamp_newsletter_webhook(request):
     if not todolist_matches_recording(parent_url):
         return JsonResponse({"ok": True, "ignored": "todolist"})
 
-    todo_id = recording.get("id")
     if not todo_id:
         return JsonResponse({"error": "missing todo id"}, status=400)
 
     if kind == "todo_trashed":
-        outreach = reject_from_basecamp_todo(int(todo_id))
+        outreach = reject_from_basecamp_todo(todo_id)
         return JsonResponse({
             "ok": True,
             "outreach_id": outreach.pk if outreach else None,
@@ -146,7 +145,7 @@ def basecamp_newsletter_webhook(request):
         })
 
     try:
-        outreach = approve_from_basecamp_todo(int(todo_id))
+        outreach = approve_from_basecamp_todo(todo_id)
     except basecamp.BasecampError:
         # Not approved yet, Basecamp delivers again
         logger.exception("Approving newsletter outreach of to-do %s failed", todo_id)
