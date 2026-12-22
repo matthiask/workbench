@@ -14,6 +14,7 @@ const HEADERS = { "HX-Modal": "true" }
 
 let dialog = null
 let initial = null
+let submitted = false
 let lastEscape = Number.NEGATIVE_INFINITY
 
 const postForm = () => dialog.querySelector("form[method=post]")
@@ -22,6 +23,12 @@ const serialize = () => {
   return form ? new URLSearchParams(new FormData(form)).toString() : null
 }
 const changed = () => initial !== null && serialize() !== initial
+
+// The same hint as Bootstrap's for static backdrops
+function keep() {
+  dialog.classList.add("modal-static")
+  setTimeout(() => dialog.classList.remove("modal-static"), 300)
+}
 
 function getDialog() {
   if (dialog) return dialog
@@ -34,6 +41,7 @@ function getDialog() {
   dialog.addEventListener("close", () => {
     dialog.replaceChildren()
     initial = null
+    submitted = false
     document.dispatchEvent(new CustomEvent("modal:closed"))
   })
   // Forms only close on escape as long as nothing has been changed, pressing
@@ -45,9 +53,7 @@ function getDialog() {
     lastEscape = e.timeStamp
     if (changed() && !repeated) {
       e.preventDefault()
-      // The same hint as Bootstrap's for static backdrops
-      dialog.classList.add("modal-static")
-      setTimeout(() => dialog.classList.remove("modal-static"), 300)
+      keep()
     }
   })
   return dialog
@@ -69,15 +75,23 @@ function focusFirstField() {
   }
 }
 
-// New content: show the dialog, initialize the widgets
-function loaded() {
+// New content: show the dialog, initialize the widgets. Forms which come back
+// with errors or warnings aren't saved, what has been entered still counts as
+// changed.
+function loaded({ unsaved = false } = {}) {
   if (!dialog.open) dialog.showModal()
   runOnLoad(dialog)
   // Widgets may set values while initializing
   setTimeout(() => {
     focusFirstField()
-    initial = serialize()
+    initial = unsaved && postForm() ? "" : serialize()
   }, 100)
+}
+
+// Shortcuts don't replace a dialog with unsaved changes
+export function openModalUnlessChanged(url) {
+  if (dialog?.open && changed()) keep()
+  else openModal(url)
 }
 
 export function openModal(url) {
@@ -116,6 +130,7 @@ document.addEventListener("submit", (e) => {
   // Don't submit twice, but keep the form and its data until the server
   // answered: after errors it's still there to try again
   if (form.inert) return
+  submitted = form.method === "post"
   const method = e.submitter?.getAttribute("formmethod") || form.method
   const action = e.submitter?.hasAttribute("formaction")
     ? e.submitter.formAction
@@ -134,7 +149,9 @@ document.addEventListener("submit", (e) => {
 const isModal = (e) => dialog && e.detail.ctx?.target === dialog
 
 document.addEventListener("htmx:after:swap", (e) => {
-  if (isModal(e)) loaded()
+  if (!isModal(e)) return
+  loaded({ unsaved: submitted })
+  submitted = false
 })
 
 document.addEventListener("htmx:before:response", (e) => {

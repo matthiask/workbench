@@ -119,6 +119,8 @@ def modal_page_middleware(get_response):
                 "modal_page.html",
                 {
                     "dialog": mark_safe(dialog),
+                    # The dialog shows them already
+                    "messages": [],
                     # The first line, some headings contain navigation
                     "title": next(
                         filter(None, map(str.strip, strip_tags(title[1]).split("\n"))),

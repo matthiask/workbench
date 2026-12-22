@@ -1,3 +1,4 @@
+import { openModalUnlessChanged } from "./modal.js"
 import { $, doSubmit, on } from "./utils.js"
 
 // Search form restoration
@@ -45,13 +46,13 @@ document.addEventListener("keydown", (e) => {
     window.location.href = "/"
   } else if (e.keyCode === 67 && e.shiftKey) {
     // Shift-c
-    window.openModal("/contacts/people/select/")
+    openModalUnlessChanged("/contacts/people/select/")
   } else if (e.keyCode === 67) {
     // c
     window.location.href = restoreSearch("/contacts/people/")
   } else if (e.keyCode === 80 && e.shiftKey) {
     // Shift-p
-    window.openModal("/projects/select/")
+    openModalUnlessChanged("/projects/select/")
   } else if (e.keyCode === 80) {
     // p
     window.location.href = restoreSearch("/projects/")
@@ -71,24 +72,24 @@ document.addEventListener("keydown", (e) => {
     // l
     const el = $("[data-createhours]")
     if (e.shiftKey || !el) {
-      window.openModal("/logbook/hours/create/")
+      openModalUnlessChanged("/logbook/hours/create/")
     } else {
-      window.openModal(el.href)
+      openModalUnlessChanged(el.href)
     }
   } else if (e.keyCode === 75) {
     // k
     const el = $("[data-createcost]")
     if (e.shiftKey || !el) {
-      window.openModal("/logbook/costs/create/")
+      openModalUnlessChanged("/logbook/costs/create/")
     } else {
-      window.openModal(el.href)
+      openModalUnlessChanged(el.href)
     }
   } else if (e.keyCode === 66 && e.shiftKey) {
     // Shift-b
     window.location.href = "/logbook/breaks/"
   } else if (e.keyCode === 66) {
     // b
-    window.openModal("/logbook/breaks/create/")
+    openModalUnlessChanged("/logbook/breaks/create/")
   } else if (e.keyCode === 81) {
     // q
     focus(".navbar input[type=search]")
@@ -99,7 +100,7 @@ document.addEventListener("keydown", (e) => {
     if (!el) return
     e.preventDefault()
     if ("modal" in el.dataset) {
-      window.openModal(el.href)
+      openModalUnlessChanged(el.href)
     } else {
       window.location.href = el.href
     }
