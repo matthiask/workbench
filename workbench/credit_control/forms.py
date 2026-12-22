@@ -392,7 +392,10 @@ class ExportDebtorsForm(Form):
         super().__init__(*args, **kwargs)
 
         self.fields["year"] = forms.IntegerField(
-            label=_("year"), initial=dt.date.today().year
+            label=_("year"),
+            initial=dt.date.today().year,
+            min_value=1900,
+            max_value=2999,
         )
         self.fields["archive"] = forms.DateField(
             label=_("Archive invoices up to"), widget=DateInput, required=False

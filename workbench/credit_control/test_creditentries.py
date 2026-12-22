@@ -65,6 +65,9 @@ class CreditEntriesTest(TestCase):
         invoice.refresh_from_db()
         self.assertIsNone(invoice.invoiced_on)
 
+        response = self.client.post("/credit-control/export-debtors/", {"year": 0})
+        self.assertContains(response, "greater than or equal to 1900")
+
         response = self.client.post(
             "/credit-control/export-debtors/", {"year": in_days(-1).year}
         )
