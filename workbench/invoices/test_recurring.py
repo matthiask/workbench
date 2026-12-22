@@ -1297,6 +1297,76 @@ class RecurringTest(TestCase):
         self.assertContains(response, "Rechnung {code}")
         self.assertContains(response, "Zahlbar bis {due_on}.<br>Gruss")
 
+    def test_mail_follows_owner_and_contact(self):
+        """The proposed mail isn't signed by the previous owner nor sent to
+        the previous contact after handing the recurring invoice over, a
+        changed one warns"""
+        old = factories.UserFactory.create(_full_name="Erika Alt")
+        new = factories.UserFactory.create(_full_name="Nora Neu")
+        self.client.force_login(old)
+
+        def create(**kwargs):
+            r = factories.RecurringInvoiceFactory.create(
+                owned_by=old,
+                subtotal=100,
+                title="Hosting alt",
+                postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+                starts_on=in_days(100),
+                **kwargs,
+            )
+            r.contact.emailaddresses.create(email="alice@example.com")
+            other = factories.PersonFactory.create(organization=r.customer)
+            other.emailaddresses.create(email="bob@example.com")
+            return r, {
+                "owned_by": new.get_short_name(),
+                "contact": other.pk,
+                "title": "Hosting neu",
+            }
+
+        def patch(r, data, params=""):
+            return self.client.patch(
+                f"/api/recurring-invoices/{r.pk}/{params}",
+                data,
+                content_type="application/json",
+            )
+
+        # Nobody configured a mail, none is stored
+        r, changes = create()
+        for data in [{"subtotal": "200"}, changes]:
+            self.assertEqual(patch(r, data).status_code, 200)
+            r.refresh_from_db()
+            self.assertEqual((r.send_to, r.mail_subject, r.mail_body), ("", "", ""))
+
+        # The proposal is stored for sending
+        r, changes = create()
+        self.assertEqual(patch(r, {"new_invoices": "send"}).status_code, 200)
+        r.refresh_from_db()
+        self.assertEqual(r.send_to, "alice@example.com")
+        self.assertIn("Erika Alt", r.mail_body)
+        self.assertEqual(patch(r, changes).status_code, 200)
+        r.refresh_from_db()
+        self.assertEqual(r.send_to, "bob@example.com")
+        self.assertIn("Nora Neu", r.mail_body)
+        self.assertIn("Hosting neu", r.mail_body)
+        self.assertNotIn("alt", r.mail_body.lower().replace("gestaltung", ""))
+
+        # Changed texts stay
+        r, changes = create()
+        response = patch(
+            r, {"new_invoices": "send", "mail_body": "Hallo\n\nErika Alt, {total}"}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        response = patch(r, changes)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]],
+            ["recurring-invoice-mail-outdated"],
+        )
+        self.assertIn("Erika Alt", response.json()["detail"][0]["msg"])
+        response = patch(r, changes, "?ignore_warnings=recurring-invoice-mail-outdated")
+        self.assertEqual(response.status_code, 200, response.content)
+        r.refresh_from_db()
+        self.assertEqual(r.mail_body, "Hallo\n\nErika Alt, {total}")
+
     def test_send_automatically_form(self):
         """The form proposes the recipient and the mail with placeholders"""
         r = factories.RecurringInvoiceFactory.create(

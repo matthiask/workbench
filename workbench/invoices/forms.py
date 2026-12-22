@@ -2696,6 +2696,77 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             self.initial["mail_subject"] = self.instance.mail_subject or subject
             self.initial["mail_body"] = self.instance.mail_body or body
 
+    def update_mail(self, data):
+        """The mail follows the owner, the contact, the customer and the title
+        as long as it's the proposal: it would be signed by the previous owner
+        or go to the previous contact otherwise. Changed mails stay, with a
+        warning if they still name them."""
+        if not (self.instance.pk and data.get("customer")):
+            return
+
+        def normalized(value):
+            return "\n".join((value or "").splitlines()).strip()
+
+        old = self.instance
+        fields = ["send_to", "mail_subject", "mail_body"]
+        old_to = old.send_to or next(iter(sending.suggested_emails(old)), "")
+        proposed = dict(
+            zip(
+                fields,
+                [
+                    next(iter(sending.suggested_emails(old)), ""),
+                    *sending.recurring_proposal(old, old_to),
+                ],
+                strict=True,
+            )
+        )
+        is_proposal = {
+            field: normalized(data.get(field)) == normalized(proposed[field])
+            for field in fields
+        }
+        moved = {"owned_by", "contact", "customer", "title"} & set(self.changed_data)
+        if moved:
+            new = recurring_mail_proposal(
+                data | ({"send_to": ""} if is_proposal["send_to"] else {}),
+                user=self.request.user,
+            )
+            for field, value in zip(fields, new or ["", "", ""], strict=True):
+                if is_proposal[field]:
+                    data[field] = value
+        # Nobody configured a mail: sending proposes it again when it's needed
+        if data.get("new_invoices") != RecurringInvoice.SEND:
+            for field in fields:
+                if is_proposal[field] and not getattr(old, field):
+                    data[field] = ""
+
+        text = "\n".join([data.get("mail_subject") or "", data.get("mail_body") or ""])
+        outdated = []
+        if "owned_by" in moved and (name := old.owned_by.get_full_name()) in text:
+            outdated.append(name)
+        if "title" in moved and old.title and old.title in text:
+            outdated.append(old.title)
+        if "contact" in moved and old.contact:
+            if (salutation := old.contact.salutation) and salutation in text:
+                outdated.append(salutation)
+            if (
+                (send_to := data.get("send_to"))
+                and send_to in sending.contact_emails(old)
+                and not (
+                    data.get("contact")
+                    and data["contact"].emailaddresses.filter(email=send_to).exists()
+                )
+            ):
+                outdated.append(send_to)
+        if outdated:
+            self.add_warning(
+                _(
+                    "The mail to the customer still contains previous values: %s."
+                    " Change it or propose it again."
+                )
+                % ", ".join(outdated),
+                code="recurring-invoice-mail-outdated",
+            )
+
     def clean_mail(self, data):
         """Fills in the recipient and the proposal for sending by email,
         e.g. for new recurring invoices"""
@@ -2712,6 +2783,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
     def clean(self):
         data = super().clean()
+        self.update_mail(data)
         self.clean_mail(data)
         if (
             (starts_on := data.get("starts_on"))
@@ -2817,7 +2889,10 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 kept := [
                     value
                     for field in ["send_to", "postal_address"]
-                    if field not in self.changed_data and (value := data.get(field))
+                    if field not in self.changed_data
+                    and (value := data.get(field))
+                    # The recipient may have been proposed again
+                    and value == (getattr(self.instance, field) or value)
                 ]
             )
         ):

@@ -1703,6 +1703,11 @@ msgstr "Die zentrale Adresse von %(organization)s (ID %(id)s), sie wird bei dere
 msgid "The accounts payable address of %(organization)s (ID %(id)s)."
 msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s)."
 
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The mail to the customer still contains previous values: %s. Change it or propose it again."
+msgstr "Das Mail an die Kundschaft enthält noch bisherige Angaben: %s. Ändere es oder schlage es neu vor."
+
 #: workbench/api.py
 msgid "Invalid characters or numbers."
 msgstr "Ungültige Zeichen oder Zahlen."
