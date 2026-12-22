@@ -26,7 +26,6 @@ from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS
 from workbench.tools.forms import LoadedStateField
-from workbench.tools.models import locked
 from workbench.tools.validation import monday
 
 
@@ -308,7 +307,6 @@ def patch_with_form(
     if errors:
         raise NinjaValidationError(errors)
 
-    instance = locked(instance)
     form_kwargs = {"instance": instance, "request": request} | (form_kwargs or {})
     values = form_data(form_class(**form_kwargs))
     current = dict(values)

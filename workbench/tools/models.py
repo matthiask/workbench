@@ -8,7 +8,6 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import ProtectedError, Q
 from django.db.models.deletion import Collector
-from django.http import Http404
 from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.tools.formats import Z2, currency, round_5cents
@@ -95,33 +94,6 @@ HoursField = partial(
 
 
 HoursFieldAllowNegatives = partial(models.DecimalField, max_digits=10, decimal_places=1)
-
-
-def locked(instance):
-    """The instance with its row locked, call it before changing something:
-    forms and ``save()`` write all fields, so what someone else saved between
-    loading and saving would be lost (e.g. an invoice being sent went back to
-    in preparation). Read again when it has changed in the meantime.
-
-    Requests are atomic, the lock is held until they're done. New instances
-    have no row yet."""
-    if instance._state.adding:
-        return instance
-    # Not type(): request.user is a lazy object
-    model = instance.__class__
-    try:
-        # Weaker than FOR UPDATE: rows referencing it can still be added
-        current = model._base_manager.select_for_update(no_key=True).get(pk=instance.pk)
-    except model.DoesNotExist:
-        raise Http404 from None
-    return (
-        instance
-        if all(
-            getattr(current, field.attname) == getattr(instance, field.attname)
-            for field in model._meta.concrete_fields
-        )
-        else current
-    )
 
 
 def default_tax_rate(day=None):

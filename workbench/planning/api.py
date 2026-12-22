@@ -65,7 +65,6 @@ from workbench.tools.api import (
     without_query,
 )
 from workbench.tools.formats import Z1
-from workbench.tools.models import locked
 from workbench.tools.validation import monday
 
 
@@ -984,7 +983,7 @@ def planned_work_update(
     """Change single fields of planned work; changing its weeks or milestone
     so that it is in or after the week of the milestone warns
     (``weeks-after-milestone``)"""
-    pw = locked(_planned_work(work_id))
+    pw = _planned_work(work_id)
     values = data.model_dump(exclude_unset=True)
     errors = []
     _apply_planned_work(

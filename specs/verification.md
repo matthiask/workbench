@@ -591,9 +591,7 @@ one: fixed or fine, see below.
 Round 53 (2026-12-22, the changes of round 52, the interface in a browser,
 recurring invoices and payments over time, the untested risks, concurrency,
 exports and the admin, working time and costs) fixed its verified bugs:
-saving at the same time wrote old values back (an invoice being sent went
-back to in preparation, parallel PATCHes lost changes; `locked()` in
-`workbench/tools/models.py`), the mail of recurring invoices handed over
+the mail of recurring invoices handed over
 was still signed by the previous owner, unreadable answers of Brevo sent
 mails again every night. In the browser: the order of sorted contact
 details, autocompletes showing something else than what's stored, the timer
@@ -629,6 +627,12 @@ may fail (it says so before).
 
 ### Round 53 (2026-12-22)
 
+- Saving the same object at the same moment isn't guarded against: forms
+  and the API write all fields, the last one wins (parallel PATCHes lose
+  changes, an invoice changed while it's being mailed goes back to in
+  preparation). Locking rows was tried and reverted: it needs a lock order
+  everywhere (deadlocks), and parallel editing practically never happens.
+  Don't propose it again. Only sending an invoice twice is guarded.
 - "Old projects" counts costs as activity too, like the closing (instead
   of hours only, round 41).
 - Dialogs for hours, costs, services and absences are shown in their own

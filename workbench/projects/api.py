@@ -90,7 +90,6 @@ from workbench.tools.api import (
     without_query,
 )
 from workbench.tools.formats import Z1, Z2
-from workbench.tools.models import locked
 
 
 router = Router(tags=["projects"])
@@ -1799,13 +1798,11 @@ def service_update(
     whether logging is allowed can. Warnings of the web
     interface about the changed fields (e.g. ``unspecific-service``) are
     errors unless they are ignored."""
-    service = locked(
-        get_object_or_404(Service.objects.select_related("offer"), pk=service_id)
-    )
+    service = get_object_or_404(Service.objects.select_related("offer"), pk=service_id)
     fields = data.model_dump(exclude_unset=True)
     form = ServiceForm(instance=service, request=request)
     if service.offer and service.offer.status > Offer.SERVICE_GROUP:
-        if locked_fields := [
+        if locked := [
             f
             for f, value in fields.items()
             if f not in {"external_reference", "allow_logging"}
@@ -1820,7 +1817,7 @@ def service_update(
                         " preparation anymore."
                     ),
                 }
-                for field in locked_fields
+                for field in locked
             ])
     _check_offer_changeable(form, fields, service.offer_id)
     _check_unchangeable(form, fields)

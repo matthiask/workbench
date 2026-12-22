@@ -11,7 +11,6 @@ from django.utils.translation import gettext as _, gettext_lazy
 
 from workbench.services.models import ServiceType
 from workbench.tools.modals import is_modal, modal_saved, modal_saved_object, refused
-from workbench.tools.models import locked
 
 
 class ToolsMixin:
@@ -182,8 +181,6 @@ class UpdateView(ToolsMixin, vanilla.UpdateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
-        if request.method == "POST":
-            self.object = locked(self.object)
         if not self.object.allow_update(self.object, request):
             return refused(request, self.object)
         url = self.model.get_redirect_url(self.object, request)

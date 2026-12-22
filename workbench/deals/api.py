@@ -62,7 +62,6 @@ from workbench.tools.api import (
     validate_form,
 )
 from workbench.tools.formats import Z2
-from workbench.tools.models import locked
 from workbench.tools.validation import monday
 
 
@@ -838,7 +837,7 @@ def deal_update(
     Warnings of the web interface are errors here unless ignored by their
     code; nothing is saved if anything is invalid or with ``dry_run``. Use the status endpoint
     to close or reopen deals."""
-    deal = locked(by_id_or_code(Deal.objects.all(), deal_id))
+    deal = by_id_or_code(Deal.objects.all(), deal_id)
     errors = []
 
     def error(loc, msg):
