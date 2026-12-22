@@ -224,7 +224,8 @@ def show_organization(organization_id, as_json):
 @click.option(
     "--default-billing-address",
     default="",
-    help="E.g. of a centralized accounts payable department.",
+    callback=read_text,
+    help="E.g. of a centralized accounts payable department, - reads it from stdin.",
 )
 @click.option(
     "--group",
@@ -312,8 +313,9 @@ def create_organization(
 )
 @click.option(
     "--default-billing-address",
-    help="E.g. of a centralized accounts payable department; an empty string"
-    " removes it.",
+    callback=read_text,
+    help="E.g. of a centralized accounts payable department, - reads it from"
+    " stdin; an empty string removes it.",
 )
 @click.option(
     "--add-group",
@@ -423,7 +425,11 @@ def update_organization(
 @click.option("--postal-code")
 @click.option("--city")
 @click.option("--country", help="ISO 3166-1 code, e.g. CH.")
-@click.option("--override", help="Replaces the whole address if set.")
+@click.option(
+    "--override",
+    callback=read_text,
+    help="Replaces the whole address if set, - reads it from stdin.",
+)
 @click.option(
     "--person",
     "people",
@@ -889,7 +895,9 @@ def update_person(
 @click.option("--country", help="ISO 3166-1 code, e.g. CH.")
 @click.option(
     "--override",
-    help="Replaces the whole address if set; an empty string removes it.",
+    callback=read_text,
+    help="Replaces the whole address if set, - reads it from stdin; an empty string"
+    " removes it.",
 )
 @click.option(
     "--position",

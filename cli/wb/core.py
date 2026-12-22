@@ -1158,10 +1158,13 @@ def echo_csv(rows, columns=()):
     """Rows as CSV, ``columns`` are the header if there are no rows (the
     rows have the same ones, and maybe more, e.g. one per month)"""
     rows = [_flatten(row) for row in rows]
+    names = list(dict.fromkeys(key for row in rows for key in row))
+    # Nested objects are null in some rows, they have their own columns
+    parents = {name.rpartition(".")[0] for name in names}
     writer = csv.DictWriter(
         sys.stdout,
-        fieldnames=list(dict.fromkeys(key for row in rows for key in row))
-        or list(columns),
+        fieldnames=[name for name in names if name not in parents] or list(columns),
+        extrasaction="ignore",
     )
     writer.writeheader()
     writer.writerows(rows)

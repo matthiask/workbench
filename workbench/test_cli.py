@@ -3840,10 +3840,22 @@ planned_work:
 
     def test_texts_from_stdin(self):
         """All texts are read from stdin with -"""
+        organization = factories.OrganizationFactory.create()
         person = factories.PersonFactory.create(notes="Important")
         self.wb("people", "update", person.pk, "--notes", "-", input="New")
         person.refresh_from_db()
         self.assertEqual(person.notes, "New")
+        address = "Beispiel AG\nMusterweg 1\n8000 Zürich"
+        self.wb(
+            "organizations",
+            "update",
+            organization.pk,
+            "--default-billing-address",
+            "-",
+            input=address,
+        )
+        organization.refresh_from_db()
+        self.assertEqual(organization.default_billing_address, address)
 
         project = factories.ProjectFactory.create(owned_by=self.user)
         common = ["--customer", project.customer_id, "--contact", project.contact_id]
@@ -4175,6 +4187,15 @@ planned_work:
             result = self.wb("reports", "logging")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("3.0", result.output)
+
+        # Nested objects which are null in some rows are no additional column
+        factories.InvoiceFactory.create(
+            status=Invoice.SENT, invoiced_on=in_days(-9), due_on=in_days(-1), subtotal=9
+        )
+        result = self.wb("reports", "open-items", "--csv")
+        columns = result.output.splitlines()[0].split(",")
+        self.assertIn("project.id", columns)
+        self.assertNotIn("project", columns)
 
         # A total row with the users' target values weighted with their hours
         result = self.wb("reports", "hours-per-type")
