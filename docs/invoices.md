@@ -107,7 +107,7 @@ payment and there's no QR bill.
 | Status | |
 | --- | --- |
 | In preparation | Being written, can be deleted. |
-| Sent | Needs the invoice date and the due date. |
+| Sent | Needs the invoice date and the due date. More than 30 days between them have to be confirmed. |
 | Paid | Needs a payment notice. |
 | Canceled | Needs a payment notice saying why. |
 

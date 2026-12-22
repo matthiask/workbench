@@ -166,6 +166,9 @@ class Invoice(ModelWithTotal):
     MAX_POSTPONE_REMINDERS_DAYS = 60
     # Postponements longer than this are possible but have to be confirmed.
     UNEXPECTED_POSTPONE_REMINDERS_DAYS = 30
+    # Invoices due more than this many days after the invoice date are possible
+    # but have to be confirmed.
+    UNEXPECTED_DUE_DAYS = 30
 
     IN_PREPARATION = 10
     SENT = 20

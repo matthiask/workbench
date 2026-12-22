@@ -4553,6 +4553,50 @@ class InvoicesTest(TestCase):
         )
         self.assertRedirects(response, invoice.urls["detail"])
 
+    def test_due_long_after_invoice_date(self):
+        """Terms of payment longer than 30 days have to be confirmed"""
+        invoice = factories.InvoiceFactory.create(postal_address="Test\nStreet\nCity")
+        self.client.force_login(invoice.owned_by)
+        today = dt.date.today()
+
+        def post(days, **kwargs):
+            return self.client.post(
+                invoice.urls["update"],
+                invoice_to_dict(
+                    invoice,
+                    invoiced_on=today.isoformat(),
+                    due_on=(today + dt.timedelta(days=days)).isoformat(),
+                    **kwargs,
+                ),
+            )
+
+        self.assertRedirects(post(30), invoice.urls["detail"])
+        warning = "due-long-after-invoice-date"
+        self.assertContains(post(100), f'value="{warning}"')
+        response = post(100, **{WarningsForm.ignore_warnings_id: warning})
+        self.assertRedirects(response, invoice.urls["detail"])
+
+        # Only when the dates change
+        invoice.refresh_from_db()
+        self.assertRedirects(post(100, title="Changed"), invoice.urls["detail"])
+
+    def test_send_invoice_due_long_after_invoice_date(self):
+        """Sending invoices warns about long terms of payment too"""
+        invoice = factories.InvoiceFactory.create(postal_address="Test\nStreet\nCity")
+        self.client.force_login(invoice.owned_by)
+        response = self.client.post(
+            invoice.urls["send"],
+            {
+                "modal-email": "test@example.com",
+                "modal-invoiced_on": dt.date.today().isoformat(),
+                "modal-due_on": in_days(31).isoformat(),
+                "modal-subject": "Invoice",
+                "modal-body": "Invoice",
+            },
+            headers=MODAL,
+        )
+        self.assertContains(response, 'value="due-long-after-invoice-date"')
+
     def test_invoice_closed_on_in_past(self):
         """Warn when invoice payment date is too far in the past"""
         project = factories.ProjectFactory.create()

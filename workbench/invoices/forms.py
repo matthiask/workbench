@@ -191,6 +191,24 @@ def warn_about_postponed_reminders(form, postpone):
         )
 
 
+def warn_about_late_due_date(form, data):
+    """Warns about invoices due long after the invoice date when dates change"""
+    if (
+        not (invoiced_on := data.get("invoiced_on"))
+        or not (due_on := data.get("due_on"))
+        or (form.instance.pk and not {"invoiced_on", "due_on"} & set(form.changed_data))
+    ):
+        return
+
+    days = (due_on - invoiced_on).days
+    if days > Invoice.UNEXPECTED_DUE_DAYS:
+        form.add_warning(
+            _("The invoice is due %(days)s days after the invoice date. Are you sure?")
+            % {"days": days},
+            code="due-long-after-invoice-date",
+        )
+
+
 @add_prefix("modal")
 class PostponeRemindersForm(ModelForm):
     """Postpones the reminders of a sent invoice without the validation of
@@ -352,6 +370,7 @@ class SendInvoiceForm(ModelForm):
             )
         if invoiced_on and (due_on := data.get("due_on")) and due_on < invoiced_on:
             self.add_error("due_on", _("Due date has to be after invoice date."))
+        warn_about_late_due_date(self, data)
         return data
 
     def save(self):
@@ -1108,6 +1127,8 @@ class InvoiceForm(PostalAddressSelectionForm):
                 ),
                 code="invoiced-in-future",
             )
+
+        warn_about_late_due_date(self, data)
 
         if (
             has_status
@@ -2124,6 +2145,7 @@ class CreatePersonInvoiceForm(PostalAddressSelectionForm):
                 self.add_error(
                     "discount", _("The discount is larger than the subtotal.")
                 )
+        warn_about_late_due_date(self, data)
         return data
 
 

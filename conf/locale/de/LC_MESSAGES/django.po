@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:52+0100\n"
+"POT-Creation-Date: 2026-12-22 11:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3129,6 +3129,11 @@ msgstr "%s Rechnungen in der Auswahl, das sind zu viele."
 #, python-format
 msgid "You are postponing reminders until %(date)s, which is more than %(days)s days from now. Are you sure?"
 msgstr "Du schiebst die Zahlungserinnerungen bis am %(date)s auf, das sind mehr als %(days)s Tage ab heute. Bist Du sicher?"
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The invoice is due %(days)s days after the invoice date. Are you sure?"
+msgstr "Die Rechnung ist erst %(days)s Tage nach dem Rechnungsdatum fällig. Bist Du sicher?"
 
 #: workbench/invoices/forms.py
 msgid "The total of the invoice is negative, it can't be sent. Change its lines, its discount or the down payments it deducts, or create a credit."

@@ -121,7 +121,7 @@ QR-Einzahlungsschein.
 | Status | |
 | --- | --- |
 | In Vorbereitung | Wird geschrieben, lässt sich löschen. |
-| Versendet | Braucht Rechnungsdatum und Fälligkeitsdatum. |
+| Versendet | Braucht Rechnungsdatum und Fälligkeitsdatum. Mehr als 30 Tage dazwischen musst Du bestätigen. |
 | Bezahlt | Braucht eine Zahlungsnotiz. |
 | Storniert | Braucht eine Zahlungsnotiz mit dem Grund. |
 
