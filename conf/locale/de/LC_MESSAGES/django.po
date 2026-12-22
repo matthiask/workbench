@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:22+0100\n"
+"POT-Creation-Date: 2026-12-22 11:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1586,7 +1586,7 @@ msgid "A group with this title exists already."
 msgstr "Eine Gruppe mit diesem Titel gibt es schon."
 
 #: workbench/contacts/forms.py workbench/deals/forms.py
-#: workbench/projects/forms.py
+#: workbench/invoices/forms.py workbench/projects/forms.py
 msgid "Defined search"
 msgstr "Definierte Suche"
 
@@ -3115,6 +3115,30 @@ msgstr "Fällig"
 #: workbench/invoices/forms.py workbench/offers/forms.py
 msgid "Exact"
 msgstr "Exakt"
+
+#: workbench/invoices/forms.py
+msgid "Overdue (more than two weeks)"
+msgstr "Überfällig (mehr als zwei Wochen)"
+
+#: workbench/invoices/forms.py
+msgid "Reminders postponed"
+msgstr "Erinnerungen aufgeschoben"
+
+#: workbench/invoices/forms.py
+msgid "Due more than 30 days after invoice date"
+msgstr "Mehr als 30 Tage nach Rechnungsdatum fällig"
+
+#: workbench/invoices/forms.py
+msgid "Sent with invoice date in the future"
+msgstr "Versendet mit Rechnungsdatum in der Zukunft"
+
+#: workbench/invoices/forms.py
+msgid "In preparation for more than 30 days"
+msgstr "Seit mehr als 30 Tagen in Vorbereitung"
+
+#: workbench/invoices/forms.py
+msgid "Down payments not applied (open projects)"
+msgstr "Nicht angewendete Anzahlungen (offene Projekte)"
 
 #: workbench/invoices/forms.py
 msgid "No invoices found."
@@ -7906,9 +7930,33 @@ msgstr "%(currency)s %(amount)s nicht verrechnet, abgeschrieben."
 msgid "Written off in total"
 msgstr "Insgesamt abgeschrieben"
 
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "These invoices got a late due date last week:"
+msgstr "Diese Rechnungen haben letzte Woche ein spätes Fälligkeitsdatum erhalten:"
+
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+#, python-format
+msgid "Invoiced on %(invoiced_on)s, due on %(due_on)s (%(days)s days)"
+msgstr "Rechnungsdatum %(invoiced_on)s, fällig am %(due_on)s (%(days)s Tage)"
+
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "All invoices with a late due date"
+msgstr "Alle Rechnungen mit spätem Fälligkeitsdatum"
+
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Closed projects and late due dates"
+msgstr "Geschlossene Projekte und späte Fälligkeiten"
+
 #: workbench/templates/projects/closed_projects_digest.txt
 msgid "Closed projects"
 msgstr "Geschlossene Projekte"
+
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Late due dates"
+msgstr "Späte Fälligkeiten"
 
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"
@@ -9476,9 +9524,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #~ msgid "Welcome! Please fill in your details."
 #~ msgstr "Willkommen! Bitte fülle das folgende Formular aus."
-
-#~ msgid "Work or invoices are planned in the future."
-#~ msgstr "Arbeit oder Rechnungen sind in der Zukunft geplant."
 
 #~ msgid "keep open until"
 #~ msgstr "offen lassen bis"

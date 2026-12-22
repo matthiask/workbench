@@ -206,4 +206,10 @@ With access to bookkeeping:
   invoice as overdue meanwhile either. Credits and invoices whose down
   payments cover the total get no reminders.
 
+The list's defined searches find invoices to look at: overdue for more
+than two weeks, with postponed reminders, due more than 30 days after
+their invoice date, sent with an invoice date in the future, in
+preparation for more than 30 days, and down payments of open projects
+which no invoice deducts yet.
+
 How invoices start: see [Offers](offers.md).

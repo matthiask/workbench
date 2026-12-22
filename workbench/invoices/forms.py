@@ -81,6 +81,20 @@ class InvoiceSearchForm(Form):
             ("open", _("Open")),
             ("due", _("Due")),
             (_("Exact"), Invoice.STATUS_CHOICES),
+            (
+                _("Defined search"),
+                [
+                    ("overdue", _("Overdue (more than two weeks)")),
+                    ("reminders-postponed", _("Reminders postponed")),
+                    ("late-due-date", _("Due more than 30 days after invoice date")),
+                    ("sent-dated-in-future", _("Sent with invoice date in the future")),
+                    ("old-drafts", _("In preparation for more than 30 days")),
+                    (
+                        "down-payments-not-applied",
+                        _("Down payments not applied (open projects)"),
+                    ),
+                ],
+            ),
         ),
         required=False,
         widget=forms.Select(attrs={"class": "form-select"}),
@@ -112,6 +126,18 @@ class InvoiceSearchForm(Form):
             queryset = queryset.open()
         elif data.get("s") == "due":
             queryset = queryset.due()
+        elif data.get("s") == "overdue":
+            queryset = queryset.overdue()
+        elif data.get("s") == "reminders-postponed":
+            queryset = queryset.reminders_postponed()
+        elif data.get("s") == "late-due-date":
+            queryset = queryset.late_due_date()
+        elif data.get("s") == "sent-dated-in-future":
+            queryset = queryset.sent_dated_in_future()
+        elif data.get("s") == "old-drafts":
+            queryset = queryset.old_drafts()
+        elif data.get("s") == "down-payments-not-applied":
+            queryset = queryset.down_payments_not_applied()
         elif data.get("s"):
             queryset = queryset.filter(status=data.get("s"))
         queryset = self.apply_renamed(queryset, "org", "customer")

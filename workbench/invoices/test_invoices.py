@@ -3769,6 +3769,59 @@ class InvoicesTest(TestCase):
         response = self.client.get("/invoices/?s=due")
         self.assertContains(response, credit.get_absolute_url())
 
+    def test_defined_searches(self):
+        """The defined searches of the list each find their invoice only"""
+        create = factories.InvoiceFactory.create
+        today = dt.date.today()
+        sent = {
+            "status": Invoice.SENT,
+            "subtotal": 100,
+            "invoiced_on": today,
+            "due_on": in_days(15),
+        }
+        old = {"invoiced_on": in_days(-60), "due_on": in_days(-45)}
+
+        def down_payment(**kwargs):
+            project = factories.ProjectFactory.create(**kwargs)
+            return create(
+                **sent,
+                type=Invoice.DOWN_PAYMENT,
+                project=project,
+                customer=project.customer,
+                contact=project.contact,
+            )
+
+        invoices = {
+            "": create(**sent),
+            "overdue": create(**sent | old),
+            "reminders-postponed": create(
+                **sent | old, postpone_reminders_until=in_days(10)
+            ),
+            "late-due-date": create(**sent | {"due_on": in_days(31)}),
+            "sent-dated-in-future": create(
+                **sent | {"invoiced_on": in_days(5), "due_on": in_days(35)}
+            ),
+            "old-drafts": create(created_at=timezone.now() - dt.timedelta(days=31)),
+            "down-payments-not-applied": down_payment(),
+        }
+        # Cancelled invoices and the down payments of closed projects are done
+        create(
+            status=Invoice.CANCELED,
+            invoiced_on=today,
+            due_on=in_days(90),
+            closed_on=today,
+            payment_notice="Mistake",
+        )
+        down_payment(closed_on=today)
+
+        self.client.force_login(invoices[""].owned_by)
+        for search, invoice in invoices.items():
+            if not search:
+                continue
+            with self.subTest(search=search):
+                response = self.client.get(f"/invoices/?s={search}")
+                self.assertEqual(list(response.context["object_list"]), [invoice])
+
     def test_nothing_to_pay_is_not_overdue(self):
         """Customers aren't reminded of invoices whose down payments cover
         the total"""

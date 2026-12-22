@@ -69,6 +69,35 @@ class InvoiceQuerySet(SearchQuerySet):
     def overdue(self):
         return self.filter(overdue_q())
 
+    def late_due_date(self):
+        """Due unusually long after the invoice date"""
+        return self.exclude(status=Invoice.CANCELED).filter(
+            due_on__gt=F("invoiced_on") + dt.timedelta(days=Invoice.UNEXPECTED_DUE_DAYS)
+        )
+
+    def reminders_postponed(self):
+        return self.filter(
+            status=Invoice.SENT, postpone_reminders_until__gt=dt.date.today()
+        )
+
+    def sent_dated_in_future(self):
+        return self.filter(status=Invoice.SENT, invoiced_on__gt=dt.date.today())
+
+    def old_drafts(self):
+        """In preparation for more than 30 days"""
+        return self.filter(
+            status=Invoice.IN_PREPARATION,
+            created_at__lt=timezone.now() - dt.timedelta(days=30),
+        )
+
+    def down_payments_not_applied(self):
+        """Down payments of open projects no invoice deducts yet"""
+        return self.invoiced().filter(
+            type=Invoice.DOWN_PAYMENT,
+            down_payment_applied_to__isnull=True,
+            project__closed_on__isnull=True,
+        )
+
     def autodunning(self):
         return self.overdue().filter(
             Q(last_reminded_on__isnull=True) | Q(last_reminded_on__lte=in_days(-30))

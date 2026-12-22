@@ -217,4 +217,11 @@ Mit Zugriff auf die Buchhaltung:
   Rechnung nicht als überfällig auf. Gutschriften und Rechnungen, deren
   Total durch Anzahlungen gedeckt ist, erhalten keine Erinnerungen.
 
+Die definierten Suchen der Liste finden Rechnungen, die einen Blick wert
+sind: seit mehr als zwei Wochen überfällige, solche mit aufgeschobenen
+Erinnerungen, mehr als 30 Tage nach dem Rechnungsdatum fällige, versendete
+mit einem Rechnungsdatum in der Zukunft, seit mehr als 30 Tagen in
+Vorbereitung stehende und Anzahlungen offener Projekte, die noch keine
+Rechnung abzieht.
+
 Wie Rechnungen beginnen: siehe [Offerten](offers.de.md).
