@@ -37,7 +37,7 @@ dependencies = [
   "reportlab>=4.4.9",
   "sentry-sdk<3",
   "speckenv>=6.2",
-  "svglib<2.6",
+  "svglib<2.7",
   "time-machine>=3.2",
   "vobject>=0.9.9",
   "weasyprint>=66",
