@@ -65,7 +65,7 @@ class ProjectedInvoiceForm(forms.ModelForm):
         """The rules of the projects' projected invoices"""
         data = super().clean()
         if (
-            not self.instance.pk
+            "project" in self.changed_data
             and (project := data.get("project"))
             and project.closed_on
         ):
