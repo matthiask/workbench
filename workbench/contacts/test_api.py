@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
+from workbench.audit.models import LoggedAction
 from workbench.contacts.models import Group, Organization, Person
 from workbench.projects.models import Project
 
@@ -1372,6 +1373,44 @@ class ContactsAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         organization.refresh_from_db()
         self.assertEqual(organization.primary_contact, other)
+
+    def test_create_person_primary_contact_left(self):
+        """The user creating the person is never its primary contact, not even
+        for a moment: they don't take over the organization, and the audit log
+        (which excludes the person from the outreach) has who left"""
+        former = factories.UserFactory.create(is_active=False)
+        left = factories.UserFactory.create(is_active=False, _short_name="left")
+        organization = factories.OrganizationFactory.create(primary_contact=former)
+        self.client.force_login(factories.UserFactory.create())
+
+        for data, primary_contact in [
+            ({"organization": organization.pk}, former),
+            ({"new_organization": "Beispiel AG"}, left),
+        ]:
+            with self.subTest(data=data):
+                response = self.client.post(
+                    "/api/contacts/people/?ignore_warnings=primary-contact-left"
+                    "&allow_duplicates=true",
+                    {
+                        "given_name": "Hans",
+                        "family_name": "Muster",
+                        "address": "Herr",
+                        "salutation": "Lieber Hans",
+                        "primary_contact": "left",
+                        **data,
+                    },
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                person = Person.objects.get(pk=response.json()["id"])
+                self.assertEqual(person.primary_contact, left)
+                self.assertEqual(person.organization.primary_contact, primary_contact)
+                created = LoggedAction.objects.get(
+                    table_name="contacts_person",
+                    action="I",
+                    row_data__id=str(person.pk),
+                )
+                self.assertEqual(created.row_data["primary_contact_id"], str(left.pk))
 
     def test_create_person_anonymized_primary_contact(self):
         """Anonymized users can't become primary contacts, those who left
