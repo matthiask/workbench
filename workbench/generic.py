@@ -115,6 +115,9 @@ class ListView(ToolsMixin, vanilla.ListView):
         context = super().get_context_data(**kwargs)
         if totals := getattr(self.search_form, "totals", None):
             context["totals"] = totals(self.filtered_queryset)
+        # What depends on the objects of the page
+        if page_context := getattr(self.search_form, "page_context", None):
+            context |= page_context(self.filtered_queryset, context["object_list"])
         return context
 
 

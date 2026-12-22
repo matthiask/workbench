@@ -4,7 +4,7 @@ from collections import defaultdict
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import F, Q, Sum, Window
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.html import format_html, mark_safe
@@ -32,6 +32,7 @@ from workbench.logbook.models import (
 )
 from workbench.offers.models import Offer
 from workbench.projects.models import Campaign, InternalType, Project, Service
+from workbench.reporting.utils import sum_by
 from workbench.services.models import ServiceType
 from workbench.timer.models import Timestamp
 from workbench.tools.formats import Z1, Z2, currency, hours, local_date_format
@@ -236,10 +237,19 @@ class LoggedHoursSearchForm(Form):
             ))
             queryset = queryset.filter(service__project__internal_type=pk)
 
-        # The totals of the days shown, also of those continued on another page
-        return queryset.select_related(
-            "service__project__owned_by", "rendered_by"
-        ).annotate(day_total=Window(Sum("hours"), partition_by="rendered_on"))
+        return queryset.select_related("service__project__owned_by", "rendered_by")
+
+    def page_context(self, queryset, page):
+        """The totals of the days shown, also of those continued on another
+        page"""
+        return {
+            "day_totals": sum_by(
+                queryset.filter(rendered_on__in={hours.rendered_on for hours in page}),
+                key="rendered_on",
+                field="hours",
+                default=Z1,
+            )
+        }
 
     def response(self, request, queryset):
         if (

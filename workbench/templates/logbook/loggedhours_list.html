@@ -23,7 +23,7 @@
       </div>
     </div>
   {% endif %}
-  {% for day, sum, instances in object_list|group_hours_by_day %}
+  {% for day, sum, instances in object_list|group_hours_by_day:day_totals %}
     <div class="list-group-item wb-list-heading">
       <span>{{ day|local_date_format }}</span>
       <span>{{ sum|hours }}</span>

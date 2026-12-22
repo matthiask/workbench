@@ -124,12 +124,15 @@ def h(object):
 
 
 @register.filter
-def group_hours_by_day(iterable):
+def group_hours_by_day(iterable, day_totals=None):
+    """``day_totals`` when ``iterable`` is only a page of the hours"""
     for day, instances_iter in groupby(iterable, lambda logged: logged.rendered_on):
         instances = list(instances_iter)
-        total = getattr(instances[0], "day_total", None)
-        if total is None:
-            total = sum((item.hours for item in instances), Z1)
+        total = (
+            sum((item.hours for item in instances), Z1)
+            if day_totals is None
+            else day_totals[day]
+        )
         yield (day, total, instances)
 
 
