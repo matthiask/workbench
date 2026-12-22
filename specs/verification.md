@@ -587,7 +587,58 @@ without test (`people remove-phone`, `offers context`, several reports,
 `servers list`, `tokens list`); `wb reports logging --csv` loses the
 count of days with short breaks.
 
+Round 52 (2026-12-22, the changes since round 51, money over time,
+reports, time and planning, contacts and nightly tasks, the API and `wb`)
+fixed its verified bugs: outreaches waiting for something (e.g. the
+portrait) of a deleted person stopped the older ones every night, people
+created through the API with a primary contact who left belonged to the
+user creating them for a moment, the send dialog changed other equal dates
+in the mail text and didn't warn about long terms it proposed itself, the
+year of calendar weeks in the open items, "None%", truncated percentages
+and links ignoring the filter in reports, the planning import crashed when
+deleting the milestone of work it changed, a deleted user stopped the
+Monday changes mail for everyone, replacing absences of completed months
+didn't warn, a recurring invoice starting in 9999 looped forever, the ID 0
+as a filter returned everything, and in `wb`: `reports logging` crashed
+without the reminder about breaks, `-` was stored instead of reading
+stdin, `deals stats` showed offers beyond the deals in full, dry runs of
+site contacts didn't say so. Decided and done: see below.
+
+Random scenarios through the API (seven runs of 120 steps) and random data
+in the reports (five seeds) kept all totals consistent, which covers round
+51's risk about key data summed over all months.
+
+Open from round 52 (low): NUL characters, lone surrogates and huge numbers
+(`offset`, `position`) give a 500 in some API routes instead of a 422.
+
+Untested risks of round 52: `anonymize_users()` stops at the first failing
+user; invalid JSON with status 200 from Brevo or Basecamp isn't caught;
+the digest of late due dates only looks at the previous seven days, a
+missed Monday loses that week; deleting an employment in the admin doesn't
+warn about planned work; Gantt chart titles starting with `=` become
+formulas in Excel; recurring invoices with their own project keep its down
+payments in the search "down payments not applied"; a newer `wb` against
+an older server may fail with a `KeyError` in two reports. The new
+documents need a check on paper (address window) and of the QR code with a
+banking app before they replace the reportlab ones.
+
 ## Decided
+
+### Round 52 (2026-12-22)
+
+- Invoices of recurring invoices whose due date has been removed say
+  "zahlbar bis ." in the send dialog's text: left alone.
+- The send dialog finds the due date in the mail text by the words before
+  it; if those have been rewritten it doesn't follow anymore.
+- The accounts payable address may be the address of one of the
+  organization's people.
+- Only people with CONTROLLING get invoices in the closed projects digest.
+- In the first days of January, hours of the past year in the same week
+  are refused with their own message, their timestamps aren't counted as
+  unlogged without LATE_LOGGING.
+- Documents: Inter (close to Graphik) without colour, tables with hours
+  and rates in columns; optional services in the same columns, grey and
+  italic.
 
 ### Round 51 (2026-12-21)
 
@@ -701,9 +752,9 @@ count of days with short breaks.
   routes (narrowing the decision of round 43 below).
 - Breaks: overlapping breaks count twice and the break warning only
   checks new hours (not raising an existing entry): left alone.
-- The planning capacity query is slow on large data (PostgreSQL's JIT,
-  the absences per week and user): left alone until production is
-  checked.
+- The planning capacity query is slow on large data (the absences per
+  week and user, limited to those touching the weeks shown since round
+  52): PostgreSQL's JIT is left alone until production is checked.
 
 
 ### Round 44 (2026-12-16)
