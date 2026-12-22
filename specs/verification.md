@@ -631,7 +631,8 @@ may fail (it says so before).
   and the API write all fields, the last one wins (parallel PATCHes lose
   changes, an invoice changed while it's being mailed goes back to in
   preparation). Locking rows was tried and reverted: it needs a lock order
-  everywhere (deadlocks), and parallel editing practically never happens.
+  everywhere (deadlocks), and parallel editing practically never happens:
+  invoices are edited by the person who manages the project.
   Don't propose it again. Only sending an invoice twice is guarded.
 - "Old projects" counts costs as activity too, like the closing (instead
   of hours only, round 41).

@@ -41,7 +41,7 @@ Moved from needs action (unchanged rules):
   reminders).
 - Recurring invoices of people who left, unconfirmed paid leave
   (personnel administration).
-- Old projects (60 days without hours and some hours not invoiced,
+- Old projects (60 days without hours and costs, and some hours not invoiced,
   `Project.objects.old_projects()`, internal projects included): close.
   Only on the page, the closing task (`closing.py`) mails those it closes
   after 120 days without activity (decided 2026-12-14).
