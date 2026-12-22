@@ -3976,7 +3976,7 @@ class InvoicesTest(TestCase):
     def test_send(self):
         """Invoices in preparation are released and mailed to the customer
         with the PDF, the owner in Cc, the owner and the sender in Reply-To; invoiced today, due in
-        15 days; the proposed subject and text can be edited"""
+        14 days; the proposed subject and text can be edited"""
         invoice = factories.InvoiceFactory.create(
             invoiced_on=in_days(-10),
             subtotal=100,
@@ -4002,11 +4002,12 @@ class InvoicesTest(TestCase):
             " &quot;info@example.com&quot;]",
         )
         self.assertContains(response, 'value="creditors@example.com"')
-        self.assertContains(response, f'value="{in_days(15).isoformat()}"')
+        self.assertContains(response, f'value="{in_days(14).isoformat()}"')
         # The proposal
         self.assertContains(response, f"Rechnung {invoice.code} von")
         self.assertContains(response, "Sehr geehrte Damen und Herren")
-        self.assertContains(response, "zahlbar bis {due_on}")
+        due_on = local_date_format(in_days(14))
+        self.assertContains(response, f"zahlbar bis {due_on}")
         self.assertContains(response, currency(invoice.total))
 
         response = self.client.post(
@@ -4051,6 +4052,37 @@ class InvoicesTest(TestCase):
         )
         self.assertContains(response, "Only invoices in preparation can be sent.")
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_send_proposes_due_date_of_invoice(self):
+        """The dialog and its text take over the invoice's due date. Invoices
+        dated earlier are dated today: their terms of payment start today too
+        if less than 14 days would remain"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity"
+        )
+        self.client.force_login(invoice.owned_by)
+        for invoiced_on, due_on, expected in [
+            (0, 14, 14),
+            (0, 30, 30),
+            (0, 7, 7),
+            (-3, 20, 20),
+            (-3, 11, 14),
+            (-30, -20, 10),
+            (None, None, 14),
+        ]:
+            with self.subTest(invoiced_on=invoiced_on, due_on=due_on):
+                Invoice.objects.filter(pk=invoice.pk).update(
+                    invoiced_on=None if invoiced_on is None else in_days(invoiced_on),
+                    due_on=None if due_on is None else in_days(due_on),
+                )
+                response = self.client.get(invoice.urls["send"], headers=MODAL)
+                form = response.context["form"]
+                self.assertEqual(form["invoiced_on"].value(), dt.date.today())
+                self.assertEqual(form["due_on"].value(), in_days(expected))
+                self.assertIn(
+                    f"zahlbar bis {local_date_format(in_days(expected))}.",
+                    form["body"].value(),
+                )
 
     def test_send_negative_total(self):
         """Invoices with a negative total can't be sent"""

@@ -5,7 +5,7 @@ import {
   lineThirdPartyCosts,
 } from "./amounts.js"
 import { showPercentages } from "./percentages.js"
-import { daysLater, follow, on, onLoad, setValue } from "./utils.js"
+import { daysLater, follow, localDate, on, onLoad, setValue } from "./utils.js"
 
 // Services without anything to invoice are hidden until they are wanted, the
 // form keeps what has been entered already
@@ -136,6 +136,18 @@ document.addEventListener("DOMContentLoaded", () => {
 onLoad((root) => {
   follow(root, "#id_invoiced_on", "#id_due_on", (invoicedOn, dueOn) => {
     dueOn.value = daysLater(invoicedOn.value, 14)
+  })
+  // Sending invoices: the text states the due date
+  let stated = root.querySelector("#id_modal-due_on")?.value
+  follow(root, "#id_modal-due_on", "#id_modal-body", (dueOn, body) => {
+    if (!dueOn.value) return
+    if (stated) {
+      body.value = body.value.replaceAll(
+        localDate(stated),
+        localDate(dueOn.value),
+      )
+    }
+    stated = dueOn.value
   })
   // The mail of recurring invoices only matters when sending them by email
   for (const form of root.querySelectorAll(

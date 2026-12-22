@@ -27,6 +27,9 @@ export function isoDate(date) {
   return `${date.getFullYear()}-${pad(1 + date.getMonth())}-${pad(date.getDate())}`
 }
 
+// 2026-12-31 as 31.12.2026, like local_date_format()
+export const localDate = (value) => value.split("-").reverse().join(".")
+
 export function debounce(func, wait) {
   let timeout
   return (...args) => {

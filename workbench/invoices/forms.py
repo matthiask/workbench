@@ -274,10 +274,11 @@ def negative_total(invoice, *, down_payment_total=None):
 @add_prefix("modal")
 class SendInvoiceForm(ModelForm):
     """Releases an invoice in preparation: mails it with the PDF to the
-    customer and marks it as sent, invoiced today and due in 15 days (invoices
-    of recurring invoices keep the dates of their period)"""
+    customer and marks it as sent, invoiced today and due on the invoice's due
+    date (invoices of recurring invoices keep the dates of their period)"""
 
-    DUE_DAYS = 15
+    # Without due date, like the invoice form (frontend/invoices.js)
+    DUE_DAYS = 14
     # The proposed text states the total of when the dialog has been opened
     warn_if_changed_since_loaded = True
 
@@ -314,12 +315,17 @@ class SendInvoiceForm(ModelForm):
         # those sent automatically
         if not (self.instance.recurring_invoice and self.instance.invoiced_on):
             self.initial["invoiced_on"] = dt.date.today()
-            self.initial["due_on"] = in_days(self.DUE_DAYS)
+            self.initial["due_on"] = self._proposed_due_date()
         subject, body = (
             (mail["subject"], mail["body"])
             if mail
             else sending.proposal(self.instance, self.fields["email"].initial)
         )
+        # Show the values instead of the placeholders; the due date in the
+        # text follows the field (frontend/invoices.js)
+        proposed = copy.copy(self.instance)
+        proposed.due_on = self.initial["due_on"]
+        subject, body = (sending.fill(text, proposed) for text in (subject, body))
         self.fields["subject"] = forms.CharField(
             label=_("subject"), initial=subject, max_length=200
         )
@@ -327,9 +333,21 @@ class SendInvoiceForm(ModelForm):
             label=_("text"),
             initial=body,
             widget=Textarea({"rows": 12}),
-            help_text=RecurringInvoice._meta.get_field("mail_body").help_text,
+            help_text=_("The due date in the text follows the field above."),
         )
         self.order_fields(["email", "cc", "invoiced_on", "due_on", "subject", "body"])
+
+    def _proposed_due_date(self):
+        """The invoice's due date. Invoices dated earlier are dated today: if
+        less than the usual days would remain, their terms start today too"""
+        today = dt.date.today()
+        due_on = self.instance.due_on
+        if due_on and (
+            self.instance.invoiced_on == today or due_on >= in_days(self.DUE_DAYS)
+        ):
+            return due_on
+        days = self.instance.due_days
+        return in_days(self.DUE_DAYS if days is None else days)
 
     def clean(self):
         data = super().clean()

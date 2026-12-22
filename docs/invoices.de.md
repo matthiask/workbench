@@ -127,7 +127,11 @@ QR-Einzahlungsschein.
 
 - **Freigeben und versenden** schickt das PDF an die Empfänger:in,
   markiert die Rechnung als versendet und schickt Owner eine Kopie.
-  Weitere Empfänger:innen, z.B. die Kreditorenbuchhaltung, kommen ins Cc. Wurde
+  Weitere Empfänger:innen, z.B. die Kreditorenbuchhaltung, kommen ins Cc. Die
+  Rechnung wird auf heute datiert und behält ihr Fälligkeitsdatum, ausser
+  sie war früher datiert und es blieben weniger als 14 Tage: Dann beginnt
+  auch die Zahlungsfrist heute. Der Text nennt das Fälligkeitsdatum und
+  übernimmt es, wenn Du es im Dialog änderst. Wurde
   die Rechnung seit dem Öffnen des Dialogs geändert (z.B. in einem anderen
   Tab), gibt es eine Warnung: Der vorgeschlagene Text nennt das damalige
   Total.

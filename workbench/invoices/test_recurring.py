@@ -1375,8 +1375,11 @@ class RecurringTest(TestCase):
         response = self.client.get(invoice.urls["send"], headers=MODAL)
         form = response.context["form"]
         self.assertEqual(form["email"].value(), "other@example.com")
-        self.assertEqual(form["subject"].value(), "Rechnung {code}")
-        self.assertEqual(form["body"].value(), "Bis {due_on}.")
+        # With the values of the invoice
+        self.assertEqual(form["subject"].value(), f"Rechnung {invoice.code}")
+        self.assertEqual(
+            form["body"].value(), f"Bis {local_date_format(invoice.due_on)}."
+        )
 
     def test_send_by_hand_period_dates(self):
         """Invoices sent by hand keep the dates of their period, like those

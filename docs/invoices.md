@@ -113,7 +113,10 @@ payment and there's no QR bill.
 
 - **Release and send** mails the PDF to the recipient, marks the invoice
   as sent and sends its owner a copy. Further recipients, e.g. the
-  accounts payable department, go into Cc. If the invoice changed since the
+  accounts payable department, go into Cc. The invoice is dated today and
+  keeps its due date, unless it was dated earlier and less than 14 days
+  would remain: then its terms of payment start today too. The text states
+  the due date and follows it when you change it in the dialog. If the invoice changed since the
   dialog was opened (e.g. in another tab), it warns: the proposed text
   states the total of then.
 - **Mark as paid** in the invoice's menu, or by assigning a payment (see

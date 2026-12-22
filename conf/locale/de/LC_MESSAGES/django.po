@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:50+0100\n"
+"POT-Creation-Date: 2026-12-22 12:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3188,6 +3188,10 @@ msgstr "Betreff"
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "text"
 msgstr "Text"
+
+#: workbench/invoices/forms.py
+msgid "The due date in the text follows the field above."
+msgstr "Das Fälligkeitsdatum im Text folgt dem Feld oben."
 
 #: workbench/invoices/forms.py
 msgid "Only invoices in preparation can be sent."
