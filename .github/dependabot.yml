@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # One pull request for all action updates instead of one per action.
+      github-actions:
+        patterns:
+          - "*"
+
+  # Security updates for these come in as soon as an advisory is published
+  # (Dependabot security updates are enabled in the repository settings);
+  # the monthly runs below only bundle the routine version bumps.
+  # No docker: the Containerfile's base image has a tag without version.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        applies-to: version-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      javascript:
+        applies-to: version-updates
+        patterns:
+          - "*"
