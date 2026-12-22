@@ -369,6 +369,33 @@ class PlanningTest(TestCase):
         self.assertIsNone(record["offers"])
         self.assertEqual(record["project"]["planned_hours"], 10)
 
+    def test_gantt_chart_titles_are_text(self):
+        """Titles aren't formulas, control characters pasted from elsewhere
+        (e.g. vertical tabs from Word) don't break the file"""
+        project = factories.ProjectFactory.create(title="=1+1")
+        milestone = factories.MilestoneFactory.create(
+            project=project, date=in_days(20), title="Phase\x0b1"
+        )
+        factories.PlannedWorkFactory.create(
+            project=project, milestone=milestone, weeks=[monday()], title="=Launch()"
+        )
+        self.client.force_login(project.owned_by)
+        url = reverse("projects_project_planning_gantt_xlsx", kwargs={"pk": project.pk})
+        for params in [{}, {"customer": 1}]:
+            with self.subTest(params=params):
+                response = self.client.get(url, params)
+                self.assertEqual(response.status_code, 200)
+                cells = [
+                    cell
+                    for ws in load_workbook(BytesIO(response.content))
+                    for row in ws.iter_rows()
+                    for cell in row
+                ]
+                values = [cell.value for cell in cells]
+                self.assertIn("Phase1", values)
+                self.assertIn("=Launch()", values)
+                self.assertEqual({c.data_type for c in cells} & {"f", "e"}, set())
+
     def test_gantt_chart_for_customers(self):
         """Customers see the milestones and the definite work below them, not
         provisional work nor work of offers not accepted (yet); projects

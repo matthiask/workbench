@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -33,6 +34,17 @@ class PlanningXLSXDocument:
             as_attachment=True, filename=filename
         )
         return response
+
+    def cell(self, ws, *, row, column, value=None):
+        """Titles are text, also with a leading = (a formula else) or with
+        control characters (e.g. vertical tabs pasted from Word, refused by
+        openpyxl), like in ``XLSXDocument``"""
+        if isinstance(value, str):
+            value = ILLEGAL_CHARACTERS_RE.sub("", value)
+        cell = ws.cell(row=row, column=column, value=value)
+        if isinstance(value, str):
+            cell.data_type = "s"
+        return cell
 
     def _is_dark_color(self, hex_color):
         """Determine if a color is dark (for choosing text color)"""
@@ -95,7 +107,7 @@ class PlanningXLSXDocument:
 
         def write(row, values):
             for col, (key, _label) in enumerate(columns, 1):
-                cell = ws.cell(row=row, column=col, value=values.get(key, ""))
+                cell = self.cell(ws, row=row, column=col, value=values.get(key, ""))
                 if key in {"start", "end"}:
                     cell.number_format = "DD.MM.YYYY"
 
@@ -108,7 +120,7 @@ class PlanningXLSXDocument:
 
         # Write headers
         for col, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col, value=header)
+            cell = self.cell(ws, row=1, column=col, value=header)
             cell.font = Font(bold=True)
             cell.alignment = Alignment(horizontal="center")
 
@@ -159,7 +171,8 @@ class PlanningXLSXDocument:
             for col_idx, week_hours in enumerate(work_data["hours_per_week"]):
                 col = week_start_col + col_idx
                 if week_hours:
-                    cell = ws.cell(
+                    cell = self.cell(
+                        ws,
                         row=row,
                         column=col,
                         value=None if customer else hours(week_hours),
@@ -195,7 +208,7 @@ class PlanningXLSXDocument:
             for col_idx, week_flag in enumerate(ext_work["by_week"]):
                 col = week_start_col + col_idx
                 if week_flag:
-                    cell = ws.cell(row=row, column=col, value="●")
+                    cell = self.cell(ws, row=row, column=col, value="●")
                     cell.fill = PatternFill(
                         start_color="808080",
                         end_color="808080",
@@ -236,7 +249,7 @@ class PlanningXLSXDocument:
                 for col_idx, week_flag in enumerate(milestone["graphical_weeks"]):
                     col = week_start_col + col_idx
                     if week_flag:
-                        cell = ws.cell(row=current_row, column=col, value="◆")
+                        cell = self.cell(ws, row=current_row, column=col, value="◆")
                         cell.fill = PatternFill(
                             start_color="FFA500",
                             end_color="FFA500",
@@ -320,13 +333,16 @@ class PlanningXLSXDocument:
         # Project info
         if planning_data["projects_offers"]:
             proj = planning_data["projects_offers"][0]["project"]
-            ws.cell(row=row, column=1, value=_("Project")).font = Font(bold=True)
-            ws.cell(row=row, column=2, value=proj["title"])
+            self.cell(ws, row=row, column=1, value=_("Project")).font = Font(bold=True)
+            self.cell(ws, row=row, column=2, value=proj["title"])
             row += 1
 
             if not customer:
-                ws.cell(row=row, column=1, value=_("Status")).font = Font(bold=True)
-                ws.cell(
+                self.cell(ws, row=row, column=1, value=_("Status")).font = Font(
+                    bold=True
+                )
+                self.cell(
+                    ws,
                     row=row,
                     column=2,
                     value=_("Closed") if proj["is_closed"] else _("Open"),
@@ -336,20 +352,22 @@ class PlanningXLSXDocument:
 
         # Totals
         if not customer:
-            ws.cell(row=row, column=1, value=_("Total Planned Hours")).font = Font(
-                bold=True
-            )
-            ws.cell(row=row, column=2, value=hours(total_planned_hours))
+            self.cell(
+                ws, row=row, column=1, value=_("Total Planned Hours")
+            ).font = Font(bold=True)
+            self.cell(ws, row=row, column=2, value=hours(total_planned_hours))
             row += 1
 
-        ws.cell(row=row, column=1, value=_("Total Milestones")).font = Font(bold=True)
-        ws.cell(row=row, column=2, value=total_milestones)
-        row += 1
-
-        ws.cell(row=row, column=1, value=_("Total External Work Items")).font = Font(
+        self.cell(ws, row=row, column=1, value=_("Total Milestones")).font = Font(
             bold=True
         )
-        ws.cell(row=row, column=2, value=total_external_work)
+        self.cell(ws, row=row, column=2, value=total_milestones)
+        row += 1
+
+        self.cell(
+            ws, row=row, column=1, value=_("Total External Work Items")
+        ).font = Font(bold=True)
+        self.cell(ws, row=row, column=2, value=total_external_work)
 
         # Auto-adjust column widths
         ws.column_dimensions["A"].width = 30
@@ -372,7 +390,7 @@ class PlanningXLSXDocument:
         if customer:
             headers.remove(_("Estimated Hours"))
         for col, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col, value=header)
+            cell = self.cell(ws, row=1, column=col, value=header)
             cell.font = Font(bold=True)
 
         # Data
@@ -390,7 +408,7 @@ class PlanningXLSXDocument:
                     if customer:
                         del values[2]
                     for col, value in enumerate(values, 1):
-                        ws.cell(row=row, column=col, value=value)
+                        self.cell(ws, row=row, column=col, value=value)
                     row += 1
 
         # Auto-adjust column widths
@@ -409,21 +427,23 @@ class PlanningXLSXDocument:
             _("CW%(week)s") % {"week": w["week"]} for w in planning_data["weeks"]
         ]
         for col, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col, value=header)
+            cell = self.cell(ws, row=1, column=col, value=header)
             cell.font = Font(bold=True)
 
         # Total capacity row
         row = 2
-        ws.cell(row=row, column=1, value=_("Total Capacity")).font = Font(bold=True)
+        self.cell(ws, row=row, column=1, value=_("Total Capacity")).font = Font(
+            bold=True
+        )
         for col, capacity in enumerate(planning_data["capacity"]["total"], 2):
-            ws.cell(row=row, column=col, value=hours(capacity))
+            self.cell(ws, row=row, column=col, value=hours(capacity))
         row += 1
 
         # Individual user capacity
         for user_data in planning_data["capacity"]["by_user"]:
-            ws.cell(row=row, column=1, value=user_data["user"]["name"])
+            self.cell(ws, row=row, column=1, value=user_data["user"]["name"])
             for col, capacity in enumerate(user_data["capacity"], 2):
-                ws.cell(row=row, column=col, value=hours(capacity))
+                self.cell(ws, row=row, column=col, value=hours(capacity))
             row += 1
 
         # Auto-adjust column widths
