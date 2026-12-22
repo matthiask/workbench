@@ -664,6 +664,29 @@ class LogbookTest(TestCase):
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    @travel("2027-01-01 12:00")
+    def test_logging_past_year_in_the_same_week(self):
+        """On January 1 the hours of the day before are locked although it's
+        the same week, the error says why"""
+        service = factories.ServiceFactory.create()
+        self.client.force_login(service.project.owned_by)
+        for day, error in [
+            ("2026-12-31", "Hours of the past year can&#x27;t be logged anymore."),
+            ("2026-12-23", "Hours have to be logged in the same week."),
+        ]:
+            response = self.client.post(
+                service.project.urls["createhours"],
+                {
+                    "modal-rendered_by": service.project.owned_by_id,
+                    "modal-rendered_on": day,
+                    "modal-service": service.id,
+                    "modal-hours": "1.0",
+                    "modal-description": "Test",
+                },
+                headers=MODAL,
+            )
+            self.assertContains(response, error)
+
     @travel("2026-01-07 12:00")
     def test_changing_hours_of_past_years(self):
         """Changing the hours of past years or moving them out of them warns

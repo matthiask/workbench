@@ -50,6 +50,7 @@ from workbench.tools.validation import (
     is_only_url,
     is_title_specific,
     logbook_lock,
+    monday,
     raise_if_errors,
 )
 from workbench.tools.xlsx import WorkbenchXLSXDocument
@@ -658,7 +659,12 @@ class LoggedHoursForm(ModelForm):
                 and not data["rendered_by"].features[FEATURES.LATE_LOGGING]
             ):
                 # LATE_LOGGING only skips the check against the past
-                errors["rendered_on"] = _("Hours have to be logged in the same week.")
+                errors["rendered_on"] = (
+                    # The week may contain New Year
+                    _("Hours of the past year can't be logged anymore.")
+                    if data["rendered_on"] >= monday()
+                    else _("Hours have to be logged in the same week.")
+                )
             elif data["rendered_on"] > in_days(7):
                 errors["rendered_on"] = _("That's too far in the future.")
             elif data["rendered_on"] > in_days(1):

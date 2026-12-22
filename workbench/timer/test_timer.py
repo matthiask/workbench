@@ -9,6 +9,7 @@ from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.logbook.forms import DetectedTimestampForm
 from workbench.logbook.models import Break
@@ -1153,6 +1154,21 @@ class TimestampsTest(TestCase):
                 created_at=monday + dt.timedelta(days=1, hours=hour),
             )
         self.assertIn("9 unlogged", user.unlogged_timestamps_warning(request=None))
+
+    @travel("2027-01-02T12:00:00+01:00")  # A Saturday
+    def test_unlogged_timestamps_warning_past_year(self):
+        """Timestamps of the past year only count for people who may still
+        log them"""
+        user = factories.UserFactory.create()
+        for hour in range(20):
+            user.timestamp_set.create(
+                type=Timestamp.STOP,
+                created_at=timezone.make_aware(dt.datetime(2026, 12, 31, hour)),
+            )
+        self.assertIsNone(user.unlogged_timestamps_warning(request=None))
+        user = User.objects.get(pk=user.pk)
+        user._features.append(FEATURES.LATE_LOGGING)
+        self.assertIn("20 unlogged", user.unlogged_timestamps_warning(request=None))
 
     def test_elapsed_none_with_only_start(self):
         """A bare START makes one slice with no elapsed time at all"""

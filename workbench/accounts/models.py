@@ -23,7 +23,7 @@ from workbench.reporting.utils import sum_of
 from workbench.tools.formats import Z1
 from workbench.tools.models import Model, MoneyField
 from workbench.tools.urls import model_urls
-from workbench.tools.validation import in_days, monday
+from workbench.tools.validation import in_days, logbook_lock, monday
 
 
 KNOWN_FEATURES = {getattr(FEATURES, attr) for attr in dir(FEATURES) if attr.isupper()}
@@ -540,7 +540,9 @@ select max(created_at) from sq
         return msg
 
     def unlogged_timestamps_warning(self, *, request):
-        m = monday()
+        # Timestamps before the lock can't be logged anymore (in the week of
+        # New Year)
+        m = monday() if self.features[FEATURES.LATE_LOGGING] else logbook_lock()
         t = dt.date.today()
         if m == t:
             return None
