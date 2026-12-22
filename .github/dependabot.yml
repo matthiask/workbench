@@ -23,6 +23,12 @@ updates:
         applies-to: version-updates
         patterns:
           - "*"
+    ignore:
+      # Version 3 needs a new configuration, else it collects personal data
+      # and logger.error() isn't reported anymore. By hand, following the
+      # modernization guide.
+      - dependency-name: sentry-sdk
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /
