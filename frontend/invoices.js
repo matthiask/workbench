@@ -5,7 +5,14 @@ import {
   lineThirdPartyCosts,
 } from "./amounts.js"
 import { showPercentages } from "./percentages.js"
-import { daysLater, follow, localDate, on, onLoad, setValue } from "./utils.js"
+import {
+  daysLater,
+  follow,
+  on,
+  onLoad,
+  restateDate,
+  setValue,
+} from "./utils.js"
 
 // Services without anything to invoice are hidden until they are wanted, the
 // form keeps what has been entered already
@@ -142,9 +149,12 @@ onLoad((root) => {
   follow(root, "#id_modal-due_on", "#id_modal-body", (dueOn, body) => {
     if (!dueOn.value) return
     if (stated) {
-      body.value = body.value.replaceAll(
-        localDate(stated),
-        localDate(dueOn.value),
+      body.value = restateDate(
+        body.value,
+        body.dataset.template,
+        "{due_on}",
+        stated,
+        dueOn.value,
       )
     }
     stated = dueOn.value

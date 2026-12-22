@@ -30,6 +30,17 @@ export function isoDate(date) {
 // 2026-12-31 as 31.12.2026, like local_date_format()
 export const localDate = (value) => value.split("-").reverse().join(".")
 
+// Replaces a date in a text which may have been edited: only where it follows
+// the same words as the placeholder in the template, other dates may be the
+// same (e.g. in the service period)
+export function restateDate(text, template, placeholder, from, to) {
+  for (const before of template.split(placeholder).slice(0, -1)) {
+    const words = before.slice(-12)
+    text = text.replaceAll(words + localDate(from), words + localDate(to))
+  }
+  return text
+}
+
 export function debounce(func, wait) {
   let timeout
   return (...args) => {

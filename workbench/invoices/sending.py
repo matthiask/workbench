@@ -58,9 +58,10 @@ def address(invoice, email):
     }
 
 
-def fill(text, invoice):
+def fill(text, invoice, *, keep=()):
     """Replaces the placeholders with the values of the invoice; the total of
-    credits is the amount credited, like in the proposal"""
+    credits is the amount credited, like in the proposal. ``keep`` lists
+    placeholders to leave in the text"""
     is_credit = invoice.type == Invoice.CREDIT
     for placeholder, value in [
         ("{code}", invoice.code),
@@ -68,7 +69,8 @@ def fill(text, invoice):
         ("{due_on}", local_date_format(invoice.due_on)),
         ("{service_period}", invoice.service_period or ""),
     ]:
-        text = text.replace(placeholder, value)
+        if placeholder not in keep:
+            text = text.replace(placeholder, value)
     return text
 
 

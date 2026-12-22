@@ -4083,6 +4083,11 @@ class InvoicesTest(TestCase):
                     f"zahlbar bis {local_date_format(in_days(expected))}.",
                     form["body"].value(),
                 )
+                # Finds the due date in the text when it changes
+                self.assertRegex(
+                    form.fields["body"].widget.attrs["data-template"],
+                    r"zahlbar bis \{due_on\}\.",
+                )
 
     def test_send_negative_total(self):
         """Invoices with a negative total can't be sent"""

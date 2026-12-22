@@ -322,9 +322,11 @@ class SendInvoiceForm(ModelForm):
             else sending.proposal(self.instance, self.fields["email"].initial)
         )
         # Show the values instead of the placeholders; the due date in the
-        # text follows the field (frontend/invoices.js)
+        # text follows the field (restateDate() in frontend/invoices.js finds
+        # it by the text before the placeholder)
         proposed = copy.copy(self.instance)
         proposed.due_on = self.initial["due_on"]
+        template = sending.fill(body, proposed, keep=["{due_on}"])
         subject, body = (sending.fill(text, proposed) for text in (subject, body))
         self.fields["subject"] = forms.CharField(
             label=_("subject"), initial=subject, max_length=200
@@ -332,7 +334,7 @@ class SendInvoiceForm(ModelForm):
         self.fields["body"] = forms.CharField(
             label=_("text"),
             initial=body,
-            widget=Textarea({"rows": 12}),
+            widget=Textarea({"rows": 12, "data-template": template}),
         )
         self.order_fields(["email", "cc", "invoiced_on", "due_on", "subject", "body"])
 
