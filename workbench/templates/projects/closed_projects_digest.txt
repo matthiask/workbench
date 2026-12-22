@@ -1,11 +1,29 @@
-{% load i18n workbench %}{% autoescape off %}{% translate "Closed projects" %}
+{% load i18n workbench %}{% autoescape off %}{% if not closed %}{% translate "Invoices to check" %}{% elif late_due_dates or old_drafts %}{% translate "Closed projects and invoices to check" %}{% else %}{% translate "Closed projects" %}{% endif %}
 
 {% blocktranslate %}Hello {{ user }}{% endblocktranslate %}
-
+{% if closed %}
 {% translate "These old projects have been closed today:" %}
 {% for row in closed %}
 {{ row.project }} ({{ row.project.owned_by }})
 {{ WORKBENCH.URL }}{{ row.project.get_absolute_url }}
 {% include "projects/_settled.txt" %}{% include "projects/_work_not_invoiced.txt" %}{% endfor %}
 {% translate "Written off in total" %}: {{ WORKBENCH.CURRENCY }} {{ total|currency }}
-{% endautoescape %}
+{% endif %}{% if late_due_dates %}
+{% translate "These invoices got a late due date last week:" %}
+{% for row in late_due_dates %}
+{{ row.invoice }} ({{ row.invoice.owned_by }})
+{{ WORKBENCH.URL }}{{ row.invoice.get_absolute_url }}
+{% blocktranslate with invoiced_on=row.invoice.invoiced_on|local_date_format due_on=row.invoice.due_on|local_date_format days=row.days %}Invoiced on {{ invoiced_on }}, due on {{ due_on }} ({{ days }} days){% endblocktranslate %}
+{% endfor %}
+{% translate "All invoices with a late due date" %}:
+{{ WORKBENCH.URL }}{% url 'invoices_invoice_list' %}?s=late-due-date
+{% endif %}{% if old_drafts %}
+{% translate "These invoices have been in preparation for more than 30 days:" %}
+{% for row in old_drafts %}
+{{ row.invoice }} ({{ row.invoice.owned_by }})
+{{ WORKBENCH.URL }}{{ row.invoice.get_absolute_url }}
+{{ WORKBENCH.CURRENCY }} {{ row.invoice.total_excl_tax|currency }}, {% blocktranslate with day=row.invoice.created_at|date:"d.m.Y" days=row.days %}created on {{ day }} ({{ days }} days ago){% endblocktranslate %}
+{% endfor %}
+{% translate "All invoices in preparation for more than 30 days" %}:
+{{ WORKBENCH.URL }}{% url 'invoices_invoice_list' %}?s=old-drafts
+{% endif %}{% endautoescape %}

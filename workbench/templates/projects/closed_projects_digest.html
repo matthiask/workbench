@@ -1,18 +1,49 @@
 {% extends "mails/base.html" %}
 {% load i18n mails workbench %}
 {% block content %}
-  <p style="margin: 0 0 8px">{% translate "These old projects have been closed today:" %}</p>
-  {% for row in closed %}
-    {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.owned_by %}
-    {% include "projects/_settled.html" %}
-    {% if row.heads_up %}
-      {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY %}{{ currency }} {{ amount }} not invoiced, written off.{% endblocktranslate %}
-      {% include "mails/_note.html" %}
-    {% endif %}
-    {% include "projects/_work_not_invoiced.html" %}
-  {% endfor %}
-  {% translate "Written off in total" as label %}
-  {% with total_text=total|currency %}
-    {% mail_amounts label WORKBENCH.CURRENCY|add:" "|add:total_text %}
-  {% endwith %}
+  {% if closed %}
+    <p style="margin: 0 0 8px">{% translate "These old projects have been closed today:" %}</p>
+    {% for row in closed %}
+      {% include "mails/_title.html" with title=row.project url=WORKBENCH.URL|add:row.project.get_absolute_url meta=row.project.owned_by %}
+      {% include "projects/_settled.html" %}
+      {% if row.heads_up %}
+        {% blocktranslate asvar text with amount=row.work.value|currency currency=WORKBENCH.CURRENCY %}{{ currency }} {{ amount }} not invoiced, written off.{% endblocktranslate %}
+        {% include "mails/_note.html" %}
+      {% endif %}
+      {% include "projects/_work_not_invoiced.html" %}
+    {% endfor %}
+    {% translate "Written off in total" as label %}
+    {% with total_text=total|currency %}
+      {% mail_amounts label WORKBENCH.CURRENCY|add:" "|add:total_text %}
+    {% endwith %}
+  {% endif %}
+  {% if late_due_dates %}
+    <p style="margin: {% if closed %}28px{% else %}0{% endif %} 0 8px">
+      {% translate "These invoices got a late due date last week:" %}
+    </p>
+    {% for row in late_due_dates %}
+      {% include "mails/_title.html" with title=row.invoice url=WORKBENCH.URL|add:row.invoice.get_absolute_url meta=row.invoice.owned_by %}
+      <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+        {% blocktranslate with invoiced_on=row.invoice.invoiced_on|local_date_format due_on=row.invoice.due_on|local_date_format days=row.days %}Invoiced on {{ invoiced_on }}, due on {{ due_on }} ({{ days }} days){% endblocktranslate %}
+      </div>
+    {% endfor %}
+    {% url 'invoices_invoice_list' as list_url %}
+    {% translate "All invoices with a late due date" as label %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:list_url|add:"?s=late-due-date" label=label %}
+  {% endif %}
+  {% if old_drafts %}
+    <p style="margin: {% if closed or late_due_dates %}28px{% else %}0{% endif %} 0 8px">
+      {% translate "These invoices have been in preparation for more than 30 days:" %}
+    </p>
+    {% for row in old_drafts %}
+      {% include "mails/_title.html" with title=row.invoice url=WORKBENCH.URL|add:row.invoice.get_absolute_url meta=row.invoice.owned_by %}
+      <div style="margin: 0 0 8px; color: #686b70; font-size: 13px">
+        {{ WORKBENCH.CURRENCY }} {{ row.invoice.total_excl_tax|currency }},
+        {% blocktranslate with day=row.invoice.created_at|date:"d.m.Y" days=row.days %}created on {{ day }} ({{ days }} days ago){% endblocktranslate %}
+      </div>
+    {% endfor %}
+    {% url 'invoices_invoice_list' as list_url %}
+    {% translate "All invoices in preparation for more than 30 days" as label %}
+    {% include "mails/_button.html" with url=WORKBENCH.URL|add:list_url|add:"?s=old-drafts" label=label %}
+  {% endif %}
 {% endblock content %}

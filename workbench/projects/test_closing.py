@@ -13,6 +13,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.audit.models import LoggedAction
 from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer
@@ -680,6 +681,79 @@ class ClosingMailsTest(TestCase):
         self.assertIn(str(closed), digest.body)
         self.assertNotIn(str(stale), digest.body)
         self.assertNotIn(str(stale), html_mail(digest))
+
+    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    def test_digest_lists_late_due_dates_once(self):
+        """Invoices due more than 30 days after their date are in the digest
+        of the week after their dates were set, also without closed projects"""
+
+        def logged(*days):
+            """The database's clock doesn't travel"""
+            for action, day in zip(
+                LoggedAction.objects.for_model(Invoice), days, strict=True
+            ):
+                LoggedAction.objects.filter(pk=action.pk).update(
+                    created_at=timezone.make_aware(
+                        dt.datetime.combine(day, dt.time(12))
+                    )
+                )
+
+        def digest(day):
+            mail.outbox.clear()
+            close_old_projects(today=day)
+            return [m for m in mail.outbox if m.to == [manager.email]]
+
+        manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        create = factories.InvoiceFactory.create
+        late = create(title="Late", invoiced_on=MONDAY, due_on=dt.date(2027, 1, 31))
+        usual = create(title="Usual", invoiced_on=MONDAY, due_on=dt.date(2026, 12, 2))
+        tuesday = MONDAY + dt.timedelta(days=1)
+        logged(tuesday, tuesday)
+
+        self.assertEqual(digest(MONDAY), [])
+        (message,) = digest(MONDAY + dt.timedelta(days=7))
+        for text in [message.body, html_mail(message)]:
+            self.assertIn(str(late), text)
+            self.assertIn("31.01.2027", text)
+            self.assertIn("?s=late-due-date", text)
+            self.assertNotIn(str(usual), text)
+        self.assertEqual(digest(TWO_WEEKS_LATER), [])
+
+        # Again when the dates change, not with other changes
+        usual.due_on = dt.date(2027, 1, 15)
+        usual.save()
+        late.title = "Changed"
+        late.save()
+        later = TWO_WEEKS_LATER + dt.timedelta(days=1)
+        logged(tuesday, tuesday, later, later)
+        (message,) = digest(TWO_WEEKS_LATER + dt.timedelta(days=7))
+        self.assertIn(str(usual), message.body)
+        self.assertNotIn(str(late), message.body)
+
+    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    def test_digest_lists_old_drafts_weekly(self):
+        """Invoices in preparation for more than 30 days are in the digest
+        until they're sent or deleted"""
+        manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        create = factories.InvoiceFactory.create
+        old = create(title="Old", subtotal=1234, created_at=LONG_AGO)
+        new = create(title="New")
+        for day in [MONDAY, MONDAY + dt.timedelta(days=7)]:
+            mail.outbox.clear()
+            close_old_projects(today=day)
+            (message,) = mail.outbox
+            self.assertEqual(message.to, [manager.email])
+            for text in [message.body, html_mail(message)]:
+                self.assertIn(str(old), text)
+                self.assertIn("1’234.00", text)
+                self.assertIn("05.01.2026", text)
+                self.assertIn("?s=old-drafts", text)
+                self.assertNotIn(str(new), text)
+
+        old.delete()
+        mail.outbox.clear()
+        close_old_projects(today=MONDAY)
+        self.assertEqual(mail.outbox, [])
 
 
 @travel("2026-11-02 08:00")

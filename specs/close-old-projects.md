@@ -142,7 +142,9 @@ open.
     weekly until someone acts. The mail links to the project list filtered
     by "To be closed".
 - **People with PRODUCTIVITY** (Monday, the closed projects digest, none
-  if nothing was closed): the projects closed that day by owner, with the
+  if there's nothing to list): invoices which got a late due date in the
+  week before, those in preparation for more than 30 days (every week, some
+  are left there on purpose and their owners know them), and the projects closed that day by owner, with the
   work written off (total, CHF 500 or more highlighted), offers and deals
   declined. They learn about decisions, not open questions: the heads-up
   goes only to the owner, and stale projects aren't in the digest (they're

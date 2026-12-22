@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:36+0100\n"
+"POT-Creation-Date: 2026-12-22 11:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7946,17 +7946,33 @@ msgstr "Rechnungsdatum %(invoiced_on)s, fällig am %(due_on)s (%(days)s Tage)"
 msgid "All invoices with a late due date"
 msgstr "Alle Rechnungen mit spätem Fälligkeitsdatum"
 
+#: workbench/templates/projects/closed_projects_digest.html
 #: workbench/templates/projects/closed_projects_digest.txt
-msgid "Closed projects and late due dates"
-msgstr "Geschlossene Projekte und späte Fälligkeiten"
+msgid "These invoices have been in preparation for more than 30 days:"
+msgstr "Diese Rechnungen sind seit mehr als 30 Tagen in Vorbereitung:"
+
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+#, python-format
+msgid "created on %(day)s (%(days)s days ago)"
+msgstr "erstellt am %(day)s (vor %(days)s Tagen)"
+
+#: workbench/templates/projects/closed_projects_digest.html
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "All invoices in preparation for more than 30 days"
+msgstr "Alle Rechnungen, die seit mehr als 30 Tagen in Vorbereitung sind"
+
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Invoices to check"
+msgstr "Zu prüfende Rechnungen"
+
+#: workbench/templates/projects/closed_projects_digest.txt
+msgid "Closed projects and invoices to check"
+msgstr "Geschlossene Projekte und zu prüfende Rechnungen"
 
 #: workbench/templates/projects/closed_projects_digest.txt
 msgid "Closed projects"
 msgstr "Geschlossene Projekte"
-
-#: workbench/templates/projects/closed_projects_digest.txt
-msgid "Late due dates"
-msgstr "Späte Fälligkeiten"
 
 #: workbench/templates/projects/logbook_batch_update.html
 msgid "Selected entries"

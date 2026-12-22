@@ -2,7 +2,9 @@
 
 On Mondays, projects announced two weeks ago which are still to be closed
 are closed, then the projects to be closed are announced to their owners;
-people with PRODUCTIVITY get a digest of what has been closed."""
+people with PRODUCTIVITY get a digest of what has been closed, of the
+invoices which got a late due date in the week before and of those in
+preparation for more than 30 days."""
 
 import datetime as dt
 from collections import defaultdict
@@ -18,6 +20,7 @@ from django.utils.translation import gettext as _, gettext_noop, override
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import ADMIN_FALLBACK_NOTE, User
+from workbench.audit.models import LoggedAction
 from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice, ProjectedInvoice
 from workbench.logbook.models import LoggedCost, LoggedHours
@@ -459,7 +462,7 @@ def close_old_projects(*, today=None):
     # A failing mail doesn't keep the others from being sent
     errors = [
         _mail_owners(closed=closed, to_close=rows["to_close"], stale=rows["stale"]),
-        _mail_productivity(closed),
+        _mail_productivity(closed, late_due_dates(today), old_drafts(today)),
     ]
     if error := next(filter(None, errors), None):
         raise error
@@ -499,9 +502,49 @@ def _mail_owners(*, closed, to_close, stale):
     return error
 
 
-def _mail_productivity(closed):
+def late_due_dates(today):
+    """Invoices due unusually long after their invoice date whose dates were
+    set in the seven days before, so that each is reported once"""
+    start, end = (
+        timezone.make_aware(dt.datetime.combine(day, dt.time.min))
+        for day in [today - dt.timedelta(days=7), today]
+    )
+    actions = LoggedAction.objects.for_model(Invoice).filter(
+        Q(action="I")
+        | Q(action="U", changed_fields__has_any_keys=["invoiced_on", "due_on"]),
+        created_at__gte=start,
+        created_at__lt=end,
+    )
+    invoices = (
+        Invoice.objects
+        .late_due_date()
+        .filter(id__in={int(action.row_data["id"]) for action in actions})
+        .select_related("project", "owned_by", "customer")
+    )
+    return [
+        {"invoice": invoice, "days": (invoice.due_on - invoice.invoiced_on).days}
+        for invoice in sorted(invoices, key=lambda i: (str(i.owned_by), i.pk))
+    ]
+
+
+def old_drafts(today):
+    """Invoices in preparation for long, reported every week: their owners
+    know them already (from the clean-up mail)"""
+    return [
+        {
+            "invoice": invoice,
+            "days": (today - timezone.localdate(invoice.created_at)).days,
+        }
+        for invoice in Invoice.objects
+        .old_drafts()
+        .select_related("project", "owned_by", "customer")
+        .order_by("created_at", "pk")
+    ]
+
+
+def _mail_productivity(closed, late_due_dates, old_drafts):
     error = None
-    if not closed:
+    if not closed and not late_due_dates and not old_drafts:
         return error
     for user in User.objects.with_feature(FEATURES.PRODUCTIVITY):
         with override(user.language):
@@ -514,6 +557,8 @@ def _mail_productivity(closed):
                             closed, key=lambda row: str(row["project"].owned_by)
                         ),
                         "total": sum((row["work"]["value"] for row in closed), Z2),
+                        "late_due_dates": late_due_dates,
+                        "old_drafts": old_drafts,
                         "heads_up": settings.CLOSING_HEADS_UP,
                     },
                     to=[user.email],
