@@ -40,7 +40,7 @@ SKIP_MISSING_SENDER = "missing_sender_email"
 SKIP_PRIMARY_CONTACT_LEFT = "primary_contact_left"
 SKIP_EMAIL_REMOVED = "email_removed"
 SKIP_PERSON_ARCHIVED = "person_archived"
-SKIP_REJECTED = "rejected"
+SKIP_REJECTED = NewsletterOutreach.SKIP_REJECTED
 
 
 def outreach_enabled() -> bool:
@@ -265,7 +265,8 @@ def approve_from_basecamp_todo(todo_id: int) -> NewsletterOutreach | None:
         logger.info("No newsletter outreach for Basecamp todo %s", todo_id)
         return None
 
-    if outreach.email_sent:
+    # Without the person (deleted since) nobody is left to send to
+    if outreach.email_sent or not outreach.person:
         return outreach
 
     if outreach.send_approved and outreach.greeting_message:
@@ -429,7 +430,7 @@ def send_approved_outreaches() -> int:
     if not outreach_enabled():
         return 0
     qs = NewsletterOutreach.objects.filter(
-        send_approved=True, email_sent=False
+        send_approved=True, email_sent=False, person__isnull=False
     ).select_related("primary_contact", "person")
     handled = 0
     for outreach in qs:

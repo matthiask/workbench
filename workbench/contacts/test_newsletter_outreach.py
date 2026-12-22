@@ -20,6 +20,7 @@ from workbench.contacts.outreach import (
     SKIP_ALREADY_SENT,
     SKIP_ALREADY_SUBSCRIBED,
     SKIP_EMAIL_REMOVED,
+    SKIP_MISSING_PORTRAIT,
     SKIP_PERSON_ARCHIVED,
     SKIP_PRIMARY_CONTACT_LEFT,
     SKIP_REJECTED,
@@ -165,6 +166,20 @@ class CreateOutreachTest(TestCase):
         with mock.patch("workbench.contacts.basecamp.create_todo") as create_todo:
             create_outreach_for_person(_person_with_email(primary_contact=user))
         create_todo.assert_not_called()
+
+    def test_deleting_the_person_deletes_outreaches_waiting(self):
+        """Outreaches which couldn't be sent yet are retried every night, they
+        aren't decided and go with the person"""
+        person = _person_with_email()
+        NewsletterOutreach.objects.create(
+            person=person,
+            email="hans@example.com",
+            primary_contact=person.primary_contact,
+            send_approved=True,
+            skipped_reason=SKIP_MISSING_PORTRAIT,
+        )
+        person.delete()
+        self.assertFalse(NewsletterOutreach.objects.exists())
 
     def test_primary_contact_left(self):
         """Nothing is sent in the name of a user who left"""
@@ -601,6 +616,37 @@ class ApproveAndSendTest(TestCase):
         ):
             handled = send_approved_outreaches()
         self.assertEqual(handled, 1)
+
+    def test_deleted_person(self):
+        """Without the person nobody is left to send to: completing the to-do
+        approves nothing, approved outreaches don't stop the others"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+        deleted = NewsletterOutreach.objects.create(
+            email="deleted@example.com",
+            primary_contact=self.user,
+            basecamp_todo_id=4343,
+            skipped_reason=SKIP_REJECTED,
+        )
+        with mock.patch(
+            "workbench.contacts.basecamp.list_todo_comments",
+            return_value=[{"content": "<p>Hallo</p>"}],
+        ):
+            approve_from_basecamp_todo(4343)
+        deleted.refresh_from_db()
+        self.assertFalse(deleted.send_approved)
+        self.assertEqual(deleted.skipped_reason, SKIP_REJECTED)
+
+        NewsletterOutreach.objects.filter(pk=deleted.pk).update(
+            send_approved=True, greeting_message="Hallo", skipped_reason=""
+        )
+        with (
+            mock.patch("workbench.contacts.brevo.upsert_contact"),
+            mock.patch("workbench.contacts.brevo.get_contact", return_value=None),
+            mock.patch("workbench.contacts.brevo.send_transactional_email"),
+        ):
+            self.assertEqual(send_approved_outreaches(), 1)
 
 
 @override_settings(**OUTREACH_SETTINGS)

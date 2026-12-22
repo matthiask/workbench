@@ -665,9 +665,12 @@ class Person(Model):
             (queryset.model, list(queryset.values_list("pk", flat=True)))
             for queryset in self._related_fts()
         ]
-        # Undecided outreaches have nobody to send to anymore, decided ones
-        # stay without the person
-        self.newsletter_outreaches.filter(email_sent=False, skipped_reason="").delete()
+        # Undecided outreaches have nobody to send to anymore, also those
+        # skipped for now (retried every night); decided ones stay without
+        # the person
+        self.newsletter_outreaches.filter(email_sent=False).exclude(
+            skipped_reason=NewsletterOutreach.SKIP_REJECTED
+        ).delete()
         result = super().delete(*args, **kwargs)
         for model, pks in related:
             refresh_fts(model.objects.filter(pk__in=pks))
@@ -1190,8 +1193,10 @@ class NewsletterOutreach(Model):
     greeting. Completing the to-do approves sending via Brevo.
     """
 
+    SKIP_REJECTED = "rejected"
+
     # Kept without the person when it's deleted once decided (sent or
-    # skipped): one mail per address, also for a person created again
+    # rejected): one mail per address, also for a person created again
     person = models.ForeignKey(
         Person,
         on_delete=models.SET_NULL,
