@@ -2881,6 +2881,21 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                         _("Sent invoices of past periods are overdue at once."),
                     )
                 self.add_warning(message, code="recurring-invoice-backlog")
+            elif (
+                len(periods) > before
+                and periods[0][0] < in_days(-15)
+                and data.get("new_invoices")
+                in {RecurringInvoice.SEND, RecurringInvoice.MARK_AS_SENT}
+            ):
+                # A single period which started long ago
+                self.add_warning(
+                    _(
+                        "The invoice for the period since %(date)s is dated on that"
+                        " day, sent it's overdue at once."
+                    )
+                    % {"date": local_date_format(periods[0][0])},
+                    code="recurring-invoice-overdue",
+                )
 
         self._warn_about_invoices_created_already(data)
         if self._changes_owner() and data.get("change_invoices_owner") is None:

@@ -448,6 +448,38 @@ class RecurringTest(TestCase):
             )
             self.assertRedirects(response, ri.urls["detail"])
 
+    @travel("2026-06-20 12:00")
+    def test_reactivating_for_a_single_past_period(self):
+        """A single period which started long ago is no backlog, but its
+        invoice would be overdue when it's sent automatically"""
+        r = factories.RecurringInvoiceFactory.create(
+            starts_on=dt.date(2024, 7, 1),
+            ends_on=dt.date(2025, 6, 30),
+            next_period_starts_on=dt.date(2025, 7, 1),
+            periodicity="yearly",
+            subtotal=100,
+            new_invoices="prepare",
+            create_invoice_on_day=0,
+            postal_address="Name\nStreet\nCity",
+        )
+        r.contact.emailaddresses.create(email="anna@example.com")
+        self.client.force_login(r.owned_by)
+
+        def patch(**data):
+            return self.client.patch(
+                f"/api/recurring-invoices/{r.pk}/?dry_run=true",
+                {"ends_on": None} | data,
+                content_type="application/json",
+            )
+
+        self.assertEqual(patch().status_code, 200)
+        response = patch(new_invoices="send")
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"]],
+            ["recurring-invoice-overdue"],
+        )
+
     def test_new_recurring_invoice_backlog(self):
         """New recurring invoices starting in the past warn about the invoices
         of the past periods they create at once"""
