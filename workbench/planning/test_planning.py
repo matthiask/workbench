@@ -1966,6 +1966,23 @@ class CapacityTest(TestCase):
             [8, 40, 8],
         )
 
+    def test_weekend_absence_before_the_employment(self):
+        """An absence starting on the Saturday before an employment starting
+        on Sunday has no days within the employment"""
+        week = dt.date(2026, 11, 2)
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=week + dt.timedelta(days=6), percentage=100
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=week + dt.timedelta(days=5),
+            ends_on=week + dt.timedelta(days=6),
+            days=1,
+        )
+        planning = reporting.Planning(weeks=[week], users=[user])
+        self.assertEqual(planning.capacity()["total"], [0])
+
     def test_capacity_public_and_company_holiday_on_the_same_day(self):
         """A day is free at most once, like in the annual working time"""
         week = dt.date(2026, 12, 21)

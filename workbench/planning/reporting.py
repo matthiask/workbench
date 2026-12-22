@@ -620,6 +620,7 @@ left outer join lateral(
             date_trunc('week', starts_on)::date as first_week,
             date_trunc('week', day)::date as day_week,
             (extract('isodow' from day) < 6)::int as weekday,
+            day::date = starts_on as is_first,
             exists (
                 select 1 from awt_employment
                 where awt_employment.user_id = users.user_id
@@ -642,7 +643,7 @@ left outer join lateral(
             day_week,
             sum(weekday * employed) as weekdays,
             sum(sum(weekday)) over (partition by id) as total,
-            bool_or(day_week = first_week and employed = 1) as first_employed
+            bool_or(is_first and employed = 1) as first_employed
         from absence_days
         group by id, hours, first_week, day_week
     )
