@@ -50,6 +50,7 @@ from workbench.tools.api import (
     raise_form_errors,
     validate_form,
 )
+from workbench.tools.models import locked
 
 
 router = Router(auth=user_auth(feature=FEATURES.HOSTING), tags=["hosting"])
@@ -236,7 +237,7 @@ def server_update(
 ):
     """Rename or archive a server or change its notes; archiving a server
     with active sites warns (`server-has-active-sites`)"""
-    server = _server(server_id)
+    server = locked(_server(server_id))
     values = _server_values(server, request) | data.dict(exclude_unset=True)
     return _save_server(
         request, server, values, dry_run=dry_run, ignore_warnings=ignore_warnings
@@ -503,7 +504,7 @@ def site_update(
 ):
     """Change a site, e.g. move it to another server or archive it; a new
     title another site has already is a warning (``duplicate-site``)"""
-    site = _site(site_id)
+    site = locked(_site(site_id))
     return _save_site(
         request,
         site,

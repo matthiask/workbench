@@ -74,6 +74,8 @@ from workbench.tools.api import (
     raise_form_errors,
     validate_form,
 )
+from workbench.tools.models import locked
+from workbench.tools.search import refresh_fts
 
 
 router = Router(tags=["contacts"])
@@ -1284,7 +1286,7 @@ def _save_details(person, details):
         if position := getattr(detail, "move_to_position", None):
             detail.move_to(position)
     # Update the search index with the details
-    person.save()
+    refresh_fts(Person.objects.filter(pk=person.pk))
 
 
 @router.post("/contacts/people/", response=PersonCreated)
@@ -1820,8 +1822,8 @@ def person_update(
     (``organization-update``), they keep their customer and contact. Groups
     which apply to organizations are carried over to the new organization
     (the previous one keeps them too), like in the person form."""
-    person = get_object_or_404(
-        Person.objects.select_related("organization"), pk=person_id
+    person = locked(
+        get_object_or_404(Person.objects.select_related("organization"), pk=person_id)
     )
     errors = []
 
@@ -2041,7 +2043,7 @@ def _change_detail(form_class, detail, data, request, *, dry_run, check=None):
         if data.position:
             detail.move_to(data.position)
         # Updates the full text search
-        detail.person.save()
+        refresh_fts(Person.objects.filter(pk=detail.person_id))
         result = _person_detail_out(detail.person_id, request)
         if dry_run:
             transaction.set_rollback(True)
@@ -2052,7 +2054,7 @@ def _remove_detail(detail, request, *, dry_run):
     with transaction.atomic():
         detail.delete()
         # Updates the full text search
-        detail.person.save()
+        refresh_fts(Person.objects.filter(pk=detail.person_id))
         result = _person_detail_out(detail.person_id, request)
         if dry_run:
             transaction.set_rollback(True)

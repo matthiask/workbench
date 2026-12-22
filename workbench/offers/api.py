@@ -63,6 +63,7 @@ from workbench.tools.api import (
     user_by_short_name,
     validate_form,
 )
+from workbench.tools.models import locked
 from workbench.tools.pdf import offer_filename, pdf_response
 
 
@@ -1107,9 +1108,11 @@ def offer_heading_update(
 ):
     """Change the title or the description of a heading or move it, only the
     given fields"""
-    heading = get_object_or_404(
-        OfferHeading.objects.select_related("offer__project", "offer__owned_by"),
-        pk=heading_id,
+    heading = locked(
+        get_object_or_404(
+            OfferHeading.objects.select_related("offer__project", "offer__owned_by"),
+            pk=heading_id,
+        )
     )
     offer = _heading_offer(heading.offer)
     fields = data.model_dump(exclude_unset=True)

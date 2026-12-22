@@ -4383,6 +4383,39 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "Only invoices in preparation can be sent.")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_changing_while_sending(self):
+        """What someone else saved between loading and saving isn't written
+        back (simulated by copies loaded before the invoice was sent): an
+        invoice being sent stayed in preparation and could be sent twice"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100, postal_address="Test\nStreet\nCity", title="Title"
+        )
+        self.client.force_login(invoice.owned_by)
+        form = self.client.get(invoice.urls["update"]).context["form"]
+        data = invoice_to_dict(
+            invoice, title="Changed", loaded_state=form["loaded_state"].value()
+        )
+        stale = [Invoice.objects.get(pk=invoice.pk) for _i in range(2)]
+        response = self.client.post(
+            invoice.urls["send"], self.send_data(), headers=MODAL
+        )
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+        with mock.patch(
+            "workbench.generic.UpdateView.get_object", return_value=stale[0]
+        ):
+            response = self.client.post(invoice.urls["update"], data)
+        self.assertContains(response, "changed-since-loaded")
+        with mock.patch("workbench.invoices.api.by_id_or_code", return_value=stale[1]):
+            response = self.client.patch(
+                f"/api/invoices/{invoice.pk}/",
+                {"payment_notice": "Changed"},
+                content_type="application/json",
+            )
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.SENT)
+        self.assertEqual(invoice.invoiced_on, dt.date.today())
+
     def test_settle_in_the_future(self):
         """Payments and cancellations can't be dated after today, the
         invoice would stay open until then"""
