@@ -8,11 +8,12 @@ weglässt. <kbd>Ctrl-Shift-C</kbd> springt zu einer Person.
 ## Organisationen und Personen
 
 - Die **zentrale Emailadresse** (z.B. info@) und die **Telefonnummer**
-  (der Empfang) einer Organisation gehören zur Organisation, ebenso ihre
-  Emailadresse Kreditoren; ihre
+  (der Empfang) einer Organisation gehören zur Organisation; ihre
   Personen zeigen sie ebenfalls an, sie lassen sich nicht bei den
   Personen erfassen. Sie bei der Organisation zu setzen, entfernt die
-  Kopien bei ihren Personen (die API und `wb` führen sie auf). Personen
+  Kopien bei ihren Personen (die API und `wb` führen sie auf). Die
+  Emailadresse Kreditoren wird bei den Personen nicht angezeigt, sie darf
+  auch die Adresse einer von ihnen sein. Personen
   ohne eigene Emailadresse oder
   Telefonnummer sind über die zentralen erreichbar: die Kontakte von Sites
   und Servern, die vCard und der XLSX-Export verwenden sie, und solchen

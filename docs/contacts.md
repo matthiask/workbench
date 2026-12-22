@@ -8,11 +8,11 @@ organizations; for a private person create an organization and tick
 ## Organizations and people
 
 - An organization's **central email address** (e.g. info@) and **phone
-  number** (the reception) belong to the organization, so does its
-  accounts payable address; its people show
+  number** (the reception) belong to the organization; its people show
   them too, they can't be added to the people. Setting them on the
   organization removes the people's copies (the API and `wb` list
-  them). People without email
+  them). The accounts payable address isn't shown on the people, it may
+  also be the address of one of them. People without email
   address or phone number of their own are reached through the central
   ones: the contacts of sites and servers, the vCard and the XLSX export
   use them, and such people aren't missing an email address.

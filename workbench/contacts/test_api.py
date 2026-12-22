@@ -784,7 +784,7 @@ class ContactsAPITest(TestCase):
         )
         self.assertEqual(errors(response), [None])
 
-        # The accounts payable address belongs to the organization too
+        # The accounts payable address may be the one of a person
         organization.accounts_payable_email = "invoices@example.com"
         organization.save()
         response = self.client.post(
@@ -792,7 +792,7 @@ class ContactsAPITest(TestCase):
             {"email_addresses": [{"email": "Invoices@example.com"}]},
             content_type="application/json",
         )
-        self.assertEqual(errors(response), [None])
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_central_details_remove_copies(self):
         """Setting central details removes the people's copies, the answer
@@ -811,6 +811,16 @@ class ContactsAPITest(TestCase):
         self.assertEqual(removed["person"]["id"], person.pk)
         self.assertEqual(removed["detail"], "info@example.com")
         self.assertFalse(person.emailaddresses.exists())
+
+        # Not the accounts payable address, people don't show it
+        person.emailaddresses.create(type="Work", email="hans@example.com")
+        response = self.client.patch(
+            url,
+            {"accounts_payable_email": "hans@example.com"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.json()["removed_from_people"], [])
+        self.assertTrue(person.emailaddresses.exists())
 
         response = self.client.patch(
             url, {"notes": "Reception"}, content_type="application/json"

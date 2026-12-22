@@ -459,7 +459,7 @@ class OrganizationForm(ModelForm):
     def save(self, *, commit=True):
         archiving = self._archiving()
         instance = super().save(commit=commit)
-        if {"email", "accounts_payable_email", "phone_number"} & set(self.changed_data):
+        if {"email", "phone_number"} & set(self.changed_data):
             self._remove_central_copies(instance)
         if archiving and (count := instance.archive_people()):
             messages.info(
@@ -865,9 +865,9 @@ def email_in_use_warning(email, *, person):
 
 
 def central_detail_error(organization, *, email=None, phone_number=None):
-    """Error when the email address (also the accounts payable address) or
-    the (normalized) phone number is the organization's own: it's shown on
-    its people already"""
+    """Error when the email address or the (normalized) phone number is the
+    organization's own: it's shown on its people already. The accounts
+    payable address isn't, it may be the address of one of its people"""
     if not organization:
         return None
 
@@ -878,11 +878,6 @@ def central_detail_error(organization, *, email=None, phone_number=None):
         return _(
             "The central address of %(organization)s (ID %(id)s), it's"
             " shown on its people."
-        ) % {"organization": organization, "id": organization.pk}
-    if same(email, organization.accounts_payable_email):
-        return _(
-            "The accounts payable address of %(organization)s (ID %(id)s),"
-            " it belongs to the organization."
         ) % {"organization": organization, "id": organization.pk}
     if phone_number and phone_number == organization.phone_number:
         # Both are normalized

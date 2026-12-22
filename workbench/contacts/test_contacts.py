@@ -1344,8 +1344,9 @@ class ContactsTest(TestCase):
         duplicate.emailaddresses.create(email="hans@example.com")
         duplicate.phonenumbers.create(phone_number="+41441234567")
         merge_people(duplicate=duplicate, keep=keep)
-        self.assertEqual(
-            [e.email for e in keep.emailaddresses.all()], ["hans@example.com"]
+        self.assertCountEqual(
+            [e.email for e in keep.emailaddresses.all()],
+            ["invoices@example.com", "hans@example.com"],
         )
         self.assertEqual(list(keep.phonenumbers.all()), [])
 

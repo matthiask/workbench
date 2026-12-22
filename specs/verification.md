@@ -1640,8 +1640,9 @@ count of days with short breaks.
   are a warning, shared addresses exist.
 - Moving a person to another organization doesn't check their unchanged
   details against its central ones, the address book clean-up does.
-- Merging leaves the organization's central details off its people; the
-  accounts payable address counts as central. Merging organizations also
+- Merging leaves the organization's central details off its people. The
+  accounts payable address doesn't count as central (since round 52):
+  people don't show it, and it may be a person's only address. Merging organizations also
   drops the kept organization's central details from the people moved in
   (its own people are only checked against details taken over).
 - Changing an organization through the API goes through
