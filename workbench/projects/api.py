@@ -250,7 +250,7 @@ def campaign_list(request, filters: Query[CampaignFilter]):
     campaigns = Campaign.objects.select_related("customer", "owned_by")
     if not filters.include_closed:
         campaigns = campaigns.open()
-    if filters.customer:
+    if filters.customer is not None:
         campaigns = campaigns.filter(customer=filters.customer)
     if filters.owned_by:
         campaigns = campaigns.filter(
@@ -435,7 +435,7 @@ def project_list(request, filters: Query[ProjectFilter]):
     ).order_by("-pk")
     if not filters.include_closed:
         projects = projects.open()
-    if filters.customer:
+    if filters.customer is not None:
         projects = projects.filter(customer=filters.customer)
     if filters.owned_by:
         projects = projects.filter(
@@ -1525,9 +1525,9 @@ def service_list(request, filters: Query[ServiceFilter]):
     Same as on the project page: rates and amounts other than costs require
     the controlling feature (see the offers and the project statistics)."""
     services = _services()
-    if filters.project:
+    if filters.project is not None:
         services = services.filter(project=filters.project)
-    if filters.offer:
+    if filters.offer is not None:
         services = services.filter(offer=filters.offer)
     if filters.external_reference:
         services = services.filter(external_reference=filters.external_reference)

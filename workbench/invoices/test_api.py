@@ -27,6 +27,14 @@ class InvoicesAPITest(TestCase):
     def tearDown(self):
         deactivate_all()
 
+    def test_filter_id_zero(self):
+        """There's nothing with the ID 0, the filter isn't ignored"""
+        invoice = factories.InvoiceFactory.create()
+        self.client.force_login(invoice.owned_by)
+        for name in ["project", "customer"]:
+            data = self.client.get(f"/api/invoices/?{name}=0").json()
+            self.assertEqual(data["items"], [])
+
     def test_create_warnings(self):
         """Switching between fixed amount and services invoices and writing
         off hours logged without rate warn, in the API like in the web form"""

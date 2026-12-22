@@ -193,9 +193,9 @@ def deal_list(request, filters: Query[DealFilter]):
     deals = with_related(Deal.objects.all())
     if filters.status:
         deals = deals.filter(status=STATUSES[filters.status])
-    if filters.customer:
+    if filters.customer is not None:
         deals = deals.filter(customer=filters.customer)
-    if filters.project:
+    if filters.project is not None:
         deals = deals.filter(project=filters.project)
     if filters.owned_by:
         deals = deals.filter(

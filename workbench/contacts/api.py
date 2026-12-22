@@ -297,7 +297,7 @@ def person_list(request, filters: Query[PersonFilter]):
     )
     if not filters.include_archived:
         people = people.active()
-    if filters.organization:
+    if filters.organization is not None:
         people = people.filter(organization=filters.organization)
     if filters.group:
         group = _group(filters.group)

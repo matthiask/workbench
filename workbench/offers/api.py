@@ -343,9 +343,9 @@ def offer_list_search(request, filters: Query[OfferFilter]):
         .prefetch_related("services", "headings", "project__deals")
         .order_by("-pk")
     )
-    if filters.project:
+    if filters.project is not None:
         offers = offers.filter(project=filters.project)
-    if filters.customer:
+    if filters.customer is not None:
         offers = offers.filter(project__customer=filters.customer)
     if filters.status:
         offers = offers.filter(status=OFFER_STATUSES[filters.status])

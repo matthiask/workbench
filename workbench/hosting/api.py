@@ -380,7 +380,7 @@ def site_list(request, filters: Query[SiteFilter]):
     sites = form.filter(_sites())
     if filters.server:
         sites = sites.filter(server=_server(filters.server, loc=["query", "server"]))
-    if filters.customer:
+    if filters.customer is not None:
         sites = sites.filter(customer=filters.customer)
     return Serialized(
         sites.order_by("title", "pk"), lambda site: _site_out(site, request)

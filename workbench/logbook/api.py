@@ -114,13 +114,13 @@ class LoggedHoursListFilter(LoggedHoursFilter):
 
 
 def _filter(queryset, filters):
-    if filters.project:
+    if filters.project is not None:
         queryset = queryset.filter(service__project=filters.project)
-    if filters.customer:
+    if filters.customer is not None:
         queryset = queryset.filter(service__project__customer=filters.customer)
-    if filters.offer:
+    if filters.offer is not None:
         queryset = queryset.filter(service__offer=filters.offer)
-    if filters.service:
+    if filters.service is not None:
         queryset = queryset.filter(service=filters.service)
     if filters.rendered_by:
         queryset = queryset.filter(

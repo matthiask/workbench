@@ -285,9 +285,9 @@ def invoice_list(request, filters: Query[InvoiceFilter]):
     invoices = Invoice.objects.select_related(
         "project__customer", "recurring_invoice", "customer", "owned_by"
     )
-    if filters.project:
+    if filters.project is not None:
         invoices = invoices.filter(project=filters.project)
-    if filters.customer:
+    if filters.customer is not None:
         invoices = invoices.filter(customer=filters.customer)
     if filters.owned_by:
         invoices = invoices.filter(
@@ -1102,11 +1102,11 @@ def projected_invoice_list_search(request, filters: Query[ProjectedInvoiceFilter
     oldest first; the period filters the planned invoice date. Projections
     of closed projects don't count, they're only listed for their project"""
     projected = ProjectedInvoice.objects.select_related("project__customer")
-    if filters.project:
+    if filters.project is not None:
         projected = projected.filter(project=filters.project)
     else:
         projected = projected.filter(project__closed_on__isnull=True)
-    if filters.customer:
+    if filters.customer is not None:
         projected = projected.filter(project__customer=filters.customer)
     projected = filter_date_range(projected, filters, "invoiced_on")
     return Serialized(
@@ -1220,7 +1220,7 @@ def recurring_invoice_list(request, filters: Query[RecurringInvoiceFilter]):
     )
     if not filters.include_closed:
         invoices = invoices.open()
-    if filters.customer:
+    if filters.customer is not None:
         invoices = invoices.filter(customer=filters.customer)
     if filters.owned_by:
         invoices = invoices.filter(
