@@ -127,10 +127,17 @@ def anonymize_users():
             anonymize_on__lte=dt.date.today(),
         )
     )
+    error = None
     for user in users:
-        with transaction.atomic():
-            anonymize(user)
-            forget_audit_user_names([user.pk])
+        try:
+            with transaction.atomic():
+                anonymize(user)
+                forget_audit_user_names([user.pk])
+        except Exception as exc:  # noqa: BLE001
+            # The others don't wait until this one has been fixed
+            error = error or exc
+    if error:
+        raise error
 
 
 def _archive_contacts(user):

@@ -16,6 +16,7 @@ from django.utils.translation import deactivate_all, override
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts import anonymize as anonymize_module
 from workbench.accounts.anonymize import (
     announce_anonymization,
     anonymize,
@@ -32,6 +33,7 @@ from workbench.logbook.models import Break, LoggedHours
 from workbench.projects.models import InternalType, InternalTypeUser
 from workbench.timer.models import Timestamp
 from workbench.tools.testing import html_mail
+from workbench.tools.validation import in_days
 
 
 backfill = import_module(
@@ -47,6 +49,34 @@ def deactivated(**kwargs):
 
 
 class DeactivationTest(TestCase):
+    def test_failing_user(self):
+        """A failing user doesn't keep the others from being anonymized"""
+        users = [
+            factories.UserFactory.create(is_active=False, anonymize_on=in_days(-1))
+            for _i in range(2)
+        ]
+        original = anonymize_module.anonymize
+        failed = []
+
+        def fail_once(user):
+            if not failed:
+                failed.append(user)
+                raise ValueError("Broken")
+            return original(user)
+
+        with (
+            mock.patch.object(anonymize_module, "anonymize", fail_once),
+            self.assertRaises(ValueError),
+        ):
+            anonymize_users()
+        self.assertEqual(
+            {
+                bool(u.anonymized_on)
+                for u in User.objects.filter(id__in=[u.pk for u in users])
+            },
+            {True, False},
+        )
+
     def test_deactivating_and_reactivating(self):
         """Deactivating records the date, reactivating clears it and the
         announcement"""
