@@ -1,8 +1,9 @@
+import logging
 from functools import wraps
 from itertools import islice
 
 from django.contrib.auth.decorators import login_required
-from django.db import connection, transaction
+from django.db import DataError, connection, transaction
 from django.db.models import ProtectedError
 from django.http import Http404
 from django.utils.translation import gettext
@@ -113,6 +114,8 @@ class WorkbenchAPI(NinjaAPI):
         return schema
 
 
+logger = logging.getLogger(__name__)
+
 api = WorkbenchAPI(
     title="Workbench",
     description=DESCRIPTION,
@@ -178,6 +181,19 @@ def validation_error(request, exc):
         },
         status=422,
     )
+
+
+@api.exception_handler(DataError)
+@api.exception_handler(OverflowError)
+@api.exception_handler(UnicodeEncodeError)
+def invalid_value(request, exc):
+    """Values the database can't store or compare: NUL characters, lone
+    surrogates, numbers out of range"""
+    # Logged, our own SQL could be wrong too
+    logger.warning("Invalid value in %s", request.path, exc_info=exc)
+    if connection.in_atomic_block:
+        transaction.set_rollback(True)
+    return _error(request, gettext("Invalid characters or numbers."), 422)
 
 
 @api.exception_handler(Http404)

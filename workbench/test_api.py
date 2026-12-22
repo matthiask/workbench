@@ -60,6 +60,27 @@ class APITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_values_the_database_refuses(self):
+        """NUL characters, lone surrogates and numbers out of range are
+        validation errors, not server errors"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        for url in [
+            f"/api/projects/?offset={2**70}",
+            "/api/search/?q=a%00b",
+            "/api/invoices/?owned_by=%00",
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 422)
+        response = self.client.patch(
+            f"/api/projects/{project.pk}/",
+            json.dumps({"description": "a\ud800b"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422)
+        # The web interface leaves NUL characters out
+        self.assertEqual(self.client.get("/search/?q=a%00b").status_code, 200)
+
 
 class IdempotencyTest(TestCase):
     """Requests changing data with an Idempotency-Key header are done once,

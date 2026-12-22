@@ -1700,8 +1700,12 @@ msgstr "Die zentrale Adresse von %(organization)s (ID %(id)s), sie wird bei dere
 
 #: workbench/contacts/forms.py
 #, python-format
-msgid "The accounts payable address of %(organization)s (ID %(id)s), it belongs to the organization."
-msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s), sie gehört zur Organisation."
+msgid "The accounts payable address of %(organization)s (ID %(id)s)."
+msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s)."
+
+#: workbench/api.py
+msgid "Invalid characters or numbers."
+msgstr "Ungültige Zeichen oder Zahlen."
 
 #: workbench/contacts/forms.py
 #, python-format
@@ -3569,7 +3573,7 @@ msgstr "Keine Emailadresse."
 
 #: workbench/invoices/forms.py
 msgid "Recurring invoices can't end before they start."
-msgstr "Wiederkehrende Rechnungen können nicht vor ihrem Beginn enden."
+msgstr "Stapelrechnungen können nicht vor ihrem Beginn enden."
 
 #: workbench/invoices/forms.py
 msgid "The site belongs to a different organization."
@@ -3583,7 +3587,7 @@ msgstr "Kann Stapelrechnung mit einem Startdatum von {} oder früher nicht mehr 
 #: workbench/invoices/forms.py
 #, python-format
 msgid "This creates %(count)s invoices for the periods since %(date)s. If the time in between shouldn't be invoiced, leave this recurring invoice ended and create a new one."
-msgstr "Damit werden %(count)s Rechnungen für die Perioden seit dem %(date)s erstellt. Falls die Zeit dazwischen nicht verrechnet werden soll, lass diese wiederkehrende Rechnung beendet und erstelle eine neue."
+msgstr "Damit werden %(count)s Rechnungen für die Perioden seit dem %(date)s erstellt. Falls die Zeit dazwischen nicht verrechnet werden soll, lass diese Stapelrechnung beendet und erstelle eine neue."
 
 #: workbench/invoices/forms.py
 #, python-format

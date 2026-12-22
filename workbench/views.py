@@ -160,7 +160,7 @@ def cleanup_page(request):
 
 def search(request):
     results = []
-    if q := request.GET.get("q", ""):
+    if q := request.GET.get("q", "").replace("\0", ""):
         sources = search_sources(request.user)
         for queryset in sources:
             objects = list(queryset.search(q)[: SEARCH_LIMIT + 1])
