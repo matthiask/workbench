@@ -333,7 +333,6 @@ class SendInvoiceForm(ModelForm):
             label=_("text"),
             initial=body,
             widget=Textarea({"rows": 12}),
-            help_text=_("The due date in the text follows the field above."),
         )
         self.order_fields(["email", "cc", "invoiced_on", "due_on", "subject", "body"])
 
