@@ -237,7 +237,9 @@ class LoggedHoursSearchForm(Form):
             ))
             queryset = queryset.filter(service__project__internal_type=pk)
 
-        return queryset.select_related("service__project__owned_by", "rendered_by")
+        return queryset.select_related(
+            "service__project__owned_by", "rendered_by", "timestamp"
+        )
 
     def page_context(self, queryset, page):
         """The totals of the days shown, also of those continued on another

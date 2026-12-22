@@ -4,8 +4,9 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core import mail
+from django.db import connection
 from django.test import TestCase
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.utils import timezone
 from openpyxl import load_workbook
 from time_machine import travel
@@ -149,6 +150,22 @@ class LogbookTest(TestCase):
             self.assertEqual(list(response.context["object_list"]), [])
         response = self.client.get("/logbook/costs/?offer=987654")
         self.assertEqual(list(response.context["object_list"]), [])
+
+    def test_list_queries(self):
+        """The number of queries doesn't depend on the number of entries"""
+        user = factories.UserFactory.create()
+        service = factories.ServiceFactory.create()
+        self.client.force_login(user)
+
+        def queries(count):
+            for _i in range(count):
+                factories.LoggedHoursFactory.create(service=service, rendered_by=user)
+            with CaptureQueriesContext(connection) as context:
+                self.client.get("/logbook/hours/")
+            return len(context)
+
+        queries(1)  # Fills the caches
+        self.assertEqual(queries(1), queries(5))
 
     def test_day_totals_across_pages(self):
         """The total of a day contains its hours on other pages too"""
