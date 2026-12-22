@@ -99,13 +99,13 @@ document.addEventListener("keydown", (e) => {
     const el = $(`[data-number-shortcut="${(e.keyCode - 38) % 10}"]`)
     if (!el) return
     e.preventDefault()
-    if (el.closest("dialog")) {
+    if (!("modal" in el.dataset)) {
+      window.location.href = el.href
+    } else if (el.closest("dialog")) {
       // One of the dialog's own links
       openModal(el.href)
-    } else if ("modal" in el.dataset) {
-      openModalUnlessChanged(el.href)
     } else {
-      window.location.href = el.href
+      openModalUnlessChanged(el.href)
     }
   } else {
     return

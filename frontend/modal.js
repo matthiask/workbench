@@ -16,6 +16,8 @@ let dialog = null
 let initial = null
 // The action of the form which has been submitted
 let submitted = null
+// The field to return to when submitting failed
+let focused = null
 let lastEscape = Number.NEGATIVE_INFINITY
 
 const postForm = () => dialog.querySelector("form[method=post]")
@@ -44,6 +46,10 @@ function getDialog() {
     initial = null
     submitted = null
     document.dispatchEvent(new CustomEvent("modal:closed"))
+  })
+  // Not while waiting for the answer, the form may come back
+  dialog.addEventListener("cancel", (e) => {
+    if (dialog.querySelector("form.wb-submitting")) e.preventDefault()
   })
   // Forms only close on escape as long as nothing has been changed, pressing
   // escape again shortly after closes changed forms anyway. Comboboxes and
@@ -136,6 +142,7 @@ document.addEventListener("submit", (e) => {
     ? e.submitter.formAction
     : form.action
   submitted = method.toLowerCase() === "post" ? action : null
+  focused = document.activeElement
   form.inert = true
   form.classList.add("wb-submitting")
   htmx.ajax(method, action, {
@@ -189,6 +196,8 @@ function failed(e) {
   if (form) {
     form.inert = false
     form.classList.remove("wb-submitting")
+    // Inert forms lose the focus, and the dialog wouldn't notice escape
+    if (form.contains(focused)) focused.focus()
   }
   alert(
     form

@@ -15,6 +15,10 @@ function initAutocomplete(el) {
   let active = null
   let timeout = null
   let request = 0
+  // The text the results have been found for
+  let found = ""
+  // Whether only the window lost the focus
+  let away = false
   // What's shown for the ID in the hidden input
   let label = el.value
   const clear = scope.querySelector(`[data-clear*="#${CSS.escape(el.id)}"]`)
@@ -32,7 +36,14 @@ function initAutocomplete(el) {
     })
   }
 
+  // Neither shows the results of a search which is still running
+  const cancel = () => {
+    clearTimeout(timeout)
+    request++
+  }
+
   const choose = (index) => {
+    cancel()
     const result = results[index]
     el.value = label = result.label
     input.value = result.value
@@ -43,8 +54,7 @@ function initAutocomplete(el) {
   // Text without choosing a result isn't stored: emptying the field removes
   // the object, everything else shows the one which is stored again
   const settle = () => {
-    clearTimeout(timeout)
-    request++
+    cancel()
     close()
     if (el.value.trim()) {
       el.value = label
@@ -66,7 +76,10 @@ function initAutocomplete(el) {
     url.searchParams.set("q", term)
     const response = await fetch(url)
     if (!response.ok || current !== request) return
-    results = (await response.json()).results
+    const answer = await response.json()
+    if (current !== request) return
+    results = answer.results
+    found = term
     menu.replaceChildren(
       ...results.map((result, index) => {
         const item = document.createElement("button")
@@ -91,24 +104,33 @@ function initAutocomplete(el) {
   }
 
   el.addEventListener("input", () => {
-    clearTimeout(timeout)
+    cancel()
     timeout = setTimeout(search, 200)
   })
   el.addEventListener("focus", () => {
+    if (away) {
+      // The text may be half typed, not what's stored
+      away = false
+      return
+    }
     // Also changed from outside, e.g. by the clear button
     label = input.value ? el.value : ""
     el.select()
   })
   el.addEventListener("blur", () => {
-    // Not when only the window lost the focus
-    if (document.activeElement !== el) settle()
+    away = document.activeElement === el
+    if (!away) settle()
   })
   input.addEventListener("change", () => {
     if (clear) clear.disabled = !input.value
   })
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && active === null) {
-      if (menu.classList.contains("show") && results.length) {
+      if (
+        menu.classList.contains("show") &&
+        results.length &&
+        found === el.value.trim()
+      ) {
         // The first result, like in comboboxes
         e.preventDefault()
         choose(0)
