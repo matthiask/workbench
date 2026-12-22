@@ -21,6 +21,7 @@ from wb.core import (
     make_table,
     page_options,
     page_params,
+    read_text,
     request,
     terminate,
 )
@@ -200,7 +201,9 @@ def _site_options(fn):
             "--no-invoice-reason",
             help="Why there's no recurring invoice, e.g. a maintenance contract.",
         ),
-        click.option("--notes"),
+        click.option(
+            "--notes", callback=read_text, help="The text, or - to read it from stdin."
+        ),
     ]):
         fn = option(fn)
     return change_options()(fn)
@@ -345,7 +348,12 @@ def add_contact(site, person, role, dry_run, as_json):
         json={"person": person, "role": role},
         params={"dry_run": format_bool(dry_run)},
     )
-    echo_json(data) if as_json else _echo_site(data)
+    if as_json:
+        echo_json(data)
+        return
+    if dry_run:
+        console.print("Dry run, nothing saved:")
+    _echo_site(data)
 
 
 @contacts.command("update")
@@ -398,4 +406,9 @@ def remove_contact(site, person, role, ignore_warnings, dry_run, as_json):
         json={"person": person, "role": role},
         params=change_params(dry_run, ignore_warnings),
     )
-    echo_json(data) if as_json else _echo_site(data)
+    if as_json:
+        echo_json(data)
+        return
+    if dry_run:
+        console.print("Dry run, nothing saved:")
+    _echo_site(data)

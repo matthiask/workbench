@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 import click
+from rich.text import Text
 
 from wb.core import (
     change_options,
@@ -106,7 +107,7 @@ def show_server(server, emails, as_json):
         table.add_row(
             link(person["full_name"], person["url"]),
             organization["name"] if organization else "",
-            person["email"] or "[red]missing[/red]",
+            person["email"] or Text("missing", style="red"),
             person["phone_number"],
             ", ".join(person["sites"]),
         )

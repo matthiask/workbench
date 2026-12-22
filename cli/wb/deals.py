@@ -27,6 +27,7 @@ from wb.core import (
     page_params,
     period_options,
     period_params,
+    read_text,
     request,
     terminate,
     text_or_stdin,
@@ -415,9 +416,10 @@ def list_attributes(as_json):
 def deal_stats(period, since, until, users, team, as_csv, as_json):
     """Deals accepted and declined in a period
 
-    Users filter the deals' owners; accepted deals are split between users
-    by their contributions. Accepted offers without deal count towards the
-    totals, attributed to their owners, and so does the invoiced work on
+    Users filter the deals they contribute to; accepted deals are split
+    between users by their contributions. Accepted offers without deal count
+    towards the totals, attributed to their owners (those beyond the accepted
+    deals of their project with the difference), and so does the invoiced work on
     maintenance projects without deal and accepted offer, attributed to the
     project owners."""
     data = request(
@@ -485,7 +487,7 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
             "Project",
             "Owner",
             "Closed on",
-            "Total>",
+            "Counts>",
             title="Accepted offers without deal",
         )
         for offer in accepted["offers_without_deal"]:
@@ -496,7 +498,8 @@ def deal_stats(period, since, until, users, team, as_csv, as_json):
                 link(offer["project"]["code"], offer["project"]["url"]),
                 offer["owned_by"],
                 offer["closed_on"],
-                format_amount(offer.get("gross_margin") or offer["total_excl_tax"]),
+                # Less than the offer beyond the deals of its project
+                format_amount(offer["won"]),
             )
         console.print(table)
     if maintenance:
@@ -612,7 +615,12 @@ def deal_history(period, since, until, users, team, as_json):
     help="Short name, defaults to you.",
     shell_complete=complete_short_names,
 )
-@click.option("--description", default="")
+@click.option(
+    "--description",
+    default="",
+    callback=read_text,
+    help="The text, or - to read it from stdin.",
+)
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)

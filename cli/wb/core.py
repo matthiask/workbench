@@ -497,7 +497,11 @@ def format_error(error):
     message = error["msg"]
     code = error.get("code")
     # Errors with a code which can't be ignored
-    if code and code != "null" and not code.startswith("idempotency-key-"):
+    if (
+        code
+        and code not in {"null", "unknown_parameter"}
+        and not code.startswith("idempotency-key-")
+    ):
         message = f"{message} (warning, ignore with --ignore-warning {code})"
     # Located in the body ("body", "data", ...), or at a query parameter
     # (also of filters: "query", "filters", ...)
@@ -1264,3 +1268,8 @@ def cli():
 def text_or_stdin(value):
     """Texts given as ``-`` are read from stdin"""
     return sys.stdin.read() if value == "-" else value
+
+
+def read_text(ctx, param, value):
+    """Callback of options with texts, see ``text_or_stdin()``"""
+    return text_or_stdin(value)

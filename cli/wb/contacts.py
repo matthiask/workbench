@@ -21,6 +21,7 @@ from wb.core import (
     make_table,
     page_options,
     page_params,
+    read_text,
     request,
     terminate,
 )
@@ -197,7 +198,9 @@ def show_organization(organization_id, as_json):
 @organizations.command("create")
 @click.argument("name")
 @click.option("--private-person", "is_private_person", is_flag=True)
-@click.option("--notes")
+@click.option(
+    "--notes", callback=read_text, help="The text, or - to read it from stdin."
+)
 @click.option(
     "--primary-contact",
     help="Short name, defaults to you.",
@@ -285,7 +288,11 @@ def create_organization(
 @click.argument("organization_id", type=int)
 @click.option("--name")
 @click.option("--private-person/--no-private-person", "is_private_person", default=None)
-@click.option("--notes", help="Replaces the notes; an empty string removes them.")
+@click.option(
+    "--notes",
+    callback=read_text,
+    help="Replaces the notes, - reads them from stdin; an empty string removes them.",
+)
 @click.option(
     "--primary-contact", help="Short name.", shell_complete=complete_short_names
 )
@@ -326,8 +333,8 @@ def create_organization(
     default=None,
     help="Archiving warns about active people (archive-people), ignoring the"
     " warning archives them too, about active sites and running recurring"
-    " invoices (archive-running), open projects and deals and external work"
-    " on open projects (archive-open), also those of its people with other"
+    " invoices (archive-running), open projects, deals and invoices and"
+    " external work on open projects (archive-open), also those of its people with other"
     " customers, and about the last contacts for outages of active sites"
     " (last-outage-contact).",
 )
@@ -663,7 +670,11 @@ def show_person(person_id, as_json):
     help="E.g. `Head of Communications`, not part of the postal address; an"
     " empty string removes it.",
 )
-@click.option("--notes", help="Replaces the notes; an empty string removes them.")
+@click.option(
+    "--notes",
+    callback=read_text,
+    help="Replaces the notes, - reads them from stdin; an empty string removes them.",
+)
 @click.option(
     "--primary-contact", help="Short name.", shell_complete=complete_short_names
 )
@@ -767,8 +778,8 @@ def show_person(person_id, as_json):
     "--archive/--unarchive",
     "is_archived",
     default=None,
-    help="E.g. who left. Archiving the contact of open projects or deals"
-    " (archive-open), of running recurring invoices (archive-running) or the"
+    help="E.g. who left. Archiving the contact of open projects, deals or"
+    " invoices (archive-open), of running recurring invoices (archive-running) or the"
     " last contact for outages of an active site (last-outage-contact) warns.",
 )
 @click.option("--dry-run", is_flag=True, help="Validate only.")

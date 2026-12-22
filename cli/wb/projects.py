@@ -30,6 +30,7 @@ from wb.core import (
     me,
     page_options,
     page_params,
+    read_text,
     request,
     terminate,
     text_or_stdin,
@@ -231,7 +232,12 @@ def list_internal_types(as_json):
     help="Short name, defaults to you.",
     shell_complete=complete_short_names,
 )
-@click.option("--description", default="")
+@click.option(
+    "--description",
+    default="",
+    callback=read_text,
+    help="The text, or - to read it from stdin.",
+)
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)

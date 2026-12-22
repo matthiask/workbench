@@ -1885,6 +1885,10 @@ planned_work:
         result = self.wb("absences", "search")
         self.assertIn("Holidays", result.output)
         self.assertNotIn("Past", result.output)
+        # The ID is needed for changing and deleting them
+        self.assertIn(
+            str(Absence.objects.get(description="Holidays").pk), result.output
+        )
 
     def test_absences_update_delete(self):
         starts_on = weekday(in_days(7))
@@ -3419,8 +3423,11 @@ planned_work:
         result = self.wb("sites")
         self.assertIn("www.beispiel.ch", result.output)
 
-        result = self.wb("sites", "contacts", "add", "www.beispiel.ch", person.pk)
+        args = ["sites", "contacts", "add", "www.beispiel.ch", person.pk]
+        self.assertIn("Dry run", self.wb(*args, "--dry-run").output)
+        result = self.wb(*args)
         self.assertEqual(result.exit_code, 0, result.output)
+        self.assertNotIn("Dry run", result.output)
         self.assertIn("hans@example.com", result.output)
 
         result = self.wb("servers", "show", "cluster", "--emails")
@@ -3428,6 +3435,12 @@ planned_work:
         result = self.wb("servers", "show", "cluster")
         self.assertIn("Hans Muster", result.output)
         self.assertIn("www.beispiel.ch", result.output)
+        details = list(person.emailaddresses.all())
+        person.emailaddresses.all().delete()
+        result = self.wb("servers", "show", "cluster")
+        self.assertRegex(result.output, r"Hans Muster .* missing ")
+        for email in details:
+            email.save(force_insert=True)
 
         invoice = factories.RecurringInvoiceFactory.create(
             customer=organization,
@@ -3825,6 +3838,36 @@ planned_work:
         self.assertIsNone(deal.contact)
         self.assertIsNone(deal.decision_expected_on)
 
+    def test_texts_from_stdin(self):
+        """All texts are read from stdin with -"""
+        person = factories.PersonFactory.create(notes="Important")
+        self.wb("people", "update", person.pk, "--notes", "-", input="New")
+        person.refresh_from_db()
+        self.assertEqual(person.notes, "New")
+
+        project = factories.ProjectFactory.create(owned_by=self.user)
+        common = ["--customer", project.customer_id, "--contact", project.contact_id]
+        for args in [
+            ["projects", "create", "--title", "Stdin", "--type", "order", *common],
+            ["deals", "create", "--title", "Stdin", "--probability", "low", *common],
+        ]:
+            with self.subTest(args=args):
+                result = self.wb(
+                    *args, "--description", "-", "--dry-run", "--json", input="Long"
+                )
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(json.loads(result.output)["description"], "Long")
+
+    def test_unknown_parameters_are_no_warnings(self):
+        self.assertEqual(
+            wb.core.format_error({
+                "loc": ["query", "nope"],
+                "msg": "Unknown query parameter.",
+                "code": "unknown_parameter",
+            }),
+            "nope: Unknown query parameter.",
+        )
+
     def test_deal_stats(self):
         deal = factories.DealFactory.create(
             title="Relaunch",
@@ -3851,6 +3894,21 @@ planned_work:
         result = self.wb("offers", "search", "--status", "accepted", "--without-deal")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(offer.code, result.output)
+
+        # Offers beyond the deals of their project count with the difference
+        accepted = factories.DealFactory.create(
+            project=offer.project,
+            owned_by=self.user,
+            status=Deal.ACCEPTED,
+            closed_on=dt.date.today(),
+        )
+        accepted.values.create(type=factories.ValueTypeFactory.create(), value=1000)
+        accepted.save()
+        factories.ServiceFactory.create(project=offer.project, offer=offer, cost=1300)
+        offer.save()
+        result = self.wb("deals", "stats")
+        self.assertRegex(result.output, rf"{offer.code} .* 300\.00")
+        self.assertNotRegex(result.output, rf"{offer.code} .*1300\.00")
 
         project = factories.ProjectFactory.create(
             type=Project.MAINTENANCE, title="Hosting and support"

@@ -26,6 +26,7 @@ from wb.core import (
     page_params,
     period_options,
     period_params,
+    read_text,
     request,
     terminate,
     text_or_stdin,
@@ -76,10 +77,13 @@ def search_absences(user, reason, period, since, until, limit, offset, as_csv, a
     if as_json:
         echo_json(data)
         return
-    table = make_table("User", "Starts on", "Ends on", "Days>", "Reason", "Description")
+    table = make_table(
+        "ID>", "User", "Starts on", "Ends on", "Days>", "Reason", "Description"
+    )
     for absence in data["items"]:
         table.add_row(
-            link(absence["user"], absence["url"]),
+            link(absence["id"], absence["url"]),
+            absence["user"],
             absence["starts_on"],
             absence["ends_on"] or "",
             absence["days"],
@@ -116,7 +120,12 @@ def search_absences(user, reason, period, since, until, limit, offset, as_csv, a
     ]),
     required=True,
 )
-@click.option("--description", default="", help="Optional.")
+@click.option(
+    "--description",
+    default="",
+    callback=read_text,
+    help="Optional, - reads it from stdin.",
+)
 @click.option(
     "--user", help="Short name, defaults to you.", shell_complete=complete_short_names
 )

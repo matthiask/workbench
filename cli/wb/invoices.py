@@ -30,6 +30,7 @@ from wb.core import (
     page_params,
     period_options,
     period_params,
+    read_text,
     request,
     terminate,
     text_or_stdin,
@@ -310,7 +311,9 @@ def _parse_services(_ctx, _param, values):
 @click.option("--service-period-until", type=click.DateTime(formats=["%Y-%m-%d"]))
 @click.option(
     "--postal-address",
-    help="Defaults to the billing address of the contact or the customer.",
+    callback=read_text,
+    help="Defaults to the billing address of the contact or the customer, - reads"
+    " it from stdin.",
 )
 @click.option(
     "--owned-by",
@@ -436,7 +439,9 @@ DATE = click.DateTime(formats=["%Y-%m-%d"])
 @click.option("--due-on", type=DATE)
 @click.option("--service-period-from", type=DATE)
 @click.option("--service-period-until", type=DATE)
-@click.option("--postal-address")
+@click.option(
+    "--postal-address", callback=read_text, help="The text, or - to read it from stdin."
+)
 @click.option(
     "--subtotal",
     type=NUMBER,
