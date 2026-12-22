@@ -127,6 +127,6 @@ in der Zukunft, noch nicht verrechneten geplanten Rechnungen (auch
 verrechneten akzeptierten Offerten werden nie automatisch geschlossen;
 das Mail führt sie mit dem Grund auf. «Zu schliessen» in der
 Projektliste zeigt beide, das Mail verlinkt darauf. Die Personen mit Produktivität erhalten eine
-Liste dessen, was geschlossen wurde, der Rechnungen, deren Daten letzte Woche
+Liste dessen, was geschlossen wurde, jene mit Controlling auch der Rechnungen, deren Daten letzte Woche
 mit mehr als 31 Tagen zwischen Rechnungs- und Fälligkeitsdatum gesetzt wurden,
 und jede Woche jener, die seit mehr als 30 Tagen in Vorbereitung sind.

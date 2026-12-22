@@ -682,7 +682,9 @@ class ClosingMailsTest(TestCase):
         self.assertNotIn(str(stale), digest.body)
         self.assertNotIn(str(stale), html_mail(digest))
 
-    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    @override_settings(
+        FEATURES={FEATURES.PRODUCTIVITY: F.USER, FEATURES.CONTROLLING: F.USER}
+    )
     def test_digest_lists_late_due_dates_once(self):
         """Invoices due more than 31 days after their date are in the digest
         of the week after their dates were set, also without closed projects"""
@@ -703,7 +705,9 @@ class ClosingMailsTest(TestCase):
             close_old_projects(today=day)
             return [m for m in mail.outbox if m.to == [manager.email]]
 
-        manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        manager = factories.UserFactory.create(
+            _features=[FEATURES.PRODUCTIVITY, FEATURES.CONTROLLING]
+        )
         create = factories.InvoiceFactory.create
         late = create(title="Late", invoiced_on=MONDAY, due_on=dt.date(2027, 1, 31))
         usual = create(title="Usual", invoiced_on=MONDAY, due_on=dt.date(2026, 12, 3))
@@ -730,12 +734,18 @@ class ClosingMailsTest(TestCase):
         self.assertIn(str(usual), message.body)
         self.assertNotIn(str(late), message.body)
 
-    @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
+    @override_settings(
+        FEATURES={FEATURES.PRODUCTIVITY: F.USER, FEATURES.CONTROLLING: F.USER}
+    )
     def test_digest_lists_old_drafts_weekly(self):
         """Invoices in preparation for more than 30 days are in the digest
         until they're sent or deleted"""
-        manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
+        manager = factories.UserFactory.create(
+            _features=[FEATURES.PRODUCTIVITY, FEATURES.CONTROLLING]
+        )
         create = factories.InvoiceFactory.create
+        # May not open invoices, gets no mail without closed projects
+        factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
         old = create(title="Old", subtotal=1234, created_at=LONG_AGO)
         new = create(title="New")
         for day in [MONDAY, MONDAY + dt.timedelta(days=7)]:

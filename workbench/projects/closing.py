@@ -2,9 +2,9 @@
 
 On Mondays, projects announced two weeks ago which are still to be closed
 are closed, then the projects to be closed are announced to their owners;
-people with PRODUCTIVITY get a digest of what has been closed, of the
-invoices which got a late due date in the week before and of those in
-preparation for more than 30 days."""
+people with PRODUCTIVITY get a digest of what has been closed, those with
+CONTROLLING also of the invoices which got a late due date in the week
+before and of those in preparation for more than 30 days."""
 
 import datetime as dt
 from collections import defaultdict
@@ -544,9 +544,15 @@ def old_drafts(today):
 
 def _mail_productivity(closed, late_due_dates, old_drafts):
     error = None
-    if not closed and not late_due_dates and not old_drafts:
-        return error
     for user in User.objects.with_feature(FEATURES.PRODUCTIVITY):
+        # Only those who may open the invoices
+        controlling = user.features[FEATURES.CONTROLLING]
+        invoices = {
+            "late_due_dates": late_due_dates if controlling else [],
+            "old_drafts": old_drafts if controlling else [],
+        }
+        if not closed and not any(invoices.values()):
+            continue
         with override(user.language):
             try:
                 render_mail(
@@ -557,8 +563,7 @@ def _mail_productivity(closed, late_due_dates, old_drafts):
                             closed, key=lambda row: str(row["project"].owned_by)
                         ),
                         "total": sum((row["work"]["value"] for row in closed), Z2),
-                        "late_due_dates": late_due_dates,
-                        "old_drafts": old_drafts,
+                        **invoices,
                         "heads_up": settings.CLOSING_HEADS_UP,
                     },
                     to=[user.email],

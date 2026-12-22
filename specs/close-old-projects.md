@@ -142,7 +142,8 @@ open.
     weekly until someone acts. The mail links to the project list filtered
     by "To be closed".
 - **People with PRODUCTIVITY** (Monday, the closed projects digest, none
-  if there's nothing to list): invoices which got a late due date in the
+  if there's nothing to list): with CONTROLLING, which opening the invoices
+  needs, invoices which got a late due date in the
   week before, those in preparation for more than 30 days (every week, some
   are left there on purpose and their owners know them), and the projects closed that day by owner, with the
   work written off (total, CHF 500 or more highlighted), offers and deals
