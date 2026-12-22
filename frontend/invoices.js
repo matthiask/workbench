@@ -97,7 +97,7 @@ function updateInvoiceTotals(form) {
     base.dataset.percentageBase = (subtotal - thirdPartyCosts).toFixed(2)
     showPercentages()
   }
-  write("[data-down-payments]", -downPayments)
+  write("[data-down-payments]", 0 - downPayments)
   write("[data-total-excl-tax]", totalExclTax)
   write("[data-tax]", tax)
   write("[data-total]", total)
