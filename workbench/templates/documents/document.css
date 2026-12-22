@@ -32,7 +32,7 @@ a {
 
 /* Address window of C5/C6 envelopes: 55 to 95mm from the top */
 .address-window {
-  height: 40mm;
+  min-height: 40mm;
   margin-top: 33mm;
 }
 .address {
@@ -65,16 +65,16 @@ th {
   text-align: left;
   font-weight: normal;
 }
+.amount,
+.hours,
+.rate {
+  /* Digits of the same width line up */
+  font-variant-numeric: tabular-nums;
+}
 .amount {
   text-align: right;
   white-space: nowrap;
   width: 28mm;
-}
-.optional-amount {
-  text-align: right;
-  white-space: nowrap;
-  width: 24mm;
-  font-style: italic;
 }
 
 .meta {
@@ -89,20 +89,29 @@ th {
   margin-bottom: 6mm;
 }
 
-/* Services */
+/* Services: hairlines between them, sections start with a black line */
 .services {
   margin-top: 2mm;
 }
 .services thead th {
-  font-weight: bold;
-  border-bottom: 0.5pt solid #000;
+  font-size: 0.85em;
+  color: #555;
   padding-bottom: 1.5mm;
 }
 .services tbody {
   break-inside: avoid;
 }
 .services tbody td {
-  padding-top: 2.5mm;
+  padding: 2.2mm 0;
+}
+.services .service td {
+  border-top: 0.5pt solid #ccc;
+}
+.services thead + tbody tr:first-child td {
+  border-top: 0.75pt solid #000;
+}
+.services td:first-child {
+  padding-right: 8mm;
 }
 .services .title {
   font-weight: bold;
@@ -114,47 +123,57 @@ th {
   color: #555;
   margin: 0.5mm 0 0;
 }
+.services .hours,
+.services .rate {
+  text-align: right;
+  white-space: nowrap;
+  width: 18mm;
+}
+.services .optional .hours,
+.services .optional .rate,
+.services .optional .amount {
+  color: #555;
+  font-style: italic;
+}
 .services .heading td {
-  padding-top: 7mm;
+  border-top: 0.75pt solid #000;
+  padding: 3mm 0;
 }
-.services thead + tbody .heading td {
-  padding-top: 3mm;
-}
-.services .heading .description {
-  margin-top: 1mm;
+.services .heading + .service td {
+  border-top: none;
+  padding-top: 0;
 }
 .services .subtotal td {
-  padding-top: 1.5mm;
-}
-.services .subtotal .label,
-.services .subtotal .amount {
-  border-top: 0.5pt solid #bbb;
-  padding-top: 1.5mm;
+  border-top: 0.5pt solid #ccc;
+  font-weight: bold;
+  padding-bottom: 9mm;
 }
 
 /* Totals */
 .totals {
-  margin-top: 5mm;
   break-inside: avoid;
 }
 .totals td {
-  padding: 0.6mm 0;
+  padding: 0.8mm 0;
 }
 .totals tr:first-child td {
-  border-top: 0.5pt solid #000;
-  padding-top: 1.5mm;
+  border-top: 0.75pt solid #000;
+  padding-top: 2.2mm;
 }
 .totals .total td {
+  font-size: 1.2em;
   font-weight: bold;
-  border-top: 0.5pt solid #000;
-  border-bottom: 0.5pt solid #000;
-  padding: 1.5mm 0;
+  padding: 2.2mm 0;
 }
-.optional-total {
-  margin-top: 2mm;
+.totals tr + .total td {
+  border-top: 0.5pt solid #ccc;
 }
 .optional-total td {
-  padding: 0.6mm 0;
+  color: #555;
+  padding: 0.8mm 0;
+}
+.optional-total .amount {
+  font-style: italic;
 }
 
 .closing {
@@ -193,8 +212,9 @@ th {
   margin-top: 4mm;
 }
 .list thead th {
-  font-weight: bold;
-  border-bottom: 0.5pt solid #000;
+  font-size: 0.85em;
+  color: #555;
+  border-bottom: 0.75pt solid #000;
   padding-bottom: 1.5mm;
 }
 .list tbody td {

@@ -77,9 +77,29 @@ class DocumentsTest(TestCase):
         self.assertIn("Total Phase 2", html)
         # 10h × 150, the optional 500 left out
         self.assertEqual(html.count('<td class="amount">1’500.00</td>'), 4)
-        self.assertIn("10.0h Beratung à 150.00/h", html)
+        for cell in [
+            '<td class="hours">10.0h</td>',
+            '<td class="rate">150.00</td>',
+            '<p class="details">Beratung</p>',
+            '<p class="details">Fixed costs</p>',
+        ]:
+            self.assertIn(cell, html)
+
+        offer.show_service_details = False
+        html = documents.offer_html(offer)
+        self.assertNotIn('class="hours"', html)
+        self.assertNotIn('class="details"', html)
+        self.assertEqual(html.count('<td class="amount">1’500.00</td>'), 4)
 
         self.assertTrue(documents.render_offer(offer).startswith(b"%PDF"))
+
+    def test_offer_section_with_only_optional_services(self):
+        """No subtotal of 0.00"""
+        offer = self.offer_with_sections()
+        offer.services.filter(title="Konzept 2").update(is_optional=True)
+        html = documents.offer_html(offer)
+        self.assertIn("Total Phase 1", html)
+        self.assertNotIn("Total Phase 2", html)
 
     def test_offer_one_section(self):
         """One heading, no subtotal"""
@@ -162,7 +182,7 @@ class DocumentsTest(TestCase):
         with override_settings(NAMESPACE="feinheit"):
             html = documents.offer_html(offer)
             self.assertIn("feinheit-wordmark", html)
-            self.assertIn("DMSans-regular.ttf", html)
+            self.assertIn("Inter-regular.ttf", html)
             # The footer is one CSS string, not broken by a formatter
             self.assertIn('www.feinheit.ch, beratung@feinheit.ch";', html)
             self.assertTrue(documents.render_offer(offer).startswith(b"%PDF"))

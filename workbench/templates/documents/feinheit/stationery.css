@@ -1,29 +1,26 @@
 @font-face {
   font-family: "Document";
-  src: url("../fonts/DMSans-regular.ttf");
+  src: url("../fonts/Inter-regular.ttf");
 }
 @font-face {
   font-family: "Document";
-  src: url("../fonts/DMSans-bold.ttf");
+  src: url("../fonts/Inter-bold.ttf");
   font-weight: bold;
 }
 @font-face {
   font-family: "Document";
-  src: url("../fonts/DMSans-italic.ttf");
+  src: url("../fonts/Inter-italic.ttf");
   font-style: italic;
 }
 @font-face {
   font-family: "Document";
-  src: url("../fonts/DMSans-boldItalic.ttf");
+  src: url("../fonts/Inter-boldItalic.ttf");
   font-weight: bold;
   font-style: italic;
 }
 
 @page {
   margin: 25mm 25mm 22mm 25mm;
-  /* Backgrounds are positioned in the page area, inside the margins */
-  background:
-    url("feinheit-triangle.svg") no-repeat right -25mm top -12mm / 11.3mm 21.6mm;
   @top-left {
     content: none;
   }
@@ -37,8 +34,9 @@
 }
 @page :first {
   margin-bottom: 32mm;
+  /* Backgrounds are positioned in the page area, inside the margins */
   background:
-    url("feinheit-wordmark.png") no-repeat left -13.5mm top -14.1mm / 36mm auto;
+    url("feinheit-wordmark.svg") no-repeat left -13.5mm top -14.1mm / 36mm auto;
   @bottom-right {
     content: "Feinheit AG\A Fabrikstrasse 54, 8005 Zürich\A Effingerstrasse 2, 3011 Bern\A www.feinheit.ch, beratung@feinheit.ch";
     white-space: pre;
@@ -49,10 +47,6 @@
     padding-top: 8mm;
   }
 }
-@page qr {
-  background: none;
-}
-
 html {
   font-size: 9.5pt;
   color: #1e1e1e;

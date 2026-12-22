@@ -59,32 +59,34 @@ def amount(value, *, sign=1):
 
 
 def service_details(service):
-    """Hours × rate and fixed costs of a service"""
-    return ", ".join(
-        filter(
-            None,
-            [
-                f"{hours(service.effort_hours)} {service.effort_type} à {currency(service.effort_rate)}/h"
-                if service.effort_hours and service.effort_rate
-                else "",
-                "{} {}".format(currency(service.cost), _("fixed costs"))
-                if service.cost
-                else "",
-            ],
-        )
-    )
+    """Hours and rate have their own columns, the note below the description
+    says what the amount consists of"""
+    has_effort = bool(service.effort_hours and service.effort_rate)
+    fixed_costs = ""
+    if service.cost and has_effort:
+        fixed_costs = "{} {}".format(currency(service.cost), _("fixed costs"))
+    elif service.cost:
+        # The amount next to it
+        fixed_costs = capfirst(_("fixed costs"))
+    return {
+        "hours": hours(service.effort_hours) if has_effort else "",
+        "rate": currency(service.effort_rate) if has_effort else "",
+        "note": ", ".join(
+            filter(None, [service.effort_type if has_effort else "", fixed_costs])
+        ),
+    }
 
 
 def service_rows(items, *, show_details):
     """Rows of services and headings; sections (the services after a
-    heading) get a subtotal when there are two headings or more. Optional
-    services have their own total"""
+    heading) get a subtotal when there are two headings or more, unless
+    they only have optional services, which have their own total"""
     headings = sum(1 for item in items if isinstance(item, OfferHeading))
     rows = []
     section = None
 
     def close_section():
-        if section and headings > 1:
+        if section and section["has_subtotal"] and headings > 1:
             rows[-1]["subtotal"] = {
                 "title": _("Total %(heading)s") % {"heading": section["title"]},
                 "amount": amount(section["total"]),
@@ -93,16 +95,17 @@ def service_rows(items, *, show_details):
     for item in items:
         if isinstance(item, OfferHeading):
             close_section()
-            section = {"title": item.title, "total": Z2}
+            section = {"title": item.title, "total": Z2, "has_subtotal": False}
             rows.append({"heading": item})
             continue
         is_optional = getattr(item, "is_optional", False)
         if section and not is_optional:
             section["total"] += item.service_cost
+            section["has_subtotal"] = True
         rows.append({
             "service": item,
             "is_optional": is_optional,
-            "details": service_details(item) if show_details else "",
+            "details": service_details(item) if show_details else None,
             "amount": amount(item.service_cost),
         })
     close_section()
@@ -185,6 +188,7 @@ def offer_context(offer, *, items=None, version=None, signature_line=False):
             *([(_("Version of"), local_date_format(version))] if version else []),
         ],
         "groups": service_rows(items, show_details=offer.show_service_details),
+        "show_details": offer.show_service_details,
         "totals": total_rows(offer),
         "optional_total": {
             "title": offer.optional_total_title,
@@ -266,6 +270,7 @@ def invoice_context(invoice, *, qr=True):
             list(invoice.services.select_related("project_service")),
             show_details=invoice.show_service_details,
         ),
+        "show_details": invoice.show_service_details,
         "totals": total_rows(invoice),
         "payment": payment,
         "qr_bill": qr_bill(invoice) if show_qr else None,

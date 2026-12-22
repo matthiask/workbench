@@ -4,8 +4,11 @@
     <thead>
       <tr>
         <th>{% translate "Services" %}</th>
-        <th class="optional-amount"></th>
-        <th class="amount"></th>
+        {% if show_details %}
+          <th class="hours">{% translate "Hours" %}</th>
+          <th class="rate">{% translate "Rate" %}</th>
+        {% endif %}
+        <th class="amount">{{ WORKBENCH.CURRENCY }}</th>
       </tr>
     </thead>
     {% for group in groups %}
@@ -13,7 +16,7 @@
         {% for row in group %}
           {% if row.heading %}
             <tr class="heading">
-              <td colspan="3">
+              <td colspan="{% if show_details %}4{% else %}2{% endif %}">
                 <h2>{{ row.heading.title }}</h2>
                 {% if row.heading.description %}
                   <p class="description">{{ row.heading.description.strip|linebreaksbr }}</p>
@@ -21,22 +24,24 @@
               </td>
             </tr>
           {% else %}
-            <tr class="service">
+            <tr class="service{% if row.is_optional %} optional{% endif %}">
               <td>
                 <span class="title">{{ row.service.title }}</span>{% if row.is_optional %}
                   {% translate "(optional)" %}{% endif %}
                 {% with description=row.service.description.strip %}
                   {% if description %}<p class="description">{{ description|linebreaksbr }}</p>{% endif %}
                 {% endwith %}
-                {% if row.details %}<p class="details">{{ row.details }}</p>{% endif %}
+                {% if row.details.note %}<p class="details">{{ row.details.note }}</p>{% endif %}
               </td>
-              <td class="optional-amount">{% if row.is_optional %}{{ row.amount }}{% endif %}</td>
-              <td class="amount">{% if not row.is_optional %}{{ row.amount }}{% endif %}</td>
+              {% if show_details %}
+                <td class="hours">{{ row.details.hours }}</td>
+                <td class="rate">{{ row.details.rate }}</td>
+              {% endif %}
+              <td class="amount">{{ row.amount }}</td>
             </tr>
             {% if row.subtotal %}
               <tr class="subtotal">
-                <td class="label">{{ row.subtotal.title }}</td>
-                <td class="optional-amount label"></td>
+                <td {% if show_details %}colspan="3"{% endif %}>{{ row.subtotal.title }}</td>
                 <td class="amount">{{ row.subtotal.amount }}</td>
               </tr>
             {% endif %}

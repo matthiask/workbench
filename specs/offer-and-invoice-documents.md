@@ -321,10 +321,13 @@ structure the documents. Hours, not days.
 - Page margins and the address window as today (address 20 mm from the
   left, 55 to 95 mm from the top), unless the stationery says otherwise.
 - Section headings clearly separated, a subtotal per section (above).
-- Service rows: title, description, amount aligned right; details (hours ×
-  rate, fixed costs) as a secondary line with `show_service_details`.
-- Optional services visibly different (italic amount, "(optional)"), and
-  their total separately.
+- Service rows: title, description, amount aligned right, with hairlines
+  between them. With `show_service_details` hours and rate have their own
+  columns; the effort type and fixed costs are a secondary line. Digits
+  line up (tabular figures).
+- Sections start with a black line, their subtotals are bold.
+- Optional services visibly different (grey italic numbers in the same
+  columns, "(optional)"), and their total separately.
 - Totals block: subtotal, discount, down payments, VAT, total. Kept
   together on one page.
 - Terms and the signature block (agreement) on the last page, kept together.
@@ -336,16 +339,22 @@ structure the documents. Hours, not days.
 
 ### Feinheit
 
-From the stationery (letter and concept templates in Word):
+From the stationery (letter and concept templates in Word), brought up to
+date with feinheit.ch:
 
-- DM Sans (Google Fonts, OFL), 10 pt body text, text colour #1e1e1e.
+- Inter (OFL), 10 pt body text, text colour #1e1e1e. The corporate font is
+  Graphik (as on feinheit.ch), Inter comes close and may be distributed
+  with the code; the Word templates still have DM Sans, used earlier. Bold
+  is Inter SemiBold, like the website's Graphik Semibold.
   The stationery loads it; `FONTS` (also used by the internal reportlab
   PDFs) switches to it with step 2, so the live documents don't change
   before.
 - First page: the wordmark top left (11.5 mm from the left, 11 mm from the
   top, 36 mm wide), the address block in the footer, right aligned:
   company, both offices, website and email.
-- Later pages: a blue triangle (#009fe4) at the right edge, no address.
+- Later pages: neither wordmark nor address. The Word templates' blue
+  triangle at the right edge is outdated.
+- No colour: blue titles have been tried and didn't add anything.
 - Text 25 mm from the left. The address follows the text, which still
   fits the window of C5/C6 envelopes; check with a printed page.
 - No contact person's phone number in the footer (people who need it have
@@ -374,7 +383,7 @@ separately.
    `pdf.py`. Keep `PDFDocument` for the internal reports (or move those
    too, later).
 3. Maybe: a preview of the whole document on the offer page while editing,
-   PDF/A, storing sent documents (section 2), the logo as SVG.
+   PDF/A, storing sent documents (section 2), the other logos as SVG.
 
 ## 7. Open questions
 
