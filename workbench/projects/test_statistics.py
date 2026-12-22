@@ -586,6 +586,20 @@ class StatisticsTest(TestCase):
             service=s_order, hours=10, rendered_on=dt.date(2019, 4, 1)
         )
 
+    def test_green_hours_percentage_rounded(self):
+        """Percentages are rounded like in the other reports"""
+        service = factories.ServiceFactory.create(effort_hours=2)
+        factories.LoggedHoursFactory.create(service=service, hours=3)
+        self.client.force_login(factories.UserFactory.create())
+        self.assertNotContains(self.client.get("/report/green-hours/"), "66%")
+
+    def test_planning_vs_logbook_nothing_planned(self):
+        """Without planned hours there's no ratio"""
+        hours = factories.LoggedHoursFactory.create(hours=3)
+        self.client.force_login(hours.rendered_by)
+        response = self.client.get("/report/planning-vs-logbook/")
+        self.assertContains(response, "<strong>–%</strong>")
+
     def test_green_hours(self):
         """Green hours report incl. filtering and overall stats"""
         self.create_projects()
@@ -947,6 +961,22 @@ class StatisticsTest(TestCase):
             [round(row["expected"], 2) for row in stats["overall"]],
             [Decimal("83.33"), Decimal("13.33"), Decimal("3.33")],
         )
+
+        # The totals link to the same hours, the logbook can't filter teams
+        self.assertNotIn("rendered_by", stats["logbook_url"])
+        period = (in_days(-1), in_days(1))
+        stats = hours_per_type(period, users=[user])
+        for url in [stats["logbook_url"], stats["overall"][0]["url"]]:
+            self.assertIn(f"rendered_by={user.pk}", url)
+        stats = hours_per_type(period, users=[user, other])
+        self.assertIsNone(stats["logbook_url"])
+        self.assertIsNone(stats["overall"][0]["url"])
+        team = factories.TeamFactory.create()
+        team.members.add(user, other)
+        self.client.force_login(user)
+        response = self.client.get(f"/report/hours-per-type/?team={team.pk}")
+        self.assertContains(response, "6.0h")
+        self.assertNotContains(response, "None")
 
     def test_hours_per_type_distribution(self):
         """The internal types' share of the team's FTE per specialist field,

@@ -264,7 +264,7 @@
                 {% percentage month.internal month.total %}
               </th>
               <td class="text-end">
-                {{ month.percentage|stringformat:'d' }}%
+                {{ month.percentage|stringformat:'.0f' }}%
               </td>
             </tr>
           {% endfor %}

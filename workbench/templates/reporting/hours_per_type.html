@@ -60,9 +60,17 @@
       <tfoot>
         <tr>
           <th>{% translate 'Total' %}</th>
-          <th class="text-end"><a href="{{ stats.logbook_url }}">{{ stats.total.total|hours }}</a></th>
+          <th class="text-end">
+            {% if stats.logbook_url %}<a
+                href="{{ stats.logbook_url }}"
+              >{{ stats.total.total|hours }}</a>{% else %}{{ stats.total.total|hours }}{% endif %}
+          </th>
           {% for row in stats.overall %}
-            <th class="text-end"><a href="{{ row.url }}">{{ row.hours|hours }}</a></th>
+            <th class="text-end">
+              {% if row.url %}<a
+                  href="{{ row.url }}"
+                >{{ row.hours|hours }}</a>{% else %}{{ row.hours|hours }}{% endif %}
+            </th>
             <th class="text-end">{{ row.expected|stringformat:".1f" }}%</th>
             <th class="text-end">{{ row.reached|stringformat:".1f" }}%</th>
           {% endfor %}
