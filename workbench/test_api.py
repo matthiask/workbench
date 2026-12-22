@@ -3,6 +3,7 @@ import json
 from unittest.mock import ANY, patch
 from urllib.parse import urlencode
 
+from django.db import connection, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
@@ -78,6 +79,20 @@ class APITest(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 422)
+        # Errors of ours aren't blamed on the request
+        self.client.raise_request_exception = False
+
+        def divide_by_zero(*args):
+            with connection.cursor() as cursor:
+                cursor.execute("select 1/0")
+
+        with (
+            patch("workbench.projects.models.ProjectQuerySet.search", divide_by_zero),
+            transaction.atomic(),
+        ):
+            response = self.client.get("/api/projects/?q=x")
+            transaction.set_rollback(True)
+        self.assertEqual(response.status_code, 500)
         # The web interface leaves NUL characters out
         self.assertEqual(self.client.get("/search/?q=a%00b").status_code, 200)
 

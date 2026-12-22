@@ -188,8 +188,15 @@ def validation_error(request, exc):
 @api.exception_handler(UnicodeEncodeError)
 def invalid_value(request, exc):
     """Values the database can't store or compare: NUL characters, lone
-    surrogates, numbers out of range"""
-    # Logged, our own SQL could be wrong too
+    surrogates, numbers out of range; everything else is an error of ours
+    (e.g. a division by zero)"""
+    if isinstance(exc, DataError) and getattr(exc.__cause__, "sqlstate", None) not in {
+        None,  # NUL characters are refused before they're sent
+        "22003",  # Numeric value out of range
+        "22021",  # Character not in repertoire
+        "22P05",  # Untranslatable character
+    }:
+        raise exc
     logger.warning("Invalid value in %s", request.path, exc_info=exc)
     if connection.in_atomic_block:
         transaction.set_rollback(True)
