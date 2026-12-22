@@ -551,15 +551,17 @@ class HistoryTest(TestCase):
         only visible with PRODUCTIVITY"""
         user = factories.UserFactory.create()
         self.client.force_login(user)
-        field = SpecialistField.objects.create(name="Design", expected_hourly_rate=171)
+        field = SpecialistField.objects.create(
+            name="Design", expected_hourly_rate="171.35"
+        )
         internal = InternalTypeUser.objects.create(
             user=user,
             internal_type=InternalType.objects.create(name="Admin", percentage=20),
-            _percentage=37,
+            _percentage="37.65",
         )
         for url, what in [
-            (f"/history/accounts_specialistfield/id/{field.pk}/", "171"),
-            (f"/history/projects_internaltypeuser/id/{internal.pk}/", "37"),
+            (f"/history/accounts_specialistfield/id/{field.pk}/", "171.35"),
+            (f"/history/projects_internaltypeuser/id/{internal.pk}/", "37.65"),
         ]:
             self.assert_only_visible_with(url, what, FEATURES.PRODUCTIVITY)
 
