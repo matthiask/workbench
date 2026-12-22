@@ -609,21 +609,6 @@ Random runs of nine seeds (120 to 170 steps, one and a half to two and a
 half years across the VAT change) kept all totals, open items, accruals,
 reminders and mails consistent.
 
-Open from round 53, waiting for a decision:
-
-- "Old projects" only looks at hours (decided in round 41), the help and
-  the closing count costs as activity too.
-- Dialogs for hours, costs and services opened in their own tab redirect
-  to lists (`get_redirect_url()`), against `specs/htmx-dialogs.md`.
-- "Down payments not applied" lists those of recurring invoices with their
-  own project, which are never applied by design.
-- The history shows expected hourly rates and internal percentages
-  without PRODUCTIVITY.
-- Reactivating a recurring invoice for a single period which started long
-  ago doesn't warn, the invoice sent is overdue at once.
-- A payment moved away from a frozen paid invoice leaves it paid, the
-  warning asks to change the status, which isn't possible.
-
 Open (low): mails of recurring invoices with a total of 0 ask for payment;
 running balances from -1000h overlap in the annual working time PDF;
 "Theme" and "Close" labels aren't translated; black lines at page breaks
@@ -641,6 +626,22 @@ Decided since: a missed Monday loses that week's digest of late due dates
 may fail (it says so before).
 
 ## Decided
+
+### Round 53 (2026-12-22)
+
+- "Old projects" counts costs as activity too, like the closing (instead
+  of hours only, round 41).
+- Dialogs for hours, costs, services and absences are shown in their own
+  tab like all others, the redirects to lists are gone.
+- "Down payments not applied" leaves out those of recurring invoices with
+  their own project.
+- The history shows expected hourly rates and the internal percentages of
+  people only with PRODUCTIVITY.
+- Reactivating a recurring invoice also warns for a single period whose
+  invoice would be overdue when it's sent automatically
+  (`recurring-invoice-overdue`).
+- Paid invoices in frozen months can be set back to sent when no payment is
+  assigned to them anymore; amounts, dates and tax stay locked.
 
 ### Round 52 (2026-12-22)
 
@@ -817,8 +818,6 @@ may fail (it says so before).
 - Turning off `applies_to_organizations` drops the memberships of
   organizations without people: left alone, such organizations are
   archived when unused anyway.
-- Paid invoices in frozen months can only be corrected with a credit: it
-  has never been needed, not documented.
 - The accepted deals report credits the current owners: changing data
   changes past months, attribution isn't what matters most (left alone).
 - The API's `service`/`offer` keys are titles or codes in the output but
@@ -848,7 +847,7 @@ may fail (it says so before).
 - Linking a deal to a project whose accepted offers or invoiced
   maintenance count on their own warns (`counted-on-own`), not for
   declined deals nor while another open deal makes the offers wait.
-- The clean-up's "Old projects" (60 days without hours) stay on the page,
+- The clean-up's "Old projects" (60 days without activity) stay on the page,
   out of the Monday mail; the closing task mails those it closes.
 
 ### Round 40 (2026-12-13)
