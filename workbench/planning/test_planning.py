@@ -1663,6 +1663,31 @@ class CapacityTest(TestCase):
         planning.add_absences(Absence.objects.all())
         self.assertEqual(len(planning._absences[user][0]), 1)
 
+    def test_capacity_absences_across_the_range(self):
+        """Absences starting before or ending after the weeks shown count
+        with their share, those outside of them don't"""
+        user = factories.UserFactory.create(planning_hours_per_day=8)
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2020, 1, 1), percentage=100
+        )
+        week = monday()
+        for start, end, days in [
+            # Friday before to Monday
+            (-3, 0, 2),
+            # Friday to Monday after
+            (4, 7, 2),
+            (-14, -10, 5),
+            (14, 18, 5),
+        ]:
+            factories.AbsenceFactory.create(
+                user=user,
+                starts_on=week + dt.timedelta(days=start),
+                ends_on=week + dt.timedelta(days=end),
+                days=days,
+            )
+        planning = reporting.Planning(weeks=[week], users=[user])
+        self.assertEqual(planning.capacity()["total"], [24])
+
     def test_capacity_after_employment(self):
         """Work planned after the employment ends reduces the capacity below
         zero"""

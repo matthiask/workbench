@@ -630,6 +630,10 @@ left outer join lateral(
         where awt_absence.user_id = users.user_id
           -- Corrections of the working time aren't absences
           and reason <> 'correction'
+          -- Only those touching the weeks shown, all their days are needed
+          -- for the shares: this runs for each user and week
+          and starts_on <= %s::date + 6
+          and coalesce(ends_on, starts_on) >= %s::date
     ), absence_weeks as (
         select
             id,
@@ -659,7 +663,14 @@ left outer join lateral(
 on week=abs_week and user_id=abs_user_id
 
             """,
-            [min(self.weeks), max(self.weeks), user_ids, user_ids],
+            [
+                min(self.weeks),
+                max(self.weeks),
+                user_ids,
+                user_ids,
+                max(self.weeks),
+                min(self.weeks),
+            ],
         ):
             by_user[user][week.date()] = capacity
             total[week.date()] += capacity
