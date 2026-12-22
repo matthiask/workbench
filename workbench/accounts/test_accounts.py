@@ -434,7 +434,7 @@ class HoursSinceLatestTest(TestCase):
         past = timezone.now() - dt.timedelta(hours=3)
         self.assertGreater(self._make_user(past), Decimal("0.0"))
 
-    @travel("2026-12-08 10:00 +0100")
+    @travel("2026-12-08 10:00 +0100", tick=False)
     def test_entries_of_later_days_dont_count(self):
         """Breaks and timestamps logged for later days (e.g. tomorrow's
         lunch) don't make the time since the latest entry zero, those later
