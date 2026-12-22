@@ -3,6 +3,7 @@ import datetime as dt
 import io
 from collections import defaultdict
 from decimal import Decimal
+from itertools import chain
 
 from authlib.email import render_to_mail
 from django import forms
@@ -16,7 +17,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join, mark_safe
 from django.utils.text import capfirst
 from django.utils.translation import gettext, gettext_lazy as _, override, pgettext_lazy
-from django_fast_export.csv import StreamingCSVResponse, all_values, all_verbose_names
+from django_fast_export.csv import StreamingCSVResponse
 
 from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
@@ -179,10 +180,20 @@ class InvoiceSearchForm(Form):
             return response
 
         if request.GET.get("export") == "xlsx":
+            # Without the search index
+            fields = [f for f in queryset.model._meta.fields if f.name != "_fts"]
+
+            def value(invoice, field):
+                if field.choices:
+                    return invoice._get_FIELD_display(field)
+                value = getattr(invoice, field.name)
+                if isinstance(value, dt.datetime):
+                    return timezone.localtime(value).strftime("%Y-%m-%d %H:%M:%S")
+                return value
 
             def generate():
                 yield [
-                    *all_verbose_names(queryset.model),
+                    *(capfirst(str(field.verbose_name)) for field in fields),
                     capfirst(gettext("project")),
                     capfirst(gettext("owner")),
                     capfirst(gettext("type")),
@@ -190,7 +201,7 @@ class InvoiceSearchForm(Form):
                 ]
                 yield from (
                     [
-                        *all_values(invoice),
+                        *(value(invoice, field) for field in fields),
                         invoice.project.title if invoice.project else None,
                         invoice.project.owned_by if invoice.project else None,
                         invoice.project.get_type_display() if invoice.project else None,
@@ -199,7 +210,10 @@ class InvoiceSearchForm(Form):
                     for invoice in queryset
                 )
 
-            return StreamingCSVResponse(generate(), filename="invoices.csv")
+            response = StreamingCSVResponse(generate(), filename="invoices.csv")
+            # Excel recognizes UTF-8 by the byte order mark
+            response.streaming_content = chain(["\ufeff"], response.streaming_content)
+            return response
         return None
 
 

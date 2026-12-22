@@ -1850,7 +1850,16 @@ class InvoicesTest(TestCase):
         code(f"owned_by={user.id}")
         code("owned_by=-1")  # mine
         code("owned_by=0")  # only inactive
-        code("export=xlsx")
+
+        factories.InvoiceFactory.create(title="Übersicht", status=Invoice.SENT)
+        response = self.client.get("/invoices/?export=xlsx")
+        content = response.getvalue().decode()
+        self.assertTrue(content.startswith("\ufeff"))
+        self.assertIn("Übersicht", content)
+        # Labels instead of stored values, local times, no search index
+        self.assertIn('"Fixed amount"', content)
+        self.assertNotIn("+00:00", content)
+        self.assertNotIn("fts", content.splitlines()[0])
 
     @override_settings(BATCH_MAX_ITEMS=5)
     def test_too_many_invoices(self):
