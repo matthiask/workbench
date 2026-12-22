@@ -903,6 +903,11 @@ def planning_import(  # noqa: C901
     if errors:
         raise ValidationError(errors)
 
+    # Listed work whose milestone isn't mentioned stays without it
+    for pw in planned_work:
+        if pw.milestone_id in deleted_ids:
+            pw.milestone = None
+
     # Future milestones left without work are deleted too; the import's own
     # changes count: work it moves away, work it moves onto them
     filled = {pw.milestone_id for pw in planned_work}

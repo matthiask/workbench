@@ -403,6 +403,30 @@ class PlanningAPITest(TestCase):
         )
         self.assertTrue(project.milestones.exists())
 
+    def test_import_changes_work_of_deleted_milestone(self):
+        """Work changed without mentioning its milestone, which the import
+        deletes, stays without milestone, the dry run says so"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        pw.milestone = factories.MilestoneFactory.create(
+            project=pw.project, date=in_days(60)
+        )
+        pw.save()
+        self.client.force_login(pw.project.owned_by)
+        for params in ["?dry_run=true", ""]:
+            response = self.client.post(
+                f"/api/projects/{pw.project_id}/planning/import/{params}",
+                {
+                    "planned_work": [{"id": pw.pk, "title": "Changed"}],
+                    "delete_milestones": [pw.milestone_id],
+                },
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            [work] = response.json()["planned_work"]
+            self.assertIsNone(work["milestone_id"])
+        pw.refresh_from_db()
+        self.assertEqual((pw.title, pw.milestone), ("Changed", None))
+
     def test_import_updates_and_deletes_same_work(self):
         """Planned work can't be updated and deleted in the same import, the
         deletion would win silently"""
