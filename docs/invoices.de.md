@@ -160,7 +160,8 @@ Nur Owner (z.B. beim Übergeben von Rechnungen, wenn jemand
 geht), den Status, «Geschlossen am», die Zahlungsnotiz oder die
 Fremdkosten zu ändern, warnt nicht.
 Rechnungen am oder vor dem Einfrierdatum sind eingefroren:
-Nur noch ihr Status und wenige Felder lassen sich ändern.
+Nur noch ihr Status und wenige Felder lassen sich ändern. Bezahlte lassen
+sich wieder auf versandt setzen, wenn ihnen keine Zahlung mehr zugewiesen ist.
 
 ## Stapelrechnungen
 

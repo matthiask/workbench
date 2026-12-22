@@ -263,8 +263,8 @@ class FreezingTest(TestCase):
         self.assertEqual(invoice.invoiced_on, in_days(-10))
 
     def test_freezed_paid_or_archived_invoice_update(self):
-        """Paid frozen invoices keep their status, closing date and payment
-        notice (the API refuses changing them), only the subset of fields
+        """Paid frozen invoices with a payment keep their status, closing date
+        and payment notice (the API refuses changing them), only the subset of fields
         changes; archived invoices are frozen whatever their date"""
         FreezeDate.objects.create(up_to=dt.date(2024, 12, 31))
         paid = factories.InvoiceFactory.create(
@@ -273,8 +273,10 @@ class FreezingTest(TestCase):
             status=Invoice.PAID,
             closed_on=dt.date(2024, 12, 20),
             payment_notice="Paid",
+            subtotal=100,
             postal_address="A\nB\nC",
         )
+        payment = factories.CreditEntryFactory.create(invoice=paid)
         self.client.force_login(paid.owned_by)
         response = self.client.post(
             paid.urls["update"],
@@ -298,7 +300,7 @@ class FreezingTest(TestCase):
                 paid.payment_notice,
                 paid.subtotal,
             ),
-            ("New title", Invoice.PAID, dt.date(2024, 12, 20), "Paid", 0),
+            ("New title", Invoice.PAID, dt.date(2024, 12, 20), "Paid", 100),
         )
         response = self.client.patch(
             f"/api/invoices/{paid.pk}/",
@@ -308,6 +310,36 @@ class FreezingTest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         paid.refresh_from_db()
         self.assertEqual(paid.status, Invoice.PAID)
+
+        # The payment was for another invoice: it's open again, amounts and
+        # dates stay
+        payment.invoice = None
+        payment.save()
+        url = f"/api/invoices/{paid.pk}/"
+        response = self.client.patch(
+            url, {"status": "sent"}, content_type="application/json"
+        )
+        warnings = ["status-unexpected", "status-change-but-already-closed"]
+        self.assertEqual(
+            [e["code"] for e in response.json()["detail"] if "code" in e], warnings
+        )
+        response = self.client.patch(
+            url, {"status": "canceled"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422)
+        for data in [{"subtotal": "10"}, {"invoiced_on": "2024-12-16"}]:
+            response = self.client.patch(url, data, content_type="application/json")
+            self.assertEqual(response.status_code, 422, response.content)
+        response = self.client.patch(
+            f"{url}?" + "&".join(f"ignore_warnings={code}" for code in warnings),
+            {"status": "sent"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        paid.refresh_from_db()
+        self.assertEqual((paid.status, paid.closed_on), (Invoice.SENT, None))
+        self.assertEqual(paid.invoiced_on, dt.date(2024, 12, 15))
+        self.assertIn(paid, Invoice.objects.overdue())
 
         archived = factories.InvoiceFactory.create(
             invoiced_on=in_days(-5),

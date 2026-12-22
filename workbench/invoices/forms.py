@@ -915,7 +915,7 @@ class InvoiceForm(PostalAddressSelectionForm):
             "tax_rate": forms.RadioSelect,
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs):  # noqa: C901
         instance = kwargs["instance"]
         if instance.type == instance.CREDIT:
             kwargs.setdefault("initial", {})["subtotal"] = -instance.subtotal
@@ -1058,6 +1058,16 @@ class InvoiceForm(PostalAddressSelectionForm):
                     if row[0] in {Invoice.SENT, Invoice.PAID, Invoice.CANCELED}
                 ]
                 self.fields["closed_on"].disabled = False
+            elif (
+                self.instance.status == Invoice.PAID
+                and not CreditEntry.objects.filter(invoice=self.instance).exists()
+            ):
+                # E.g. the payment had been assigned to the wrong invoice
+                self.fields["status"].choices = [
+                    row
+                    for row in Invoice.STATUS_CHOICES
+                    if row[0] in {Invoice.SENT, Invoice.PAID}
+                ]
             else:
                 self.fields.pop("status", None)
                 self.fields.pop("closed_on", None)

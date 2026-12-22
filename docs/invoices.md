@@ -140,7 +140,8 @@ been paid already or has reached the bookkeeping. Changing only the
 owner (e.g. handing invoices over when someone leaves), the
 status, "closed on", the payment notice or the third party costs
 doesn't warn. Invoices on or before the freeze date are frozen: only
-their status and a few fields can be changed.
+their status and a few fields can be changed. Paid ones can be set back to
+sent once no payment is assigned to them anymore.
 
 ## Recurring invoices
 
