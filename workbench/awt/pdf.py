@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from pdfdocument.document import PageBreak
 
 from workbench.tools.formats import days, hours, local_date_format
-from workbench.tools.pdf import PDFDocument, mm
+from workbench.tools.pdf import MarkupParagraph, PDFDocument, mm, sanitize
 from workbench.tools.xlsx import WorkbenchXLSXDocument
 
 
@@ -286,16 +286,21 @@ def user_stats_pdf(data):
                 [
                     absence.pretty_period,
                     days(absence.days),
-                    " ".join(
-                        filter(
-                            None,
-                            [
-                                absence.description,
-                                f"({_('Unconfirmed')})"
-                                if absence.needs_confirmation
-                                else "",
-                            ],
-                        )
+                    MarkupParagraph(
+                        sanitize(
+                            " ".join(
+                                filter(
+                                    None,
+                                    [
+                                        absence.description,
+                                        f"({_('Unconfirmed')})"
+                                        if absence.needs_confirmation
+                                        else "",
+                                    ],
+                                )
+                            )
+                        ),
+                        pdf.style.normal,
                     ),
                 ]
                 for absence in data["absences"][key]
@@ -305,6 +310,7 @@ def user_stats_pdf(data):
                     [[reason, "", ""], *table],
                     pdf.table_columns((35 * mm, 15 * mm, None)),
                     (*awt_table_style, ("ALIGN", (0, 0), (-1, -1), "LEFT")),
+                    split_in_row=True,
                 )
                 pdf.spacer()
 

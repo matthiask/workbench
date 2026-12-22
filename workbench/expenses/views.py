@@ -98,6 +98,7 @@ class ExpenseReportPDFView(generic.DetailView):
                     ],
                     (10 * mm, pdf.bounds.E - pdf.bounds.W - 10 * mm - 16 * mm, 16 * mm),
                     pdf.style.tableHead,
+                    split_in_row=True,
                 )
 
                 pdf.spacer(0.7 * mm)

@@ -63,6 +63,23 @@ class ExpensesTest(TestCase):
         cost.refresh_from_db()
         self.assertEqual(cost.third_party_costs, 10)
 
+    def test_expense_report_pdf_with_long_description(self):
+        """Rows which don't fit on a page are split"""
+        cost = factories.LoggedCostFactory.create(
+            third_party_costs=10,
+            are_expenses=True,
+            description="\n".join(["Taxi"] * 150),
+        )
+        report = ExpenseReport.objects.create(
+            created_by=cost.rendered_by,
+            owned_by=cost.rendered_by,
+            closed_on=dt.date.today(),
+        )
+        cost.expense_report = report
+        cost.save()
+        self.client.force_login(cost.rendered_by)
+        self.assertEqual(self.client.get(report.urls["pdf"]).status_code, 200)
+
     def test_expense_report_pdf_without_third_party_costs(self):
         """Expenses saved without third party costs (before they were
         required in all cases) don't break the PDF"""

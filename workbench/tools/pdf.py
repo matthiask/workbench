@@ -80,6 +80,12 @@ class PDFDocument(_PDFDocument):
         kwargs.setdefault("font_size", 8.5)
         super().__init__(*args, **kwargs)
 
+    def table(self, data, columns, style=None, *, split_in_row=False):
+        """``split_in_row`` for rows with long texts: those which don't fit on
+        a page raise an error otherwise"""
+        super().table(data, columns, style)
+        self.story[-1].splitInRow = split_in_row
+
     def generate_style(self, *args, **kwargs):
         self.style = Empty()
         self.style.fontName = self.font_name

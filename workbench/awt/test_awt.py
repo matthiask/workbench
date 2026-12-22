@@ -173,6 +173,16 @@ class AWTTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["content-type"], "application/pdf")
 
+        # Rows which don't fit on a page are split, texts aren't markup
+        user.absences.create(
+            starts_on=dt.date(2018, 10, 2),
+            days=0,
+            reason="vacation",
+            description="\n".join(["Holidays <b> & more"] * 200),
+        )
+        response = self.client.get("/report/annual-working-time/?export=pdf&year=2018")
+        self.assertEqual(response.status_code, 200)
+
         user.employments.all().delete()
         response = self.client.get("/report/annual-working-time/?export=pdf&year=2018")
         self.assertEqual(response.status_code, 200)
