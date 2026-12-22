@@ -474,7 +474,8 @@ def changes(*, since, until=None):
                 | {project_for_action(a).owned_by for a in actions}
             )
             for user in affected:
-                if user.id:
+                # None if they have been deleted since
+                if user and user.id:
                     changes[user][project]["objects"].append(obj)
 
         else:  # pragma: no cover

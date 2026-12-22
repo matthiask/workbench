@@ -270,6 +270,22 @@ class ChangesTest(TestCase):
         self.assertEqual(len(mail.outbox), count - 1)
 
     @travel("2021-10-18")
+    def test_deleted_user(self):
+        """Work moved away from a user who has been deleted since doesn't
+        stop everyone's mails"""
+        self.set_current_user()
+        deleted = factories.UserFactory.create()
+        work = factories.PlannedWorkFactory.create(
+            user=deleted, created_by=factories.UserFactory.create(), weeks=[in_days(7)]
+        )
+        work.user = factories.UserFactory.create()
+        work.save()
+        deleted.delete()
+        self.into_last_week()
+        updates.changes_mails()
+        self.assertIn([work.user.email], [m.to for m in mail.outbox])
+
+    @travel("2021-10-18")
     def test_own_changes(self):
         """Nobody gets a mail listing only their own changes, but others'
         changes come with their own ones; replies go to the others who made
