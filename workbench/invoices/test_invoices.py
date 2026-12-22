@@ -3797,7 +3797,7 @@ class InvoicesTest(TestCase):
             "reminders-postponed": create(
                 **sent | old, postpone_reminders_until=in_days(10)
             ),
-            "late-due-date": create(**sent | {"due_on": in_days(31)}),
+            "late-due-date": create(**sent | {"due_on": in_days(32)}),
             "sent-dated-in-future": create(
                 **sent | {"invoiced_on": in_days(5), "due_on": in_days(35)}
             ),
@@ -4607,7 +4607,8 @@ class InvoicesTest(TestCase):
         self.assertRedirects(response, invoice.urls["detail"])
 
     def test_due_long_after_invoice_date(self):
-        """Terms of payment longer than 30 days have to be confirmed"""
+        """Terms of payment longer than a month (e.g. from November 30 to
+        December 31) have to be confirmed"""
         invoice = factories.InvoiceFactory.create(postal_address="Test\nStreet\nCity")
         self.client.force_login(invoice.owned_by)
         today = dt.date.today()
@@ -4623,9 +4624,9 @@ class InvoicesTest(TestCase):
                 ),
             )
 
-        self.assertRedirects(post(30), invoice.urls["detail"])
+        self.assertRedirects(post(31), invoice.urls["detail"])
         warning = "due-long-after-invoice-date"
-        self.assertContains(post(100), f'value="{warning}"')
+        self.assertContains(post(32), f'value="{warning}"')
         response = post(100, **{WarningsForm.ignore_warnings_id: warning})
         self.assertRedirects(response, invoice.urls["detail"])
 
@@ -4642,7 +4643,7 @@ class InvoicesTest(TestCase):
             {
                 "modal-email": "test@example.com",
                 "modal-invoiced_on": dt.date.today().isoformat(),
-                "modal-due_on": in_days(31).isoformat(),
+                "modal-due_on": in_days(32).isoformat(),
                 "modal-subject": "Invoice",
                 "modal-body": "Invoice",
             },

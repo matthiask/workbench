@@ -111,5 +111,5 @@ projected invoices not invoiced yet (also overdue ones), or accepted offers not 
 closed automatically; the mail lists them with the reason. "To be closed"
 in the project list shows both, the mail links to it. The people with productivity get a list
 of what has been closed, of the invoices whose dates were set last week
-with more than 30 days between invoice date and due date, and, every
+with more than 31 days between invoice date and due date, and, every
 week, of those in preparation for more than 30 days.

@@ -86,7 +86,7 @@ class InvoiceSearchForm(Form):
                 [
                     ("overdue", _("Overdue (more than two weeks)")),
                     ("reminders-postponed", _("Reminders postponed")),
-                    ("late-due-date", _("Due more than 30 days after invoice date")),
+                    ("late-due-date", _("Due more than 31 days after invoice date")),
                     ("sent-dated-in-future", _("Sent with invoice date in the future")),
                     ("old-drafts", _("In preparation for more than 30 days")),
                     (

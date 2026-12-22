@@ -121,7 +121,7 @@ QR-Einzahlungsschein.
 | Status | |
 | --- | --- |
 | In Vorbereitung | Wird geschrieben, lässt sich löschen. |
-| Versendet | Braucht Rechnungsdatum und Fälligkeitsdatum. Mehr als 30 Tage dazwischen musst Du bestätigen. |
+| Versendet | Braucht Rechnungsdatum und Fälligkeitsdatum. Mehr als 31 Tage dazwischen musst Du bestätigen. |
 | Bezahlt | Braucht eine Zahlungsnotiz. |
 | Storniert | Braucht eine Zahlungsnotiz mit dem Grund. |
 
@@ -219,7 +219,7 @@ Mit Zugriff auf die Buchhaltung:
 
 Die definierten Suchen der Liste finden Rechnungen, die einen Blick wert
 sind: seit mehr als zwei Wochen überfällige, solche mit aufgeschobenen
-Erinnerungen, mehr als 30 Tage nach dem Rechnungsdatum fällige, versendete
+Erinnerungen, mehr als 31 Tage nach dem Rechnungsdatum fällige, versendete
 mit einem Rechnungsdatum in der Zukunft, seit mehr als 30 Tagen in
 Vorbereitung stehende und Anzahlungen offener Projekte, die noch keine
 Rechnung abzieht.

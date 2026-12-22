@@ -684,7 +684,7 @@ class ClosingMailsTest(TestCase):
 
     @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})
     def test_digest_lists_late_due_dates_once(self):
-        """Invoices due more than 30 days after their date are in the digest
+        """Invoices due more than 31 days after their date are in the digest
         of the week after their dates were set, also without closed projects"""
 
         def logged(*days):
@@ -706,7 +706,7 @@ class ClosingMailsTest(TestCase):
         manager = factories.UserFactory.create(_features=[FEATURES.PRODUCTIVITY])
         create = factories.InvoiceFactory.create
         late = create(title="Late", invoiced_on=MONDAY, due_on=dt.date(2027, 1, 31))
-        usual = create(title="Usual", invoiced_on=MONDAY, due_on=dt.date(2026, 12, 2))
+        usual = create(title="Usual", invoiced_on=MONDAY, due_on=dt.date(2026, 12, 3))
         tuesday = MONDAY + dt.timedelta(days=1)
         logged(tuesday, tuesday)
 

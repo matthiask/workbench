@@ -107,7 +107,7 @@ payment and there's no QR bill.
 | Status | |
 | --- | --- |
 | In preparation | Being written, can be deleted. |
-| Sent | Needs the invoice date and the due date. More than 30 days between them have to be confirmed. |
+| Sent | Needs the invoice date and the due date. More than 31 days between them have to be confirmed. |
 | Paid | Needs a payment notice. |
 | Canceled | Needs a payment notice saying why. |
 
@@ -207,7 +207,7 @@ With access to bookkeeping:
   payments cover the total get no reminders.
 
 The list's defined searches find invoices to look at: overdue for more
-than two weeks, with postponed reminders, due more than 30 days after
+than two weeks, with postponed reminders, due more than 31 days after
 their invoice date, sent with an invoice date in the future, in
 preparation for more than 30 days, and down payments of open projects
 which no invoice deducts yet.

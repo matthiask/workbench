@@ -3125,8 +3125,8 @@ msgid "Reminders postponed"
 msgstr "Erinnerungen aufgeschoben"
 
 #: workbench/invoices/forms.py
-msgid "Due more than 30 days after invoice date"
-msgstr "Mehr als 30 Tage nach Rechnungsdatum fällig"
+msgid "Due more than 31 days after invoice date"
+msgstr "Mehr als 31 Tage nach Rechnungsdatum fällig"
 
 #: workbench/invoices/forms.py
 msgid "Sent with invoice date in the future"
