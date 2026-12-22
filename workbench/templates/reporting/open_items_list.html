@@ -82,7 +82,7 @@
           <tbody>
             {% for week, per_week in open_items_list.weeks %}
               <tr>
-                <td>{% blocktranslate with week=week|date:'W Y' %}CW{{ week }}{% endblocktranslate %}</td>
+                <td>{% blocktranslate with week=week|date:'W o' %}CW{{ week }}{% endblocktranslate %}</td>
                 <td class="text-end">{{ per_week.total_excl_tax|currency }}</td>
                 <td class="text-end">{{ per_week.total|currency }}</td>
               </tr>

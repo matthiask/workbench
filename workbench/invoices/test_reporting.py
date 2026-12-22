@@ -1,3 +1,5 @@
+import datetime as dt
+
 from django.test import TestCase
 
 from workbench import factories
@@ -6,6 +8,18 @@ from workbench.tools.validation import in_days
 
 
 class ReportingTest(TestCase):
+    def test_open_items_week_year(self):
+        """Calendar weeks have the ISO year: December 31, 2025 is in the first
+        week of 2026"""
+        invoice = factories.InvoiceFactory.create(
+            status=factories.Invoice.SENT,
+            subtotal=100,
+            invoiced_on=dt.date(2025, 12, 1),
+            due_on=dt.date(2025, 12, 31),
+        )
+        self.client.force_login(invoice.owned_by)
+        self.assertContains(self.client.get("/report/open-items-list/"), "CW1 2026")
+
     def test_open_items(self):
         """The open items list offers filtering by cutoff date and XLSX exports"""
         invoice = factories.InvoiceFactory.create(
