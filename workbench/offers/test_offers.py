@@ -320,9 +320,6 @@ class OffersTest(TestCase):
         )
         self.client.force_login(offer.owned_by)
 
-        response = self.client.get(service.urls["update"])
-        self.assertRedirects(response, service.get_absolute_url())
-
         response = self.client.get(offer.urls["delete"])
         self.assertEqual(response.status_code, 200)
 

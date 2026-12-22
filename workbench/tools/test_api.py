@@ -242,6 +242,8 @@ class PatchWithFormTest(TestCase):
             payment_notice="Paid",
             postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
         )
+        # Without payment it could be set back to sent
+        factories.CreditEntryFactory.create(invoice=invoice)
         request = _request(invoice.owned_by)
 
         def patch(data):
