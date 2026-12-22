@@ -127,7 +127,10 @@ def h(object):
 def group_hours_by_day(iterable):
     for day, instances_iter in groupby(iterable, lambda logged: logged.rendered_on):
         instances = list(instances_iter)
-        yield (day, sum((item.hours for item in instances), Z1), instances)
+        total = getattr(instances[0], "day_total", None)
+        if total is None:
+            total = sum((item.hours for item in instances), Z1)
+        yield (day, total, instances)
 
 
 def deal_group(deal):

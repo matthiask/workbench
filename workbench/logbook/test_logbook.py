@@ -1,6 +1,7 @@
 import datetime as dt
 import io
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
 from django.test import TestCase
@@ -137,6 +138,31 @@ class LogbookTest(TestCase):
         project.save()
         response = send()
         self.assertContains(response, "This project has been closed too long ago.")
+
+    def test_filter_deleted_offer(self):
+        """Links to a deleted offer or internal type list nothing, not
+        everything (without offer)"""
+        hours = factories.LoggedHoursFactory.create()
+        self.client.force_login(hours.rendered_by)
+        for params in ["offer=987654", "internal_type=987654"]:
+            response = self.client.get(f"/logbook/hours/?{params}")
+            self.assertEqual(list(response.context["object_list"]), [])
+        response = self.client.get("/logbook/costs/?offer=987654")
+        self.assertEqual(list(response.context["object_list"]), [])
+
+    def test_day_totals_across_pages(self):
+        """The total of a day contains its hours on other pages too"""
+        user = factories.UserFactory.create()
+        service = factories.ServiceFactory.create()
+        for _i in range(3):
+            factories.LoggedHoursFactory.create(
+                service=service, rendered_by=user, hours=2
+            )
+        self.client.force_login(user)
+        with mock.patch("workbench.generic.ListView.paginate_by", 2):
+            for page in [1, 2]:
+                response = self.client.get(f"/logbook/hours/?page={page}")
+                self.assertContains(response, "<span>6.0h</span>")
 
     def test_duplicate_for_someone_else(self):
         """Logging the same hours twice for someone else warns too"""

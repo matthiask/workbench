@@ -4,7 +4,7 @@ from collections import defaultdict
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import F, Q, Sum
+from django.db.models import F, Q, Sum, Window
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.html import format_html, mark_safe
@@ -200,11 +200,12 @@ class LoggedHoursSearchForm(Form):
             offer = Offer.objects.filter(pk=data.get("offer")).first()
             self.hidden_filters.append(
                 (
-                    f"{capfirst(Offer._meta.verbose_name)}: {offer}",
+                    f"{capfirst(Offer._meta.verbose_name)}: {offer or '–'}",
                     querystring(self.request.GET, offer=""),
                 ),
             )
-            queryset = queryset.filter(service__offer=offer)
+            # Not the object: None (deleted since) would mean without offer
+            queryset = queryset.filter(service__offer=data["offer"])
         queryset = filter_invoice(self, queryset)
         if data.get("not_archived"):
             self.hidden_filters.append((
@@ -224,16 +225,21 @@ class LoggedHoursSearchForm(Form):
                 querystring(self.request.GET, internal_type=""),
             ))
             queryset = queryset.exclude(service__project__type=Project.INTERNAL)
-        elif (pk := data.get("internal_type")) and (
-            internal_type := InternalType.objects.filter(pk=pk).first()
-        ):
+        elif pk := data.get("internal_type"):
+            internal_type = InternalType.objects.filter(pk=pk).first()
             self.hidden_filters.append((
-                f"{capfirst(internal_type._meta.verbose_name)}: {internal_type.name}",
+                "{}: {}".format(
+                    capfirst(InternalType._meta.verbose_name),
+                    internal_type.name if internal_type else "–",
+                ),
                 querystring(self.request.GET, internal_type=""),
             ))
-            queryset = queryset.filter(service__project__internal_type=internal_type)
+            queryset = queryset.filter(service__project__internal_type=pk)
 
-        return queryset.select_related("service__project__owned_by", "rendered_by")
+        # The totals of the days shown, also of those continued on another page
+        return queryset.select_related(
+            "service__project__owned_by", "rendered_by"
+        ).annotate(day_total=Window(Sum("hours"), partition_by="rendered_on"))
 
     def response(self, request, queryset):
         if (
@@ -365,11 +371,12 @@ class LoggedCostSearchForm(Form):
             offer = Offer.objects.filter(pk=data.get("offer")).first()
             self.hidden_filters.append(
                 (
-                    f"{capfirst(Offer._meta.verbose_name)}: {offer}",
+                    f"{capfirst(Offer._meta.verbose_name)}: {offer or '–'}",
                     querystring(self.request.GET, offer=""),
                 ),
             )
-            queryset = queryset.filter(service__offer=offer)
+            # Not the object: None (deleted since) would mean without offer
+            queryset = queryset.filter(service__offer=data["offer"])
         queryset = filter_invoice(self, queryset)
         if data.get("not_archived"):
             self.hidden_filters.append((
