@@ -851,14 +851,12 @@ def email_in_use_warning(email, *, person):
             for organization in Organization.objects.filter(email__iexact=email)
         ]
         + [
-            _(
-                "The accounts payable address of %(organization)s (ID %(id)s),"
-                " it belongs to the organization."
-            )
+            _("The accounts payable address of %(organization)s (ID %(id)s).")
             % {"organization": organization, "id": organization.pk}
+            # May be one of its people
             for organization in Organization.objects.filter(
                 accounts_payable_email__iexact=email
-            )
+            ).exclude(pk=person.organization_id if person else None)
         ]
     )
     return " ".join(str(message) for message in messages) or None

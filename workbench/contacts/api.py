@@ -410,8 +410,8 @@ class SharedEmailOut(Schema):
     email: str
     organization: OrganizationOut | None
     is_organization_email: bool = Field(
-        description="The central or accounts payable address of the organization,"
-        " it belongs to the organization and not on its people"
+        description="The central address of the organization, it belongs to the"
+        " organization and not on its people"
     )
     people: list[PersonSummary]
 
@@ -454,8 +454,7 @@ def _shared_out(organization, people, request):
 @paginate
 def shared_email_addresses(request):
     """Email addresses of several active people of the same organization (or
-    without one), or the central or accounts payable address of their
-    organization; usually generic addresses like info@ which belong to the
+    without one), or the central address of their organization; usually generic addresses like info@ which belong to the
     organization"""
     return [
         {"email": email, "is_organization_email": is_central}
@@ -463,11 +462,7 @@ def shared_email_addresses(request):
         for email, organization, is_central, people in _shared_details(
             EmailAddress.objects.all(),
             lambda detail: detail.email.strip().lower(),
-            # The accounts payable address is the organization's too
-            lambda organization: {
-                organization.email.strip().lower(),
-                organization.accounts_payable_email.strip().lower(),
-            },
+            lambda organization: {organization.email.strip().lower()},
         )
     ]
 

@@ -127,8 +127,7 @@ are reassigned by hand:
     wb people shared-emails
 
 Lists addresses which several active people of the same organization have,
-and central or accounts payable addresses of organizations which are still
-on people. Sort them:
+and central addresses of organizations which are still on people. Sort them:
 
 - Generic addresses (info@, kontakt@, contact@, office@, hello@, mail@,
   sekretariat@, empfang@) belong to the organization: set them as its
@@ -141,7 +140,9 @@ on people. Sort them:
 
 - Addresses for invoices (buchhaltung@, rechnungen@, kreditoren@,
   accounting@, invoices@) become the accounts payable address
-  (`--accounts-payable-email`), which payment reminders suggest first.
+  (`--accounts-payable-email`), which payment reminders suggest first. The
+  people keep them: remove such generic addresses by hand, but not the
+  address of the person who receives the invoices.
 - If the organization has a different central address already, ask.
 - A personal address on several people is usually a duplicate (step 1),
   or a couple or family; ask.

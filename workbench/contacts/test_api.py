@@ -328,7 +328,8 @@ class ContactsAPITest(TestCase):
         self.assertEqual(list(person.groups.all()), [])
 
     def test_shared_accounts_payable_email(self):
-        """The accounts payable address of an organization is central too"""
+        """The accounts payable address may be the one of a person, only
+        several people with it are listed"""
         organization = factories.OrganizationFactory.create(
             accounts_payable_email="Kreditoren@example.com"
         )
@@ -336,14 +337,28 @@ class ContactsAPITest(TestCase):
         person.emailaddresses.create(email="kreditoren@example.com")
         self.client.force_login(person.primary_contact)
 
-        response = self.client.get("/api/contacts/people/shared-email-addresses/")
+        url = "/api/contacts/people/shared-email-addresses/"
+        self.assertEqual(self.client.get(url).json()["items"], [])
+
+        other = factories.PersonFactory.create(organization=organization)
+        other.emailaddresses.create(email="kreditoren@example.com")
         self.assertEqual(
             [
                 (row["email"], row["is_organization_email"])
-                for row in response.json()["items"]
+                for row in self.client.get(url).json()["items"]
             ],
-            [("kreditoren@example.com", True)],
+            [("kreditoren@example.com", False)],
         )
+
+        # Adding it to one of the organization's people doesn't warn
+        person.emailaddresses.all().delete()
+        other.emailaddresses.all().delete()
+        response = self.client.post(
+            f"/api/contacts/people/{person.pk}/details/",
+            {"email_addresses": [{"email": "kreditoren@example.com"}]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_archive_outage_contact(self):
         """Archiving the last outage contact of an active site warns"""
