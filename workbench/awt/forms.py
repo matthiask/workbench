@@ -164,9 +164,12 @@ class AbsenceForm(ModelForm, WarningsForm):
             ]
 
     def _changed_days(self, data):
-        """The start days whose working time changes, before and after;
-        none when only the description changes"""
+        """The start days whose working time changes, before and after (also
+        of the absence replaced, which is deleted); none when only the
+        description changes"""
         days = [data["starts_on"]]
+        if self.replaces:
+            days.append(self.replaces.starts_on)
         if self.instance.pk:
             if all(
                 data.get(field) == getattr(self.instance, field)

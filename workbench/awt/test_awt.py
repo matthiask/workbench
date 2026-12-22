@@ -4,6 +4,7 @@ import zipfile
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
@@ -1209,6 +1210,36 @@ class AWTTest(TestCase):
 
         response = self.client.post(absence.urls["update"], data, headers=headers)
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
+    @travel("2026-05-13 12:00")
+    def test_replacing_absences_of_past_months(self):
+        """Replacing an absence deletes it, which warns like deleting it"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        for day, code in [
+            (dt.date(2026, 4, 20), "past-months-absences"),
+            (dt.date(2025, 12, 1), "past-years-absences"),
+        ]:
+            with self.subTest(day=day):
+                absence = factories.AbsenceFactory.create(
+                    user=user, starts_on=day, days=1, reason=Absence.SICKNESS
+                )
+                with override_settings(
+                    FEATURES=settings.FEATURES | {FEATURES.LATE_LOGGING: F.ALWAYS}
+                ):
+                    response = self.client.post(
+                        f"/absences/create/?replaces={absence.pk}",
+                        {
+                            "modal-user": user.pk,
+                            "modal-starts_on": "2026-05-13",
+                            "modal-days": "1.00",
+                            "modal-reason": Absence.OTHER,
+                            "modal-description": "Doctor",
+                        },
+                        headers=MODAL,
+                    )
+                self.assertContains(response, code)
+                self.assertTrue(Absence.objects.filter(pk=absence.pk).exists())
 
     @travel("2026-05-13 12:00")
     def test_changing_own_absences_of_past_months(self):
