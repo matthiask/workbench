@@ -10,6 +10,7 @@
     <dd>{% link_or_none object.user %}</dd>
     <dt>{% translate 'break'|capfirst %}</dt>
     <dd>
+      {{ object.day|local_date_format }},
       {{ object.starts_at|local_date_format:'H:i' }} –
       {{ object.ends_at|local_date_format:'H:i' }}
     </dd>

@@ -25,6 +25,23 @@ class BreaksTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_days_are_shown(self):
+        """The list has a heading per day, the detail dialog shows the day"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        for day in [16, 17]:
+            starts_at = timezone.make_aware(dt.datetime(2026, 11, day, 12))
+            pause = Break.objects.create(
+                user=user,
+                starts_at=starts_at,
+                ends_at=starts_at + dt.timedelta(minutes=30),
+            )
+        response = self.client.get("/logbook/breaks/")
+        self.assertContains(response, "16.11.2026")
+        self.assertContains(response, "17.11.2026")
+        response = self.client.get(pause.urls["detail"], headers={"HX-Modal": "true"})
+        self.assertContains(response, "17.11.2026")
+
     def test_list(self):
         """Filter form smoke test"""
         user = factories.UserFactory.create()

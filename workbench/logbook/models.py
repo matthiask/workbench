@@ -254,6 +254,10 @@ class Break(Model):
         return " ".join(filter(None, parts))
 
     @property
+    def day(self):
+        return timezone.localtime(self.starts_at).date()
+
+    @property
     def timedelta(self):
         # Aware datetimes of the same zone subtract on the wall clock,
         # which is off by an hour across the switch to or from summer time
