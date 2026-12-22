@@ -64,10 +64,15 @@ class ProjectedInvoiceForm(forms.ModelForm):
     def clean(self):
         """The rules of the projects' projected invoices"""
         data = super().clean()
-        if (project := data.get("project")) and project.closed_on:
+        if (
+            not self.instance.pk
+            and (project := data.get("project"))
+            and project.closed_on
+        ):
             self.add_error("project", _("This project is already closed."))
         if (
-            (invoiced_on := data.get("invoiced_on"))
+            "invoiced_on" in self.changed_data
+            and (invoiced_on := data.get("invoiced_on"))
             and (freeze := FreezeDate.objects.up_to())
             and invoiced_on <= freeze
         ):

@@ -1859,6 +1859,8 @@ class InvoicesTest(TestCase):
         # Labels instead of stored values, local times, no search index
         self.assertIn('"Fixed amount"', content)
         self.assertNotIn("+00:00", content)
+        # The tax rate is a number
+        self.assertIn('"7.70"', content)
         self.assertNotIn("fts", content.splitlines()[0])
 
     @override_settings(BATCH_MAX_ITEMS=5)

@@ -47,9 +47,24 @@ class ProjectedInvoicesTest(TestCase):
                     "gross_margin": 100,
                 },
             )
-        self.assertEqual(
-            set(response.context["adminform"].form.errors), {"project", "invoiced_on"}
-        )
+            self.assertEqual(
+                set(response.context["adminform"].form.errors),
+                {"project", "invoiced_on"},
+            )
+            # Existing ones stay editable
+            old = factories.ProjectedInvoiceFactory.create(
+                project=project, invoiced_on=in_days(-20), gross_margin=100
+            )
+            response = self.client.post(
+                f"/admin/invoices/projectedinvoice/{old.pk}/change/",
+                {
+                    "project": project.pk,
+                    "invoiced_on": in_days(-20).isoformat(),
+                    "gross_margin": 100,
+                    "description": "Corrected",
+                },
+            )
+            self.assertEqual(response.status_code, 302)
 
     @travel("2021-11-30")
     @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})

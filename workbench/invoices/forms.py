@@ -184,7 +184,8 @@ class InvoiceSearchForm(Form):
             fields = [f for f in queryset.model._meta.fields if f.name != "_fts"]
 
             def value(invoice, field):
-                if field.choices:
+                # Not the tax rate, it's a number
+                if field.name in {"status", "type"}:
                     return invoice._get_FIELD_display(field)
                 value = getattr(invoice, field.name)
                 if isinstance(value, dt.datetime):
