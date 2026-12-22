@@ -1155,7 +1155,9 @@ def _email_errors(data, *, ignore_warnings, person=None, organization=None):
         elif error := central_detail_error(organization, email=item.email):
             errors.append({"loc": loc, "msg": error})
         elif "email-in-use" not in ignore_warnings and (
-            warning := email_in_use_warning(item.email, person=person)
+            warning := email_in_use_warning(
+                item.email, person=person, organization=organization
+            )
         ):
             errors.append({"loc": loc, "msg": warning, "code": "email-in-use"})
     return errors

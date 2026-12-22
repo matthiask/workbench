@@ -824,7 +824,7 @@ def organization_update_warning(person, *, user):
     ) % ", ".join(related)
 
 
-def email_in_use_warning(email, *, person):
+def email_in_use_warning(email, *, person, organization=None):
     """Warning (``email-in-use``) when another person or an organization
     (as its central or accounts payable address) uses the email address
     already, or None
@@ -856,7 +856,11 @@ def email_in_use_warning(email, *, person):
             # May be one of its people
             for organization in Organization.objects.filter(
                 accounts_payable_email__iexact=email
-            ).exclude(pk=person.organization_id if person else None)
+            ).exclude(
+                pk=organization.pk
+                if organization
+                else person and person.organization_id
+            )
         ]
     )
     return " ".join(str(message) for message in messages) or None
@@ -1014,7 +1018,9 @@ class PersonForm(ModelForm):
                 and not form.cleaned_data.get("DELETE")
                 and (
                     warning := email_in_use_warning(
-                        form.cleaned_data["email"], person=self.instance
+                        form.cleaned_data["email"],
+                        person=self.instance,
+                        organization=organization,
                     )
                 )
             ]
