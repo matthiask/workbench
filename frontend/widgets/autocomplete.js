@@ -13,6 +13,9 @@ function initAutocomplete(el) {
   let active = null
   let timeout = null
   let request = 0
+  // What's shown for the ID in the hidden input
+  let label = el.value
+  const clear = document.querySelector(`[data-clear*="#${CSS.escape(el.id)}"]`)
 
   const close = () => {
     menu.classList.remove("show")
@@ -29,10 +32,25 @@ function initAutocomplete(el) {
 
   const choose = (index) => {
     const result = results[index]
-    el.value = result.label
+    el.value = label = result.label
     input.value = result.value
     input.dispatchEvent(new Event("change", { bubbles: true }))
     close()
+  }
+
+  // Text without choosing a result isn't stored: emptying the field removes
+  // the object, everything else shows the one which is stored again
+  const settle = () => {
+    clearTimeout(timeout)
+    request++
+    close()
+    if (el.value.trim()) {
+      el.value = label
+    } else if (input.value) {
+      el.value = label = ""
+      input.value = ""
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    }
   }
 
   const search = async () => {
@@ -74,9 +92,21 @@ function initAutocomplete(el) {
     clearTimeout(timeout)
     timeout = setTimeout(search, 200)
   })
-  el.addEventListener("focus", () => el.select())
-  el.addEventListener("blur", close)
+  el.addEventListener("focus", () => {
+    // Also changed from outside, e.g. by the clear button
+    label = input.value ? el.value : ""
+    el.select()
+  })
+  el.addEventListener("blur", settle)
+  input.addEventListener("change", () => {
+    if (clear) clear.disabled = !input.value
+  })
   el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && active === null) {
+      // Submits the form
+      settle()
+      return
+    }
     if (!menu.classList.contains("show")) return
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault()
