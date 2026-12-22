@@ -39,3 +39,8 @@ updates:
         applies-to: version-updates
         patterns:
           - "*"
+    ignore:
+      # Bootstrap 5.3 doesn't compile with Sass 2, and CI doesn't build the
+      # frontend.
+      - dependency-name: sass-embedded
+        update-types: ["version-update:semver-major"]
