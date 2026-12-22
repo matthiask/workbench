@@ -4068,6 +4068,7 @@ class InvoicesTest(TestCase):
             (-3, 20, 20),
             (-3, 11, 14),
             (-30, -20, 10),
+            (3, 10, 10),
             (None, None, 14),
         ]:
             with self.subTest(invoiced_on=invoiced_on, due_on=due_on):
@@ -4719,6 +4720,38 @@ class InvoicesTest(TestCase):
             headers=MODAL,
         )
         self.assertContains(response, 'value="due-long-after-invoice-date"')
+
+        # Also if dating the invoice today makes them long, accepting the
+        # proposed dates; not if they have been as long before
+        for invoiced_on, due_on, warns in [
+            (30, 60, True),
+            (None, 90, True),
+            (0, 60, False),
+            (-10, 60, False),
+        ]:
+            with self.subTest(invoiced_on=invoiced_on, due_on=due_on):
+                invoice = factories.InvoiceFactory.create(
+                    postal_address="Test\nStreet\nCity",
+                    invoiced_on=None if invoiced_on is None else in_days(invoiced_on),
+                    due_on=in_days(due_on),
+                )
+                form = self.client.get(invoice.urls["send"], headers=MODAL).context[
+                    "form"
+                ]
+                response = self.client.post(
+                    invoice.urls["send"],
+                    {
+                        f"modal-{name}": form[name].value()
+                        for name in ["invoiced_on", "due_on", "subject", "body"]
+                    }
+                    | {"modal-email": "test@example.com"},
+                    headers=MODAL,
+                )
+                invoice.refresh_from_db()
+                self.assertEqual(
+                    b'value="due-long-after-invoice-date"' in response.content, warns
+                )
+                self.assertEqual(invoice.status == Invoice.SENT, not warns)
 
     def test_invoice_closed_on_in_past(self):
         """Warn when invoice payment date is too far in the past"""

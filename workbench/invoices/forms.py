@@ -226,7 +226,10 @@ def warn_about_late_due_date(form, data):
     ):
         return
 
-    days = (due_on - invoiced_on).days
+    _warn_about_due_days(form, (due_on - invoiced_on).days)
+
+
+def _warn_about_due_days(form, days):
     if days > Invoice.UNEXPECTED_DUE_DAYS:
         form.add_warning(
             _("The invoice is due %(days)s days after the invoice date. Are you sure?")
@@ -343,8 +346,9 @@ class SendInvoiceForm(ModelForm):
         less than the usual days would remain, their terms start today too"""
         today = dt.date.today()
         due_on = self.instance.due_on
+        invoiced_on = self.instance.invoiced_on
         if due_on and (
-            self.instance.invoiced_on == today or due_on >= in_days(self.DUE_DAYS)
+            (invoiced_on and invoiced_on >= today) or due_on >= in_days(self.DUE_DAYS)
         ):
             return due_on
         days = self.instance.due_days
@@ -413,9 +417,14 @@ class SendInvoiceForm(ModelForm):
                 ),
                 code="invoiced-in-future",
             )
-        if invoiced_on and (due_on := data.get("due_on")) and due_on < invoiced_on:
-            self.add_error("due_on", _("Due date has to be after invoice date."))
-        warn_about_late_due_date(self, data)
+        if invoiced_on and (due_on := data.get("due_on")):
+            days = (due_on - invoiced_on).days
+            if days < 0:
+                self.add_error("due_on", _("Due date has to be after invoice date."))
+            # The dialog proposes dates itself, so unchanged fields don't mean
+            # that somebody confirmed them: compare with the invoice's terms
+            elif days > (self.instance.due_days or 0):
+                _warn_about_due_days(self, days)
         return data
 
     def save(self):
