@@ -264,7 +264,9 @@ class ProjectQuerySet(SearchQuerySet):
         )
 
     def old_projects(self):
-        from workbench.logbook.models import LoggedHours
+        """Without activity (hours and costs) for 60 days, with hours which
+        haven't been invoiced"""
+        from workbench.logbook.models import LoggedCost, LoggedHours
 
         # Checked per open project (EXISTS), the index on service and
         # rendered_on answers both without reading the whole logbook
@@ -274,6 +276,13 @@ class ProjectQuerySet(SearchQuerySet):
             .open()
             .filter(Exists(hours.filter(archived_at__isnull=True)))
             .exclude(Exists(hours.filter(rendered_on__gte=in_days(-60))))
+            .exclude(
+                Exists(
+                    LoggedCost.objects.filter(
+                        service__project=OuterRef("pk"), rendered_on__gte=in_days(-60)
+                    )
+                )
+            )
         )
 
     def invalid_customer_contact_combination(self):

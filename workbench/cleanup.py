@@ -894,7 +894,7 @@ def refresh_count(user, sections):
     return value
 
 
-# Old projects (60 days without hours, ``Project.objects.old_projects()``)
+# Old projects (60 days without hours and costs, ``Project.objects.old_projects()``)
 # stay on the page only: the closing task's Monday mail (closing.py) announces
 # those it closes after 120 days, with the closing date (decided 2026-12-14)
 NOT_MAILED = {"old-projects"}

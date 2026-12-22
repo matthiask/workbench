@@ -34,6 +34,15 @@ class ProjectsTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_old_projects_costs(self):
+        """Costs are activity too"""
+        hours = factories.LoggedHoursFactory.create(rendered_on=in_days(-70))
+        self.assertEqual(list(Project.objects.old_projects()), [hours.service.project])
+        factories.LoggedCostFactory.create(
+            service=hours.service, rendered_on=in_days(-1)
+        )
+        self.assertEqual(list(Project.objects.old_projects()), [])
+
     @override_settings(FEATURES={"INTERNAL_TYPES": F.NEVER})
     def test_create(self):
         """Create a project and create, update, delete and merge a few services"""
