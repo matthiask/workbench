@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             model_name="user",
             name="working_time_model",
             field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE,
+                on_delete=django.db.models.deletion.PROTECT,
                 to="awt.WorkingTimeModel",
                 verbose_name="working time model",
             ),

@@ -181,7 +181,7 @@ class User(Model, AbstractBaseUser):
     )
     working_time_model = models.ForeignKey(
         "awt.WorkingTimeModel",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         verbose_name=_("working time model"),
     )
     planning_hours_per_day = models.DecimalField(

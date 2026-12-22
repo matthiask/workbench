@@ -190,6 +190,7 @@ class EmploymentAdmin(admin.WithoutAnonymizedUsers, admin.ReadWriteModelAdmin):
         check = AbsencesCheck(lambda: employment_absences(obj))
         super().delete_model(request, obj)
         check.warn(request)
+        warn_about_planned_work(request, obj.user)
         warn_about_cut_off_employments(request, [obj])
 
     def delete_queryset(self, request, queryset):
@@ -197,6 +198,8 @@ class EmploymentAdmin(admin.WithoutAnonymizedUsers, admin.ReadWriteModelAdmin):
         check = AbsencesCheck(lambda: employment_absences(*employments))
         super().delete_queryset(request, queryset)
         check.warn(request)
+        for user in dict.fromkeys(employment.user for employment in employments):
+            warn_about_planned_work(request, user)
         warn_about_cut_off_employments(request, employments)
 
 

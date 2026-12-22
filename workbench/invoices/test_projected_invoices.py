@@ -1,7 +1,9 @@
 import datetime as dt
+import types
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.mail import EmailMessage
 from django.test import TestCase
@@ -25,6 +27,29 @@ from workbench.tools.validation import in_days
 class ProjectedInvoicesTest(TestCase):
     def setUp(self):
         deactivate_all()
+
+    def test_admin(self):
+        """The admin has the same rules"""
+        admin = factories.UserFactory.create(is_admin=True)
+        self.client.force_login(admin)
+        project = factories.ProjectFactory.create(closed_on=dt.date.today())
+        FreezeDate.objects.create(up_to=in_days(-10))
+        with override_settings(
+            WORKBENCH=types.SimpleNamespace(
+                **vars(settings.WORKBENCH) | {"READ_WRITE_ADMIN": True}
+            )
+        ):
+            response = self.client.post(
+                "/admin/invoices/projectedinvoice/add/",
+                {
+                    "project": project.pk,
+                    "invoiced_on": in_days(-20).isoformat(),
+                    "gross_margin": 100,
+                },
+            )
+        self.assertEqual(
+            set(response.context["adminform"].form.errors), {"project", "invoiced_on"}
+        )
 
     @travel("2021-11-30")
     @override_settings(FEATURES={FEATURES.PRODUCTIVITY: F.USER})

@@ -1,5 +1,10 @@
+from django import forms
+from django.utils.translation import gettext as _
+
 from workbench.invoices import models
+from workbench.reporting.models import FreezeDate
 from workbench.tools import admin
+from workbench.tools.formats import local_date_format
 
 
 @admin.register(models.Service)
@@ -55,8 +60,29 @@ class RecurringInvoiceAdmin(admin.ModelAdmin):
     raw_id_fields = ["customer", "contact"]
 
 
+class ProjectedInvoiceForm(forms.ModelForm):
+    def clean(self):
+        """The rules of the projects' projected invoices"""
+        data = super().clean()
+        if (project := data.get("project")) and project.closed_on:
+            self.add_error("project", _("This project is already closed."))
+        if (
+            (invoiced_on := data.get("invoiced_on"))
+            and (freeze := FreezeDate.objects.up_to())
+            and invoiced_on <= freeze
+        ):
+            self.add_error(
+                "invoiced_on",
+                _(
+                    "Cannot create an invoice with a date of {} or earlier anymore."
+                ).format(local_date_format(freeze)),
+            )
+        return data
+
+
 @admin.register(models.ProjectedInvoice)
 class ProjectedInvoiceAdmin(admin.ReadWriteModelAdmin):
+    form = ProjectedInvoiceForm
     date_hierarchy = "invoiced_on"
     list_display = ["project", "invoiced_on", "gross_margin", "description"]
     ordering = ["-invoiced_on", "project"]
