@@ -11,6 +11,8 @@
   {{ block.super }}
   {{ hours|json_script:'user-hours' }}
   <span id="current-user" data-current-user="{{ request.user.id }}"></span>
+  {# Sets the cookie the timer reads the token from #}
+  {% csrf_token %}
   <span id="projects-base-url" data-url="{% url 'projects_project_list' %}"></span>
 {% endblock js %}
 

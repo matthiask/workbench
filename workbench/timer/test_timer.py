@@ -29,6 +29,8 @@ class TimerTest(TestCase):
 
         response = self.client.get("/timer/")
         self.assertContains(response, "data-current-user")
+        # The timer reads the token from the cookie
+        self.assertIn("csrftoken", response.cookies)
 
 
 # Timestamps of a few minutes or hours ago are on the same day only after
