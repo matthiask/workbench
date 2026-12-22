@@ -912,7 +912,7 @@ wheels = [
 
 [[package]]
 name = "qrbill"
-version = "1.3.0"
+version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "iso3166" },
@@ -920,9 +920,9 @@ dependencies = [
     { name = "qrcode" },
     { name = "svgwrite" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/46/361da253154baae5708b3f5c6031ca60ea29a2bd25fce4923fcd3fad02e5/qrbill-1.3.0.tar.gz", hash = "sha256:e094be3a0cfc8360ee3f150a1c71b7aa4992f1e99d8526a9e9f678aa68dee5f4", size = 22577, upload-time = "2026-11-28T16:55:40.401Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/0e/8819312eb5125d9e1fa1f505ec8f8e06aed176c19478a7e09acbce71d760/qrbill-1.3.1.tar.gz", hash = "sha256:ce5d4c1633b164a41b1d12daf98afd26fa6e58a08fe54e34517cc7ff3332bf3b", size = 22607, upload-time = "2026-12-11T07:59:05.589Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/19/0b/e9b237aadff7fa2d4b132b440f0d5c4a455b800480c965a61e4f07d6b837/qrbill-1.3.0-py3-none-any.whl", hash = "sha256:696b20a2628d30f954f62628b33d519dc8f772e845bba55b673ec31847375c8a", size = 15037, upload-time = "2026-11-28T16:55:39.211Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/81/19ae87d7ebb997c780fc19b17079d4986c8b02b9038ba2e83744f3d63b11/qrbill-1.3.1-py3-none-any.whl", hash = "sha256:ed02ab8caebb644c7b21a29388eafd8712dfa0d70a83bdeaea6ba9eaa71e7fad", size = 15036, upload-time = "2026-12-11T07:59:04.301Z" },
 ]
 
 [[package]]
@@ -1056,7 +1056,7 @@ wheels = [
 
 [[package]]
 name = "svglib"
-version = "2.5.0"
+version = "2.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cssselect2" },
@@ -1065,9 +1065,9 @@ dependencies = [
     { name = "reportlab" },
     { name = "tinycss2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f5/7e/5ed26f713ec34bf59b19fefe9bfef9cd5038fe2d1c7fd97157c2f0f5a9b1/svglib-2.5.0.tar.gz", hash = "sha256:d7c908f6c942ba0b60f494939a80a6f5db35d28f73dffcfbc4ecabc58a2c6394", size = 1416450, upload-time = "2026-11-27T08:19:54.462Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/c6/e9bf7aa646297a3f2c78fd28ac9b7361974cea965df45d80f9b2dcd47116/svglib-2.6.0.tar.gz", hash = "sha256:5b8cb5ccde74b19eb5879dafe26e0046a71bef64571f4665618009fdf3757a29", size = 1465961, upload-time = "2026-12-16T20:23:27.079Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/2d/8129b09b8f5790bc1f01696a8d34ebb5b2abfb47c2d37edd704aff4563ae/svglib-2.5.0-py3-none-any.whl", hash = "sha256:778a111c63100504c0b10381efdd999bf140cf96585c51714d407813ae1d54c5", size = 63624, upload-time = "2026-11-27T08:19:53.265Z" },
+    { url = "https://files.pythonhosted.org/packages/32/08/49d8bc199d2cffe5367d12ef578a35055505a585f80f0ebd660afe590dc7/svglib-2.6.0-py3-none-any.whl", hash = "sha256:94efdde21adf3dd6c6782f57261e8aa58eca0a411930c712a07f9982b9ca350b", size = 80008, upload-time = "2026-12-16T20:23:25.809Z" },
 ]
 
 [[package]]
@@ -1307,7 +1307,7 @@ requires-dist = [
     { name = "reportlab", specifier = ">=4.4.9" },
     { name = "sentry-sdk", specifier = "<3" },
     { name = "speckenv", specifier = ">=6.2" },
-    { name = "svglib", specifier = "<2.6" },
+    { name = "svglib", specifier = "<2.7" },
     { name = "time-machine", specifier = ">=3.2" },
     { name = "vobject", specifier = ">=0.9.9" },
     { name = "weasyprint", specifier = ">=66" },
