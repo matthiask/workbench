@@ -181,7 +181,7 @@ The recurring invoice shows the mail it sends, with
 placeholders for the values of each invoice. As long as it's the
 proposal, it follows the owner, the contact, the customer and the title; a
 mail you changed stays, with a warning if it still contains the previous
-ones. It keeps the mail when the contact's salutation or
+ones and is sent automatically. It keeps the mail when the contact's salutation or
 mode of address changes: "Propose again" below the text proposes it anew
 for the recipient and contact in the form. With
 "Create project?" each invoice gets its own maintenance project and is a

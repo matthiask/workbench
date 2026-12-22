@@ -2453,6 +2453,25 @@ class RecurringInvoiceSearchForm(Form):
         return queryset.select_related("customer", "contact__organization", "owned_by")
 
 
+# Fit everyone
+NEUTRAL_GREETINGS = {
+    "Guten Tag",
+    "Grüezi",
+    "Hallo",
+    "Hallo zusammen",
+    "Sehr geehrte Damen und Herren",
+}
+
+
+def normalized_text(value):
+    """Browsers send CRLF, texts from the API have LF"""
+    return "\n".join((value or "").splitlines()).strip()
+
+
+def first_line(text):
+    return normalized_text(text).partition("\n")[0].strip()
+
+
 def recurring_mail_proposal(data, *, user):
     """The recipient (the first suggestion if ``data`` has none) and the
     proposed subject and text for a recurring invoice with the customer,
@@ -2732,26 +2751,25 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if not (self.instance.pk and data.get("customer")):
             return
 
-        def normalized(value):
-            return "\n".join((value or "").splitlines()).strip()
-
         old = self.instance
         fields = ["send_to", "mail_subject", "mail_body"]
         old_email = next(iter(sending.suggested_emails(old)), "")
         old_to = old.send_to or old_email
         proposed = [old_email, *sending.recurring_proposal(old, old_to)]
-        # What the user gave now is up to them
+        # These aren't replaced, also if they equal the proposal
         given = self.given_fields | {
             field
             for field in fields
-            if normalized(data.get(field)) != normalized(self.initial.get(field))
+            if normalized_text(data.get(field))
+            != normalized_text(self.initial.get(field))
         }
         is_proposal = {
             field: field not in given
-            and normalized(data.get(field)) == normalized(value)
+            and normalized_text(data.get(field)) == normalized_text(value)
             for field, value in zip(fields, proposed, strict=True)
         }
         moved = {"owned_by", "contact", "customer", "title"} & set(self.changed_data)
+        new = None
         if moved:
             new = recurring_mail_proposal(
                 data | ({"send_to": ""} if is_proposal["send_to"] else {}),
@@ -2760,18 +2778,23 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             for field, value in zip(fields, new or ["", "", ""], strict=True):
                 if is_proposal[field]:
                     data[field] = value
-        # Nobody configured a mail: sending proposes it again when it's needed
         if data.get("new_invoices") != RecurringInvoice.SEND:
+            # Nobody configured a mail: sending proposes it again when it's
+            # needed. The dialog for sending by hand shows the others.
             for field in fields:
                 if is_proposal[field] and not getattr(old, field):
                     data[field] = ""
+            return
 
+        # Texts changed in the same step too, the signature is easily missed
         kept = {
-            field: data.get(field) or ""
-            for field in fields
-            if not is_proposal[field] and field not in given
+            field: data.get(field) or "" for field in fields if not is_proposal[field]
         }
-        if outdated := self._outdated_in_mail(data, kept=kept, moved=moved):
+        if "send_to" in given:
+            kept.pop("send_to", None)
+        if outdated := self._outdated_in_mail(
+            data, kept=kept, moved=moved, proposal=new[2] if new else ""
+        ):
             self.add_warning(
                 _(
                     "The mail to the customer still contains previous values: %s."
@@ -2781,9 +2804,10 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 code="recurring-invoice-mail-outdated",
             )
 
-    def _outdated_in_mail(self, data, *, kept, moved):
+    def _outdated_in_mail(self, data, *, kept, moved, proposal):
         """What the texts and the recipient which stay (``kept``) contain of
-        the values which changed (``moved``)"""
+        the values which changed (``moved``); ``proposal`` is the text for the
+        new ones"""
         old = self.instance
         text = "\n".join([kept.get("mail_subject", ""), kept.get("mail_body", "")])
         outdated = []
@@ -2792,13 +2816,20 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             ("title", str),
         ]:
             before = value(getattr(old, field))
-            if field in moved and before and before in text:
-                after = value(data[field]) if data.get(field) else ""
-                if not after or after not in text:
-                    outdated.append(before)
+            after = value(data[field]) if data.get(field) else ""
+            # Extended titles contain the previous one
+            rest = text.replace(after, "") if after and after not in before else text
+            if field in moved and before and before in rest:
+                outdated.append(before)
         if moved & {"contact", "customer"}:
             # Greetings are written by hand too, the first line shows them
-            if greeting := kept.get("mail_body", "").strip().partition("\n")[0].strip():
+            greeting = first_line(kept.get("mail_body"))
+            if (
+                greeting
+                and greeting == first_line(self.initial.get("mail_body"))
+                and greeting != first_line(proposal)
+                and greeting.rstrip(",.!") not in NEUTRAL_GREETINGS
+            ):
                 outdated.append(greeting)
             send_to = kept.get("send_to")
             if send_to and send_to in sending.suggested_emails(old):
@@ -2948,12 +2979,13 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                 kept := [
                     value
                     for field in ["send_to", "postal_address"]
-                    if field not in self.changed_data
+                    if normalized_text(data.get(field))
+                    == normalized_text(self.initial.get(field))
                     and (value := data.get(field))
                     # The recipient may have been proposed again
-                    and value
+                    and normalized_text(value)
                     in {
-                        getattr(self.instance, field),
+                        normalized_text(getattr(self.instance, field)),
                         *sending.suggested_emails(self.instance)[:1],
                     }
                 ]
@@ -2965,7 +2997,9 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     " address are still the previous customer's: %s. Update"
                     " them too."
                 )
-                % "; ".join(value.replace("\n", ", ") for value in kept),
+                % "; ".join(
+                    normalized_text(value).replace("\n", ", ") for value in kept
+                ),
                 code="recurring-invoice-customer-changed",
             )
 

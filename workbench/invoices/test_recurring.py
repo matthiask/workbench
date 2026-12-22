@@ -16,6 +16,7 @@ from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.tasks import create_recurring_invoices_and_notify
 from workbench.invoices.utils import recurring
 from workbench.reporting.models import FreezeDate
+from workbench.tools.api import form_data
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.models import default_tax_rate
@@ -1432,6 +1433,61 @@ class RecurringTest(TestCase):
         self.assertEqual(error["code"], "recurring-invoice-mail-outdated")
         self.assertIn("Hallo Alice", error["msg"])
 
+        # Adding something in the same step doesn't hide the old signature
+        r, changes = create(new_invoices="send")
+        r.refresh_from_db()
+        self.assertEqual(patch(r, {"subtotal": "150"}).status_code, 200)
+        r.refresh_from_db()
+        response = patch(
+            r,
+            {
+                "owned_by": changes["owned_by"],
+                "mail_body": f"{r.mail_body}\n\nPS: Danke",
+            },
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertIn("Erika Alt", response.json()["detail"][0]["msg"])
+
+        # Neither does the new owner's name elsewhere in the text, nor a
+        # shorter new title
+        for title, body, data, previous in [
+            (
+                "Hosting",
+                "Guten Tag\n\nFragen beantwortet Nora Neu.\n\nErika Alt",
+                {"owned_by": changes["owned_by"]},
+                "Erika Alt",
+            ),
+            (
+                "Hosting und Wartung",
+                "Guten Tag\n\nHosting und Wartung\n\nErika",
+                {"title": "Hosting"},
+                "Hosting und Wartung",
+            ),
+        ]:
+            r, _changes = create()
+            self.assertEqual(
+                patch(
+                    r, {"title": title, "new_invoices": "send", "mail_body": body}
+                ).status_code,
+                200,
+            )
+            response = patch(r, data)
+            self.assertEqual(response.status_code, 422, response.content)
+            self.assertTrue(
+                response.json()["detail"][0]["msg"].endswith(
+                    f"{previous}. Change it or propose it again."
+                )
+            )
+            # Neutral greetings fit everyone, and without sending
+            # automatically the dialog shows the text
+            r.refresh_from_db()
+            other = factories.PersonFactory.create(organization=r.customer)
+            other.emailaddresses.create(email="bob@example.com")
+            self.assertEqual(patch(r, {"contact": other.pk}).status_code, 200)
+            self.assertEqual(
+                patch(r, data | {"new_invoices": "prepare"}).status_code, 200
+            )
+
         # Moved to another customer together with the address
         r, _changes = create(new_invoices="send")
         person = factories.PersonFactory.create(
@@ -1448,6 +1504,28 @@ class RecurringTest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["send_to"], "carl@example.com")
+
+    def test_previous_address_with_other_line_breaks(self):
+        """Addresses stored through the API have LF, browsers send CRLF: the
+        untouched address of the previous customer still warns"""
+        r = factories.RecurringInvoiceFactory.create(
+            subtotal=100, postal_address="A\nB\nC", starts_on=in_days(100)
+        )
+        person = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
+        self.client.force_login(r.owned_by)
+        form = self.client.get(r.urls["update"]).context["form"]
+        response = self.client.post(
+            r.urls["update"],
+            form_data(form)
+            | {
+                "customer": person.organization_id,
+                "contact": person.pk,
+                "postal_address": "A\r\nB\r\nC",
+            },
+        )
+        self.assertContains(response, "recurring-invoice-customer-changed")
 
     def test_send_automatically_form(self):
         """The form proposes the recipient and the mail with placeholders"""
