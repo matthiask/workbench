@@ -837,6 +837,36 @@ class ContactsTest(TestCase):
         response = self.client.get(person.urls["detail"])
         self.assertContains(response, "wb-primary-badge", count=1)
 
+    def test_detail_positions_form_shown_again(self):
+        """Forms coming back with a warning keep the order they have been
+        sorted into, submitting them again numbers them as shown"""
+        person = factories.PersonFactory.create()
+        emails = [
+            person.emailaddresses.create(type="Work", email=f"m{i}@example.com")
+            for i in range(3)
+        ]
+        self.client.force_login(person.primary_contact)
+        data = {"emailaddresses-TOTAL_FORMS": 4, "emailaddresses-INITIAL_FORMS": 3}
+        for i, (email, position) in enumerate(zip(emails, [2, 3, 1], strict=True)):
+            data |= {
+                f"emailaddresses-{i}-id": email.pk,
+                f"emailaddresses-{i}-type": "Work",
+                f"emailaddresses-{i}-email": email.email,
+                f"emailaddresses-{i}-position": position,
+            }
+        data |= {
+            "emailaddresses-3-type": "Work",
+            "emailaddresses-3-email": "new@example.com",
+        }
+        response = self.client.post(
+            person.urls["update"], person_to_dict(person, salutation="Hallo", **data)
+        )
+        self.assertContains(response, "short-salutation")
+        self.assertEqual(
+            re.findall(r'value="(\w+)@example.com"', response.content.decode()),
+            ["m2", "m0", "m1", "new"],
+        )
+
     def test_detail_types(self):
         """The suggested types are offered and keep their spelling, other
         types can still be entered"""

@@ -28,6 +28,23 @@ class DynamicFormsetNode(template.Node):
         self.slug = template.Variable(slug)
         self.nodelist = nodelist
 
+    def sorted_forms(self, formset):
+        """Submitted forms which are shown again (errors, warnings) keep the
+        order they have been sorted into"""
+        forms = list(enumerate(formset.forms))
+        if not formset.is_bound:
+            return forms
+
+        def position(row):
+            _idx, form = row
+            try:
+                return (0, int(form["position"].value()))
+            except KeyError, TypeError, ValueError:
+                # New ones without position go at the end
+                return (1, 0)
+
+        return sorted(forms, key=position)
+
     def render(self, context):
         formset = self.formset.resolve(context)
         slug = self.slug.resolve(context)
@@ -41,7 +58,7 @@ class DynamicFormsetNode(template.Node):
                 "</script>",
             ))
 
-        for idx, form in enumerate(formset.forms):
+        for idx, form in self.sorted_forms(formset):
             with context.push(form_id=f"{slug}-{idx}", form=form):
                 result.append(self.nodelist.render(context))
 
