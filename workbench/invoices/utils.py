@@ -14,6 +14,9 @@ def next_valid_day(year, month, day):
         try:
             return dt.date(year, month, day)
         except ValueError:
+            if year > dt.MAXYEAR:
+                # No later day is valid
+                raise
             if month > 12:
                 month -= 12
                 year += 1

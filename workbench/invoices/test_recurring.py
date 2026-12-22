@@ -14,6 +14,7 @@ from workbench import factories
 from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.tasks import create_recurring_invoices_and_notify
+from workbench.invoices.utils import recurring
 from workbench.reporting.models import FreezeDate
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
@@ -25,6 +26,34 @@ from workbench.tools.validation import in_days
 class RecurringTest(TestCase):
     def setUp(self):
         deactivate_all()
+
+    def test_dates_and_days_far_away(self):
+        """Dates and days beyond the calendar are refused, the periods of a
+        start in 9999 were searched for forever"""
+        r = factories.RecurringInvoiceFactory.create(postal_address="A\nB\nC")
+        self.client.force_login(r.owned_by)
+        for data in [
+            {"starts_on": "9999-12-31"},
+            {"starts_on": "1500-01-01"},
+            {"ends_on": "9999-12-31"},
+            {"create_invoice_on_day": 999999999},
+            {"create_invoice_on_day": -999999999},
+        ]:
+            with self.subTest(data=data):
+                response = self.client.patch(
+                    f"/api/recurring-invoices/{r.pk}/",
+                    data,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    [e["loc"][-1] for e in response.json()["detail"]], list(data)
+                )
+
+        days = recurring(dt.date(9999, 12, 31), "yearly")
+        self.assertEqual(next(days), dt.date(9999, 12, 31))
+        with self.assertRaises(ValueError):
+            next(days)
 
     def test_list_ordering(self):
         """The list is ordered unambiguously, pages don't skip or repeat
