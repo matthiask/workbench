@@ -89,7 +89,7 @@
     </div>
   {% endif %}
 
-  <div class="wb-stats mb-4">
+  <div class="wb-stats {% if object.type == object.SERVICES %}wb-stats-5{% else %}wb-stats-4{% endif %} mb-4">
     <div class="wb-stat">
       <div class="wb-stat-label">{{ object.total_label }}</div>
       <div class="wb-stat-value">{% total_incl_tax object %}</div>
@@ -114,6 +114,19 @@
       <div class="wb-stat-label">{% translate 'invoiced on'|capfirst %}</div>
       <div class="wb-stat-value">{{ object.invoiced_on|local_date_format|default:"&ndash;" }}</div>
     </div>
+    <div class="wb-stat">
+      <div class="wb-stat-label">{% translate 'due on'|capfirst %}</div>
+      <div class="wb-stat-value">{{ object.due_on|local_date_format|default:"&ndash;" }}</div>
+      {% if object.due_days %}
+        <div class="wb-stat-note">
+          {% blocktranslate count days=object.due_days trimmed %}
+            {{ days }} day after the invoice date
+          {% plural %}
+            {{ days }} days after the invoice date
+          {% endblocktranslate %}
+        </div>
+      {% endif %}
+    </div>
   </div>
 
   <div class="row g-4">
@@ -125,6 +138,16 @@
             {% if object.payment_notice %}
               <dt>{% translate 'status'|capfirst %}</dt>
               <dd>{{ object.payment_notice|linebreaksbr }}</dd>
+            {% endif %}
+            <dt>{% translate 'Created on' %}</dt>
+            <dd>{{ object.created_at|date:"d.m.Y" }}</dd>
+            {% if object.closed_on %}
+              <dt>{% translate 'closed on'|capfirst %}</dt>
+              <dd>{{ object.closed_on|local_date_format }}</dd>
+            {% endif %}
+            {% if object.status == object.SENT and object.reminders_are_postponed %}
+              <dt>{% translate 'Reminders postponed until' %}</dt>
+              <dd>{{ object.postpone_reminders_until|local_date_format }}</dd>
             {% endif %}
             <dt>{% translate 'Payment reminders sent at' %}</dt>
             <dd>

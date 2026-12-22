@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:41+0100\n"
+"POT-Creation-Date: 2026-12-22 11:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2349,6 +2349,7 @@ msgstr "Status"
 #: workbench/expenses/models.py workbench/invoices/forms.py
 #: workbench/invoices/models.py workbench/offers/models.py
 #: workbench/projects/models.py
+#: workbench/templates/invoices/invoice_detail.html
 msgid "closed on"
 msgstr "Geschlossen am"
 
@@ -3647,6 +3648,7 @@ msgid "recurring invoice"
 msgstr "Stapelrechnung"
 
 #: workbench/invoices/models.py
+#: workbench/templates/invoices/invoice_detail.html
 msgid "due on"
 msgstr "Fällig am"
 
@@ -7277,6 +7279,21 @@ msgstr "Rechnung stornieren"
 #: workbench/templates/invoices/invoice_detail.html
 msgid "notes of the organization"
 msgstr "Bemerkungen bei der Organisation"
+
+#: workbench/templates/invoices/invoice_detail.html
+#, python-format
+msgid "%(days)s day after the invoice date"
+msgid_plural "%(days)s days after the invoice date"
+msgstr[0] "%(days)s Tag nach dem Rechnungsdatum"
+msgstr[1] "%(days)s Tage nach dem Rechnungsdatum"
+
+#: workbench/templates/invoices/invoice_detail.html
+msgid "Created on"
+msgstr "Erstellt am"
+
+#: workbench/templates/invoices/invoice_detail.html
+msgid "Reminders postponed until"
+msgstr "Erinnerungen aufgeschoben bis"
 
 #: workbench/templates/invoices/invoice_detail.html
 msgid "Payment reminders sent at"

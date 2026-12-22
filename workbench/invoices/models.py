@@ -576,6 +576,13 @@ class Invoice(ModelWithTotal):
         return gettext("Not reminded yet")
 
     @property
+    def due_days(self):
+        """Days between the invoice date and the due date"""
+        if self.invoiced_on and self.due_on:
+            return (self.due_on - self.invoiced_on).days
+        return None
+
+    @property
     def reminders_are_postponed(self):
         return bool(
             self.postpone_reminders_until

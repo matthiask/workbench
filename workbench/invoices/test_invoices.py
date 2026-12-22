@@ -3867,6 +3867,38 @@ class InvoicesTest(TestCase):
         self.assertContains(response, "wb-tax-badge", count=2)
         self.assertNotContains(response, invoice.total_title)
 
+    def test_detail_dates(self):
+        """The detail page shows all dates, not only the badge's tooltip"""
+        invoice = factories.InvoiceFactory.create(
+            invoiced_on=dt.date(2026, 11, 30),
+            due_on=dt.date(2026, 12, 31),
+            closed_on=dt.date(2026, 12, 20),
+            created_at=timezone.make_aware(dt.datetime(2026, 11, 25, 9, 0)),
+            postpone_reminders_until=in_days(10),
+            status=Invoice.PAID,
+        )
+        self.client.force_login(invoice.owned_by)
+        response = self.client.get(invoice.get_absolute_url())
+        for html in [
+            '<div class="wb-stat-value">30.11.2026</div>',
+            '<div class="wb-stat-value">31.12.2026</div>',
+            '<div class="wb-stat-note">31 days after the invoice date</div>',
+            "<dd>25.11.2026</dd>",
+            "<dd>20.12.2026</dd>",
+        ]:
+            self.assertContains(response, html, html=True)
+        # Only sent invoices get reminders
+        postponed = f"<dd>{local_date_format(in_days(10))}</dd>"
+        self.assertNotContains(response, postponed, html=True)
+        Invoice.objects.update(status=Invoice.SENT, closed_on=None)
+        response = self.client.get(invoice.get_absolute_url())
+        self.assertContains(response, postponed, html=True)
+
+        # Drafts may not have dates yet
+        invoice = factories.InvoiceFactory.create(invoiced_on=None, due_on=None)
+        response = self.client.get(invoice.get_absolute_url())
+        self.assertNotContains(response, "after the invoice date")
+
     def test_postpone_reminders_warning(self):
         """Reminders are postponed in a modal of their own (not in the invoice
         form), postponing far out warns before saving"""
