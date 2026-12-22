@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from workbench.accounts.models import User
 from workbench.reporting.utils import sum_of
 from workbench.timer.models import Timestamp, logged_hours_of_day, timestamp_project
+from workbench.tools.api import validate_date
 from workbench.tools.formats import Z1, hours
 from workbench.tools.forms import Form, ModelForm
 from workbench.tools.modals import is_modal, modal_saved, refused
@@ -218,7 +219,7 @@ def split_timestamp(request, pk):
 
 
 class DayForm(Form):
-    day = forms.DateField(required=False)
+    day = forms.DateField(required=False, validators=[validate_date])
 
 
 @filter_form(DayForm)

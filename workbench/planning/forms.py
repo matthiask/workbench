@@ -23,6 +23,7 @@ from workbench.planning.models import (
     weeks_too_far_ahead,
 )
 from workbench.projects.models import Project
+from workbench.tools.api import DATES
 from workbench.tools.formats import calendar_week, local_date_format
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
 from workbench.tools.validation import monday
@@ -208,7 +209,7 @@ class PlannedWorkForm(ModelForm):
         weeks = set()
         for value in request.GET.getlist("weeks"):
             try:
-                if day := parse_date(value):
+                if (day := parse_date(value)) and DATES[0] <= day <= DATES[1]:
                     weeks.add(monday(day))
             except ValueError:
                 pass

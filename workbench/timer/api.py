@@ -24,7 +24,14 @@ from workbench.timer.models import (
     timestamp_project,
 )
 from workbench.timer.views import SplitTimestampForm, splittable_slice
-from workbench.tools.api import DryRun, InputSchema, LocalTime, validate_form
+from workbench.tools.api import (
+    DATES,
+    DryRun,
+    InputSchema,
+    LocalTime,
+    dates_error,
+    validate_form,
+)
 from workbench.tools.formats import Z1
 from workbench.tools.validation import monday
 
@@ -325,6 +332,8 @@ def timestamp_list(
     is today, ``weekly_hours`` the hours logged in the day's week."""
     now = timezone.now()
     day = day or localdate(now)
+    if not DATES[0] <= day <= DATES[1]:
+        raise dates_error(["query", "day"])
     slices = Timestamp.objects.slices(request.user, day=day)
     codes = _codes(request.user, day)
     running_since = None

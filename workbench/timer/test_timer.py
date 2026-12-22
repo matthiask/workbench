@@ -37,6 +37,23 @@ class TimestampsTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_days_far_away(self):
+        """Days at the edges of the calendar are refused like elsewhere"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        for day in ["0001-01-01", "9999-12-31"]:
+            with self.subTest(day=day):
+                self.assertRedirects(
+                    self.client.get(f"/timestamps/?day={day}"), "/timestamps/"
+                )
+                response = self.client.get(f"/api/timestamps/?day={day}")
+                self.assertEqual(response.status_code, 422)
+                # Ignored like other invalid weeks
+                response = self.client.get(
+                    f"{project.urls['creatework']}?weeks={day}", headers=MODAL
+                )
+                self.assertEqual(response.status_code, 200)
+
     @travel("2020-02-20T03:00:00+00:00")
     def test_timestamp(self):
         """Basic smoke test of timestamp creation and deletion"""
