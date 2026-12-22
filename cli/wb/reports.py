@@ -880,8 +880,13 @@ def planning_vs_logbook(
     table.columns[1].footer = format_hours(data["planned"])
     table.columns[2].footer = format_hours(data["logged"])
     table.columns[3].footer = format_hours(data["diff"])
-    table.columns[4].footer = format_percentage(data["logged_percentage"])
+    # The shares of everything, like in the web interface
+    table.columns[4].footer = "100%"
     console.print(table)
+    if data["logged_percentage"] is not None:
+        console.print(
+            f"Logged of planned: {format_percentage(data['logged_percentage'])}"
+        )
 
 
 @reports.command("logging")
@@ -918,8 +923,9 @@ def logging_report(period, since, until, as_csv, as_json):
             format_hours(row["logged_hours"]["avg"]),
             f"{format_number(row['mean_logging_delay_hours'], 0)}h",
             row["logging_label"],
-            f"{len(breaks['days'])}/{breaks['of']} days",
-            style="red" if breaks["warning"] else None,
+            # Not everyone is reminded of breaks
+            f"{len(breaks['days'])}/{breaks['of']} days" if breaks else "",
+            style="red" if breaks and breaks["warning"] else None,
         )
     console.print(table)
 

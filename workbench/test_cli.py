@@ -14,6 +14,7 @@ import click
 import wb
 from click.shell_completion import get_completion_class
 from click.testing import CliRunner
+from django.conf import settings
 from django.core import mail
 from django.http import (
     HttpResponseNotFound,
@@ -4104,6 +4105,18 @@ planned_work:
                 self.assertEqual(data["hours"], "invoicing")
                 result = self.wb("reports", report, "--for-invoicing")
                 self.assertIn("(hours for invoicing)", result.output)
+
+        # Worked more than planned, the total's share is 100% like in the web
+        result = self.wb("reports", "planning-vs-logbook")
+        self.assertRegex(result.output, r"Total .*3\.0 .*100%")
+
+        # People without the reminder about breaks
+        with override_settings(
+            FEATURES=settings.FEATURES | {FEATURES.BREAKS_NAG: F.NEVER}
+        ):
+            result = self.wb("reports", "logging")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("3.0", result.output)
 
         # A total row with the users' target values weighted with their hours
         result = self.wb("reports", "hours-per-type")
