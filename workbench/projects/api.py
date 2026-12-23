@@ -82,6 +82,7 @@ from workbench.tools.api import (
     active_user_or,
     delete_with_form,
     form_data,
+    null_error,
     object_pk,
     patch_with_form,
     unchangeable_errors,
@@ -1401,7 +1402,13 @@ def _match_projected_invoices(items, existing):
     """The existing projected invoice (by PK) each item changes: by its ID,
     or the first one with the same date which isn't listed otherwise"""
     loc = ["body", "data", "projected_invoices"]
-    matched, errors = {}, []
+    matched = {}
+    # Null isn't the same as not given
+    errors = [
+        null_error([*loc, index, "description"])
+        for index, item in enumerate(items)
+        if "description" in item.model_fields_set and item.description is None
+    ]
     for index, item in enumerate(items):
         if item.id is None:
             continue

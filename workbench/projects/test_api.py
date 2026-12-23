@@ -2161,6 +2161,13 @@ class ProjectsAPITest(TestCase):
             ],
         )
 
+        # "" removes the description, null is refused instead of ignored
+        response = put([items[0] | {"id": past.pk, "description": None}])
+        self.assertEqual(response.status_code, 422)
+        [error] = response.json()["detail"]
+        self.assertEqual(error["code"], "null")
+        self.assertEqual(error["loc"][-2:], [0, "description"])
+
         # Not on or before the freeze date
         response = put([
             {"id": past.pk, "invoiced_on": in_days(-10).isoformat(), "gross_margin": 1},
