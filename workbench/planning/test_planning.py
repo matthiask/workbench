@@ -342,6 +342,12 @@ class PlanningTest(TestCase):
         self.assertEqual(
             workbook.sheetnames, ["Gantt Chart", "Summary", "Milestone Details"]
         )
+        # With the year, projects may last longer
+        self.assertTrue(
+            str(workbook["Milestone Details"]["B2"].value).endswith(
+                f".{milestone.date.year}"
+            )
+        )
         cells = {
             str(cell)
             for sheet in workbook

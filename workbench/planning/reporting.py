@@ -208,12 +208,9 @@ class Planning:
                 "id": milestone.id,
                 "title": milestone.title,
                 "color": milestone.color,
-                "dow": local_date_format(milestone.date, fmt="l, j.n."),
+                "dow": local_date_format(milestone.date, fmt="l, j.n.Y"),
                 "date": local_date_format(milestone.date, fmt="j.n."),
-                "range": "{} – {}".format(
-                    local_date_format(start, fmt="d.m."),
-                    local_date_format(milestone.date, fmt="d.m."),
-                )
+                "range": f"{local_date_format(start)} – {local_date_format(milestone.date)}"
                 if milestone.phase_starts_on
                 else None,
                 "hours": milestone.estimated_total_hours,
