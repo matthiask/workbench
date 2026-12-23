@@ -243,6 +243,8 @@ def create_outreach_for_person(
         primary_contact_name=user.get_full_name(),
         primary_contact_email=user.email,
         portrait_url=user.portrait_url or "",
+        # Until the to-do exists, see retry_failed_todos()
+        skipped_reason=f"{TODO_FAILED}{reason}",
     )
 
     try:
@@ -255,10 +257,9 @@ def create_outreach_for_person(
         _create_todo(outreach, user, reason=reason)
     except basecamp.BasecampError:
         logger.exception("Newsletter to-do failed for person %s", person.pk)
-        # See retry_failed_todos()
-        outreach.skipped_reason = f"{TODO_FAILED}{reason}"
-        outreach.save(update_fields=["skipped_reason"])
         return None
+    outreach.skipped_reason = ""
+    outreach.save(update_fields=["skipped_reason"])
     return outreach
 
 

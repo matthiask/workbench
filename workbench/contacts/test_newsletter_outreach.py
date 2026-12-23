@@ -317,6 +317,18 @@ class CreateOutreachTest(TestCase):
         self.assertEqual(outreach.skipped_reason, "")
         night(20, return_value={"id": 43}).assert_not_called()
 
+        # Other errors (e.g. a killed process) don't leave it behind either
+        outreach.delete()
+        with (
+            travel("2026-12-20 03:00"),
+            find,
+            mock.patch(todo, side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            create_outreach_for_person(person)
+        night(20, return_value={"id": 42}).assert_called_once()
+        outreach = NewsletterOutreach.objects.get()
+
         # Given up after a week, or without the address
         for changes in ["old", "removed"]:
             with self.subTest(changes=changes):
@@ -326,7 +338,7 @@ class CreateOutreachTest(TestCase):
                 if changes == "removed":
                     person.emailaddresses.all().delete()
                 with self.assertLogs("workbench.contacts.outreach", "ERROR"):
-                    night(25 if changes == "old" else 20).assert_not_called()
+                    night(28 if changes == "old" else 20).assert_not_called()
                 self.assertFalse(NewsletterOutreach.objects.exists())
                 outreach.pk = None
 
