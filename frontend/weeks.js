@@ -179,6 +179,7 @@ function initWeeks(select) {
   let anchor = null
   let anchorSelects = true
   let drag = null
+  let touched = false
 
   const focusCell = (index) => {
     for (const cell of cells) cell.tabIndex = -1
@@ -201,12 +202,15 @@ function initWeeks(select) {
   scroll.addEventListener("pointerdown", (e) => {
     const cell = e.target.closest(".wb-week")
     if (!cell || e.button !== 0) return
+    // Touch scrolls the calendar, weeks are only tapped there: they toggle
+    // on click, which doesn't follow when scrolling
+    touched = e.pointerType === "touch"
+    if (touched) return
     e.preventDefault()
     const index = Number(cell.dataset.index)
     focusCell(index)
     toggle(index, e.shiftKey)
-    // Touch scrolls the calendar, weeks are only tapped there
-    if (e.pointerType !== "touch" && !e.shiftKey) {
+    if (!e.shiftKey) {
       drag = { start: index, before: selected.slice() }
       // Undo the single toggle, the drag applies the range
       drag.before[index] = !anchorSelects
@@ -228,10 +232,12 @@ function initWeeks(select) {
   document.addEventListener("pointercancel", endDrag)
 
   scroll.addEventListener("click", (e) => {
-    // Keyboard activation only, the pointer toggles on pointerdown
+    // Keyboard and touch only, other pointers toggle on pointerdown
     const cell = e.target.closest(".wb-week")
-    if (cell && e.detail === 0) {
-      toggle(Number(cell.dataset.index), e.shiftKey)
+    if (cell && (e.detail === 0 || touched)) {
+      const index = Number(cell.dataset.index)
+      focusCell(index)
+      toggle(index, e.shiftKey)
     }
   })
   scroll.addEventListener("keydown", (e) => {
