@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.core import mail
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import OperationalError, connection
 from django.test import TestCase
 from django.test.utils import override_settings
 from time_machine import travel
@@ -37,6 +37,41 @@ class FairyTasksTest(TestCase):
             call_command("fairy_tasks")
         later.assert_called_once()
         self.assertIn("changes_mails", logs.output[0])
+
+    def test_lost_connection(self):
+        """The tasks after one which lost the database connection run with a
+        new one, holding the lock and the name for the audit log again"""
+
+        def changes_mails():
+            raise OperationalError("server closed the connection unexpectedly")
+
+        held = []
+
+        def send_notes_digest():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT count(*) FROM pg_locks WHERE locktype='advisory'"
+                    " AND pid=pg_backend_pid()"
+                )
+                held.append(cursor.fetchone()[0])
+
+        def close():
+            # What closing the session does
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock_all()")
+
+        with (
+            mock.patch(f"{PATH}.TASKS", [changes_mails, send_notes_digest]),
+            mock.patch.object(connection, "is_usable", return_value=False),
+            mock.patch.object(connection, "close", side_effect=close) as closed,
+            mock.patch(f"{PATH}.set_user_name") as set_user_name,
+            self.assertLogs(PATH, level="ERROR"),
+            self.assertRaisesMessage(CommandError, "changes_mails"),
+        ):
+            call_command("fairy_tasks")
+        closed.assert_called_once()
+        self.assertEqual(held, [1])
+        self.assertEqual(set_user_name.call_count, 2)
 
     def test_concurrent_runs(self):
         """Fairy tasks don't run while they're already running, e.g. started

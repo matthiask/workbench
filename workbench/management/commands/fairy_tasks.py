@@ -74,16 +74,30 @@ class Command(BaseCommand):
         # database session and is released when the process ends, also if it
         # crashes. A second run isn't a failure: nothing has been missed,
         # the running one does the work.
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_try_advisory_lock(%s)", [FAIRY_TASKS_LOCK])
-            if not cursor.fetchone()[0]:
-                self.stderr.write("Fairy tasks are already running, nothing to do.")
-                return
+        if not self.lock():
+            self.stderr.write("Fairy tasks are already running, nothing to do.")
+            return
         try:
             self.run_tasks()
         finally:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT pg_advisory_unlock(%s)", [FAIRY_TASKS_LOCK])
+
+    def lock(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [FAIRY_TASKS_LOCK])
+            return cursor.fetchone()[0]
+
+    def reconnect(self):
+        """Commands don't get a new database connection by themselves like
+        requests do. The lock and the name for the audit log belong to the
+        lost session."""
+        if connection.is_usable():
+            return
+        connection.close()
+        if not self.lock():
+            raise CommandError("Lost the database connection, others run the tasks.")
+        set_user_name("Fairy tasks")
 
     def run_tasks(self):
         activate(settings.WORKBENCH.PDF_LANGUAGE)
@@ -100,5 +114,6 @@ class Command(BaseCommand):
             except Exception:
                 logger.exception("Fairy task %s failed", task.__name__)
                 failed.append(task.__name__)
+                self.reconnect()
         if failed:
             raise CommandError(f"Failed fairy tasks: {', '.join(failed)}")
