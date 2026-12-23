@@ -60,12 +60,16 @@ function useRectangleSelection(areaRef, setSelection) {
         moved ||= Math.hypot(end.x - start.x, end.y - start.y) > 4
         if (moved) setRectangle(normalize(start, end))
       }
-      const onPointerUp = (e) => {
+      const stop = () => {
         stopScroll()
         window.removeEventListener("pointermove", onPointerMove)
         window.removeEventListener("pointerup", onPointerUp)
+        window.removeEventListener("pointercancel", stop)
         document.body.classList.remove("is-selecting")
         setRectangle(null)
+      }
+      const onPointerUp = (e) => {
+        stop()
         if (!moved) {
           setSelection(new Set())
           return
@@ -91,6 +95,8 @@ function useRectangleSelection(areaRef, setSelection) {
       )
       window.addEventListener("pointermove", onPointerMove)
       window.addEventListener("pointerup", onPointerUp)
+      // Swiping scrolls the page instead
+      window.addEventListener("pointercancel", stop)
     }
     const onKeyDown = (e) => {
       if (e.key === "Escape") setSelection(new Set())

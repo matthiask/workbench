@@ -43,7 +43,8 @@ export const Movable = connect(({ zoom }) => ({ zoom }))(
         handle=".js-drag-handle"
         bounds={bounds}
         position={{ x: base.x + offset.dx, y: base.y + offset.dy }}
-        grid={[10, 10]}
+        // In rendered pixels, activities are on a grid of 10 CSS pixels
+        grid={[10 * zoom, 10 * zoom]}
         scale={zoom}
         nodeRef={ref}
         onStart={(e) => {
@@ -82,8 +83,9 @@ export const Movable = connect(({ zoom }) => ({ zoom }))(
         onDrag={(_e, data) => {
           dragRef.current = {
             ...dragRef.current,
-            dx: data.x - base.x,
-            dy: data.y - base.y,
+            // Without rounding errors, positions are rounded down
+            dx: 10 * Math.round((data.x - base.x) / 10),
+            dy: 10 * Math.round((data.y - base.y) / 10),
           }
           setDrag(dragRef.current)
         }}
