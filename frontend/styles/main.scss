@@ -1311,6 +1311,8 @@ a:hover {
 
 .wb-stat-icon svg {
   height: 12px;
+  // Centered on the capital letters of the label
+  vertical-align: -0.1em;
   opacity: 0.8;
 }
 
