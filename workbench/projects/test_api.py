@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.test import TestCase
 from django.test.utils import override_settings
+from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
@@ -290,6 +291,42 @@ class ProjectsAPITest(TestCase):
         ).json()
         self.assertEqual(len(data), 2)
         self.assertEqual(Decimal(data[1]["hours"]["logged"]), 0)
+
+    def test_stats_filters(self):
+        """IDs, open and closed projects are added up, the other filters
+        narrow the selection down or select from all projects"""
+        user = factories.UserFactory.create(_short_name="ab")
+
+        def create(year, **kwargs):
+            return factories.ProjectFactory.create(
+                created_at=timezone.make_aware(dt.datetime(year, 1, 1)), **kwargs
+            )
+
+        old = create(2019, closed_on=dt.date(2021, 6, 1))
+        closed = create(2020, closed_on=dt.date(2021, 6, 1), owned_by=user)
+        maintenance = create(2021, type=Project.MAINTENANCE)
+        internal = create(2022, type=Project.INTERNAL)
+        self.client.force_login(user)
+
+        for query, expected in [
+            ("closed_until=2021-06-01", [old, closed]),
+            ("closed_until=2021-05-31", []),
+            ("closed_since=2021-06-02&closed_until=2021-12-31", []),
+            ("open=true&closed_until=2021-05-31", [maintenance, internal]),
+            ("opened_since=2020-01-01", [closed, maintenance, internal]),
+            ("opened_since=2020-01-01&closed_since=2021-01-01", [closed]),
+            ("type=order&type=maintenance", [old, closed, maintenance]),
+            (f"customer={old.customer_id}", [old]),
+            ("owned_by=AB", [closed]),
+            (f"ids={old.pk}&owned_by=ab", []),
+        ]:
+            with self.subTest(query=query):
+                response = self.client.get(f"/api/projects/stats/?{query}")
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(
+                    [stats["project"]["id"] for stats in response.json()],
+                    [project.pk for project in expected],
+                )
 
     def test_stats_worked_and_accepted(self):
         """The time spent is valued without the hours for invoicing, own costs

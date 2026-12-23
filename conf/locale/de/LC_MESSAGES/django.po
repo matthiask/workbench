@@ -5374,8 +5374,8 @@ msgid "Total Capacity"
 msgstr "Gesamtkapazität"
 
 #: workbench/projects/api.py
-msgid "Select projects using ids, open or closed_since."
-msgstr "Wähle Projekte mit ids, open oder closed_since aus."
+msgid "Select projects using ids or another filter."
+msgstr "Wähle Projekte mit ids oder einem anderen Filter aus."
 
 #: workbench/projects/api.py
 #, python-format

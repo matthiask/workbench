@@ -167,6 +167,29 @@ def show_project(project_id, as_json):
     type=click.DateTime(formats=["%Y-%m-%d"]),
     help="Projects closed on or after this date.",
 )
+@click.option(
+    "--closed-until",
+    type=click.DateTime(formats=["%Y-%m-%d"]),
+    help="Projects closed on or before this date.",
+)
+@click.option(
+    "--opened-since",
+    type=click.DateTime(formats=["%Y-%m-%d"]),
+    help="Only projects created on or after this date.",
+)
+@click.option(
+    "--type",
+    "types",
+    type=click.Choice(["order", "maintenance", "internal"]),
+    multiple=True,
+    help="Only projects of this type, may be repeated.",
+)
+@click.option("--customer", type=int, help="Only projects of this organization ID.")
+@click.option(
+    "--owned-by",
+    help="Only projects of this short name.",
+    shell_complete=complete_short_names,
+)
 @click.option("--json", "as_json", is_flag=True, help="Everything as JSON.")
 @click.option(
     "--csv",
@@ -174,11 +197,36 @@ def show_project(project_id, as_json):
     is_flag=True,
     help="Logged hours per project, service and person as CSV.",
 )
-def stats(project_ids, open_, closed_since, as_json, as_csv):
-    """Hours, amounts and gross margins of projects"""
+def stats(
+    project_ids,
+    open_,
+    closed_since,
+    closed_until,
+    opened_since,
+    types,
+    customer,
+    owned_by,
+    as_json,
+    as_csv,
+):
+    """Hours, amounts and gross margins of projects
+
+    IDs, --open and --closed-since/--closed-until select projects, the other
+    filters narrow the selection down or select from all projects."""
     params = {"ids": project_ids, "open": format_bool(open_)}
-    if closed_since:
-        params["closed_since"] = closed_since.date().isoformat()
+    for name, date in [
+        ("closed_since", closed_since),
+        ("closed_until", closed_until),
+        ("opened_since", opened_since),
+    ]:
+        if date:
+            params[name] = date.date().isoformat()
+    if types:
+        params["type"] = types
+    if customer:
+        params["customer"] = customer
+    if owned_by:
+        params["owned_by"] = owned_by
     data = request("GET", "projects/stats/", params=params)
     if as_json:
         echo_json(data)

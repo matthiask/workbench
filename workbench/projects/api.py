@@ -453,6 +453,17 @@ class StatsFilter(Schema):
     closed_since: dt.date | None = Field(
         default=None, description="Projects closed on or after this date."
     )
+    closed_until: dt.date | None = Field(
+        default=None, description="Projects closed on or before this date."
+    )
+    opened_since: dt.date | None = Field(
+        default=None, description="Only projects created on or after this date."
+    )
+    type: list[ProjectType] = Field(
+        default=[], description="Only projects of these types."
+    )
+    customer: OrganizationID = None
+    owned_by: ShortName = None
 
 
 class HoursStats(Schema):
@@ -550,6 +561,38 @@ class ProjectStats(Schema):
     invoices: list[InvoiceStats]
 
 
+def _stats_projects(filters):
+    selected = Q(pk__in=filters.ids) if filters.ids else Q()
+    if filters.open:
+        selected |= Q(closed_on__isnull=True)
+    closed = Q()
+    if filters.closed_since:
+        closed &= Q(closed_on__gte=filters.closed_since)
+    if filters.closed_until:
+        closed &= Q(closed_on__lte=filters.closed_until)
+    if closed:
+        selected |= closed
+
+    narrowed = Q()
+    if filters.opened_since:
+        narrowed &= Q(created_at__date__gte=filters.opened_since)
+    if filters.type:
+        narrowed &= Q(type__in=filters.type)
+    if filters.customer is not None:
+        narrowed &= Q(customer=filters.customer)
+    if filters.owned_by:
+        narrowed &= Q(owned_by=user_by_short_name(filters.owned_by, param="owned_by"))
+
+    if not selected and not narrowed:
+        raise HttpError(400, _("Select projects using ids or another filter."))
+    return list(
+        Project.objects
+        .filter(selected, narrowed)
+        .select_related("customer", "contact", "owned_by", "internal_type", "campaign")
+        .order_by("pk")
+    )
+
+
 @router.get(
     "/projects/stats/",
     response=list[ProjectStats],
@@ -559,22 +602,11 @@ def project_stats(request, filters: Query[StatsFilter]):
     """Hours, amounts and gross margins of the selected projects
 
     Selects the projects given by ``ids``, all open projects with ``open``
-    and projects closed on or after ``closed_since``. People are identified
-    by their short name."""
-    q = Q(pk__in=filters.ids) if filters.ids else Q()
-    if filters.open:
-        q |= Q(closed_on__isnull=True)
-    if filters.closed_since:
-        q |= Q(closed_on__gte=filters.closed_since)
-    if not q:
-        raise HttpError(400, _("Select projects using ids, open or closed_since."))
-
-    projects = list(
-        Project.objects
-        .filter(q)
-        .select_related("customer", "contact", "owned_by", "internal_type", "campaign")
-        .order_by("pk")
-    )
+    and projects closed between ``closed_since`` and ``closed_until`` (one of
+    them is enough). The other filters narrow this selection down; without a
+    selection they apply to all projects, open and closed. People are
+    identified by their short name."""
+    projects = _stats_projects(filters)
     budget = {
         row["project"].id: row
         for row in project_budget_statistics(projects)["statistics"]

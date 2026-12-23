@@ -1522,6 +1522,32 @@ planned_work:
         self.assertEqual(result.exit_code, 0)
         self.assertTrue(result.output.startswith("project_id,project,"))
 
+    def test_project_stats_filters(self):
+        order = factories.ProjectFactory.create(title="Website", owned_by=self.user)
+        factories.ProjectFactory.create(title="Hosting", type=Project.MAINTENANCE)
+        factories.ProjectFactory.create(
+            title="Campaign", closed_on=dt.date(2026, 1, 31)
+        )
+        result = self.wb("projects", "stats", "--type", "order", "--type", "internal")
+        self.assertIn("Website", result.output)
+        self.assertIn("Campaign", result.output)
+        self.assertNotIn("Hosting", result.output)
+        result = self.wb("projects", "stats", "--closed-until", "2026-01-31")
+        self.assertIn("Campaign", result.output)
+        self.assertNotIn("Website", result.output)
+        result = self.wb(
+            "projects",
+            "stats",
+            "--opened-since",
+            "2020-01-01",
+            "--customer",
+            order.customer_id,
+            "--owned-by",
+            self.user.get_short_name(),
+        )
+        self.assertIn("Website", result.output)
+        self.assertNotIn("Campaign", result.output)
+
     def test_invoiced_work(self):
         """Hours and services know what has been invoiced, invoices their
         services"""
