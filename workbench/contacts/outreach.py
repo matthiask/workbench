@@ -163,6 +163,41 @@ den Newsletter nicht.</li>
     )
 
 
+# Prefix of the skipped reason, followed by why the address is proposed
+TODO_FAILED = "basecamp_failed:"
+RETRY_TODOS = dt.timedelta(days=7)
+
+
+def retry_failed_todos():
+    """Create the to-dos Basecamp refused in the last nights: the new people
+    and addresses of a day are only looked at once"""
+    for outreach in NewsletterOutreach.objects.filter(
+        skipped_reason__startswith=TODO_FAILED, basecamp_todo_id=None, email_sent=False
+    ).select_related("person__primary_contact"):
+        person = outreach.person
+        if (
+            outreach.created_at < timezone.now() - RETRY_TODOS
+            or not person
+            or person.is_archived
+            or not person.primary_contact.is_active
+            or not person.emailaddresses.filter(email__iexact=outreach.email).exists()
+        ):
+            logger.error("Newsletter outreach %s given up", outreach.pk)
+            outreach.delete()
+            continue
+        outreach.primary_contact = person.primary_contact
+        outreach.refresh_sender_from_user()
+        outreach.refresh_recipient_from_person()
+        reason = outreach.skipped_reason.removeprefix(TODO_FAILED)
+        try:
+            _create_todo(outreach, person.primary_contact, reason=reason)
+        except basecamp.BasecampError:
+            logger.exception("Newsletter to-do failed again for person %s", person.pk)
+            continue
+        outreach.skipped_reason = ""
+        outreach.save()
+
+
 def create_outreach_for_person(
     person: Person,
     email_obj: EmailAddress | None = None,
@@ -213,13 +248,16 @@ def create_outreach_for_person(
     try:
         with transaction.atomic():
             outreach.save()
-            _create_todo(outreach, user, reason=reason)
-    except basecamp.BasecampError, IntegrityError:
+    except IntegrityError:
         logger.exception("Newsletter outreach create failed for person %s", person.pk)
-        # Drop incomplete row without todo id
-        NewsletterOutreach.objects.filter(
-            pk=getattr(outreach, "pk", None), basecamp_todo_id__isnull=True
-        ).delete()
+        return None
+    try:
+        _create_todo(outreach, user, reason=reason)
+    except basecamp.BasecampError:
+        logger.exception("Newsletter to-do failed for person %s", person.pk)
+        # See retry_failed_todos()
+        outreach.skipped_reason = f"{TODO_FAILED}{reason}"
+        outreach.save(update_fields=["skipped_reason"])
         return None
     return outreach
 

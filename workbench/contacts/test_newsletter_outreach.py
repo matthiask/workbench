@@ -11,6 +11,7 @@ from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from time_machine import travel
 
 from workbench import factories
 from workbench.audit.models import LoggedAction
@@ -284,6 +285,50 @@ class CreateOutreachTest(TestCase):
         ) as create:
             upload_contacts_to_brevo()
         create.assert_called()
+
+    def test_failed_todos_are_retried(self):
+        """To-dos Basecamp refused are created in one of the next nights,
+        with the same reason, for a week"""
+        with travel("2026-12-15 10:00"):
+            person = _person_with_email()
+        LoggedAction.objects.update(created_at=timezone.now().replace(2026, 12, 15))
+        todo = "workbench.contacts.basecamp.create_todo"
+        find = mock.patch(
+            "workbench.contacts.basecamp.find_person_id", return_value=None
+        )
+
+        def night(day, **kwargs):
+            with (
+                travel(f"2026-12-{day} 03:00"),
+                find,
+                mock.patch(todo, **kwargs) as create,
+            ):
+                upload_contacts_to_brevo()
+            return create
+
+        down = {"side_effect": basecamp.BasecampError("503")}
+        for day in [16, 17, 18]:
+            with self.assertLogs("workbench.contacts.outreach", "ERROR"):
+                night(day, **down).assert_called_once()
+        create = night(19, return_value={"id": 42})
+        self.assertIn("neu ein Kontakt", create.call_args.kwargs["content"])
+        outreach = NewsletterOutreach.objects.get()
+        self.assertEqual(outreach.basecamp_todo_id, 42)
+        self.assertEqual(outreach.skipped_reason, "")
+        night(20, return_value={"id": 43}).assert_not_called()
+
+        # Given up after a week, or without the address
+        for changes in ["old", "removed"]:
+            with self.subTest(changes=changes):
+                outreach.basecamp_todo_id = None
+                outreach.skipped_reason = "basecamp_failed:new_address"
+                outreach.save()
+                if changes == "removed":
+                    person.emailaddresses.all().delete()
+                with self.assertLogs("workbench.contacts.outreach", "ERROR"):
+                    night(25 if changes == "old" else 20).assert_not_called()
+                self.assertFalse(NewsletterOutreach.objects.exists())
+                outreach.pk = None
 
     def test_added_corrected_and_merged_addresses(self):
         """Addresses added to, corrected on or merged into existing people

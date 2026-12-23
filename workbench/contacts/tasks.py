@@ -25,6 +25,7 @@ from workbench.contacts.outreach import (
     NEW_PERSON,
     create_outreach_for_person,
     outreach_enabled,
+    retry_failed_todos,
     send_approved_outreaches,
 )
 from workbench.deals.models import Deal
@@ -119,6 +120,7 @@ def upload_contacts_to_brevo():
 
     # In-app newsletter outreach (Basecamp + Brevo) replaces the Make webhook
     if outreach_enabled():
+        retry_failed_todos()
         _create_outreaches(since=since, inserted=inserted, left=left)
         return
 
