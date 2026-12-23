@@ -17,6 +17,36 @@ from workbench.tools.formats import Z1, Z2
 
 
 class WorkbenchXLSXDocument(XLSXDocument):
+    def add_sheet(self, title=None):
+        # Excel doesn't allow longer names
+        super().add_sheet(title and title[:31])
+
+    def table_from_queryset(self, queryset, additional=()):
+        """Without the search index"""
+        opts = queryset.model._meta
+        fields = [field for field in opts.fields if field.name != "_fts"]
+        self.add_sheet(slugify(str(opts.verbose_name_plural)))
+        self.table(
+            [
+                "__str__",
+                *(str(capfirst(field.verbose_name)) for field in fields),
+                *(title for title, _value in additional),
+            ],
+            (
+                [
+                    str(instance),
+                    *(
+                        getattr(instance, f"get_{field.name}_display")()
+                        if field.choices
+                        else getattr(instance, field.name)
+                        for field in fields
+                    ),
+                    *(value(instance) for _title, value in additional),
+                ]
+                for instance in queryset
+            ),
+        )
+
     def logged_hours(self, queryset):
         queryset = queryset.select_related(
             "created_by",
