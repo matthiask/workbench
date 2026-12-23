@@ -103,10 +103,7 @@ export function openModalUnlessChanged(url) {
 
 let opening = false
 
-export async function openModal(url) {
-  // Impatient clicks: the second answer would replace the dialog and what has
-  // been entered in the meantime
-  if (opening) return
+async function load(url) {
   opening = true
   document.documentElement.classList.add("wb-opening")
   try {
@@ -119,6 +116,15 @@ export async function openModal(url) {
     opening = false
     document.documentElement.classList.remove("wb-opening")
   }
+}
+
+// Returns whether the dialog is being opened. Impatient clicks are ignored
+// while one is loading: the second answer would replace the dialog and what
+// has been entered in the meantime.
+export function openModal(url) {
+  if (opening) return false
+  load(url)
+  return true
 }
 
 // Content fetched elsewhere, e.g. the timer's answers with errors

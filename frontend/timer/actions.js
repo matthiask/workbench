@@ -137,9 +137,10 @@ export async function saveBreak(dispatch, activity, { reload = true } = {}) {
   }
 }
 
+// The activity whose form is open is reset when the form has been saved: only
+// remember it if its form is opened, openModal() ignores clicks while another
+// dialog is loading.
 export function openBreakForm(dispatch, activity) {
-  dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
-
   const params = new URLSearchParams()
   if (activity.startedAt) {
     const fields = breakFields(activity.startedAt, new Date())
@@ -157,7 +158,8 @@ export function openBreakForm(dispatch, activity) {
   }
   params.append("description", activity.description)
 
-  window.openModal(`${BREAK_URL}?${params.toString()}`)
+  if (!window.openModal(`${BREAK_URL}?${params.toString()}`)) return
+  dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
 }
 
 export function createActivity(dispatch) {
@@ -203,9 +205,6 @@ export async function loadProjects(dispatch) {
 }
 
 export async function openForm(dispatch, { activity, current }) {
-  if (current && current.id === activity.id) dispatch({ type: "STOP", current })
-  dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
-
   const url = endpoint(CREATE_HOURS, activity.project.value)
   const params = new URLSearchParams()
   if (activity.service) {
@@ -216,9 +215,9 @@ export async function openForm(dispatch, { activity, current }) {
   }
   params.append("description", activity.description)
 
-  const finalUrl = `${url}?${params.toString()}`
-  window.openModal(finalUrl)
-  return
+  if (!window.openModal(`${url}?${params.toString()}`)) return
+  if (current && current.id === activity.id) dispatch({ type: "STOP", current })
+  dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
 }
 
 // The activity whose project gets a new service in the modal. Not in the
@@ -227,10 +226,11 @@ export async function openForm(dispatch, { activity, current }) {
 let serviceActivity = null
 
 export function openServiceForm(dispatch, activity) {
+  if (!window.openModal(endpoint(CREATE_SERVICE, activity.project.value)))
+    return
   serviceActivity = activity.id
   // Don't reset an activity whose logbook form wasn't submitted
   dispatch({ type: "MODAL_ACTIVITY", id: null })
-  window.openModal(endpoint(CREATE_SERVICE, activity.project.value))
 }
 
 export function forgetServiceActivity() {
