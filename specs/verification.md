@@ -659,6 +659,41 @@ may close changed dialogs. The reload of outdated timers when going back in
 Chrome hasn't been seen working (the bfcache is off in the tests).
 Not covered: swiping in Firefox and Safari, the order of pinned projects.
 
+Round 55 (2026-12-23, the changes of round 54, less used money features, all
+forms and changing routes, documents, exports and search, the interface,
+documentation against behaviour) fixed its verified bugs. For customers: the
+last document's watermark on all pages of combined PDFs, "Seite 0" on
+enclosed invoices, later pages of long invoices, empty pages. In forms: the
+service type of added services in the offer form (since 2026-12-10, their
+hours could be saved without rate), entries on services closed for logging,
+`closed-before-offered` in the status dialog, dates far away, invalid
+closing dates, second clicks on slow dialogs, Enter while an autocomplete is
+searching. Also: vacation days of absences spanning months, the third party
+costs of invoice lines lowered later, queries per month in the accepted
+deals, the period of labor costs, quotes in account statements, sheet names,
+long notes in the annual working time PDF, printing in dark mode, IDs of help
+texts and errors for screen readers, the planning import (it deletes too and
+lists what), and about twenty texts of the help, `wb` and the translation.
+
+Random runs of nine histories (120 to 250 steps) kept projects, campaigns,
+deals, labor costs, green hours, key data, cash data and squeeze consistent.
+
+Open (low): forms whose row (a service, an email address) has been deleted in
+the meantime can't be saved, with an unclear message; saving planned work of
+a declined offer warns every time in the web interface; expired sessions
+lose what has been entered in full page forms; offers aren't found by their
+project's title; the debtors export lists invoices as they were before the
+freeze it does; contrast of muted figures and of the planning; filters and
+autocompletes for screen readers; `import_holidays` raises months again in a
+second run when they are short by more than their holidays; the signature
+block of the offers PDF (reportlab) gets a page of its own.
+
+Untested risks of round 55: to-dos Basecamp creates but answers too late are
+created again; account statements not in UTF-8 lose their umlauts; two value
+types with the same title in the deal statistics of the API.
+Not covered: nonsense values through the API's routes of the logbook, offers,
+planning, projects and services; scanning QR codes; real screen readers.
+
 ## Decided
 
 ### Round 54 (2026-12-23)
