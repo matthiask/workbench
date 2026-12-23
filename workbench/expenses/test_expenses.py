@@ -16,6 +16,7 @@ from workbench.expenses.models import ExchangeRates, ExpenseReport
 from workbench.expenses.rates import exchange_rates
 from workbench.logbook.models import LoggedCost
 from workbench.tools.formats import local_date_format
+from workbench.tools.pdf import PDFDocument
 from workbench.tools.testing import MODAL, check_code, messages
 from workbench.tools.validation import in_days
 
@@ -97,6 +98,27 @@ class ExpensesTest(TestCase):
 
         response = self.client.get(report.urls["pdf"])
         self.assertEqual(response.status_code, 200)
+
+    def test_expense_report_pdf_total(self):
+        """The total adds up what the rows show, also a foreign cost of 0"""
+        user = factories.UserFactory.create()
+        report = ExpenseReport.objects.create(
+            created_by=user, owned_by=user, closed_on=dt.date.today()
+        )
+        for expense_cost, third_party_costs in [(10, 11), (0, 9)]:
+            factories.LoggedCostFactory.create(
+                rendered_by=user,
+                are_expenses=True,
+                expense_currency="EUR",
+                expense_cost=expense_cost,
+                third_party_costs=third_party_costs,
+                expense_report=report,
+            )
+        self.client.force_login(user)
+        with mock.patch.object(PDFDocument, "table", autospec=True) as table:
+            self.client.get(report.urls["pdf"])
+        cells = [row for call in table.call_args_list for row in call.args[1]]
+        self.assertIn(("Total EUR", "10.00"), cells)
 
     def test_list(self):
         """Filter form smoke test"""

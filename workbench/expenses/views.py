@@ -105,7 +105,12 @@ class ExpenseReportPDFView(generic.DetailView):
                 total_cost = reduce(
                     operator.add,
                     (
-                        cost.expense_cost or cost.third_party_costs or Z2
+                        (
+                            cost.third_party_costs
+                            if cost.expense_cost is None
+                            else cost.expense_cost
+                        )
+                        or Z2
                         for cost in sublist
                     ),
                     Z2,
