@@ -21,6 +21,7 @@ function initAutocomplete(el) {
   let away = false
   // What's shown for the ID in the hidden input
   let label = el.value
+  const initial = input.value
   const clear = scope.querySelector(`[data-clear*="#${CSS.escape(el.id)}"]`)
 
   const close = () => {
@@ -123,6 +124,15 @@ function initAutocomplete(el) {
   })
   input.addEventListener("change", () => {
     if (clear) clear.disabled = !input.value
+  })
+  // Resetting forms leaves hidden inputs alone, the text is reset after the
+  // event
+  input.form?.addEventListener("reset", () => {
+    setTimeout(() => {
+      input.value = initial
+      label = el.value
+      if (clear) clear.disabled = !initial
+    })
   })
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && active === null) {

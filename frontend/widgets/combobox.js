@@ -43,6 +43,8 @@ function initCombobox(select) {
   }
   reset()
   select.addEventListener("change", reset)
+  // The form's fields are reset after the event
+  select.form?.addEventListener("reset", () => setTimeout(reset))
 
   const close = () => {
     menu.classList.remove("show")

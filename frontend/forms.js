@@ -130,6 +130,16 @@ window.addEventListener("pageshow", (e) => {
   }
 })
 
+// Going back shows the page as it was left, with the filter chosen last: show
+// the one which is applied. Browsers restore fields without the bfcache too.
+window.addEventListener("pageshow", (e) => {
+  const [navigation] = performance.getEntriesByType("navigation")
+  if (!e.persisted && navigation?.type !== "back_forward") return
+  for (const form of document.querySelectorAll("form[data-autosubmit]")) {
+    if (form.method === "get") form.reset()
+  }
+})
+
 // Autosubmit forms
 function autosubmit(_e, el) {
   const form = el.form
