@@ -360,12 +360,7 @@ class PlannedWorkQuerySet(SearchQuerySet):
         day = monday()
         weeks = [day + dt.timedelta(days=days) for days in [0, 7, 14, 21]]
         responsible = (
-            Q(user=user)
-            | Q(created_by=user)
-            | Q(
-                project__owned_by=user,
-                project__suppress_planning_update_mails=False,
-            )
+            Q(user=user) | Q(created_by=user) | Q(project__owned_by=user)
             if user
             else Q(
                 user__is_active=False,

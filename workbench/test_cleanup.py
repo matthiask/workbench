@@ -114,6 +114,13 @@ class CleanupTest(TestCase):
             list(PlannedWork.objects.maybe_actionable(user=user)),
             [work],
         )
+        # The project owner too, also if they don't want mails about changes
+        work.project.suppress_planning_update_mails = True
+        work.project.save()
+        self.assertEqual(
+            list(PlannedWork.objects.maybe_actionable(user=work.project.owned_by)),
+            [work],
+        )
         self.client.force_login(user)
 
         offer = factories.OfferFactory.create(
