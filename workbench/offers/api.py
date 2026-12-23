@@ -1,4 +1,5 @@
 import datetime as dt
+from collections import Counter
 from decimal import Decimal
 from typing import Literal
 
@@ -707,6 +708,27 @@ def _has_logbook(service):
     return service.loggedhours.exists() or service.loggedcosts.exists()
 
 
+def _reopened_services(existing, services):
+    """The existing services which don't allow logging while the new ones
+    do, by their titles; renamed ones only if fewer new services are closed"""
+    closed = Counter(s.title for s in services if not s.allow_logging)
+    opened = Counter(s.title for s in services if s.allow_logging)
+    missing = -closed.total()
+    reopened, renamed = [], []
+    for service in existing:
+        if service.allow_logging:
+            continue
+        missing += 1
+        if closed[service.title]:
+            closed[service.title] -= 1
+        elif opened[service.title]:
+            opened[service.title] -= 1
+            reopened.append(service)
+        else:
+            renamed.append(service)
+    return reopened + renamed[: max(missing - len(reopened), 0)]
+
+
 @router.put("/offers/{offer_id}/", response=OfferOut)
 def offer_replace(request, offer_id: str, data: OfferIn, *, dry_run: DryRun = False):
     """Replace an offer in preparation and all its services
@@ -749,13 +771,7 @@ def offer_replace(request, offer_id: str, data: OfferIn, *, dry_run: DryRun = Fa
         raise ValidationError(errors)
 
     references = {service.external_reference for service in services}
-    closed = {service.title for service in services if not service.allow_logging}
-    was_closed = [service for service in existing if not service.allow_logging]
-    # Renamed services may still be closed
-    reopened = len(was_closed) - sum(not service.allow_logging for service in services)
-    reopened = [service for service in was_closed if service.title not in closed][
-        : max(reopened, 0)
-    ]
+    reopened = _reopened_services(existing, services)
     for service in existing:
         if service.external_reference not in references | {""}:
             warnings.append({

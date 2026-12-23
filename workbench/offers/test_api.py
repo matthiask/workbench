@@ -821,6 +821,8 @@ class OfferServicesAPITest(TestCase):
         for services, warned in [
             ([kept, {"title": "Extra", "cost": 1}], ["Extra"]),
             ([service | {"title": "Idea"}, {"title": "X", "cost": 1}], None),
+            # One is renamed and stays closed, the other one is reopened
+            ([kept | {"title": "Idea"}, {"title": "Extra", "cost": 1}], ["Extra"]),
         ]:
             response = self.send(
                 "put", data={"title": "Relaunch", "services": services}, dry_run=True
