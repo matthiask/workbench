@@ -101,12 +101,24 @@ export function openModalUnlessChanged(url) {
   else openModal(url)
 }
 
-export function openModal(url) {
-  htmx.ajax("GET", url, {
-    target: getDialog(),
-    swap: "innerHTML",
-    headers: HEADERS,
-  })
+let opening = false
+
+export async function openModal(url) {
+  // Impatient clicks: the second answer would replace the dialog and what has
+  // been entered in the meantime
+  if (opening) return
+  opening = true
+  document.documentElement.classList.add("wb-opening")
+  try {
+    await htmx.ajax("GET", url, {
+      target: getDialog(),
+      swap: "innerHTML",
+      headers: HEADERS,
+    })
+  } finally {
+    opening = false
+    document.documentElement.classList.remove("wb-opening")
+  }
 }
 
 // Content fetched elsewhere, e.g. the timer's answers with errors
