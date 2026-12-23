@@ -40,6 +40,7 @@ from workbench.tools.forms import (
     Textarea,
     add_prefix,
     delete_planned_work_field,
+    validate_dates,
 )
 from workbench.tools.validation import in_days, is_only_url, is_title_specific
 
@@ -1468,6 +1469,7 @@ class OffersRenumberForm(Form):
                 label=str(offer),
                 initial=offer._code,
                 min_value=1,
+                max_value=2**31 - 1,
             )
 
     def clean(self):
@@ -1489,6 +1491,10 @@ class OffersRenumberForm(Form):
 
 
 class ProjectedInvoiceForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        validate_dates(self)
+
     def clean(self):
         data = super().clean()
         if not self.instance.pk and self.instance.project.closed_on:

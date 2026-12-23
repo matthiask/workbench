@@ -19,6 +19,7 @@ from django.utils.text import capfirst
 from django.utils.translation import gettext, gettext_lazy as _
 
 from workbench.accounts.models import User
+from workbench.tools.validation import validate_date
 
 
 class Textarea(forms.Textarea):
@@ -321,6 +322,18 @@ def _digest(value):
     return hashlib.sha256(repr(value).encode()).hexdigest()[:12]
 
 
+def validate_dates(form):
+    """Dates far away are typing errors (e.g. the year 26) and crash reports.
+    Stored ones don't keep the form from being saved."""
+
+    def validator(stored):
+        return lambda day: None if day == stored else validate_date(day)
+
+    for name, field in form.fields.items():
+        if isinstance(field, forms.DateField) and validate_date not in field.validators:
+            field.validators.append(validator(getattr(form.instance, name, None)))
+
+
 class ModelForm(WarningsForm, forms.ModelForm):
     user_fields = ()
     default_to_current_user = ()
@@ -348,6 +361,7 @@ class ModelForm(WarningsForm, forms.ModelForm):
                     initial.setdefault(field, self.request.user.pk)
 
         super().__init__(*args, **kwargs)
+        validate_dates(self)
 
         for name, field in self.fields.items():
             if isinstance(field, forms.DateField):

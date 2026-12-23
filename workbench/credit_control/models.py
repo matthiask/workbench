@@ -126,8 +126,11 @@ class CreditEntry(Model):
             )
         invoice.save()
 
+    def fts_text(self):
+        return " ".join(str(part) for part in [self.invoice or "", self.total])
+
     def save(self, *args, **kwargs):
-        self._fts = " ".join(str(part) for part in [self.invoice or "", self.total])
+        self._fts = self.fts_text()
         super().save(*args, **kwargs)
 
     save.alters_data = True

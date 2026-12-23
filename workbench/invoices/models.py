@@ -29,6 +29,7 @@ from workbench.tools.models import (
     default_tax_rate,
     everyone_q,
 )
+from workbench.tools.search import refresh_fts
 from workbench.tools.urls import model_urls
 from workbench.tools.validation import in_days, raise_if_errors
 
@@ -389,7 +390,7 @@ class Invoice(ModelWithTotal):
             super().save(*args, **kwargs)
             self.refresh_from_db()
 
-        self._fts = self.fts_text()
+        fts, self._fts = self._fts, self.fts_text()
         if (
             self.invoiced_on
             and self.last_reminded_on
@@ -402,6 +403,12 @@ class Invoice(ModelWithTotal):
             super().save()
         else:
             super().save(*args, **kwargs)
+
+        if fts != self._fts and not new:
+            # Payments are found by their invoice
+            from workbench.credit_control.models import CreditEntry
+
+            refresh_fts(CreditEntry.objects.filter(invoice=self))
 
         if self.status == self.CANCELED:
             self._unlink_logbook()

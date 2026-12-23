@@ -26,7 +26,7 @@ from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS
 from workbench.tools.forms import LoadedStateField
-from workbench.tools.validation import monday
+from workbench.tools.validation import DATES, monday, validate_date  # noqa: F401
 
 
 # Numbers of request bodies: JSON allows Infinity and NaN, and the decimal
@@ -493,20 +493,6 @@ RELATIVE_PERIOD = re.compile(
     r"^(?P<offset>last|this|next)-(?P<unit>week|month|quarter|year)$"
 )
 OFFSETS = {"last": -1, "this": 0, "next": 1}
-
-
-# Dates far away crash computations (and are mistakes anyway)
-DATES = (dt.date(1900, 1, 1), dt.date(2999, 12, 31))
-
-
-def validate_date(day):
-    """Validator of form fields for dates outside of ``DATES``"""
-    if day and not DATES[0] <= day <= DATES[1]:
-        raise ValidationError(
-            _("Dates have to be between %(min)s and %(max)s.")
-            % {"min": DATES[0], "max": DATES[1]},
-            code="date_range",
-        )
 
 
 def dates_error(loc):

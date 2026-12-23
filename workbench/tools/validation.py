@@ -9,6 +9,20 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
 
+# Dates far away crash computations (and are mistakes anyway)
+DATES = (dt.date(1900, 1, 1), dt.date(2999, 12, 31))
+
+
+def validate_date(day):
+    """Validator of form fields for dates outside of ``DATES``"""
+    if day and not DATES[0] <= day <= DATES[1]:
+        raise ValidationError(
+            _("Dates have to be between %(min)s and %(max)s.")
+            % {"min": DATES[0], "max": DATES[1]},
+            code="date_range",
+        )
+
+
 def monday(day=None):
     day = day or dt.date.today()
     return day - dt.timedelta(days=day.weekday())

@@ -43,7 +43,6 @@ from workbench.projects.models import (
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.utils import accepted_offers_by_project, sum_by, sum_of
 from workbench.services.models import ServiceType
-from workbench.tools.api import validate_date
 from workbench.tools.documents import document_response, render_invoices
 from workbench.tools.formats import (
     Z1,
@@ -1247,7 +1246,13 @@ class InvoiceForm(PostalAddressSelectionForm):
                 code="paid-in-past",
             )
 
-        if has_status and data["status"] >= Invoice.PAID and not data["closed_on"]:
+        if (
+            has_status
+            and data["status"] >= Invoice.PAID
+            # Invalid dates are missing
+            and "closed_on" in data
+            and not data["closed_on"]
+        ):
             data["closed_on"] = dt.date.today()
 
         if has_status and self.instance.closed_on and data["status"] < Invoice.PAID:
@@ -2622,8 +2627,6 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
 
         else:
             self.fields["periodicity"].choices = RecurringInvoice.PERIODICITY_CHOICES
-            for field in ("starts_on", "ends_on"):
-                self.fields[field].validators.append(validate_date)
             self.fields["create_invoice_on_day"].validators.extend([
                 MinValueValidator(-1000),
                 MaxValueValidator(1000),
