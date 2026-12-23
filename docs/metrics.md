@@ -64,7 +64,8 @@ Contents:
 - **Outstanding on date D**: invoiced, `invoiced_on ≤ D`, `closed_on` empty
   or after D (`Invoice.objects.outstanding(on=D)`).
 - `Invoice.third_party_costs` is entered by hand for statistics; on services
-  invoices it is the sum of the invoiced services' third party costs.
+  invoices it is the sum of the invoiced services' third party costs. A line whose cost
+  has been lowered contains at most this cost as third party costs.
 - **Budgeted services** (`Service.objects.budgeted()`): not optional, and
   either without offer or on an offer which is neither declined nor a budget
   retainer. Services of offers in preparation or offered **do** count.

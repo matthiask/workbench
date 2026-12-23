@@ -1059,6 +1059,39 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_lowered_costs_cap_third_party_costs(self):
+        """Lines with a lowered cost contain at most this cost as third party
+        costs (like the form shows), else they'd be deducted again"""
+        project = factories.ProjectFactory.create()
+        factories.PostalAddressFactory.create(person=project.contact)
+        self.client.force_login(project.owned_by)
+        for logged, cost, expected in [
+            (400, "0", 0),
+            (400, "300", 300),
+            (400, "450", 400),
+            (400, "500", 400),
+            # Logged like this and not lowered
+            (600, "500", 600),
+        ]:
+            with self.subTest(logged=logged, cost=cost):
+                service = factories.ServiceFactory.create(project=project)
+                factories.LoggedCostFactory.create(
+                    service=service, cost=500, third_party_costs=logged
+                )
+                response = self.client.post(
+                    "/api/invoices/?ignore_warnings=already-one-in-preparation",
+                    {
+                        "project": project.pk,
+                        "services": [service.pk],
+                        "lines": {service.pk: {"cost": cost}},
+                    },
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                invoice = Invoice.objects.get(pk=response.json()["id"])
+                self.assertEqual(invoice.services.get().third_party_costs, expected)
+                self.assertEqual(invoice.third_party_costs, expected)
+
     def test_pdf(self):
         """Invoices are downloaded as PDF like in the web interface"""
         invoice = factories.InvoiceFactory.create(

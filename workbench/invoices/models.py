@@ -798,8 +798,16 @@ class Invoice(ModelWithTotal):
                     default=None,
                 )
 
+            source_cost = service.cost or Z2
             for field, value in (overrides or {}).get(ps.id, {}).items():
                 setattr(service, field, value)
+            # A lowered cost contains at most itself as third party costs, the
+            # rest would be deducted again with the invoice or the logbook
+            # entry containing it
+            if service.third_party_costs and (service.cost or Z2) < source_cost:
+                service.third_party_costs = min(
+                    service.third_party_costs, service.cost or Z2
+                )
             # Selected services are invoiced, also with 0 (e.g. to write off
             # the logged work)
             if skip_empty and not (service.effort_hours or service.cost):
