@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:05+0100\n"
+"POT-Creation-Date: 2026-12-23 09:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -578,6 +578,10 @@ msgstr "Das API-Token wurde gelöscht."
 #: workbench/api.py
 msgid "Unknown query parameter."
 msgstr "Unbekannter Abfrageparameter."
+
+#: workbench/api.py
+msgid "Invalid characters or numbers."
+msgstr "Ungültige Zeichen oder Zahlen."
 
 #: workbench/api.py
 msgid "Not found."
@@ -1702,20 +1706,6 @@ msgstr "Die zentrale Adresse von %(organization)s (ID %(id)s), sie wird bei dere
 #, python-format
 msgid "The accounts payable address of %(organization)s (ID %(id)s)."
 msgstr "Die Emailadresse Kreditoren von %(organization)s (ID %(id)s)."
-
-#: workbench/invoices/forms.py
-#, python-format
-msgid "The mail to the customer still contains previous values: %s. Change it or propose it again."
-msgstr "Das Mail an die Kundschaft enthält noch bisherige Angaben: %s. Ändere es oder schlage es neu vor."
-
-#: workbench/invoices/forms.py
-#, python-format
-msgid "The invoice for the period since %(date)s is dated on that day, sent it's overdue at once."
-msgstr "Die Rechnung für die Periode ab %(date)s ist auf diesen Tag datiert, verschickt ist sie sofort überfällig."
-
-#: workbench/api.py
-msgid "Invalid characters or numbers."
-msgstr "Ungültige Zeichen oder Zahlen."
 
 #: workbench/contacts/forms.py
 #, python-format
@@ -3047,6 +3037,15 @@ msgstr "Site-Kontakte"
 msgid "This is the last active contact for outages of %(site)s."
 msgstr "Dies ist die letzte aktive Kontaktperson für Störungen von %(site)s."
 
+#: workbench/invoices/admin.py workbench/projects/forms.py
+msgid "This project is already closed."
+msgstr "Dieses Projekt wurde schon geschlossen."
+
+#: workbench/invoices/admin.py workbench/invoices/forms.py
+#, python-brace-format
+msgid "Cannot create an invoice with a date of {} or earlier anymore."
+msgstr "Kann Rechnungen mit einem Datum von {} oder früher nicht mehr erstellen."
+
 #: workbench/invoices/api.py workbench/invoices/forms.py
 msgid "Reminders can only be postponed for sent invoices."
 msgstr "Zahlungserinnerungen können nur für versendete Rechnungen aufgeschoben werden."
@@ -3170,6 +3169,18 @@ msgid "You are postponing reminders until %(date)s, which is more than %(days)s 
 msgstr "Du schiebst die Zahlungserinnerungen bis am %(date)s auf, das sind mehr als %(days)s Tage ab heute. Bist Du sicher?"
 
 #: workbench/invoices/forms.py
+msgid "Are you sure the tax rate is correct? The service period extends into 2024 but you have selected the old tax rate."
+msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistungserbringung reicht ins 2024 aber Du hast den alten MwSt-Satz gewählt."
+
+#: workbench/invoices/forms.py
+msgid "Are you sure the tax rate is correct? The service period ends before 2024 but you have selected the new tax rate."
+msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistungserbringung endet vor 2024 aber Du hast den neuen MwSt-Satz gewählt."
+
+#: workbench/invoices/forms.py
+msgid "Attention! The invoice date is more than three months in the future!"
+msgstr "Achtung! Das Rechnungsdatum liegt mehr als drei Monate in der Zukunft!"
+
+#: workbench/invoices/forms.py
 #, python-format
 msgid "The invoice is due %(days)s days after the invoice date. Are you sure?"
 msgstr "Die Rechnung ist erst %(days)s Tage nach dem Rechnungsdatum fällig. Bist Du sicher?"
@@ -3213,18 +3224,9 @@ msgid "Down payments of this project haven't been applied to any invoice: %(invo
 msgstr "Anzahlungen dieses Projekts wurden noch auf keine Rechnung angewendet: %(invoices)s. Willst Du sie wirklich nicht von dieser Rechnung abziehen?"
 
 #: workbench/invoices/forms.py
-#, python-brace-format
-msgid "Cannot create an invoice with a date of {} or earlier anymore."
-msgstr "Kann Rechnungen mit einem Datum von {} oder früher nicht mehr erstellen."
-
-#: workbench/invoices/forms.py
 #, python-format
 msgid "The invoice date is in the past (%s). Are you sure?"
 msgstr "Das Rechnungsdatum liegt in der Vergangenheit (%s). Bist du sicher?"
-
-#: workbench/invoices/forms.py
-msgid "Attention! The invoice date is more than three months in the future!"
-msgstr "Achtung! Das Rechnungsdatum liegt mehr als drei Monate in der Zukunft!"
 
 #: workbench/invoices/forms.py workbench/invoices/models.py
 msgid "Due date has to be after invoice date."
@@ -3399,14 +3401,6 @@ msgid "A payment has been assigned to this invoice. Unless the payment is remove
 msgstr "Dieser Rechnung wurde eine Zahlung zugewiesen. Wenn die Zahlung nicht von der Rechnung entfernt wird, ist sie überfällig und erhält Zahlungserinnerungen, obwohl sie bezahlt wurde. Bist Du sicher?"
 
 #: workbench/invoices/forms.py
-msgid "Are you sure the tax rate is correct? The service period extends into 2024 but you have selected the old tax rate."
-msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistungserbringung reicht ins 2024 aber Du hast den alten MwSt-Satz gewählt."
-
-#: workbench/invoices/forms.py
-msgid "Are you sure the tax rate is correct? The service period ends before 2024 but you have selected the new tax rate."
-msgstr "Bist Du sicher, dass der MwSt-Satz korrekt ist? Der Zeitraum der Leistungserbringung endet vor 2024 aber Du hast den neuen MwSt-Satz gewählt."
-
-#: workbench/invoices/forms.py
 msgid "Invoices which haven't been sent are deleted, not cancelled."
 msgstr "Rechnungen, die nicht versendet wurden, werden gelöscht, nicht storniert."
 
@@ -3575,6 +3569,11 @@ msgstr "Nein, sie behalten ihre:n Owner"
 msgid "Propose again"
 msgstr "Neu vorschlagen"
 
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The mail to the customer still contains previous values: %s. Change it or propose it again."
+msgstr "Das Mail an die Kundschaft enthält noch bisherige Angaben: %s. Ändere es oder schlage es neu vor."
+
 #: workbench/invoices/forms.py workbench/invoices/sending.py
 #: workbench/invoices/views.py workbench/templates/hosting/server_detail.html
 #: workbench/templates/invoices/recurringinvoice_detail.html
@@ -3607,6 +3606,11 @@ msgstr "Damit werden auf einmal %(count)s Rechnungen für die Perioden seit %(da
 #: workbench/invoices/forms.py
 msgid "Sent invoices of past periods are overdue at once."
 msgstr "Versandte Rechnungen vergangener Perioden sind sofort überfällig."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The invoice for the period since %(date)s is dated on that day, sent it's overdue at once."
+msgstr "Die Rechnung für die Periode ab %(date)s ist auf diesen Tag datiert, verschickt ist sie sofort überfällig."
 
 #: workbench/invoices/forms.py
 msgid "Please decide whether the invoices in preparation should change their owner too."
@@ -4093,6 +4097,22 @@ msgstr "Die Rechnung wurde an {} versendet."
 #: workbench/logbook/api.py
 msgid "This field isn't available to you."
 msgstr "Dieses Feld steht dir nicht zur Verfügung."
+
+#: workbench/logbook/api.py workbench/timer/api.py
+msgid "Use a code like T1 or an ID."
+msgstr "Einen Code wie T1 oder eine ID verwenden."
+
+#: workbench/logbook/api.py
+msgid "You have no such timestamp on this day."
+msgstr "Du hast an diesem Tag keine solche Zeitmarke."
+
+#: workbench/logbook/api.py
+msgid "This timestamp has been logged already."
+msgstr "Diese Zeitmarke wurde schon erfasst."
+
+#: workbench/logbook/api.py
+msgid "Hours of others don't log your timestamps."
+msgstr "Stunden anderer erfassen nicht deine Zeitmarken."
 
 #: workbench/logbook/api.py
 msgid "These hours cannot be changed anymore."
@@ -4684,6 +4704,16 @@ msgid "Services of this offer have been invoiced already, they cannot be replace
 msgstr "Leistungen dieser Offerte wurden bereits verrechnet, sie können nicht ersetzt werden."
 
 #: workbench/offers/api.py
+#, python-format
+msgid "%(service)s: The external reference %(url)s gets lost."
+msgstr "%(service)s: Die externe Referenz %(url)s geht verloren."
+
+#: workbench/offers/api.py
+#, python-format
+msgid "%s: Doesn't allow logging, the new services do."
+msgstr "%s: Erlaubt kein Erfassen, die neuen Leistungen schon."
+
+#: workbench/offers/api.py
 msgid "The services of this offer cannot be deleted, they have logged hours or costs or have been invoiced."
 msgstr "Die Leistungen dieser Offerte können nicht gelöscht werden, sie haben erfasste Stunden oder Kosten oder wurden bereits verrechnet."
 
@@ -5247,6 +5277,7 @@ msgid "Service Type"
 msgstr "Leistungstyp"
 
 #: workbench/planning/xlsx.py workbench/reporting/views.py
+#: workbench/templates/documents/_services.html
 #: workbench/templates/projects/project_detail.html
 #: workbench/templates/projects/project_profitability.html
 #: workbench/templates/reporting/hours_per_type.html
@@ -5676,10 +5707,6 @@ msgstr "Diese Leistung wurde verrechnet, %(service)s von %(offer)s nicht. Nach d
 #: workbench/projects/forms.py
 msgid "Cannot move a service which is already bound to an offer."
 msgstr "Leistungen, welche schon mit einer Offerte verbunden sind, können nicht verschoben werden."
-
-#: workbench/projects/forms.py
-msgid "This project is already closed."
-msgstr "Dieses Projekt wurde schon geschlossen."
 
 #: workbench/projects/forms.py
 msgid "The service is already in this project."
@@ -7178,6 +7205,12 @@ msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Ge
 msgid "No project. Choose the project the deal sells work on when updating the deal."
 msgstr "Kein Projekt. Wähle beim Bearbeiten des Geschäfts das Projekt, für das es Arbeit verkauft."
 
+#: workbench/templates/documents/_services.html
+#: workbench/templates/projects/project_profitability.html
+#: workbench/templates/reporting/squeeze.html
+msgid "Rate"
+msgstr "Ansatz"
+
 #: workbench/templates/documents/_services.html workbench/tools/pdf.py
 msgid "(optional)"
 msgstr "(optional)"
@@ -8314,11 +8347,6 @@ msgid "Gross margin"
 msgstr "Umsatz bereinigt"
 
 #: workbench/templates/projects/project_profitability.html
-#: workbench/templates/reporting/squeeze.html
-msgid "Rate"
-msgstr "Ansatz"
-
-#: workbench/templates/projects/project_profitability.html
 msgid "Accepted offers only"
 msgstr "Nur akzeptierte Offerten"
 
@@ -8930,10 +8958,6 @@ msgstr "Entweder eine Zeit oder Minuten angeben."
 #: workbench/timer/api.py
 msgid "There are no timestamps today."
 msgstr "Heute gibt es keine Zeitmarken."
-
-#: workbench/timer/api.py
-msgid "Use a code like T1 or an ID."
-msgstr "Einen Code wie T1 oder eine ID verwenden."
 
 #: workbench/timer/api.py workbench/timer/views.py
 msgid "This timestamp cannot be split."

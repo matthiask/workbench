@@ -229,17 +229,23 @@ TimestampDay = Query[
 ]
 
 
-def _timestamp(request, timestamp, day):
-    """The user's timestamp with this code (T1, T2, ... of the day) or ID"""
-    timestamps = Timestamp.objects.filter(user=request.user)
+def timestamps_by_code(user, timestamp, day):
+    """The user's timestamp with this code (T1, T2, ... of the day) or ID as
+    a queryset, ``None`` if it's neither"""
+    timestamps = Timestamp.objects.filter(user=user)
     if match := re.fullmatch(r"[tT]([0-9]+)", timestamp):
-        codes = {
-            code: pk for pk, code in _codes(request.user, day or localdate()).items()
-        }
-        return get_object_or_404(timestamps, pk=codes.get(f"T{int(match[1])}", 0))
+        codes = {code: pk for pk, code in _codes(user, day or localdate()).items()}
+        return timestamps.filter(pk=codes.get(f"T{int(match[1])}", 0))
     if re.fullmatch(r"[0-9]+", timestamp):
-        return get_object_or_404(timestamps, pk=timestamp)
-    raise HttpError(404, _("Use a code like T1 or an ID."))
+        return timestamps.filter(pk=timestamp)
+    return None
+
+
+def _timestamp(request, timestamp, day):
+    timestamps = timestamps_by_code(request.user, timestamp, day)
+    if timestamps is None:
+        raise HttpError(404, _("Use a code like T1 or an ID."))
+    return get_object_or_404(timestamps)
 
 
 @router.delete("/timestamps/{timestamp}/", response=TimestampOut)

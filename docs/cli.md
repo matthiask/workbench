@@ -49,7 +49,8 @@ warns first, so it doesn't silently put back the old values.
 `wb hours create SERVICE HOURS DESCRIPTION` and `wb costs create`
 [log hours and costs](hours.md) with the checks and warnings of the
 logbook form, `update` and `delete` change and remove them like in the
-web interface. `wb services search --project ID` finds the service.
+web interface. `wb services search --project ID` finds the service,
+`--timestamp T3` marks the slice of a timestamp as logged.
 `wb breaks create 12:00 12:45` logs a [break](hours.md#breaks), `wb breaks`
 lists yours; only your own can be changed and deleted.
 `wb timestamps start` and `wb timestamps stop` set

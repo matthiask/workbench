@@ -353,8 +353,8 @@ again; accepted offers warn that they had been closed already:
     wb offers update 5678 --status offered --offered-on 2026-12-01 --valid-until 2026-12-31
     wb offers update 5678 --status declined --ignore-warning yes-please-decline --keep-planned-work
 
-Changing an offer's status doesn't change its deals; closing a deal
-accepts or declines its offers (`wb deals close`).
+Changing an offer's status doesn't change the project's deals, closing a
+deal (`wb deals close`) changes no offer.
 
 Offers are copied with their services and headings to an open project (the
 copy is in preparation and belongs to you), deleted like in the web interface
@@ -680,8 +680,18 @@ logged hours into invoiced and not invoiced ones.
 
 ## Logged hours and costs
 
-Hours and costs are logged in Workbench, its forms warn about many mistakes.
-Searching them works in the CLI:
+Hours and costs are logged, changed and deleted with the checks of the web
+interface, its warnings stop with a code which `--ignore-warning CODE`
+accepts. `--timestamp` marks the slice of one of your timestamps
+(`wb timestamps list`) as logged:
+
+    wb hours create 901 1.5 "Wireframes" --dry-run
+    wb hours create 901 1.5 "Wireframes" --timestamp T3
+    wb hours update 5678 --hours 2
+    wb hours delete 5678
+    wb costs create 901 120 "Licence" --third-party-costs 120
+
+Searching them:
 
     wb hours search --project 1234
     wb hours search --rendered-by mk --since 2026-10-01
@@ -709,6 +719,7 @@ deleted like in the web interface, only your own:
 
     wb breaks create 12:00 12:45 Lunch
     wb breaks create 15:00 15:10 --day 2026-11-26
+    wb breaks create 12:00 12:45 --timestamp T4
     wb breaks update 4321 --ends-at 13:00
     wb breaks delete 4321
 

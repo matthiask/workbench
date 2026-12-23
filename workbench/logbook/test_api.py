@@ -178,6 +178,61 @@ class LogbookChangesAPITest(TestCase):
             )
         return self.client.post(url, data, content_type="application/json")
 
+    @travel("2026-11-27 17:00")
+    def test_create_from_timestamps(self):
+        """Hours and breaks log the timestamp they are created from, by its
+        ID or its code of the day, like in the web interface"""
+        service = factories.ServiceFactory.create()
+        user = service.project.owned_by
+        self.client.force_login(user)
+        today = timezone.now().replace(hour=8, minute=0)
+        _start, first, second, brk, other = (
+            Timestamp.objects.create(user=owner, type=type, created_at=created_at)
+            for owner, type, created_at in [
+                (user, Timestamp.START, today),
+                (user, Timestamp.STOP, today + dt.timedelta(hours=1)),
+                (user, Timestamp.STOP, today + dt.timedelta(hours=2)),
+                (user, Timestamp.STOP, today + dt.timedelta(hours=3)),
+                (factories.UserFactory.create(), Timestamp.STOP, today),
+            ]
+        )
+        url = "/api/logbook/hours/"
+        data = {"service": service.pk, "hours": 1, "description": "Work"}
+
+        response = self.post(f"{url}?dry_run=1", data | {"timestamp": "T2"})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(Timestamp.objects.unlinked().count(), 5)
+        response = self.post(url, data | {"timestamp": "T2"})
+        self.assertEqual(response.status_code, 200, response.content)
+        first.refresh_from_db()
+        self.assertEqual(first.logged_hours_id, response.json()["id"])
+        data["description"] = "More work"
+        response = self.post(url, data | {"timestamp": str(second.pk)})
+        second.refresh_from_db()
+        self.assertEqual(second.logged_hours_id, response.json()["id"])
+
+        times = {"starts_at": "11:00", "ends_at": "12:00"}
+        response = self.post("/api/logbook/breaks/", times | {"timestamp": "T4"})
+        self.assertEqual(response.status_code, 200, response.content)
+        brk.refresh_from_db()
+        self.assertEqual(brk.logged_break_id, response.json()["id"])
+
+        data["description"] = "Even more work"
+        colleague = factories.UserFactory.create(_short_name="col")
+        for extra in [
+            {"timestamp": "T2"},  # Logged already
+            {"timestamp": "T9"},
+            {"timestamp": str(other.pk)},
+            {"timestamp": "T1", "rendered_by": colleague.get_short_name()},
+        ]:
+            with self.subTest(extra=extra):
+                response = self.post(url, data | extra)
+                self.assertEqual(response.status_code, 422, response.content)
+                self.assertEqual(
+                    response.json()["detail"][0]["loc"], ["body", "data", "timestamp"]
+                )
+        self.assertEqual(LoggedHours.objects.count(), 2)
+
     def test_create_hours(self):
         """Hours are logged like in the web interface, warnings are errors
         unless they're ignored by their code"""

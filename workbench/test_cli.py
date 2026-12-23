@@ -4654,6 +4654,26 @@ planned_work:
         self.assertIn(f"Deleted the break {brk.pk}.", result.output)
         self.assertFalse(Break.objects.filter(pk=brk.pk).exists())
 
+    @travel("2026-11-27 12:00")
+    def test_log_timestamps(self):
+        """Slices are logged as hours or as a break with their code"""
+        service = factories.ServiceFactory.create()
+        for time in ["08:00", "09:00", "10:00"]:
+            self.wb("timestamps", "stop", time)
+        result = self.wb("hours", "create", service.pk, 1, "Work", "--timestamp", "T2")
+        self.assertEqual(result.exit_code, 0, result.output)
+        result = self.wb("breaks", "create", "10:00", "10:30", "--timestamp", "T3")
+        self.assertEqual(result.exit_code, 0, result.output)
+        hours, brk = LoggedHours.objects.get(), Break.objects.get()
+        self.assertEqual(
+            list(
+                Timestamp.objects.order_by("created_at").values_list(
+                    "logged_hours", "logged_break"
+                )
+            ),
+            [(None, None), (hours.pk, None), (None, brk.pk)],
+        )
+
     @travel("2026-11-27 12:00")  # Timestamps earlier today
     def test_timestamps(self):
         """Tasks are started and stopped like with the old tst command"""

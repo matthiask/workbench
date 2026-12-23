@@ -24,7 +24,9 @@ do it twice.
 - `wb timestamps list` shows today's timestamps, logged hours and breaks
   (the notes of timestamps are what the user said they were doing).
   If one slice covers work on several services, `wb timestamps split T3 2`
-  splits it into parts (whole tenths of an hour) to log each one.
+  splits it into parts (whole tenths of an hour) to log each one. Log
+  slices with their code (`--timestamp T3`, see below), else they stay
+  open and the work looks as if it hadn't been logged.
   Timestamps are points in time, not a timer: "Running since 19:21" only
   says how much time has passed since the last one, which is the work not
   logged yet. There is nothing to start or stop.
@@ -54,6 +56,10 @@ user's approval, then validate each entry first:
 
     wb hours create <service_id> <hours> "<description>" --rendered-on YYYY-MM-DD --dry-run
     wb hours create <service_id> <hours> "<description>" --rendered-on YYYY-MM-DD
+
+`--timestamp T3` marks the slice of this timestamp as logged. The codes are
+those of the day in `--rendered-on` (`wb timestamps list --day YYYY-MM-DD`);
+one entry per timestamp, split the slice first for several.
 
 `--rendered-by <short name>` logs hours of someone else (reported to
 personnel administration), `--hours-for-invoicing` values the work with
@@ -115,6 +121,7 @@ warning:
 
     wb breaks create 12:00 12:45 Lunch --dry-run
     wb breaks create 15:00 15:10 --day 2026-11-26
+    wb breaks create 12:00 12:45 --timestamp T4
     wb breaks update <id> --ends-at 13:00
     wb breaks delete <id>
 

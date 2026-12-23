@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from django.db import transaction
 from django.db.models import F, Sum
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import gettext as _
@@ -26,6 +27,8 @@ from workbench.logbook.models import Break, LoggedCost, LoggedHours
 from workbench.projects.api import ProjectSummary, project_summary
 from workbench.projects.models import Project, Service
 from workbench.reporting.utils import sum_of
+from workbench.timer.api import timestamps_by_code
+from workbench.timer.models import Timestamp
 from workbench.tools.api import (
     IGNORE_WARNINGS,
     DateRangeFilter,
@@ -382,6 +385,32 @@ class LoggedHoursResult(LoggedHoursOut):
     url: str | None = Field(description="Null with dry_run.")
 
 
+TimestampCode = Field(
+    default=None,
+    description="Your timestamp whose slice is logged, by its code of the day"
+    " (T1, T2, ...) or its ID; the slice is marked as logged.",
+)
+
+
+def _request_for_timestamp(request, timestamp, day):
+    """The request for the forms, which link the new entry to the timestamp
+    in the query like in the web interface"""
+    request = without_query(request)
+    if timestamp is None:
+        return request
+    timestamps = timestamps_by_code(request.user, timestamp, day)
+    if timestamps is None:
+        message = _("Use a code like T1 or an ID.")
+    elif not (found := timestamps.first()):
+        message = _("You have no such timestamp on this day.")
+    elif not Timestamp.objects.unlinked().filter(pk=found.pk).exists():
+        message = _("This timestamp has been logged already.")
+    else:
+        request.GET = QueryDict(f"timestamp={found.pk}")
+        return request
+    raise ValidationError([{"loc": ["body", "data", "timestamp"], "msg": message}])
+
+
 class LoggedHoursFields(InputSchema):
     rendered_on: dt.date | None = Field(default=None, description="Defaults to today.")
     rendered_by: str | None = Field(
@@ -401,6 +430,7 @@ class LoggedHoursCreate(LoggedHoursFields):
     service: int = Field(description="ID of a service which allows logging.")
     hours: Number = Field(gt=0)
     description: str = Field(min_length=1)
+    timestamp: str | None = TimestampCode
 
 
 class LoggedHoursPatch(LoggedHoursFields):
@@ -429,15 +459,22 @@ def logged_hours_create(
     service = get_object_or_404(
         Service.objects.select_related("project"), pk=data.service
     )
-    request = without_query(request)
+    request = _request_for_timestamp(request, data.timestamp, data.rendered_on)
     values = _values(
         {
             "rendered_by": request.user.pk,
             "rendered_on": dt.date.today(),
             "hours_for_invoicing": "",
         },
-        data.model_dump(exclude_unset=True),
+        data.model_dump(exclude_unset=True, exclude={"timestamp"}),
     )
+    if data.timestamp is not None and values["rendered_by"] != request.user.pk:
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "timestamp"],
+                "msg": _("Hours of others don't log your timestamps."),
+            }
+        ])
     form = LoggedHoursForm(
         values, project=service.project, request=request, prefix=None
     )
@@ -795,6 +832,7 @@ class BreakFields(InputSchema):
 class BreakCreate(BreakFields):
     starts_at: LocalTimeOrMoment = Field(description="Time of the day.")
     ends_at: LocalTimeOrMoment = Field(description="Time of the day.")
+    timestamp: str | None = TimestampCode
 
 
 def _break_times(data, day):
@@ -833,11 +871,11 @@ def break_create(
     """Log a break of your own, validated like in the web interface
 
     The ID and the URL are null with ``dry_run``."""
-    request = without_query(request)
     _break_times(data, dt.date.today())
+    request = _request_for_timestamp(request, data.timestamp, data.day)
     # validate_form() refuses null where it isn't valid
     values = {"day": dt.date.today(), "description": ""} | data.model_dump(
-        exclude_unset=True
+        exclude_unset=True, exclude={"timestamp"}
     )
     form = BreakForm.__wrapped__(values, request=request)
     validate_form(form, ignore_warnings=ignore_warnings)

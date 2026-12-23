@@ -106,6 +106,13 @@ def _with_options(options):
     return decorator
 
 
+_timestamp_option = click.option(
+    "--timestamp",
+    help="Your timestamp whose slice this logs, by its code of the day or its"
+    " ID (`wb timestamps list`).",
+)
+
+
 def _date(value):
     return value.date().isoformat() if value else None
 
@@ -223,6 +230,7 @@ def search_hours(
     help="Value and invoice the work with these hours, e.g. if it's worth more"
     " than the time spent.",
 )
+@_timestamp_option
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)
@@ -233,6 +241,7 @@ def create_hours(
     rendered_on,
     rendered_by,
     hours_for_invoicing,
+    timestamp,
     ignore_warnings,
     dry_run,
     as_json,
@@ -253,6 +262,7 @@ def create_hours(
             rendered_on=_date(rendered_on),
             rendered_by=rendered_by,
             hours_for_invoicing=hours_for_invoicing,
+            timestamp=timestamp,
         ),
     )
     _echo_hours(data, dry_run=dry_run, as_json=as_json, prefix="Logged ")
@@ -674,9 +684,10 @@ def search_breaks(query, user, period, since, until, limit, offset, as_csv, as_j
 @click.argument("ends_at", type=_times)
 @click.argument("description", required=False)
 @_day_option
+@_timestamp_option
 @change_options()
 def create_break(
-    starts_at, ends_at, description, day, ignore_warnings, dry_run, as_json
+    starts_at, ends_at, description, day, timestamp, ignore_warnings, dry_run, as_json
 ):
     """Log a break of your own from STARTS_AT until ENDS_AT (HH:MM)
 
@@ -691,6 +702,7 @@ def create_break(
             ends_at=_time(ends_at),
             description=description,
             day=_date(day),
+            timestamp=timestamp,
         ),
     )
     if as_json:
