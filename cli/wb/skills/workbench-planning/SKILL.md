@@ -76,9 +76,10 @@ does what. Then write the plan as YAML to the scratchpad, e.g.
   `delete_planned_work` (not also among the changed ones, that's an
   error). Nothing else is changed or deleted.
 - When you move a milestone earlier, look at its existing planned work in the
-  context: the import only warns about work after the milestone if that
-  work is part of the import. Move the work too, or tell the user which work
-  now ends after the milestone. A phase (`phase_starts_on`) cannot start
+  context: the import warns about work after the milestone
+  (`work-after-milestone`), also about work which isn't part of the import.
+  Move the work too, or tell the user which work now ends after the
+  milestone. A phase (`phase_starts_on`) cannot start
   after its milestone.
 - Estimate the hours from the offers' services, they should add up to the
   offered hours.

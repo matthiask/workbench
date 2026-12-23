@@ -109,8 +109,7 @@ follow-up order, which is won business of its own.
 ### Maintenance without deal
 
 The report also counts what was invoiced on maintenance projects without
-accepted offer and without deal (neither the deal's project nor an old
-link), credited to the project owner. Catch-all deals summing up such work
+accepted offer and without deal, credited to the project owner. Catch-all deals summing up such work
 for the statistics aren't needed anymore; don't create new ones. A deal
 which sells maintenance or a mandate without offer gets the project, so
 that its invoices aren't counted a second time, **in all periods**: for

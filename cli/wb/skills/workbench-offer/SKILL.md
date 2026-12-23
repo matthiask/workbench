@@ -263,7 +263,9 @@ explicit approval:
 `replace` swaps title, description, all services and the headings, so start
 from the current offer and keep what wasn't asked to change (the headings of
 `wb offers show --json` have positions like the services, `before` is the
-index of the service which follows them).
+index of the service which follows them). Keep the services'
+`external_reference` and `allow_logging: false` too, the dry run warns when
+they'd get lost.
 
 If the reason for a revision isn't obvious from the offer itself (a new
 requirement, a changed estimate), offer to record it as a note on the
