@@ -2,6 +2,7 @@ import io
 import warnings
 
 from django.test import TestCase
+from django.utils.translation import override
 from openpyxl import load_workbook
 
 from workbench import factories
@@ -15,7 +16,7 @@ class XLSXTest(TestCase):
         search index"""
         factories.DealFactory.create(title="Relaunch")
         xlsx = WorkbenchXLSXDocument()
-        with warnings.catch_warnings():
+        with override("en"), warnings.catch_warnings():
             warnings.simplefilter("error")
             xlsx.add_sheet("ledger-with-a-name-which-is-much-too-long")
             xlsx.table_from_queryset(
@@ -27,7 +28,7 @@ class XLSXTest(TestCase):
         ledger, deals = workbook.sheetnames
         self.assertEqual(len(ledger), 31)
         titles, row = workbook[deals].iter_rows(values_only=True)
-        self.assertIn("Titel", titles)
+        self.assertIn("Title", titles)
         self.assertFalse({"fts", "Fts"} & set(titles))
         self.assertIn("Relaunch", row)
         self.assertEqual((titles[-1], row[-1]), ("X", 5))
