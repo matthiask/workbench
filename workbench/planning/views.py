@@ -15,6 +15,7 @@ from workbench.planning.forms import PlannedWorkBatchForm
 from workbench.planning.models import WEEKS_AHEAD, PlannedWork
 from workbench.planning.xlsx import PlanningXLSXDocument
 from workbench.projects.models import Campaign, Project
+from workbench.tools.formats import hours, local_date_format
 from workbench.tools.modals import modal_saved
 from workbench.tools.validation import in_days, monday
 
@@ -52,6 +53,18 @@ def project_planning_import(request, pk):
             "api_urls": {
                 "import": reverse("api:planning_import", args=[instance.pk]),
                 "planning": instance.urls["planning"],
+            },
+            # The titles of what the import changes and deletes
+            "existing": {
+                "changed": _("changed"),
+                "milestones": {m.pk: str(m) for m in instance.milestones.all()},
+                "planned_work": {
+                    work.pk: f"{work.title} ({work.user.get_short_name()},"
+                    f" {local_date_format(work.weeks[0])} –"
+                    f" {local_date_format(work.weeks[-1] + dt.timedelta(days=6))},"
+                    f" {hours(work.planned_hours)})"
+                    for work in instance.planned_work.select_related("user")
+                },
             },
             "prompt": render_to_string(
                 "planning/planning_import_prompt.txt",

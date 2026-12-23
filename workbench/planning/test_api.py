@@ -746,6 +746,14 @@ class PlanningAPITest(TestCase):
         self.assertContains(response, f"/api/projects/{project.pk}/planning/import/")
         self.assertNotContains(response, project.owned_by.email)
 
+        # What the import deletes is shown by name, not only by ID
+        pw = factories.PlannedWorkFactory.create(
+            project=project, title="Wireframes", planned_hours=7, weeks=[monday()]
+        )
+        response = self.client.get(project.urls["planning_import"])
+        self.assertIn("Wireframes", response.context["existing"]["planned_work"][pw.pk])
+        self.assertContains(response, 'id="planning-existing"')
+
     def test_import_csrf(self):
         """Session authenticated requests need a CSRF token"""
         project = factories.ProjectFactory.create()

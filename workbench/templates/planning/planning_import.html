@@ -52,8 +52,8 @@
         <div class="card-body">
           <p class="text-secondary">
             {% blocktranslate trimmed %}
-              Paste the JSON answer here and check it. Nothing is saved before you import it. The import only adds
-              milestones and planned work.
+              Paste the JSON answer here and check it. Nothing is saved before you import it. The import adds milestones
+              and planned work, and changes or deletes existing ones if the answer says so.
             {% endblocktranslate %}
           </p>
           {% csrf_token %}
@@ -73,6 +73,10 @@
       <ul class="mb-0"></ul>
     </div>
     <div id="planning-warnings" class="alert alert-warning" hidden>
+      <ul class="mb-0"></ul>
+    </div>
+    <div id="planning-deleted" class="alert alert-warning" hidden>
+      <strong>{% translate 'Will be deleted' %}</strong>
       <ul class="mb-0"></ul>
     </div>
     <div id="planning-preview" hidden>
@@ -111,6 +115,7 @@
     </div>
   </div>
   {{ api_urls|json_script:'planning-import-urls' }}
+  {{ existing|json_script:'planning-existing' }}
 {% endblock content %}
 
 {% block js %}
@@ -118,6 +123,7 @@
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const urls = JSON.parse(document.getElementById("planning-import-urls").textContent)
+      const existing = JSON.parse(document.getElementById("planning-existing").textContent)
       const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value
       const json = document.getElementById("planning-json")
       const importButton = document.getElementById("planning-import")
@@ -158,10 +164,18 @@
 
       const showResult = (result) => {
         fillList("planning-warnings", result.warnings)
+        const deleted = (type, ids) =>
+          ids.map((id) => ({ msg: existing[type][id] ?? `${id}` }))
+        fillList("planning-deleted", [
+          ...deleted("milestones", result.deleted_milestones),
+          ...deleted("planned_work", result.deleted_planned_work),
+        ])
+        const title = (type, row) =>
+          row.id in existing[type] ? `${row.title} (${existing.changed})` : row.title
         fillTable(
           "planning-preview-milestones",
           result.milestones.map((m) => [
-            cell(m.title),
+            cell(title("milestones", m)),
             cell(m.phase_starts_on),
             cell(m.date),
             cell(m.estimated_total_hours, "text-end"),
@@ -170,7 +184,7 @@
         fillTable(
           "planning-preview-work",
           result.planned_work.map((pw) => [
-            cell(pw.title),
+            cell(title("planned_work", pw)),
             cell(pw.user),
             cell(pw.service_type),
             cell(pw.offer),
@@ -201,6 +215,7 @@
             Array.isArray(data.detail) ? data.detail : [{ msg: String(data.detail) }],
           )
           fillList("planning-warnings", [])
+          fillList("planning-deleted", [])
           document.getElementById("planning-preview").hidden = true
           return null
         }
