@@ -778,6 +778,42 @@ class OfferServicesAPITest(TestCase):
             f"{self.url}{path}{query}", data, content_type="application/json"
         )
 
+    def test_replace_keeps_references(self):
+        """The output of an offer contains everything replacing it needs, lost
+        references and services reopened for logging are pointed out"""
+        self.concept.external_reference = "https://example.com/issues/1"
+        self.concept.allow_logging = False
+        self.concept.save()
+        output = self.client.get(self.url).json()["services"][0]
+        self.assertEqual(output["external_reference"], "https://example.com/issues/1")
+        self.assertFalse(output["allow_logging"])
+
+        service = {"title": "Concept", "service_type": "consulting", "hours": 10}
+        kept = service | {
+            "external_reference": output["external_reference"],
+            "allow_logging": output["allow_logging"],
+        }
+        response = self.send("put", data={"title": "Relaunch", "services": [kept]})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["warnings"], [])
+        concept = self.offer.services.get()
+        self.assertEqual(concept.external_reference, "https://example.com/issues/1")
+        self.assertFalse(concept.allow_logging)
+
+        response = self.send(
+            "put", data={"title": "Relaunch", "services": [service]}, dry_run=True
+        )
+        self.assertEqual(
+            [warning["msg"] for warning in response.json()["warnings"]],
+            [
+                (
+                    "Concept: The external reference https://example.com/issues/1"
+                    " gets lost."
+                ),
+                "Concept: Doesn't allow logging, the new services do.",
+            ],
+        )
+
     def test_output(self):
         """Services have their position and their service type"""
         data = self.client.get(self.url).json()

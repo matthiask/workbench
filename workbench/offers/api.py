@@ -107,6 +107,12 @@ class ServiceIn(InputSchema):
         default=False,
         description="Optional services are offered but not part of the total.",
     )
+    external_reference: str = Field(
+        default="", max_length=500, description="E.g. the URL of an issue."
+    )
+    allow_logging: bool = Field(
+        default=True, description="False closes the service for logging."
+    )
 
 
 class OfferHeadingIn(InputSchema):
@@ -173,6 +179,8 @@ class OfferServiceOut(Schema):
     service_hours: Decimal
     service_cost: Decimal
     is_optional: bool
+    external_reference: str
+    allow_logging: bool
 
 
 class OfferHeadingOut(Schema):
@@ -426,11 +434,15 @@ def _apply_service(service, values, *, service_types, loc, errors, warnings):
     ``None`` clears a value, fields which aren't in ``values`` are left
     alone. Service types fill in the effort type and the hourly rate unless
     those are given too, the project's flat rate always wins."""
-    for field in ["title", "description"]:
+    for field, convert in [
+        ("title", str),
+        ("description", str),
+        ("external_reference", str.strip),
+        ("is_optional", bool),
+        ("allow_logging", bool),
+    ]:
         if field in values:
-            setattr(service, field, values[field] or "")
-    if "is_optional" in values:
-        service.is_optional = bool(values["is_optional"])
+            setattr(service, field, convert(values[field] or ""))
     # More decimal places are refused by the model's validation, not rounded
     for field, model_field in [
         ("hours", "effort_hours"),
@@ -735,6 +747,22 @@ def offer_replace(request, offer_id: str, data: OfferIn, *, dry_run: DryRun = Fa
 
     if errors:
         raise ValidationError(errors)
+
+    references = {service.external_reference for service in services}
+    closed = sum(not service.allow_logging for service in services)
+    for service in existing:
+        if service.external_reference not in references | {""}:
+            warnings.append({
+                "loc": ["body", "data", "services"],
+                "msg": _("%(service)s: The external reference %(url)s gets lost.")
+                % {"service": service.title, "url": service.external_reference},
+            })
+        if not service.allow_logging and not closed:
+            warnings.append({
+                "loc": ["body", "data", "services"],
+                "msg": _("%s: Doesn't allow logging, the new services do.")
+                % service.title,
+            })
 
     try:
         return _save(
