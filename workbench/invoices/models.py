@@ -390,7 +390,7 @@ class Invoice(ModelWithTotal):
             super().save(*args, **kwargs)
             self.refresh_from_db()
 
-        fts, self._fts = self._fts, self.fts_text()
+        self._fts = self.fts_text()
         if (
             self.invoiced_on
             and self.last_reminded_on
@@ -404,11 +404,8 @@ class Invoice(ModelWithTotal):
         else:
             super().save(*args, **kwargs)
 
-        if fts != self._fts and not new:
-            # Payments are found by their invoice
-            from workbench.credit_control.models import CreditEntry
-
-            refresh_fts(CreditEntry.objects.filter(invoice=self))
+        if not new:
+            self._refresh_payment_fts()
 
         if self.status == self.CANCELED:
             self._unlink_logbook()
@@ -423,6 +420,14 @@ class Invoice(ModelWithTotal):
         super().delete(*args, **kwargs)
 
     delete.alters_data = True
+
+    def _refresh_payment_fts(self):
+        """Payments are found by the title etc. of their invoice"""
+        from workbench.credit_control.models import CreditEntry
+
+        payments = CreditEntry.objects.filter(invoice=self)
+        if any(payment._fts != payment.fts_text() for payment in payments):
+            refresh_fts(payments)
 
     def _calculate_total(self):
         if self.type == self.SERVICES:
