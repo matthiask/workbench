@@ -181,7 +181,7 @@ def search_hours(
         ("service", service),
         ("rendered_by", rendered_by),
     ]:
-        if value:
+        if value is not None:
             params[key] = value
     params |= period_params(period, since, until)
     data = request("GET", "logbook/hours/", params=params | page_params(limit, offset))
@@ -432,7 +432,7 @@ def search_costs(
         ("service", service),
         ("rendered_by", rendered_by),
     ]:
-        if value:
+        if value is not None:
             params[key] = value
     params |= period_params(period, since, until)
     data = request("GET", "logbook/costs/", params=params | page_params(limit, offset))

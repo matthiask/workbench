@@ -79,9 +79,9 @@ def search_deals(
 ):
     """Search deals, open deals by default"""
     params = {"q": " ".join(query), "status": status}
-    if customer:
+    if customer is not None:
         params["customer"] = customer
-    if project:
+    if project is not None:
         params["project"] = project
     if owned_by:
         params["owned_by"] = owned_by

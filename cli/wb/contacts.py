@@ -609,9 +609,9 @@ def search_people(
         "without_groups": format_bool(without_groups),
         "missing_postal_address": format_bool(missing_postal_address),
     }
-    if organization:
+    if organization is not None:
         params["organization"] = organization
-    if group:
+    if group is not None:
         params["group"] = group
     if primary_contact:
         params["primary_contact"] = primary_contact

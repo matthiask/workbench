@@ -49,7 +49,7 @@ def search_campaigns(query, customer, owned_by, include_closed, limit, offset, a
         "q": " ".join(query),
         "include_closed": format_bool(include_closed),
     }
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by

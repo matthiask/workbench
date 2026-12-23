@@ -60,9 +60,9 @@ def planning_export(
     The capacity (hours not planned yet, less absences and holidays) is shown
     when filtering by users or a team."""
     params = period_params(period, since, until, users=users, team=team)
-    if project:
+    if project is not None:
         params["project"] = project
-    if campaign:
+    if campaign is not None:
         params["campaign"] = campaign
     data = request("GET", "planning/export/", params=params)
     if as_json:
@@ -443,9 +443,9 @@ def _batch_selection(project, campaign, period, since, until, users, team):
         since = since or dt.datetime.combine(dt.date.today(), dt.time())
         until = since + dt.timedelta(days=3652)  # The export's maximum
     params = period_params(period, since, until, users=users, team=team)
-    if project:
+    if project is not None:
         params["project"] = project
-    if campaign:
+    if campaign is not None:
         params["campaign"] = campaign
     return request("GET", "planning/export/", params=params)
 

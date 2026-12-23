@@ -59,7 +59,7 @@ def projects(ctx):
 def search(query, customer, owned_by, include_closed, limit, offset, as_csv, as_json):
     """Search projects, open projects by default"""
     params = {"q": " ".join(query), "include_closed": format_bool(include_closed)}
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by
@@ -230,7 +230,7 @@ def stats(
             params[name] = date.date().isoformat()
     if types:
         params["type"] = types
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by

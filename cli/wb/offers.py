@@ -149,9 +149,9 @@ def search_offers(
     params = {"q": " ".join(query)}
     if status:
         params["status"] = status
-    if project:
+    if project is not None:
         params["project"] = project
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by

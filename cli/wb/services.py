@@ -130,9 +130,9 @@ def search_services(
 ):
     """Search services, ordered by project and offer"""
     params = {"q": " ".join(query)}
-    if project:
+    if project is not None:
         params["project"] = project
-    if offer:
+    if offer is not None:
         params["offer"] = offer
     if external_reference:
         params["external_reference"] = external_reference

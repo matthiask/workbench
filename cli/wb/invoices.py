@@ -93,9 +93,9 @@ def search_invoices(
         "open": format_bool(open_),
         "overdue": format_bool(overdue),
     }
-    if project:
+    if project is not None:
         params["project"] = project
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by
@@ -852,13 +852,13 @@ def search_recurring_invoices(
 ):
     """Search recurring invoices which still renew, by customer"""
     params = {"q": " ".join(query), "include_closed": format_bool(include_closed)}
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by
     if new_invoices:
         params["new_invoices"] = new_invoices
-    if site:
+    if site is not None:
         params["site"] = site
     data = request(
         "GET", "recurring-invoices/", params=params | page_params(limit, offset)
@@ -1168,9 +1168,9 @@ def search_projected_invoices(
 ):
     """Search the planned invoicing (gross margin), oldest first"""
     params = period_params(period, since, until)
-    if project:
+    if project is not None:
         params["project"] = project
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     data = request(
         "GET", "projected-invoices/", params=params | page_params(limit, offset)

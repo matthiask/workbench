@@ -72,9 +72,9 @@ def search_sites(
         "problems": format_bool(problems),
         "include_archived": format_bool(include_archived),
     }
-    if server:
+    if server is not None:
         params["server"] = server
-    if customer:
+    if customer is not None:
         params["customer"] = customer
     data = request("GET", "hosting/sites/", params=params | page_params(limit, offset))
     if as_csv:

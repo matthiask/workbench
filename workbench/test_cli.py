@@ -581,6 +581,21 @@ class CLITest(TestCase):
         self.assertIn(f"Deleted budget transfer {transfer.pk}.", result.output)
         self.assertFalse(BudgetTransfer.objects.exists())
 
+    def test_filter_zero(self):
+        """There's nothing with the ID 0, commands don't drop the filter"""
+        project = factories.ProjectFactory.create(title="Relaunch")
+        for command in [
+            ("projects", "search", "--customer", 0),
+            ("projects", "stats", "--customer", 0),
+            ("services", "search", "--project", 0),
+            ("hours", "search", "--project", 0),
+        ]:
+            with self.subTest(command=command):
+                factories.LoggedHoursFactory.create(service__project=project)
+                result = self.wb(*command)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertNotIn(project.code, result.output)
+
     def test_dry_runs_show_changes(self):
         """Dry runs show the changed fields to have them confirmed"""
         service = factories.ServiceFactory.create(effort_type="Design", effort_rate=100)
