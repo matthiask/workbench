@@ -4,11 +4,13 @@ from unittest import mock
 from django.core import mail
 from django.core.mail import EmailMessage
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils import timezone
 from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
@@ -524,6 +526,12 @@ class ChangesTest(TestCase):
         self.assertIn("Absenzen von Personen", german.body)
         self.assertIn("Planungsupdates vom", german.subject)
         self.assertIn("Absences of people in your projects", english.body)
+
+        # The mail and its links are about the planning
+        mail.outbox.clear()
+        with override_settings(FEATURES={FEATURES.PLANNING: F.NEVER}):
+            updates.changes_mails()
+        self.assertEqual(mail.outbox, [])
 
     @travel("2021-10-18")
     def test_absence_updates_and_deletions(self):

@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _, override
 
+from workbench.accounts.features import FEATURES
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction, audit_user_id
 from workbench.awt.models import Absence
@@ -781,6 +782,8 @@ def _send_changes_mails(c, a, *, language):
     error = None
     for user in sorted(set(c) | set(a)):
         if not user.is_active or user.language != language:
+            continue
+        if not user.features[FEATURES.PLANNING]:
             continue
         # No mail listing only the recipient's own changes
         objects = [
