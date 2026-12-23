@@ -86,6 +86,29 @@ def annual_working_time_pdf(statistics):
         return response
 
 
+def _employments(pdf, employments, awt_table_style):
+    table = []
+    for employment in employments:
+        table.append([
+            employment,
+            employment.percentage,
+            employment.pretty_vacation_weeks,
+            MarkupParagraph(sanitize(employment.notes), pdf.style.normal),
+        ])
+
+    if table:
+        pdf.table(
+            [
+                [_("employment"), _("percentage"), _("vacation weeks"), _("notes")],
+                *table,
+            ],
+            pdf.table_columns((35 * mm, 15 * mm, 20 * mm, None)),
+            (*awt_table_style, ("ALIGN", (0, 0), (-1, -1), "LEFT")),
+            split_in_row=True,
+        )
+        pdf.spacer()
+
+
 def user_stats_pdf(data):
     with io.BytesIO() as buf:
         pdf = PDFDocument(buf, font_size=7)
@@ -96,6 +119,8 @@ def user_stats_pdf(data):
         awt_columns.insert(0, pdf.bounds.E - pdf.bounds.W - sum(awt_columns))
         awt_table_style = (*pdf.style.tableHead, ("TOPPADDING", (0, 1), (-1, -1), 3))
 
+        # Too long for their cells
+        notes = []
         pdf.h1(data["user"])
         pdf.spacer(1 * mm)
         pdf.p(_("annual working time"))
@@ -128,10 +153,12 @@ def user_stats_pdf(data):
                 [_("vacation days override")]
                 + ["" for _i in range(11)]
                 + [
-                    f"{override.notes} ({override.pretty_days})",
+                    f"({override.pretty_days})",
                     days(data["totals"]["available_vacation_days"]),
                 ]
             )
+            if override.notes:
+                notes.append(f"{_('vacation days override')}: {override.notes}")
         if data["totals"]["holiday_public"]:
             table.append(
                 [_("public holiday days")]
@@ -255,24 +282,9 @@ def user_stats_pdf(data):
         )
         pdf.spacer()
 
-        table = []
-        for employment in data["employments"]:
-            table.append([
-                employment,
-                employment.percentage,
-                employment.pretty_vacation_weeks,
-                employment.notes,
-            ])
-
-        if table:
-            pdf.table(
-                [
-                    [_("employment"), _("percentage"), _("vacation weeks"), _("notes")],
-                    *table,
-                ],
-                pdf.table_columns((35 * mm, 15 * mm, 20 * mm, None)),
-                (*awt_table_style, ("ALIGN", (0, 0), (-1, -1), "LEFT")),
-            )
+        _employments(pdf, data["employments"], awt_table_style)
+        for note in notes:
+            pdf.p(note)
             pdf.spacer()
 
         for key, reason in [
@@ -324,7 +336,7 @@ def user_stats_pdf(data):
                     *[
                         [
                             local_date_format(h.date),
-                            h.display_name,
+                            MarkupParagraph(sanitize(h.display_name), pdf.style.normal),
                             h.get_kind_display(),
                             days(h.fraction),
                         ]
