@@ -110,9 +110,11 @@
                 <a class="dropdown-item" href="{% url 'report_project_budget_statistics' %}">
                   {% translate 'Project budget statistics' %}
                 </a>
-                <a class="dropdown-item" href="{% url 'report_projected_gross_margin' %}">
-                  {% translate 'projected gross margin'|capfirst %}
-                </a>
+                {% if request.user.features.PROJECTED_GROSS_MARGIN %}
+                  <a class="dropdown-item" href="{% url 'report_projected_gross_margin' %}">
+                    {% translate 'projected gross margin'|capfirst %}
+                  </a>
+                {% endif %}
                 <a class="dropdown-item" href="{% url 'report_third_party_costs' %}">
                   {% translate 'Playing bank' %}
                 </a>
@@ -126,12 +128,16 @@
                 <a class="dropdown-item" href="{% url 'report_hours_per_customer' %}">
                   {% translate 'Hours per customer'|capfirst %}
                 </a>
-                <a class="dropdown-item" href="{% url 'report_hours_per_type' %}">
-                  {% translate 'Hours per type'|capfirst %}
-                </a>
-                <a class="dropdown-item" href="{% url 'report_planning_vs_logbook' %}?team=-{{ request.user.pk }}">
-                  {% translate 'Planning vs Logbook' %}
-                </a>
+                {% if request.user.features.INTERNAL_TYPES %}
+                  <a class="dropdown-item" href="{% url 'report_hours_per_type' %}">
+                    {% translate 'Hours per type'|capfirst %}
+                  </a>
+                {% endif %}
+                {% if request.user.features.PLANNING %}
+                  <a class="dropdown-item" href="{% url 'report_planning_vs_logbook' %}?team=-{{ request.user.pk }}">
+                    {% translate 'Planning vs Logbook' %}
+                  </a>
+                {% endif %}
                 <a class="dropdown-item" href="{% url 'report_green_hours' %}">
                   {% translate 'Green hours' %}
                 </a>

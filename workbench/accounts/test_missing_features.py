@@ -65,6 +65,20 @@ class MissingFeaturesTest(TestCase):
         with without(FEATURES.PLANNING):
             self.assertEqual(self.links(team.urls["detail"], links), [])
 
+    def test_reports_without_data(self):
+        """Reports which only show something with a feature"""
+        self.client.force_login(factories.UserFactory.create())
+        for feature, name in [
+            (FEATURES.INTERNAL_TYPES, "report_hours_per_type"),
+            (FEATURES.PLANNING, "report_planning_vs_logbook"),
+            (FEATURES.PROJECTED_GROSS_MARGIN, "report_projected_gross_margin"),
+        ]:
+            with self.subTest(name=name):
+                link = f'href="{reverse(name)}'
+                self.assertContains(self.client.get("/"), link)
+                with without(feature):
+                    self.assertNotContains(self.client.get("/"), link)
+
     def test_working_time_of_others(self):
         """Links to someone else's working time (e.g. in the warnings mail)
         say that it's your own which is shown"""
