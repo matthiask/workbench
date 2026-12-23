@@ -817,6 +817,35 @@ class AWTTest(TestCase):
                 self.assertEqual(totals["vacation_days_credit"], left)
                 self.assertEqual(str(totals["vacation_days_left"]), f"{left}.00")
 
+    def test_vacation_across_months_is_exact(self):
+        """Absences split between months add up to their days"""
+        year = factories.YearFactory.create(year=2026)
+        for percentage, days in [(70, ["8", "9.5"]), (80, ["10", "10"])]:
+            with self.subTest(percentage=percentage):
+                user = factories.UserFactory.create(
+                    working_time_model=year.working_time_model
+                )
+                user.employments.create(
+                    date_from=dt.date(2026, 1, 1),
+                    percentage=percentage,
+                    vacation_weeks=5,
+                )
+                for (start, end), taken in zip(
+                    [((6, 29), (7, 1)), ((10, 5), (10, 30))], days, strict=True
+                ):
+                    user.absences.create(
+                        starts_on=dt.date(2026, *start),
+                        ends_on=dt.date(2026, *end),
+                        days=Decimal(taken),
+                        is_vacation=True,
+                        reason=Absence.VACATION,
+                    )
+                awt = annual_working_time(2026, users=[user])
+                totals = awt["statistics"][0]["totals"]
+                self.assertEqual(totals["vacation_days_correction"], 0)
+                self.assertEqual(totals["vacation_days_credit"], 0)
+                self.assertEqual(str(totals["vacation_days_left"]), "0.00")
+
     def test_overview_without_balance(self):
         """No month has been completed yet in January, also in the total"""
         year = factories.YearFactory.create(year=2027)

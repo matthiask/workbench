@@ -361,12 +361,12 @@ def annual_working_time(year, *, users):  # noqa: C901
 
         if absence.is_vacation:
             for m, d in days:
-                if d > remaining[absence.user_id]:
-                    month_data["vacation_days_correction"][m - 1] += (
-                        remaining[absence.user_id] - d
-                    )
-
-                remaining[absence.user_id] = max(0, remaining[absence.user_id] - d)
+                # Rounded: the parts of absences spanning months don't add up
+                # to their days exactly
+                left = round(remaining[absence.user_id] - d, 6)
+                if left < 0:
+                    month_data["vacation_days_correction"][m - 1] += left
+                remaining[absence.user_id] = max(Z1, left)
 
     for user_id, vacation_days in remaining.items():
         if vacation_days > 0:
