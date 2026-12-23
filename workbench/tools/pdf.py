@@ -18,6 +18,7 @@ from pdfdocument.document import (
     PageTemplate,
     Paragraph,
     PDFDocument as _PDFDocument,
+    RestartPageBreak,
     cm,
     colors,
     getSampleStyleSheet,
@@ -27,6 +28,7 @@ from pdfdocument.document import (
     sanitize as _sanitize,
 )
 from pdfdocument.utils import pdf_response as _pdf_response
+from reportlab.platypus import PageBreak
 
 from workbench.invoices.models import Invoice
 from workbench.tools.formats import Z2, currency, hours, local_date_format
@@ -79,6 +81,7 @@ class PDFDocument(_PDFDocument):
         kwargs.setdefault("font_name", "Rep")
         kwargs.setdefault("font_size", 8.5)
         super().__init__(*args, **kwargs)
+        self._watermarks = {}
 
     def table(self, data, columns, style=None, *, split_in_row=False):
         """``split_in_row`` for rows with long texts: those which don't fit on
@@ -267,6 +270,7 @@ class PDFDocument(_PDFDocument):
                 onPage=page_fn_later or page_fn,
             ),
         ])
+        self.story.append(NextPageTemplate("Later"))
 
     def init_report(self, *, page_fn=None):
         page_fn = page_fn or self.stationery()
@@ -306,7 +310,9 @@ class PDFDocument(_PDFDocument):
                 pdf.bounds.outsideS,
                 _("Page %d")
                 % (
-                    doc.page - doc.restartDocPageNumbers[doc.restartDocIndex - 1]
+                    # The latest one: the numbers of earlier passes (the
+                    # document is built several times) are kept too
+                    doc.page - doc.restartDocPageNumbers[-1]
                     if doc.restartDocIndex
                     else doc.page
                 ),
@@ -314,9 +320,16 @@ class PDFDocument(_PDFDocument):
 
             canvas.restoreState()
 
+            pdf._watermark = pdf._watermarks.get(doc.restartDocIndex)
             pdf.draw_watermark(canvas)
 
         return _fn
+
+    def watermark(self, watermark=None):
+        """The watermark of the current one of several documents (separated by
+        ``restart()``): pages are drawn when all of them have been added"""
+        index = sum(isinstance(item, RestartPageBreak) for item in self.story)
+        self._watermarks[index] = watermark
 
     def postal_address(self, postal_address):
         self.p(postal_address)
@@ -692,11 +705,9 @@ class PDFDocument(_PDFDocument):
             and invoice.status != invoice.CANCELED
         ):
             self.story.append(NextPageTemplate("QR"))
-            self.next_frame()
+            # Also when there's enough room left on a later page
+            self.story.append(PageBreak())
             self.append_qr_bill(invoice)
-        else:
-            self.story.append(NextPageTemplate("Later"))
-            self.next_frame()
 
     def append_qr_bill(self, invoice):
         import tempfile
