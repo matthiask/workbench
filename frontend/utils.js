@@ -67,6 +67,13 @@ export const follow = (root, from, to, update) => {
   }
 }
 
+// The matching elements in the root and the root itself, which may be an added
+// row of a formset
+export const findAll = (root, selector) => [
+  ...(root.matches?.(selector) ? [root] : []),
+  ...root.querySelectorAll(selector),
+]
+
 // Widgets initialize themselves for a root: the document when it has loaded,
 // the content of a dialog or of an added form later on. Functions guard
 // against initializing an element twice (the class "initialized") where the

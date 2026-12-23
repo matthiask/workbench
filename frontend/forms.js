@@ -1,4 +1,12 @@
-import { $, debounce, doSubmit, on, onLoad, setValue } from "./utils.js"
+import {
+  $,
+  debounce,
+  doSubmit,
+  findAll,
+  on,
+  onLoad,
+  setValue,
+} from "./utils.js"
 import { initWeeksWidgets } from "./weeks.js"
 
 // Shift-click on a checkbox of a list sets all checkboxes between it and the
@@ -178,7 +186,7 @@ on("click", "[data-clear]", (_e, el) => {
 onLoad((root) => {
   initWeeksWidgets(root)
 
-  for (const el of root.querySelectorAll("[data-autofill]:not(.initialized)")) {
+  for (const el of findAll(root, "[data-autofill]:not(.initialized)")) {
     el.classList.add("initialized")
     const data = JSON.parse(el.dataset.autofill)
     el.querySelector("select")?.addEventListener("change", (e) => {

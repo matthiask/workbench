@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { restateDate } from "./utils.js"
+import { findAll, restateDate } from "./utils.js"
 
 const template = "Zeitraum 01.12.2026 - 31.12.2026, zahlbar bis {due_on}."
 
@@ -42,4 +42,16 @@ test("restateDate follows in edited texts", () => {
     ),
     "Lieferung am 16.12.2026",
   )
+})
+
+test("findAll includes the root, e.g. an added row", () => {
+  const row = {
+    matches: (selector) => selector === "[data-autofill]",
+    querySelectorAll: () => ["child"],
+  }
+  assert.deepEqual(findAll(row, "[data-autofill]"), [row, "child"])
+  assert.deepEqual(findAll(row, "select"), ["child"])
+  // The document has no matches()
+  const root = { querySelectorAll: () => ["child"] }
+  assert.deepEqual(findAll(root, "select"), ["child"])
 })
