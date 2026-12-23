@@ -547,9 +547,16 @@ tbody th > a {
     font-size: 13px;
   }
 
-  .tiny-icons {
-    display: none;
+  .tiny-icons,
+  .wb-speed-dial {
+    display: none !important;
   }
+}
+
+// A dialog is being loaded
+.wb-opening,
+.wb-opening * {
+  cursor: progress;
 }
 
 // Small pies: a neutral track and the share in the colors of the charts

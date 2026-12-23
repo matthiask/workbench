@@ -79,6 +79,12 @@ function initDarkMode() {
     }
   })
 
+  // Paper is white, browsers don't print backgrounds
+  window.addEventListener("beforeprint", () => {
+    document.documentElement.setAttribute("data-bs-theme", "light")
+  })
+  window.addEventListener("afterprint", () => setTheme(getThemeMode()))
+
   // Watch for system theme changes (only matters in auto mode)
   window
     .matchMedia("(prefers-color-scheme: dark)")
