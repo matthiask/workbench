@@ -108,7 +108,11 @@ class Autocomplete(forms.TextInput):
     def render(self, name, value, attrs=None, choices=(), renderer=None):
         if value is None:
             value = ""
-        final_attrs = self.build_attrs(attrs, {"type": "hidden", "name": name})
+        # Without autocomplete browsers going back restore the ID, but not the
+        # text next to it
+        final_attrs = self.build_attrs(
+            attrs, {"type": "hidden", "name": name, "autocomplete": "off"}
+        )
         if value:
             # Only add the 'value' attribute if a value is non-empty.
             final_attrs["value"] = force_str(self.format_value(value))
