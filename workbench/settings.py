@@ -539,10 +539,50 @@ FEATURES = WORKBENCH.FEATURES
 BATCH_MAX_ITEMS = 250
 
 if SENTRY_DSN := env("SENTRY_DSN"):
-    import sentry_sdk
-    from sentry_sdk.integrations.django import DjangoIntegration
+    import logging
 
-    sentry_sdk.init(dsn=SENTRY_DSN, integrations=[DjangoIntegration()])
+    import sentry_sdk
+    from django.http import HttpRequest
+    from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.integrations.logging import LoggingIntegration
+
+    # No personal data. These terms also filter IP addresses and users from
+    # headers and query parameters.
+    PII = ["forwarded", "-ip", "remote-", "via", "-user"]
+    # sentry-sdk's hint on stderr about its setup checklist
+    os.environ.setdefault("SENTRY_AGENT_HINTS", "0")
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[
+            DjangoIntegration(),
+            # Without it logger.error() and logger.exception() (e.g. failed
+            # fairy tasks) aren't reported
+            LoggingIntegration(level=None, event_level=logging.ERROR),
+        ],
+        # The repr of requests in local variables contains the unfiltered query
+        # string (tokens, the secret of the Basecamp webhook)
+        custom_repr=lambda value: (
+            f"<{type(value).__name__}: {value.method} {value.path!r}>"
+            if isinstance(value, HttpRequest)
+            else None
+        ),
+        # Specify everything: the defaults of missing keys collect data
+        data_collection={
+            "user_info": False,
+            # Messages are stored in a cookie and name customers and people
+            "cookies": {"mode": "off"},
+            "http_headers": {"request": {"mode": "denylist", "terms": PII}},
+            # Searches (q) contain names, code is Google's when logging in
+            "url_query_params": {"mode": "denylist", "terms": [*PII, "q", "code"]},
+            "http_bodies": [],
+            "stack_frame_variables": {"mode": "denylist"},
+            "database_query_data": False,
+            "queues": False,
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+        },
+    )
 
 if TESTING:  # pragma: no cover
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
@@ -570,7 +610,4 @@ BREVO_TEMPLATE_ID = env("BREVO_TEMPLATE_ID", default="")
 BREVO_CONTACT_LIST_ID = env("BREVO_CONTACT_LIST_ID", default="")
 BREVO_NEWSLETTER_LIST_ID = env("BREVO_NEWSLETTER_LIST_ID", default="")
 NEWSLETTER_OUTREACH_BCC = env("NEWSLETTER_OUTREACH_BCC", default="")
-NEWSLETTER_OUTREACH_SENDER_SUFFIX = env(
-    "NEWSLETTER_OUTREACH_SENDER_SUFFIX", default=""
-)
-
+NEWSLETTER_OUTREACH_SENDER_SUFFIX = env("NEWSLETTER_OUTREACH_SENDER_SUFFIX", default="")
