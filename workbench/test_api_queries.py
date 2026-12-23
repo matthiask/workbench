@@ -305,3 +305,4 @@ class APIQueriesTest(TestCase):
             )
 
         self.assert_constant("/api/projects/stats/?open=true", project)
+        self.assert_constant("/api/projects/stats/summary/?open=true", project)

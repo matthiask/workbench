@@ -190,12 +190,18 @@ def show_project(project_id, as_json):
     help="Only projects of this short name.",
     shell_complete=complete_short_names,
 )
+@click.option(
+    "--summary",
+    is_flag=True,
+    help="Only the figures per project, faster for many projects.",
+)
 @click.option("--json", "as_json", is_flag=True, help="Everything as JSON.")
 @click.option(
     "--csv",
     "as_csv",
     is_flag=True,
-    help="Logged hours per project, service and person as CSV.",
+    help="Logged hours per project, service and person as CSV, with --summary"
+    " one row per project with all figures.",
 )
 def stats(
     project_ids,
@@ -206,6 +212,7 @@ def stats(
     types,
     customer,
     owned_by,
+    summary,
     as_json,
     as_csv,
 ):
@@ -227,9 +234,12 @@ def stats(
         params["customer"] = customer
     if owned_by:
         params["owned_by"] = owned_by
-    data = request("GET", "projects/stats/", params=params)
+    path = "projects/stats/summary/" if summary else "projects/stats/"
+    data = request("GET", path, params=params)
     if as_json:
         echo_json(data)
+    elif as_csv and summary:
+        echo_csv(data)
     elif as_csv:
         echo_stats_csv(data)
     else:

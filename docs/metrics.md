@@ -661,7 +661,8 @@ also feeds the project detail page (warnings about projected invoices) and
 gross_margin, rate, offered, projected, invoiced, budget_adjustment, quantized
 to 0.01; `amounts.sold` includes the budget adjustment too).
 
-The other figures of `GET /api/projects/stats/` are those of the project
+The other figures of `GET /api/projects/stats/` (and `summary/` below it,
+without services, people and invoices) are those of the project
 budget statistics up to today, plus:
 
 | Field | Computation |
@@ -709,7 +710,7 @@ Squeeze uses the same overall rate; it has no accepted-offers rate.
 Code: `workbench/reporting/squeeze.py:project_gross_margin` (`:projects_gross_margin` for several projects, e.g. the API's project stats);
 `workbench/projects/views.py:ProjectProfitabilityView`, `:ProjectDetailView`;
 `workbench/templates/projects/project_profitability.html`;
-`workbench/projects/api.py:project_stats`; also used by
+`workbench/projects/api.py:_stats_figures`; also used by
 `workbench/projects/forms.py` (budget transfer form: "Available" =
 `project_gross_margin(project, without_transfer=edited)["gross_margin"]`, the
 gross margin with all other transfers; larger amounts only get a warning, the

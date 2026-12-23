@@ -874,12 +874,15 @@ name.
     wb projects stats --open --json > stats.json
     wb projects stats --closed-since 2026-01-01 --csv > hours.csv
     wb projects stats --opened-since 2020-01-01 --type order --type maintenance
+    wb projects stats --opened-since 2020-01-01 --summary --csv > projects.csv
 
 IDs, `--open` and `--closed-since`/`--closed-until` select projects.
 `--opened-since`, `--type`, `--customer` and `--owned-by` narrow the selection
 down, on their own they select from all projects, open and closed.
 
 `--csv` writes one row per project, service and person with the logged hours.
+With `--summary`, only the figures per project are fetched (faster for many
+projects) and `--csv` writes one row per project.
 
 ## Claude Code skills
 

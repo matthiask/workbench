@@ -550,6 +550,18 @@ class InvoiceStats(Schema):
     third_party_costs: Decimal | None
 
 
+class ProjectStatsSummary(Schema):
+    project: ProjectSummary
+    owned_by: str
+    type: ProjectType
+    type_label: str
+    created_at: dt.datetime
+    closed_on: dt.date | None
+    hours: HoursStats
+    amounts: AmountStats
+    gross_margin: GrossMarginStats
+
+
 class ProjectStats(Schema):
     project: ProjectOut
     hours: HoursStats
@@ -593,6 +605,98 @@ def _stats_projects(filters):
     )
 
 
+def _stats_figures(projects):
+    """The hours, amounts and gross margins per project"""
+    budget = {
+        row["project"].id: row
+        for row in project_budget_statistics(projects)["statistics"]
+    }
+    gross_margins = projects_gross_margin(projects)
+    planned = sum_by(
+        PlannedWork.objects.filter(project__in=projects),
+        key="project",
+        field=PLANNED_HOURS,
+        default=Z1,
+    )
+    third_party_costs = sum_by(
+        LoggedCost.objects.filter(
+            service__project__in=projects,
+            third_party_costs__isnull=False,
+            rendered_on__lte=dt.date.today(),
+        ),
+        key="service__project",
+        field="third_party_costs",
+    )
+
+    def figures(b, gm, pk):
+        return {
+            "hours": {
+                "offered": b["service_hours"],
+                "accepted": gm["hours_accepted_offered"],
+                "logged": b["hours"],
+                "logged_rate_undefined": b["effort_hours_with_rate_undefined"],
+                "planned": planned[pk],
+            },
+            "amounts": {
+                "own_cost": (b["cost"] - third_party_costs[pk]).quantize(Z2),
+                "not_invoiced": b["delta"].quantize(Z2),
+            }
+            | {
+                key: b[key].quantize(Z2)
+                for key in [
+                    "sold",
+                    "accepted",
+                    "invoiced",
+                    "effort_cost",
+                    "time_cost",
+                    "cost",
+                    "third_party_costs",
+                ]
+            },
+            "gross_margin": {
+                key: gm[key].quantize(Z2)
+                for key in [
+                    "gross_margin",
+                    "rate",
+                    "offered",
+                    "projected",
+                    "invoiced",
+                    "budget_adjustment",
+                ]
+            },
+        }
+
+    return {
+        project.id: figures(budget[project.id], gross_margins[project.id], project.id)
+        for project in projects
+    }
+
+
+@router.get(
+    "/projects/stats/summary/",
+    response=list[ProjectStatsSummary],
+    auth=user_auth(feature=FEATURES.CONTROLLING),
+)
+def project_stats_summary(request, filters: Query[StatsFilter]):
+    """The figures of ``/api/projects/stats/`` only, without services, hours
+    per person and invoices, for evaluating many projects. Takes the same
+    filters."""
+    projects = _stats_projects(filters)
+    figures = _stats_figures(projects)
+    return [
+        {
+            "project": project_summary(project, request),
+            "owned_by": project.owned_by.get_short_name(),
+            "type": project.type,
+            "type_label": project.get_type_display(),
+            "created_at": project.created_at,
+            "closed_on": project.closed_on,
+            **figures[project.id],
+        }
+        for project in projects
+    ]
+
+
 @router.get(
     "/projects/stats/",
     response=list[ProjectStats],
@@ -607,20 +711,7 @@ def project_stats(request, filters: Query[StatsFilter]):
     selection they apply to all projects, open and closed. People are
     identified by their short name."""
     projects = _stats_projects(filters)
-    budget = {
-        row["project"].id: row
-        for row in project_budget_statistics(projects)["statistics"]
-    }
-
-    third_party_costs = sum_by(
-        LoggedCost.objects.filter(
-            service__project__in=projects,
-            third_party_costs__isnull=False,
-            rendered_on__lte=dt.date.today(),
-        ),
-        key="service__project",
-        field="third_party_costs",
-    )
+    figures = _stats_figures(projects)
 
     user_ids = set()
     logged_hours = defaultdict(list)
@@ -656,7 +747,6 @@ def project_stats(request, filters: Query[StatsFilter]):
         "offer__project"
     ):
         services[service.project_id].append(service)
-    gross_margins = projects_gross_margin(projects)
 
     invoices = defaultdict(list)
     for invoice in (
@@ -669,47 +759,9 @@ def project_stats(request, filters: Query[StatsFilter]):
         invoices[invoice.project_id].append(invoice)
 
     def project_stats(project):
-        b = budget[project.id]
-        gm = gross_margins[project.id]
         return {
             "project": project_out(project, request),
-            "hours": {
-                "offered": b["service_hours"],
-                "accepted": gm["hours_accepted_offered"],
-                "logged": b["hours"],
-                "logged_rate_undefined": b["effort_hours_with_rate_undefined"],
-                "planned": sum(
-                    (row["planned_hours"] for row in planned_hours[project.id]),
-                    Z1,
-                ),
-            },
-            "amounts": {
-                "own_cost": (b["cost"] - third_party_costs[project.id]).quantize(Z2)
-            }
-            | {
-                key: b[field].quantize(Z2)
-                for key, field in [
-                    ("sold", "sold"),
-                    ("accepted", "accepted"),
-                    ("invoiced", "invoiced"),
-                    ("effort_cost", "effort_cost"),
-                    ("time_cost", "time_cost"),
-                    ("cost", "cost"),
-                    ("third_party_costs", "third_party_costs"),
-                    ("not_invoiced", "delta"),
-                ]
-            },
-            "gross_margin": {
-                key: gm[key].quantize(Z2)
-                for key in [
-                    "gross_margin",
-                    "rate",
-                    "offered",
-                    "projected",
-                    "invoiced",
-                    "budget_adjustment",
-                ]
-            },
+            **figures[project.id],
             "services": [
                 {
                     "id": service.id,

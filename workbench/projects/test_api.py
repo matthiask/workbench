@@ -366,6 +366,18 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(stats["amounts"]["cost"], "115.00")
         self.assertEqual(stats["amounts"]["own_cost"], "35.00")
 
+        [summary] = self.client.get(
+            f"/api/projects/stats/summary/?ids={project.pk}"
+        ).json()
+        for key in ["hours", "amounts", "gross_margin"]:
+            self.assertEqual(summary[key], stats[key])
+        self.assertEqual(summary["project"]["code"], project.code)
+        self.assertEqual(summary["type"], "order")
+        self.assertNotIn("services", summary)
+        self.assertEqual(
+            self.client.get("/api/projects/stats/summary/").status_code, 400
+        )
+
     def test_no_messages_for_the_web_interface(self):
         """Messages added during API requests don't show up later in the web
         interface"""

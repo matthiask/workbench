@@ -880,7 +880,8 @@ def echo_stats(projects):
             link(project["id"], project["url"]),
             link(project["code"], project["url"]),
             project["title"],
-            project["closed_on"] or "",
+            # Summaries have it next to the project
+            (stats if "closed_on" in stats else project)["closed_on"] or "",
             stats["hours"]["offered"],
             stats["hours"]["logged"],
             stats["hours"]["planned"],

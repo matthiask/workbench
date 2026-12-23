@@ -27,6 +27,7 @@ class APIFeaturesTest(TestCase):
             ("get", f"/api/offers/{offer.pk}/"),
             ("put", f"/api/offers/{offer.pk}/"),
             ("get", f"/api/projects/stats/?ids={project.pk}"),
+            ("get", f"/api/projects/stats/summary/?ids={project.pk}"),
             ("get", "/api/invoices/"),
             ("post", "/api/invoices/"),
             ("get", "/api/recurring-invoices/"),

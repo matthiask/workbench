@@ -1548,6 +1548,15 @@ planned_work:
         self.assertIn("Website", result.output)
         self.assertNotIn("Campaign", result.output)
 
+        result = self.wb("projects", "stats", "--type", "order", "--summary")
+        self.assertIn("Website", result.output)
+        self.assertIn("2026-01-31", result.output)
+        result = self.wb("projects", "stats", "--type", "order", "--summary", "--csv")
+        header, *rows = result.output.strip().splitlines()
+        self.assertIn("project.customer.name", header)
+        self.assertIn("amounts.time_cost", header)
+        self.assertEqual(len(rows), 2)
+
     def test_invoiced_work(self):
         """Hours and services know what has been invoiced, invoices their
         services"""
