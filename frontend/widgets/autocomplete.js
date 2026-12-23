@@ -15,6 +15,7 @@ function initAutocomplete(el) {
   let active = null
   let timeout = null
   let request = 0
+  let searching = false
   // The text the results have been found for
   let found = ""
   // Whether only the window lost the focus
@@ -41,6 +42,7 @@ function initAutocomplete(el) {
   const cancel = () => {
     clearTimeout(timeout)
     request++
+    searching = false
   }
 
   const choose = (index) => {
@@ -70,15 +72,20 @@ function initAutocomplete(el) {
     const term = el.value.trim()
     const current = ++request
     if (term.length < 2) {
+      searching = false
       close()
       return
     }
     const url = new URL(el.dataset.autocompleteUrl, window.location.href)
     url.searchParams.set("q", term)
-    const response = await fetch(url)
-    if (!response.ok || current !== request) return
-    const answer = await response.json()
-    if (current !== request) return
+    let answer = null
+    try {
+      const response = await fetch(url)
+      if (response.ok) answer = await response.json()
+    } finally {
+      if (current === request) searching = false
+    }
+    if (!answer || current !== request) return
     results = answer.results
     found = term
     menu.replaceChildren(
@@ -106,6 +113,7 @@ function initAutocomplete(el) {
 
   el.addEventListener("input", () => {
     cancel()
+    searching = true
     timeout = setTimeout(search, 200)
   })
   el.addEventListener("focus", () => {
@@ -144,6 +152,9 @@ function initAutocomplete(el) {
         // The first result, like in comboboxes
         e.preventDefault()
         choose(0)
+      } else if (searching && el.value.trim()) {
+        // Submitting now would drop the text and keep the previous object
+        e.preventDefault()
       } else {
         // Submits the form
         settle()
