@@ -1234,7 +1234,8 @@ def format_hours(value):
 
 
 def format_days(value):
-    return format_number(value, 1)
+    """Two decimals like everywhere, quarters of days are common"""
+    return format_number(value, 2)
 
 
 def format_percentage(value):

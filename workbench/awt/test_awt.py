@@ -773,6 +773,51 @@ class AWTTest(TestCase):
         response = self.client.get(f"/report/annual-working-time/?year={year.year}")
         self.assertContains(response, "<td>5.4</td>", html=True)
 
+    def test_vacation_days_are_exact(self):
+        """The vacation days of twelve months add up to the entitlement,
+        nothing is left or missing after taking all of them"""
+        year = factories.YearFactory.create(year=2026)
+        for percentage, weeks, taken, left in [
+            (100, 5, 25, 0),
+            (70, 5, "17.5", 0),
+            (80, 5, 20, 0),
+            (80, 5, 15, 5),
+        ]:
+            with self.subTest(percentage=percentage, taken=taken):
+                user = factories.UserFactory.create(
+                    working_time_model=year.working_time_model
+                )
+                user.employments.create(
+                    date_from=dt.date(2026, 1, 1),
+                    percentage=percentage,
+                    vacation_weeks=weeks,
+                )
+                user.absences.create(
+                    starts_on=dt.date(2026, 7, 6),
+                    ends_on=dt.date(2026, 7, 31),
+                    days=Decimal(taken),
+                    is_vacation=True,
+                    reason=Absence.VACATION,
+                )
+                awt = annual_working_time(2026, users=[user])
+                totals = awt["statistics"][0]["totals"]
+                self.assertEqual(totals["vacation_days_correction"], 0)
+                self.assertEqual(totals["vacation_days_credit"], left)
+                self.assertEqual(str(totals["vacation_days_left"]), f"{left}.00")
+
+    def test_overview_without_balance(self):
+        """No month has been completed yet in January, also in the total"""
+        year = factories.YearFactory.create(year=2027)
+        user = factories.UserFactory.create(working_time_model=year.working_time_model)
+        user.employments.create(
+            date_from=dt.date(2026, 1, 1), percentage=100, vacation_weeks=5
+        )
+        with travel("2027-01-05 12:00"):
+            self.client.force_login(user)
+            response = self.client.get("/report/annual-working-time/?user=active")
+        self.assertIsNone(response.context["overall"]["balance_as_of"])
+        self.assertContains(response, '<th class="text-end">–</th>', html=True)
+
     def test_report_view(self):
         """The export view produces individual PDFs or ZIP files containing PDFs"""
         year = factories.YearFactory.create()

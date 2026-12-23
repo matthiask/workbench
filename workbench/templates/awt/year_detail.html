@@ -125,7 +125,9 @@
               <tr class="wb-total-row">
                 <th>{% translate 'total'|capfirst %}</th>
                 <td></td>
-                <th class="text-end">{{ overall.balance_as_of|hours:True }}</th>
+                <th class="text-end">
+                  {% if overall.balance_as_of is not None %}{{ overall.balance_as_of|hours:True }}{% else %}&ndash;{% endif %}
+                </th>
                 <td></td>
                 <th class="text-end">{{ overall.vacation_days_left|days }}</th>
                 <th class="text-end">{{ overall.vacation_days_planned|days }}</th>

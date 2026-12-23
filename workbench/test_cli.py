@@ -7,6 +7,7 @@ import threading
 import types
 import urllib.parse
 import urllib.request
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -4394,6 +4395,15 @@ planned_work:
         result = self.wb("reports", "working-time", "--weekly")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(monday().isoformat(), result.output)
+        factories.AbsenceFactory.create(
+            user=self.user,
+            starts_on=dt.date.today().replace(month=12, day=31),
+            days=Decimal("4.25"),
+            is_vacation=True,
+            reason=Absence.VACATION,
+        )
+        result = self.wb("reports", "working-time")
+        self.assertIn("4.25", result.output)
         result = self.wb("reports", "working-time", "--all")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Other absences planned", result.output)

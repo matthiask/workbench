@@ -306,7 +306,9 @@ def annual_working_time(year, *, users):  # noqa: C901
     remaining = defaultdict(
         lambda: Z1,
         {
-            user: sum(month_data["available_vacation_days"])
+            # A twelfth of the year's days twelve times isn't exactly the
+            # year's days, differences would show as 0.01 days
+            user: round(sum(month_data["available_vacation_days"]), 6)
             for user, month_data in months.items()
         },
     )
