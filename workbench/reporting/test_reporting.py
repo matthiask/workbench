@@ -880,7 +880,7 @@ class ReportingTest(TestCase):
             "/report/labor-costs/?users=all&date_from=2026-03-01&date_until=2026-03-31",
             headers=MODAL,
         )
-        self.assertContains(response, "March 2026")
+        self.assertContains(response, "01.03.2026 – 31.03.2026")
 
     def test_hours_per_customer_links_keep_the_period(self):
         """The logbook behind a figure lists the report's period, not all time"""

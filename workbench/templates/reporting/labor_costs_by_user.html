@@ -3,7 +3,7 @@
 {% block size %}modal-xl{% endblock %}
 
 {% block title %}
-  {% translate 'Labor costs' %} {{ date_range.0|date:'F Y' }}
+  {% translate 'Labor costs' %} {{ date_range.0|local_date_format }} – {{ date_range.1|local_date_format }}
 {% endblock title %}
 
 {% block body %}
