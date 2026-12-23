@@ -118,7 +118,7 @@ class PDFTest(TestCase):
     def test_long_invoice(self):
         """Later pages use the whole page, the QR bill has its own however
         long the text is"""
-        for lines, expected in [(10, 2), (60, 3), (85, 3), (90, 4)]:
+        for lines, expected in [(10, 2), (60, 3), (90, 4), (145, 4)]:
             with self.subTest(lines=lines):
                 invoice = self.invoice(description="\n".join(["Text"] * lines))
 
