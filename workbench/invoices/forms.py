@@ -2380,6 +2380,15 @@ class ServiceForm(ModelForm):
                 )
             )
         cost = data.get("cost") or Z2
+        # Like when creating the invoice: a lowered cost contains at most
+        # itself as third party costs, unless they are given too
+        if (
+            "cost" in self.changed_data
+            and "third_party_costs" not in self.changed_data
+            and data.get("third_party_costs")
+            and cost < (self.initial.get("cost") or Z2)
+        ):
+            data["third_party_costs"] = min(data["third_party_costs"], cost)
         if data.get("effort_hours") and data.get("effort_rate"):
             cost += data["effort_hours"] * data["effort_rate"]
         subtotal = (

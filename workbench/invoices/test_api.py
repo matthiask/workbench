@@ -1092,6 +1092,23 @@ class InvoicesAPITest(TestCase):
                 self.assertEqual(invoice.services.get().third_party_costs, expected)
                 self.assertEqual(invoice.third_party_costs, expected)
 
+        # Also when lowering the cost of an existing line
+        line = invoice.services.get()
+        line.third_party_costs = 400
+        line.save()
+        url = f"/api/invoices/services/{line.pk}/"
+        for data, expected in [
+            ({"cost": "450"}, 400),
+            ({"cost": "300"}, 300),
+            ({"cost": "100", "third_party_costs": "200"}, 200),
+            ({"cost": "0"}, 0),
+        ]:
+            with self.subTest(data=data):
+                response = self.client.patch(url, data, content_type="application/json")
+                self.assertEqual(response.status_code, 200, response.content)
+                line.refresh_from_db()
+                self.assertEqual(line.third_party_costs, expected)
+
     def test_pdf(self):
         """Invoices are downloaded as PDF like in the web interface"""
         invoice = factories.InvoiceFactory.create(
