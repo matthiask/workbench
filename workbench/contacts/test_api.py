@@ -2022,8 +2022,15 @@ class ContactsAPITest(TestCase):
             f"{url}?dry_run=true", details, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(len(response.json()["phone_numbers"]), 2)
-        self.assertEqual(person.phonenumbers.count(), 1)
+        existing = person.phonenumbers.get()
+        # The new ones have no ID, it wouldn't be theirs when they're saved
+        self.assertEqual(
+            [detail["id"] for detail in response.json()["phone_numbers"]],
+            [existing.pk, None],
+        )
+        self.assertEqual(
+            [detail["id"] for detail in response.json()["postal_addresses"]], [None]
+        )
 
         response = self.client.post(url, details, content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)

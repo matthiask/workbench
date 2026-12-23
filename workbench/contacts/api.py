@@ -949,7 +949,7 @@ def organization_change_postal_address(
 
 
 class ContactDetail(Schema):
-    id: int
+    id: int | None = Field(description="Null for new ones with dry_run.")
     type: str = Field(
         description="Free text; Work, Mobile and Home are suggested and"
         " keep their spelling, details copied from the organization start with"
@@ -1273,6 +1273,19 @@ def _central_phone_errors(details, organization_id):
     ]
 
 
+def _without_new_ids(result, details):
+    """Details saved by a dry run have no ID yet"""
+    new = {(type(detail), detail.pk) for detail in details}
+    for field, model in [
+        ("email_addresses", EmailAddress),
+        ("phone_numbers", PhoneNumber),
+        ("postal_addresses", PostalAddress),
+    ]:
+        for detail in result[field]:
+            if (model, detail["id"]) in new:
+                detail["id"] = None
+
+
 def _save_details(person, details):
     """New details go at the end unless they have a position"""
     for detail in details:
@@ -1405,6 +1418,7 @@ def person_create(
         result = person_out(person, request)
         if dry_run:
             transaction.set_rollback(True)
+            _without_new_ids(result, details)
             result |= {"id": None, "url": None}
     return result
 
@@ -1453,6 +1467,7 @@ def person_add_details(
         result = person_out(person, request)
         if dry_run:
             transaction.set_rollback(True)
+            _without_new_ids(result, details)
     return result
 
 
