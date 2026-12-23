@@ -144,6 +144,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 onLoad((root) => {
   for (const el of root.querySelectorAll('[data-bs-toggle="tooltip"]')) {
-    bootstrap.Tooltip.getOrCreateInstance(el)
+    // Dialogs are above everything in the body
+    bootstrap.Tooltip.getOrCreateInstance(el, {
+      container: el.closest("dialog") || document.body,
+    })
   }
 })
