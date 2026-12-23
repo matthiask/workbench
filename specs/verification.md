@@ -642,7 +642,10 @@ a filter of notes and recurring invoices, IDs in dry runs of contact
 details, outdated skills, the total of expense reports. sentry-sdk 3 sends
 neither form contents nor cookies nor tokens.
 
-Invoices saved before keep the third party costs which are too high.
+Invoices saved before keep the third party costs which are too high:
+workbench-fhag has two lines written off like this, without effect on the
+totals (more third party costs have been logged on both projects), the
+other installations none.
 
 Untested risks of round 54: rounding of half cents differs between the
 report API and `currency()`; offers sent again after a change of the VAT keep
@@ -657,6 +660,20 @@ Chrome hasn't been seen working (the bfcache is off in the tests).
 Not covered: swiping in Firefox and Safari, the order of pinned projects.
 
 ## Decided
+
+### Round 54 (2026-12-23)
+
+- "Hours per type" shows the internal percentages of people to everyone with
+  CONTROLLING, only the history needs PRODUCTIVITY.
+- Menu entries of reports which can't show anything without a feature
+  (INTERNAL_TYPES, PLANNING, PROJECTED_GROSS_MARGIN) are hidden, the pages
+  stay reachable.
+- Without PLANNING nobody gets the mail about planning updates, also not
+  for the absences in it.
+- Budget alerts count as sent once one of the recipients got them.
+- Error reports to Sentry contain the user's ID and the names of the
+  submitted fields, but only numbers, dates and checkboxes as values
+  (`workbench/tools/sentry.py`); local variables stay in.
 
 ### Round 53 (2026-12-22)
 
@@ -1538,10 +1555,9 @@ Not covered: swiping in Firefox and Safari, the order of pinned projects.
   midnight still starts the next one.
 - The timer drops breaks ending in the minute they started instead of
   saving them (decided 2026-12-09): breaks are saved in minutes.
-- Moves within a week across the end of a year (31.12. to 2.1.) aren't
-  in the weekly mail to personnel administration, like across the end of a
-  month: `logbook_lock()` locks the past year on 1 January, so only a year
-  still running can change.
+- Moves within a week across the end of a year (31.12. to 2.1.) are in the
+  weekly mail to personnel administration, unlike across the end of a
+  month: with `LATE_LOGGING` they change a completed year (2026-12-23).
 
 - The monthly annual working time warning to everyone with
   `AWT_WARNING_ALL` stays one mail in the default language (decided
@@ -1851,7 +1867,7 @@ Not covered: swiping in Firefox and Safari, the order of pinned projects.
 - The notes digest only covers yesterday and leaves out notes on objects of
   owners who left (needs action covers those).
 - Brevo only receives new people and email addresses; the upload window
-  stays.
+  stays. To-dos Basecamp refused are retried for a week (2026-12-23).
 - Work anniversaries are announced once, in the mail two to three months
   ahead (decided 2026-12-08).
 - The work anniversaries mail goes to personnel administration, in the
