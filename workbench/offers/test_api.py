@@ -814,6 +814,26 @@ class OfferServicesAPITest(TestCase):
             ],
         )
 
+        # Each reopened service, also when others stay closed
+        self.offer.services.create(
+            project=self.project, title="Extra", cost=1, allow_logging=False
+        )
+        for services, warned in [
+            ([kept, {"title": "Extra", "cost": 1}], ["Extra"]),
+            ([service | {"title": "Idea"}, {"title": "X", "cost": 1}], None),
+        ]:
+            response = self.send(
+                "put", data={"title": "Relaunch", "services": services}, dry_run=True
+            )
+            self.assertEqual(
+                [
+                    warning["msg"].split(":")[0]
+                    for warning in response.json()["warnings"]
+                    if "logging" in warning["msg"]
+                ],
+                warned or ["Concept", "Extra"],
+            )
+
     def test_output(self):
         """Services have their position and their service type"""
         data = self.client.get(self.url).json()
