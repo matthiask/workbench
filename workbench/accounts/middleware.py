@@ -7,6 +7,7 @@ from django.utils.http import urlencode
 from django.utils.translation import activate, gettext as _
 
 from workbench.tools.modals import is_modal
+from workbench.tools.sentry import describe_request
 
 
 def set_user_name(user, *, token=None):
@@ -43,6 +44,7 @@ def is_navigation(request):
 
 def user_middleware(get_response):
     def middleware(request):
+        describe_request(request)
         if request.user.is_authenticated:
             set_user_name(request.user)
             activate(request.user.language)
