@@ -10,6 +10,7 @@ from workbench.credit_control.models import CreditEntry, Ledger
 from workbench.invoices.models import Invoice
 from workbench.tools.formats import currency, local_date_format, total_incl_tax
 from workbench.tools.forms import Autocomplete, DateInput, Form, ModelForm, Textarea
+from workbench.tools.validation import validate_date
 
 
 class CreditEntrySearchForm(Form):
@@ -398,7 +399,10 @@ class ExportDebtorsForm(Form):
             max_value=2999,
         )
         self.fields["archive"] = forms.DateField(
-            label=_("Archive invoices up to"), widget=DateInput, required=False
+            label=_("Archive invoices up to"),
+            widget=DateInput,
+            required=False,
+            validators=[validate_date],
         )
 
     def clean_archive(self):

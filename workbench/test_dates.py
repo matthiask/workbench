@@ -6,6 +6,7 @@ from django.utils.translation import deactivate_all
 from workbench import factories
 from workbench.credit_control.models import CreditEntry
 from workbench.invoices.models import Invoice
+from workbench.reporting.models import FreezeDate
 from workbench.tools.testing import MODAL, loaded_form_data
 from workbench.tools.validation import in_days
 
@@ -31,6 +32,15 @@ class DatesTest(TestCase):
         data = loaded_form_data(self.client.get(url, headers=MODAL))
         response = self.client.post(url, data, headers=MODAL)
         self.assertNotContains(response, "Dates have to be between")
+
+    def test_archive_date(self):
+        """Freezing in the year 26 is a typing error too"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/credit-control/export-debtors/", {"year": 2025, "archive": "0026-12-31"}
+        )
+        self.assertContains(response, "Dates have to be between")
+        self.assertFalse(FreezeDate.objects.exists())
 
     def test_projected_invoices(self):
         project = factories.ProjectFactory.create()
