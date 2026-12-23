@@ -27,7 +27,7 @@ class XLSXTest(TestCase):
         ledger, deals = workbook.sheetnames
         self.assertEqual(len(ledger), 31)
         titles, row = workbook[deals].iter_rows(values_only=True)
-        self.assertIn("Title", titles)
+        self.assertIn("Titel", titles)
         self.assertFalse({"fts", "Fts"} & set(titles))
         self.assertIn("Relaunch", row)
         self.assertEqual((titles[-1], row[-1]), ("X", 5))
