@@ -649,6 +649,27 @@ class ApproveAndSendTest(TestCase):
             with self.assertRaises(basecamp.BasecampError):
                 basecamp.list_todo_comments(1)
 
+    def test_not_found(self):
+        """Only contacts may be missing at Brevo, a 404 when sending (e.g.
+        without the template) isn't a sent mail"""
+        self.outreach.send_approved = True
+        self.outreach.greeting_message = "Hi"
+        self.outreach.save()
+
+        def answer(_session, method, url, **kwargs):
+            response = requests.Response()
+            found = method == "POST" and url.endswith("/contacts")
+            response.status_code = 204 if found else 404
+            return response
+
+        with (
+            mock.patch("requests.Session.request", answer),
+            self.assertLogs("workbench.contacts.outreach", level="ERROR"),
+        ):
+            self.assertFalse(send_outreach(self.outreach))
+        self.outreach.refresh_from_db()
+        self.assertFalse(self.outreach.email_sent)
+
     def test_deleted_person(self):
         """Without the person nobody is left to send to: completing the to-do
         approves nothing, approved outreaches don't stop the others"""

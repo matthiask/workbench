@@ -23,13 +23,14 @@ def _session() -> Session:
     return session
 
 
-def request(method: str, path: str, *, parse: bool = True, **kwargs):
+def request(
+    method: str, path: str, *, parse: bool = True, missing_ok: bool = False, **kwargs
+):
     url = f"{BREVO_API}{path}"
     timeout = kwargs.pop("timeout", 30)
     try:
         response = _session().request(method, url, timeout=timeout, **kwargs)
-        # 404 on get contact is useful
-        if response.status_code == 404:
+        if missing_ok and response.status_code == 404:
             return None
         response.raise_for_status()
     except RequestException as err:
@@ -55,7 +56,7 @@ def upsert_contact(*, email: str, attributes: dict, list_ids: list[int]):
 def get_contact(email: str):
     from urllib.parse import quote
 
-    return request("GET", f"/contacts/{quote(email, safe='')}")
+    return request("GET", f"/contacts/{quote(email, safe='')}", missing_ok=True)
 
 
 def send_transactional_email(
