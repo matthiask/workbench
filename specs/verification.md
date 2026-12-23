@@ -686,6 +686,14 @@ autocompletes for screen readers; `import_holidays` raises months again in a
 second run when they are short by more than their holidays; the signature
 block of the offers PDF (reportlab) gets a page of its own.
 
+Two independent reviews of round 55 (2026-12-23) found and fixed: a second
+click in the timer while a dialog was loading reset the wrong activity, the
+tab for signing in was blocked after a few seconds (now a link), Ctrl-Enter
+and clicking save dropped the text of a searching autocomplete, the services
+named when replacing offers, sheet names of similar ledgers, the archive date
+of the debtors export, leftovers in texts. Labels and help texts of
+autocompletes belong to the visible field.
+
 Untested risks of round 55: to-dos Basecamp creates but answers too late are
 created again; account statements not in UTF-8 lose their umlauts; two value
 types with the same title in the deal statistics of the API.
