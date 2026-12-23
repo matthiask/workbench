@@ -33,11 +33,12 @@ def is_reported_move(old_day, new_day):
     """
     The annual working time sums up months, moving hours within a month
     doesn't change it. Moving them within a week is a correction while
-    logging (the logbook locks weeks), even across the end of a month.
+    logging (the logbook locks weeks), even across the end of a month, but
+    not across the end of a year: it changes both years' balances.
     """
-    return old_day.replace(day=1) != new_day.replace(day=1) and monday(
-        old_day
-    ) != monday(new_day)
+    if old_day.year != new_day.year:
+        return True
+    return old_day.month != new_day.month and monday(old_day) != monday(new_day)
 
 
 def is_reported(instance):

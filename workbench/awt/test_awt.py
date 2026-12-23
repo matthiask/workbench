@@ -20,7 +20,7 @@ from workbench.accounts.middleware import set_user_name
 from workbench.accounts.models import User
 from workbench.audit.models import LoggedAction
 from workbench.awt.admin import planned_work_after_last_day
-from workbench.awt.changes import changes_by_others_mails
+from workbench.awt.changes import changes_by_others_mails, is_reported_move
 from workbench.awt.models import (
     Absence,
     Employment,
@@ -772,6 +772,18 @@ class AWTTest(TestCase):
         self.client.force_login(user)
         response = self.client.get(f"/report/annual-working-time/?year={year.year}")
         self.assertContains(response, "<td>5.4</td>", html=True)
+
+    def test_reported_moves(self):
+        """Corrections within a week aren't reported, unless they change the
+        balances of two years"""
+        for old, new, reported in [
+            ((2026, 12, 1), (2026, 12, 23), False),
+            ((2026, 9, 30), (2026, 10, 1), False),
+            ((2026, 9, 24), (2026, 10, 1), True),
+            ((2026, 12, 31), (2027, 1, 1), True),
+        ]:
+            with self.subTest(old=old, new=new):
+                self.assertIs(is_reported_move(dt.date(*old), dt.date(*new)), reported)
 
     def test_vacation_days_are_exact(self):
         """The vacation days of twelve months add up to the entitlement,
