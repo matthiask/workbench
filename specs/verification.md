@@ -623,6 +623,39 @@ Decided since: a missed Monday loses that week's digest of late due dates
 (`?s=late-due-date` still lists them), a newer `wb` against an older server
 may fail (it says so before).
 
+Round 54 (2026-12-23, money over time, time and planning around New Year,
+contacts and nightly tasks, the API and `wb`, the interface in Chromium,
+Firefox and WebKit, the installations' own feature settings) fixed its
+verified bugs: lines of services invoices with a lowered cost kept all of
+their third party costs, which were deducted twice; hours and breaks logged
+through the API left their timestamp open (`--timestamp`); replacing offers
+through the API lost external references and closed services; vacation days
+were off by 0.01 or showed corrections of 0.00; links to the working time
+of others silently showed one's own; buttons leading to refusals without
+bookkeeping or planning, and mails about planning updates without planning;
+nightly tasks after a lost database connection, budget alerts repeated every
+night, a 404 of Brevo counting as sent. In the browser: swiping the weeks
+calendar selected weeks, going back showed filters which weren't applied,
+Chrome copied the year 0002 to the end of absences, tooltips below dialogs,
+the timer's selection on touch and positions when zoomed. Also: the ID 0 as
+a filter of notes and recurring invoices, IDs in dry runs of contact
+details, outdated skills, the total of expense reports. sentry-sdk 3 sends
+neither form contents nor cookies nor tokens.
+
+Invoices saved before keep the third party costs which are too high.
+
+Untested risks of round 54: rounding of half cents differs between the
+report API and `currency()`; offers sent again after a change of the VAT keep
+their rate without warning, and sending services invoices doesn't check the
+rate either (matters at the next change, together with the fixed dates of
+`warn_about_tax_rate()`); `create_holidays` brings back holidays deleted on
+purpose; `--rendered-by ""` in `wb` drops the filter; the form for costs
+fails without any exchange rates when the rates service is down; mails Brevo
+accepted without answering in time are sent again; Android's back gesture
+may close changed dialogs. The reload of outdated timers when going back in
+Chrome hasn't been seen working (the bfcache is off in the tests).
+Not covered: swiping in Firefox and Safari, the order of pinned projects.
+
 ## Decided
 
 ### Round 53 (2026-12-22)
