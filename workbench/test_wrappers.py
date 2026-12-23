@@ -30,6 +30,19 @@ class WrappersTest(TestCase):
                 missing = {id for id in ids if f'id="{id}"' not in content}
                 self.assertEqual(missing, set())
 
+    def test_autocompletes(self):
+        """Labels, help texts and errors belong to the visible field"""
+        self.client.force_login(factories.UserFactory.create())
+        project = factories.ProjectFactory.create()
+        response = self.client.post(project.urls["update"], {"title": ""})
+        content = response.content.decode()
+        self.assertRegex(content, r'<label[^>]* for="id_customer_pretty"')
+        [hidden] = re.findall(r'<input[^>]*name="customer"[^>]*>', content)
+        self.assertNotIn("aria-describedby", hidden)
+        self.assertRegex(
+            content, r'id="id_customer_pretty"[^>]*aria-describedby="id_customer_'
+        )
+
     def test_accessible_names(self):
         """Fields without a visible label have a name nevertheless"""
         self.client.force_login(factories.UserFactory.create())

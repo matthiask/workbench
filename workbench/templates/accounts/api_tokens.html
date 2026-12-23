@@ -104,8 +104,9 @@ wb login {{ base_url }}</pre>
             maxlength="100"
             required
             placeholder="{% translate 'title'|capfirst %}"
+            aria-label="{% translate 'title'|capfirst %}"
           >
-          <select name="access" class="form-select w-auto" required>
+          <select name="access" class="form-select w-auto" aria-label="{% translate 'Access' %}" required>
             <option value="">{% translate 'Access' %}</option>
             {% for value, label in access_choices %}
               <option value="{{ value }}">{{ label }}</option>

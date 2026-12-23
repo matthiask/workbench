@@ -34,7 +34,7 @@ _AUTOCOMPLETE_TEMPLATE = """
 <div class="input-group">
   <input type="text" class="form-control" id="%(id)s_pretty"
     value="%(pretty)s" placeholder="%(placeholder)s"
-    autocomplete="off"
+    autocomplete="off"%(described_by)s
     data-autocomplete-url="%(url)s" data-autocomplete-id="%(id)s">
   <button type="button" class="btn btn-primary" %(btn_attrs)s
     data-clear="#%(id)s,#%(id)s_pretty">&times;</button>
@@ -106,6 +106,10 @@ class Autocomplete(forms.TextInput):
         self.params = ("?" + urlencode(params)) if params else ""
         self.plus = plus
 
+    def id_for_label(self, id_):
+        # Labels belong to the visible field
+        return f"{id_}_pretty" if id_ else id_
+
     def render(self, name, value, attrs=None, choices=(), renderer=None):
         if value is None:
             value = ""
@@ -126,8 +130,10 @@ class Autocomplete(forms.TextInput):
             pass
 
         if final_attrs.get("disabled"):
+            attrs = {**(attrs or {}), "id": self.id_for_label(final_attrs["id"])}
             return super().render(name, pretty or value, attrs, renderer=renderer)
 
+        described_by = final_attrs.pop("aria-describedby", None)
         opts = self.model._meta
         plus = (
             (_PLUS_TEMPLATE % {"url": self.model.urls["create"]}) if self.plus else ""
@@ -140,6 +146,9 @@ class Autocomplete(forms.TextInput):
                 + self.params,
                 "field": format_html("<input{} />", flatatt(final_attrs)),
                 "pretty": escape(pretty),
+                "described_by": format_html(' aria-describedby="{}"', described_by)
+                if described_by
+                else "",
                 "placeholder": capfirst(opts.verbose_name),
                 "btn_attrs": "" if value else "disabled",
                 "plus": plus,

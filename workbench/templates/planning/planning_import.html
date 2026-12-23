@@ -35,7 +35,12 @@
               project.
             {% endblocktranslate %}
           </p>
-          <textarea id="planning-prompt" class="form-control font-monospace wb-no-autogrow" rows="16" readonly
+          <textarea
+            id="planning-prompt"
+            aria-label="{% translate 'Prompt' %}"
+            class="form-control font-monospace wb-no-autogrow"
+            rows="16"
+            readonly
           >{{ prompt }}</textarea>
           <div class="wb-form-actions mt-2 mb-0">
             <button type="button" id="planning-copy" class="btn btn-quiet">
@@ -57,7 +62,12 @@
             {% endblocktranslate %}
           </p>
           {% csrf_token %}
-          <textarea id="planning-json" class="form-control font-monospace wb-no-autogrow" rows="16"></textarea>
+          <textarea
+            id="planning-json"
+            aria-label="{% translate 'Plan' %}"
+            class="form-control font-monospace wb-no-autogrow"
+            rows="16"
+          ></textarea>
           <div class="wb-form-actions mt-2 mb-0">
             <button type="button" id="planning-check" class="btn btn-quiet">{% translate 'Check' %}</button>
             <button type="button" id="planning-import" class="btn btn-primary" disabled>
