@@ -16,7 +16,7 @@ whom) is in its handbook.
 - [Invoices](invoices.md): the types, services invoices, down payments,
   sending, payments and reminders
 - [Reports](reports.md): how to read the figures, what each report shows
-- [Deals](deals.md): the sales pipeline, linking offers, closing deals
+- [Deals](deals.md): the sales pipeline, their projects, closing deals
 - [Contacts](contacts.md): organizations, people, groups, duplicates and
   archiving
 - [Command line and API tokens](cli.md): installing and using `wb`

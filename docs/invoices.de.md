@@ -81,8 +81,8 @@ Rabatt richtig sein.
 Die Hilfe zum Betrag zeigt das Total exkl. MwSt der akzeptierten
 Offerten (nach ihren Rabatten) und was bisher verrechnet wurde. «Bisher
 verrechnet» ist die verrechnete Arbeit (Zwischentotal minus Rabatt der
-versandten oder bezahlten Fixbetrags- und Leistungsrechnungen),
-Anzahlungen stehen separat, mit dem Teil, der noch nicht angewendet
+versandten oder bezahlten Fixbetrags- und Leistungsrechnungen, abzüglich
+der Gutschriften), Anzahlungen stehen separat, mit dem Teil, der noch nicht angewendet
 wurde, ebenso Rechnungen in Vorbereitung: Sie sind noch nicht
 verrechnet. Eine Fixbetragsrechnung kann den
 Rest einsetzen: Die Anzahlungen, die sie anwendet, werden davon
@@ -219,8 +219,8 @@ Mit Zugriff auf die Buchhaltung:
   Erinnerung. «Zahlungserinnerungen aufschieben» bei einer Rechnung
   schiebt sie bis zu 60 Tage auf. Die Seite «Aufräumen» führt überfällige
   Rechnungen auf, deren Erinnerung sich nicht mailen lässt: ohne Kontakt
-  oder ohne Emailadresse (Kontakt, Kreditoren, Organisation); so lange führt auch die Seite «Aufräumen» die
-  Rechnung nicht als überfällig auf. Gutschriften und Rechnungen, deren
+  oder ohne Emailadresse (Kontakt, Kreditoren, Organisation), aber keine,
+  deren Erinnerungen aufgeschoben sind. Gutschriften und Rechnungen, deren
   Total durch Anzahlungen gedeckt ist, erhalten keine Erinnerungen.
 
 Die definierten Suchen der Liste finden Rechnungen, die einen Blick wert

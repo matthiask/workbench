@@ -1144,8 +1144,8 @@ def shared_emails(limit, offset, as_json):
     the central address of their organization
 
     Usually generic addresses like info@: set them as the organization's
-    address (`wb organizations update ID --email`) and remove them from the
-    people (`wb people update ID --remove-email`)."""
+    address (`wb organizations update ID --email`), which removes them from
+    its people."""
     data = request(
         "GET",
         "contacts/people/shared-email-addresses/",
@@ -1172,8 +1172,8 @@ def shared_phones(limit, offset, as_json):
     the central number of their organization
 
     Usually the reception: set it as the organization's number (`wb
-    organizations update ID --phone-number`) and remove it from the people
-    (`wb people update ID --remove-phone`)."""
+    organizations update ID --phone-number`), which removes it from its
+    people."""
     data = request(
         "GET",
         "contacts/people/shared-phone-numbers/",

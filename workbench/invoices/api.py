@@ -281,7 +281,7 @@ def invoice_list(request, filters: Query[InvoiceFilter]):
     """Invoices, newest first; the period filters the invoice date
 
     ``open`` are invoices in preparation or sent, ``overdue`` invoices sent and
-    due for more than 15 days (as for reminders)."""
+    due for 15 days or more (as for reminders)."""
     invoices = Invoice.objects.select_related(
         "project__customer", "recurring_invoice", "customer", "owned_by"
     )
@@ -332,7 +332,7 @@ def _overdue():
 # The web interface's reminders aren't restricted either
 @router.get("/invoices/reminders/", response=list[Reminders], auth=user_auth())
 def reminders(request):
-    """Invoices overdue for more than 15 days whose reminders haven't been
+    """Invoices due for 15 days or more whose reminders haven't been
     postponed, per customer and contact; contacts reminded longest ago
     first"""
     return _reminders(_overdue(), request)

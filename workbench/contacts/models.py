@@ -201,14 +201,14 @@ class Organization(Model):
     save.alters_data = True
 
     def archive_warning(self):
-        """Archiving an organization asks whether to archive its active
-        people too, see ``archive_people()``"""
+        """Archiving an organization archives its active people too, see
+        ``archive_people()``"""
         if count := self.people.active().count():
             return ngettext(
-                "%(count)s person of this organization is still active."
-                " Archive them too?",
-                "%(count)s people of this organization are still active."
-                " Archive them too?",
+                "%(count)s person of this organization is still active and"
+                " will be archived too.",
+                "%(count)s people of this organization are still active and"
+                " will be archived too.",
                 count,
             ) % {"count": count}
         return None

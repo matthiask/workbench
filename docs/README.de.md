@@ -17,7 +17,7 @@ wer wen einplant), steht in ihrem Handbuch.
 - [Rechnungen](invoices.de.md): die Typen, Leistungsrechnungen,
   Anzahlungen, Versand, Zahlungen und Erinnerungen
 - [Berichte](reports.de.md): die Zahlen lesen, was jeder Bericht zeigt
-- [Geschäfte](deals.de.md): die Akquise-Pipeline, Offerten verbinden,
+- [Geschäfte](deals.de.md): die Akquise-Pipeline, ihre Projekte,
   Geschäfte abschliessen
 - [Kontakte](contacts.de.md): Organisationen, Personen, Gruppen,
   Duplikate und Archivieren

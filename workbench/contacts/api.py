@@ -586,16 +586,16 @@ class OrganizationPatch(InputSchema):
     is_archived: bool | None = None
     email: str | None = Field(
         default=None,
-        description="Central address, e.g. info@; remove it from the people"
-        " of the organization, it's shown on them",
+        description="Central address, e.g. info@. Copies on the people of the"
+        " organization are removed, it's shown on them",
     )
     accounts_payable_email: str | None = Field(
         default=None, description="For invoices and payment reminders"
     )
     phone_number: str | None = Field(
         default=None,
-        description="Central number, e.g. the reception; remove it from the"
-        " people of the organization, it's shown on them",
+        description="Central number, e.g. the reception. Copies on the people"
+        " of the organization are removed, it's shown on them",
     )
     default_billing_address: str | None = Field(
         default=None,

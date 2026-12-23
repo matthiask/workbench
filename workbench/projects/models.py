@@ -1280,8 +1280,8 @@ class BudgetTransfer(Model):
         verbose_name=_("to project"),
         related_name="budget_transfers_in",
         help_text=_(
-            "Leave this empty to only reserve the budget for now. It stops"
-            " counting towards the source project either way."
+            "Leave this empty to only reserve the budget for now. Either way it"
+            " isn't sold budget of the source project anymore."
         ),
     )
     title = models.CharField(_("title"), max_length=200)

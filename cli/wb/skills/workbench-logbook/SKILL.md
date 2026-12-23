@@ -114,7 +114,7 @@ the target service to the user and wait for their approval before moving.
 
 ## 7. Breaks
 
-Breaks count for the working time, and `take-a-break` warns when a day
+Breaks are no working time, but `take-a-break` warns when a day
 has too much work without them. If the user took a break that isn't
 logged (e.g. a gap between timestamps), log it instead of ignoring the
 warning:

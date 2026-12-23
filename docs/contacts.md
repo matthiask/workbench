@@ -85,7 +85,7 @@ fields follow for sorting and filtering.
   deal, unarchiving a site or letting a recurring invoice run again
   unarchives its customer and contact too (a site's contacts for
   outages).
-  Archiving an organization offers to archive its people and warns about
+  Archiving an organization archives its people too (it warns) and warns about
   its open projects, deals and invoices, its external work on open
   projects, its active sites and running recurring invoices, and about its
   people who are the contact of other customers' open projects, deals and
@@ -100,7 +100,8 @@ fields follow for sorting and filtering.
   contact for outages of an active site warns, also when archiving its
   organization archives it, and so does archiving the contact of open
   projects, deals or invoices or of running recurring invoices.
-- Contacts unused for five years are archived automatically (open
+- Contacts unused for five years are archived automatically, except for
+  people in active groups (open
   invoices and those in preparation keep them however old they are;
   changes count when people made them, not those of updates of Workbench
   or of its nightly tasks). So are those whose primary

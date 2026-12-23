@@ -29,8 +29,8 @@ Stunden und Kosten werden immer auf einer Leistung erfasst. Erstelle
 Leistungen mit «+ Leistung» auf dem Projekt, im
 [Offertenformular](offers.de.md) oder beim [Erfassen von
 Stunden](hours.de.md). Das Menü einer Leistung weist ihre
-Logbucheinträge anderen Leistungen zu (ausser Einträgen auf einer
-Rechnung), führt sie mit einer anderen Leistung zusammen
+Logbucheinträge anderen Leistungen zu (verrechnete nur, wenn du es
+angibst), führt sie mit einer anderen Leistung zusammen
 oder verschiebt sie in ein anderes Projekt (nur Leistungen ohne Offerte
 und nicht verrechnet; auf geschlossenen Projekten nur Leistungen ohne
 erfasste Stunden oder Kosten). Zuweisen und Zusammenführen warnen bei

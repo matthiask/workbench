@@ -1157,9 +1157,9 @@ Not covered: swiping in Firefox and Safari, the order of pinned projects.
 - The amount and discount helps of invoices count sent and paid invoices
   and list those in preparation separately. Overdue receivables of the
   cash data leave out credits (never paid), the open totals net them.
-- Credits aren't applied to services: the services form's "invoiced" and
-  the fixed amount form's "invoiced so far" leave them out (the customer
-  doesn't pay that amount), and they raise "work not invoiced" and
+- Credits aren't applied to services: the services form's "invoiced"
+  leaves them out (the customer doesn't pay that amount; the fixed amount
+  form's "invoiced so far" subtracts them, round 51), and they raise "work not invoiced" and
   "accepted offers not invoiced" (documented).
 - Dunning letters don't net credits (rare, bookkeeping handles it) and have
   no total row.

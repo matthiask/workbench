@@ -712,7 +712,7 @@ invoiced entries and entries of closed projects stay where they are:
 
 ## Breaks
 
-Breaks count for the working time. `wb breaks` lists your breaks of this
+Breaks are no working time. `wb breaks` lists your breaks of this
 week, `wb breaks search` everyone's (`--user`, `--period`, `--since`,
 `--until`, terms search the description). Breaks are logged, changed and
 deleted like in the web interface, only your own:

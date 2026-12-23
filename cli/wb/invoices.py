@@ -65,7 +65,7 @@ def invoices(ctx):
     "--status", type=click.Choice(["in_preparation", "sent", "paid", "canceled"])
 )
 @click.option("--open", "open_", is_flag=True, help="In preparation or sent.")
-@click.option("--overdue", is_flag=True, help="Due for more than 15 days.")
+@click.option("--overdue", is_flag=True, help="Due for 15 days or more.")
 @period_options("filters the invoice date")
 @page_options
 @click.option("--csv", "as_csv", is_flag=True, help="One row per result.")

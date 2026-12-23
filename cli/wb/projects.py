@@ -401,7 +401,7 @@ def _echo_saved_project(data, *, dry_run, as_json):
     "--flat-rate",
     type=NUMBER,
     help="Hourly rate of all services, overwrites the rates of the services"
-    " which haven't been invoiced.",
+    " which haven't been invoiced and aren't on sent or accepted offers.",
 )
 @click.option("--no-flat-rate", is_flag=True, help="Remove the flat rate.")
 @click.option(
@@ -425,8 +425,8 @@ def _echo_saved_project(data, *, dry_run, as_json):
 @click.option(
     "--delete-planned-work/--keep-planned-work",
     default=None,
-    help="Required when closing a project whose offers in preparation (which"
-    " are discarded) have planned work.",
+    help="Required when closing a project with planned or external work after"
+    " the current week.",
 )
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
@@ -460,8 +460,8 @@ def update_project(
 ):
     """Change, close or reopen a project (ID or code), only the given fields
 
-    Closing a project discards its offers in preparation and declines sent
-    offers nobody answered. Fields of features
+    Closing a project discards its offers in preparation, declines sent
+    offers nobody answered and declines its open deals. Fields of features
     you don't have (campaigns, cost centers, flat rates) can't be changed."""
     if sum(map(bool, [close, closed_on, reopen])) > 1:
         terminate("Use only one of --close, --closed-on and --reopen.")
@@ -529,7 +529,7 @@ def update_project(
 def delete_project(project_id, dry_run, as_json):
     """Delete a project, by ID or code, e.g. one created by mistake
 
-    Refused if offers, invoices or logged hours or costs depend on it (close
+    Refused if offers, deals, invoices or logged hours or costs depend on it (close
     it instead). Its services, planned work and projected invoices are
     deleted too."""
     data = request("DELETE", f"projects/{project_id}/", params=change_params(dry_run))

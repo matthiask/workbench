@@ -370,7 +370,7 @@ class ModelForm(WarningsForm, forms.ModelForm):
         if self.customer_and_contact:
             self.fields["customer"].required = False
             self.fields["customer"].help_text = self.fields["customer"].help_text or _(
-                "Is automatically filled using the organization's contact."
+                "Is automatically filled using the contact's organization."
             )
 
     def stored_state(self):

@@ -81,7 +81,8 @@ def _rendered_on_option(help):
 def _rendered_by_option(help):
     return click.option(
         "--rendered-by",
-        help=help + " Hours of others are reported to personnel administration.",
+        help=help + " Hours (not costs) of others are reported to personnel"
+        " administration.",
         shell_complete=complete_short_names,
     )
 
@@ -625,7 +626,7 @@ _day_update_option = click.option(
 def breaks(ctx):
     """Look at, log, change and delete breaks
 
-    Breaks count for the working time. Everyone's breaks can be searched,
+    Breaks are no working time: too much work without them warns. Everyone's breaks can be searched,
     only your own can be changed and deleted. Without a command, lists your
     breaks of this week."""
     if ctx.invoked_subcommand is None:

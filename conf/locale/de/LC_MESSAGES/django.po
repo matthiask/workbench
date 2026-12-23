@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:34+0100\n"
+"POT-Creation-Date: 2026-12-23 11:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -113,7 +113,7 @@ msgstr "Regelmässige Einladungen für eine Kaffeepause erhalten?"
 
 #: workbench/accounts/features.py
 msgid "Controlling"
-msgstr "Controller"
+msgstr "Controlling"
 
 #: workbench/accounts/features.py workbench/templates/deals/deal_detail.html
 msgid "Deals"
@@ -1652,7 +1652,7 @@ msgstr "zusammenführen mit"
 
 #: workbench/contacts/forms.py
 msgid "Moves people, projects, deals, invoices and groups to this organization, e.g. if it exists twice. This organization is deleted."
-msgstr "Verschiebt Personen, Projekte, Deals, Rechnungen und Gruppen zu dieser Organisation, z.B. wenn sie doppelt erfasst ist. Diese Organisation wird gelöscht."
+msgstr "Verschiebt Personen, Projekte, Geschäfte, Rechnungen und Gruppen zu dieser Organisation, z.B. wenn sie doppelt erfasst ist. Diese Organisation wird gelöscht."
 
 #: workbench/contacts/forms.py
 msgid "The address is changed for the selected people."
@@ -1674,7 +1674,7 @@ msgstr "%(organization)s wurde mit der letzten Person archiviert."
 
 #: workbench/contacts/forms.py
 msgid "Moves projects, deals, invoices, contact details and groups to this person, e.g. if someone exists twice. This person is deleted."
-msgstr "Verschiebt Projekte, Deals, Rechnungen, Kontaktangaben und Gruppen zu dieser Person, z.B. wenn jemand doppelt erfasst ist. Diese Person wird gelöscht."
+msgstr "Verschiebt Projekte, Geschäfte, Rechnungen, Kontaktangaben und Gruppen zu dieser Person, z.B. wenn jemand doppelt erfasst ist. Diese Person wird gelöscht."
 
 #: workbench/contacts/forms.py
 #, python-format
@@ -1860,10 +1860,10 @@ msgstr "(archiviert)"
 
 #: workbench/contacts/models.py
 #, python-format
-msgid "%(count)s person of this organization is still active. Archive them too?"
-msgid_plural "%(count)s people of this organization are still active. Archive them too?"
-msgstr[0] "%(count)s Person dieser Organisation ist noch aktiv. Auch archivieren?"
-msgstr[1] "%(count)s Personen dieser Organisation sind noch aktiv. Auch archivieren?"
+msgid "%(count)s person of this organization is still active and will be archived too."
+msgid_plural "%(count)s people of this organization are still active and will be archived too."
+msgstr[0] "%(count)s Person dieser Organisation ist noch aktiv und wird auch archiviert."
+msgstr[1] "%(count)s Personen dieser Organisation sind noch aktiv und werden auch archiviert."
 
 #: workbench/contacts/models.py
 #, python-format
@@ -3721,7 +3721,7 @@ msgstr "Eingefroren um"
 
 #: workbench/invoices/models.py
 msgid "Invoice and/or due date missing for selected state."
-msgstr "Rechnungs- und/oder Fälligkeitsdatum fehlen für den augewählten Status."
+msgstr "Rechnungs- und/oder Fälligkeitsdatum fehlen für den ausgewählten Status."
 
 #: workbench/invoices/models.py
 msgid "Invalid status when closed on is already set."
@@ -4417,7 +4417,7 @@ msgstr "Pausen"
 
 #: workbench/logbook/models.py
 msgid "Breaks must start and end on the same day."
-msgstr "Anfang und Ende müssen im gleichen Jahr liegen."
+msgstr "Pausen müssen am gleichen Tag beginnen und enden."
 
 #: workbench/logbook/models.py
 msgid "Breaks should end later than they begin."
@@ -5251,6 +5251,11 @@ msgid "Select project for external work"
 msgstr "Projekt für Kundenarbeit auswählen"
 
 #: workbench/planning/views.py
+#: workbench/templates/projects/project_offer_history.html
+msgid "changed"
+msgstr "geändert"
+
+#: workbench/planning/views.py
 msgid "This project has no milestones to export."
 msgstr "Dieses Projekt hat keine Meilensteine zum Exportieren."
 
@@ -5563,8 +5568,8 @@ msgid "The deals of this project keep their customer: %s. Change them separately
 msgstr "Die Geschäfte dieses Projekts behalten ihre Kundschaft: %s. Ändere sie separat, wenn sie mitwechseln sollen."
 
 #: workbench/projects/forms.py
-msgid "You are adding a flat rate to a project which already has services. Those services' effort types and rates will be overwritten."
-msgstr "Du setzst einen Pauschalsatz bei einem Projekt, welches schon Leistungen hat. Der Aufwandtyp und Stundensatz dieser Leistungen wird überschrieben."
+msgid "You are adding a flat rate to a project which already has services. Their effort types and rates will be overwritten, except for invoiced services and those of sent or accepted offers."
+msgstr "Du setzst einen Pauschalsatz bei einem Projekt, welches schon Leistungen hat. Ihre Aufwandtypen und Stundensätze werden überschrieben, ausser bei verrechneten Leistungen und jenen von versandten oder akzeptierten Offerten."
 
 #: workbench/projects/forms.py
 #, python-format
@@ -5687,7 +5692,7 @@ msgstr "Zusammenführen mit"
 
 #: workbench/projects/forms.py
 msgid "Logged hours and costs (also invoiced ones), invoice lines, timestamps and pins move there, this service is deleted."
-msgstr "Erfasste Stunden und Kosten (auch verrechnete), Rechnungspositionen, Zeitstempel und Pins wandern dorthin, diese Leistung wird gelöscht."
+msgstr "Erfasste Stunden und Kosten (auch verrechnete), Rechnungspositionen, Zeitmarken und Pins wandern dorthin, diese Leistung wird gelöscht."
 
 #: workbench/projects/forms.py
 msgid "Cannot merge a service bound to an offer which has been sent already."
@@ -5950,8 +5955,8 @@ msgid "to project"
 msgstr "auf Projekt"
 
 #: workbench/projects/models.py
-msgid "Leave this empty to only reserve the budget for now. It stops counting towards the source project either way."
-msgstr "Leer lassen, um das Budget vorerst nur zu reservieren. Es zählt so oder so nicht mehr zum Ursprungsprojekt."
+msgid "Leave this empty to only reserve the budget for now. Either way it isn't sold budget of the source project anymore."
+msgstr "Leer lassen, um das Budget vorerst nur zu reservieren. Zum verkauften Budget des Ursprungsprojekts gehört es so oder so nicht mehr."
 
 #: workbench/projects/models.py workbench/templates/invoices/invoice_form.html
 msgid "amount"
@@ -6497,7 +6502,7 @@ msgstr "Der Zugriff läuft %(days)s Tage nach der letzten Verwendung ab, <code>w
 
 #: workbench/templates/accounts/cli_login.html
 msgid "wb can change offers, deals, projects and more in your name."
-msgstr "wb kann in Deinem Namen Offerten, Deals, Projekte und mehr ändern."
+msgstr "wb kann in Deinem Namen Offerten, Geschäfte, Projekte und mehr ändern."
 
 #: workbench/templates/accounts/cli_login.html
 msgid "Only continue if you just started wb yourself."
@@ -7875,8 +7880,8 @@ msgid "Plan"
 msgstr "Planung"
 
 #: workbench/templates/planning/planning_import.html
-msgid "Paste the JSON answer here and check it. Nothing is saved before you import it. The import only adds milestones and planned work."
-msgstr "Füge die JSON-Antwort hier ein und prüfe sie. Gespeichert wird erst beim Importieren. Der Import fügt nur Meilensteine und geplante Arbeit hinzu."
+msgid "Paste the JSON answer here and check it. Nothing is saved before you import it. The import adds milestones and planned work, and changes or deletes existing ones if the answer says so."
+msgstr "Füge die JSON-Antwort hier ein und prüfe sie. Vor dem Importieren wird nichts gespeichert. Der Import fügt Meilensteine und geplante Arbeit hinzu und ändert oder löscht bestehende, wenn die Antwort das vorsieht."
 
 #: workbench/templates/planning/planning_import.html
 msgid "Check"
@@ -7885,6 +7890,10 @@ msgstr "Prüfen"
 #: workbench/templates/planning/planning_import.html
 msgid "Import"
 msgstr "Importieren"
+
+#: workbench/templates/planning/planning_import.html
+msgid "Will be deleted"
+msgstr "Wird gelöscht"
 
 #: workbench/templates/planning/project_planning.html
 msgid "Download Gantt Chart"
@@ -8337,10 +8346,6 @@ msgid "current"
 msgstr "aktuell"
 
 #: workbench/templates/projects/project_offer_history.html
-msgid "changed"
-msgstr "geändert"
-
-#: workbench/templates/projects/project_offer_history.html
 msgid "No changes in the audit log."
 msgstr "Keine Änderungen im Audit-Log."
 
@@ -8559,7 +8564,7 @@ msgstr "Stundensatz fehlt"
 #: workbench/templates/reporting/labor_costs.html
 #: workbench/templates/reporting/labor_costs_by_user.html
 msgid "Net cost"
-msgstr "Nettopreis"
+msgstr "Nettokosten"
 
 #: workbench/templates/reporting/labor_costs.html
 #: workbench/templates/reporting/labor_costs_by_user.html
@@ -9117,8 +9122,8 @@ msgid "% of {base}"
 msgstr "% der {base}"
 
 #: workbench/tools/forms.py
-msgid "Is automatically filled using the organization's contact."
-msgstr "Kann automatisch mit der Organisation des Kontaktes gefüllt werden."
+msgid "Is automatically filled using the contact's organization."
+msgstr "Wird automatisch mit der Organisation des Kontakts ausgefüllt."
 
 #: workbench/tools/forms.py
 #, python-format

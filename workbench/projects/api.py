@@ -1197,8 +1197,8 @@ class ProjectPatch(InputSchema):
     flat_rate: Number | None = Field(
         default=None,
         description="Hourly rate of all services, null removes it. Overwrites"
-        " the rates of the services which haven't been invoiced (warning"
-        " flat-rate-but-already-services).",
+        " the rates of the services which haven't been invoiced and aren't on"
+        " sent or accepted offers (warning flat-rate-but-already-services).",
     )
     budget_alert_at: Number | None = Field(
         default=None,
@@ -1285,7 +1285,7 @@ def project_update(
 
     Closing a project discards its offers in preparation (or declines them
     if they have been sent before) and declines sent offers nobody answered,
-    ``settled_offers`` lists them. Reopening lists the deals closing
+    ``settled_offers`` lists them. It also declines the open deals. Reopening lists the deals closing
     declined, they stay declined (``deals_staying_declined``). Warnings
     of the web interface are errors here unless ignored by their code;
     nothing is saved if anything is invalid or with ``dry_run``."""

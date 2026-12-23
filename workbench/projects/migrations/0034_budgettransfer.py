@@ -65,7 +65,7 @@ class Migration(migrations.Migration):
                     "to_project",
                     models.ForeignKey(
                         blank=True,
-                        help_text="Leave this empty to only reserve the budget for now. It stops counting towards the source project either way.",
+                        help_text="Leave this empty to only reserve the budget for now. Either way it isn't sold budget of the source project anymore.",
                         null=True,
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="budget_transfers_in",

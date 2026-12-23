@@ -510,8 +510,9 @@ class ProjectForm(ModelForm):
             self.add_warning(
                 _(
                     "You are adding a flat rate to a project which already"
-                    " has services. Those services' effort types and rates"
-                    " will be overwritten."
+                    " has services. Their effort types and rates will be"
+                    " overwritten, except for invoiced services and those of"
+                    " sent or accepted offers."
                 ),
                 code="flat-rate-but-already-services",
             )

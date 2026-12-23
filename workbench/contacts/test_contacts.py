@@ -2242,7 +2242,10 @@ class ContactsTest(TestCase):
         }
         response = self.client.post(organization.urls["update"], data)
         self.assertContains(response, "archive-people")
-        self.assertContains(response, "1 person of this organization is still active.")
+        self.assertContains(
+            response,
+            "1 person of this organization is still active and will be archived too.",
+        )
         organization.refresh_from_db()
         self.assertFalse(organization.is_archived)
 

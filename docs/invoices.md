@@ -71,7 +71,7 @@ than offered, a smaller discount may be right.
 The amount's help shows the total excl. tax of the accepted offers
 (after their discounts) and what has been invoiced so far. "Invoiced so
 far" is the work invoiced (subtotal minus discount of the fixed amount
-and services invoices sent or paid), down payments are listed separately
+and services invoices sent or paid, less the credits), down payments are listed separately
 with the part which hasn't been applied yet, invoices in preparation
 too: they haven't been invoiced yet. A fixed amount invoice can fill in
 the rest: the down payments it applies are deducted from it, not counted
@@ -210,8 +210,8 @@ With access to bookkeeping:
   and creates or mails the reminder. "Postpone reminders" on an invoice
   holds them off for up to 60 days. The clean-up page lists overdue
   invoices whose reminder can't be mailed: without contact or without any
-  email address (contact, accounts payable, organization); the clean-up page doesn't list the
-  invoice as overdue meanwhile either. Credits and invoices whose down
+  email address (contact, accounts payable, organization), but not those
+  whose reminders are postponed. Credits and invoices whose down
   payments cover the total get no reminders.
 
 The list's defined searches find invoices to look at: overdue for more
