@@ -42,6 +42,7 @@ class NotesAPITest(TestCase):
         self.assertEqual(ids(), [on_invoice.pk, on_deal.pk])
         self.assertEqual(ids("?q=budget"), [on_deal.pk])
         self.assertEqual(ids(f"?deal={deal.pk}"), [on_deal.pk])
+        self.assertEqual(ids("?deal=0"), [])
         self.assertEqual(ids(f"?invoice={invoice.pk}"), [on_invoice.pk])
         self.assertEqual(
             ids(f"?deal={deal.pk}&invoice={invoice.pk}"), [on_invoice.pk, on_deal.pk]

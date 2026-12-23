@@ -534,7 +534,8 @@ class InvoiceIn(InputSchema):
     )
     liable_to_vat: bool | None = Field(
         default=None,
-        description="Invoices of an offer default to its setting, others to true.",
+        description="Defaults to the setting of the offer or of the project's"
+        " accepted offers, else to true.",
     )
     tax_rate: Decimal | None = Field(
         default=None, description="Defaults to the current tax rate."
@@ -1228,7 +1229,7 @@ def recurring_invoice_list(request, filters: Query[RecurringInvoiceFilter]):
         )
     if filters.new_invoices:
         invoices = invoices.filter(new_invoices=filters.new_invoices)
-    if filters.site:
+    if filters.site is not None:
         if not request.user.features[FEATURES.HOSTING]:
             raise ValidationError([
                 {

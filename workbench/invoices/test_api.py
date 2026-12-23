@@ -78,6 +78,9 @@ class InvoicesAPITest(TestCase):
         for name in ["project", "customer"]:
             data = self.client.get(f"/api/invoices/?{name}=0").json()
             self.assertEqual(data["items"], [])
+        factories.RecurringInvoiceFactory.create()
+        data = self.client.get("/api/recurring-invoices/?site=0").json()
+        self.assertEqual(data["items"], [])
 
     def test_create_warnings(self):
         """Switching between fixed amount and services invoices and writing

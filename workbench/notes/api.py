@@ -88,7 +88,7 @@ def note_list(request, filters: Query[NoteFilter]):
     notes = Note.objects.visible(types).select_related("created_by", "content_type")
     objects = Q()
     for key in TARGETS:
-        if object_id := getattr(filters, key):
+        if (object_id := getattr(filters, key)) is not None:
             model = TARGETS[key][0]
             objects |= Q(
                 content_type=ContentType.objects.get_for_model(model),
