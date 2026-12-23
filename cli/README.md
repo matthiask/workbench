@@ -133,7 +133,7 @@ if they have planned work, decide with `--delete-planned-work` or
 
 All fields of the project form can be changed, `--no-...` empties them. A
 flat rate overwrites the rates of the services which haven't been invoiced
-(a warning if there are any):
+and aren't on sent or accepted offers (a warning if there are any):
 
     wb projects update 1234 --campaign 12 --cost-center Development
     wb projects update 1234 --flat-rate 160 --ignore-warning flat-rate-but-already-services
@@ -829,8 +829,9 @@ plan, validate it and import it:
     wb planning import 1234 plan.yaml --dry-run
     wb planning import 1234 plan.yaml
 
-Importing only adds milestones and planned work, it never changes or removes
-existing entries.
+Importing adds milestones and planned work, changes the existing ones given
+with their `id` and deletes those listed in `delete_milestones` and
+`delete_planned_work`; the others stay as they are.
 
 Export the planning of a project or a campaign, or of users or a team (the
 next twelve weeks by default) with their

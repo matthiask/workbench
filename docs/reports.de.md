@@ -69,7 +69,7 @@ Jeder Bericht ist nur so gut wie das, was erfasst wird:
   Verschiebungen lassen sich nicht verketten. Rechnungen stornieren,
   gutschreiben oder kürzen wird abgelehnt, solange ihr Budget verschoben
   ist; reduziere oder lösche zuerst die Verschiebung.
-- **Geplanter Umsatz**: die geplante Verrechnung offener Projekte, die
+- **Geplanter bereinigter Umsatz**: die geplante Verrechnung offener Projekte, die
   noch nicht verrechnet ist, pro Monat, ohne Fremdkosten. Rechnungen
   brauchen die ältesten Planungen zuerst auf; nicht rechtzeitig
   verrechnete bleiben als überfällig in ihrem Monat. Nach der letzten

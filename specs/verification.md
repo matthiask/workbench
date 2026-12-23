@@ -877,9 +877,6 @@ planning, projects and services; scanning QR codes; real screen readers.
   routes (narrowing the decision of round 43 below).
 - Breaks: overlapping breaks count twice and the break warning only
   checks new hours (not raising an existing entry): left alone.
-- The planning capacity query is slow on large data (the absences per
-  week and user, limited to those touching the weeks shown since round
-  52): PostgreSQL's JIT is left alone until production is checked.
 
 
 ### Round 44 (2026-12-16)

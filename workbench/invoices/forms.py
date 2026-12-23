@@ -2386,7 +2386,7 @@ class ServiceForm(ModelForm):
             )
         cost = data.get("cost") or Z2
         # Like when creating the invoice: a lowered cost contains at most
-        # itself as third party costs, unless they are given too
+        # itself as third party costs, unless they are changed too
         if (
             "cost" in self.changed_data
             and "third_party_costs" not in self.changed_data
