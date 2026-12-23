@@ -158,6 +158,32 @@ class BudgetAlertsTest(TestCase):
         self.assertIn(project.get_absolute_url(), mail.outbox[0].body)
 
     @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
+    def test_failing_mail_to_one_of_several(self):
+        """People who got an alert don't get it again every night because the
+        mail to someone else keeps failing"""
+        project = factories.ProjectFactory.create(
+            budget_alert_at=Decimal(500),
+            owned_by=factories.UserFactory.create(is_active=False),
+        )
+        failing, fine = (
+            factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
+            for _i in range(2)
+        )
+        self.log_cost(project, Decimal(600))
+        send = EmailMessage.send
+
+        def fail(message, *args, **kwargs):
+            if message.to == [failing.email]:
+                raise OSError("Mailbox unavailable")
+            return send(message, *args, **kwargs)
+
+        with mock.patch.object(EmailMessage, "send", fail):
+            with self.assertRaises(OSError):
+                send_budget_alerts()
+            send_budget_alerts()
+        self.assertEqual([m.to for m in mail.outbox], [[fine.email]])
+
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_owner_who_left_without_bookkeeping(self):
         """Without people with bookkeeping, alerts of owners who left go to
         the admins, who are told why; admins receiving only their own alerts

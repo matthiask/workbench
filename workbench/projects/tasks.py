@@ -42,13 +42,6 @@ def send_budget_alerts():
             if User.objects.via_admins(owner):
                 via_admins.add(user)
 
-    # Projects are marked as soon as all their recipients have been mailed:
-    # a failing mail doesn't make the next run mail the others again
-    recipients = defaultdict(set)
-    for user, stats in by_owner.items():
-        for stat in stats:
-            recipients[stat["project"].id].add(user)
-
     error = None
     for user, stats in by_owner.items():
         try:
@@ -70,12 +63,10 @@ def send_budget_alerts():
             # Mail the others, fail afterwards
             error = error or exc
             continue
-        for stat in stats:
-            project_id = stat["project"].id
-            recipients[project_id].discard(user)
-            if not recipients[project_id]:
-                Project.objects.filter(id=project_id).update(
-                    budget_alert_sent_at=timezone.now()
-                )
+        # Projects are marked as soon as someone has been mailed: a failing
+        # mail doesn't make the next run mail the others again
+        Project.objects.filter(id__in=[stat["project"].id for stat in stats]).update(
+            budget_alert_sent_at=timezone.now()
+        )
     if error:
         raise error
