@@ -253,17 +253,13 @@ def maintenance_without_deal(date_range, *, users=None):
         )
 
     # Final invoices repeat the third party costs of their down payments,
-    # deduct them once like the projects' invoiced gross margin: the growth
-    # of gross_margin_components() from month end to month end
-    for cutoff, before, after in maintenance_gross_margin(
-        maintenance_by_project, date_range
-    ):
-        for project, row in maintenance_by_project.items():
-            won = after[project.pk]["invoiced"] - before[project.pk]["invoiced"]
-            if won:
-                maintenance_by_user[project.owned_by][project] += won
-                maintenance_by_month[cutoff.replace(day=1)] += won
-                row["sum"] += won
+    # deduct them once like the projects' invoiced gross margin
+    projects = {project.pk: project for project in maintenance_by_project}
+    for pk, month, won in maintenance_gross_margin(projects, date_range):
+        project = projects[pk]
+        maintenance_by_user[project.owned_by][project] += won
+        maintenance_by_month[month] += won
+        maintenance_by_project[project]["sum"] += won
     # Logged costs already covered by invoiced third party costs change nothing
     for project, row in list(maintenance_by_project.items()):
         if not row["invoices"] and not row["sum"]:
@@ -273,25 +269,50 @@ def maintenance_without_deal(date_range, *, users=None):
 
 
 def maintenance_gross_margin(projects, date_range):
-    """The invoiced gross margin of the projects at the end of each month of
-    the date range as ``(month_end, before, after)`` triples, ``before`` is
-    the gross margin at the previous month's end (or the range's start)"""
-    from workbench.reporting.squeeze import gross_margin_components
+    """The growth of the projects' (by ID) invoiced gross margin, the same as
+    in ``gross_margin_components()``, in the months of the date range as
+    ``(project_id, month, growth)``. Computed in one go: a query per month
+    takes too long for many years."""
+    before = dt.date.min
 
-    if not projects:
-        return []
-    project_ids = [project.pk for project in projects]
-    cutoffs = [date_range[0] - dt.timedelta(days=1)]
-    month = date_range[0].replace(day=1)
-    while month <= date_range[1]:
-        next_month = (month + dt.timedelta(days=31)).replace(day=1)
-        cutoffs.append(min(next_month - dt.timedelta(days=1), date_range[1]))
-        month = next_month
-    margins = [
-        gross_margin_components(project_ids, invoiced_until=cutoff)
-        for cutoff in cutoffs
-    ]
-    return list(zip(cutoffs[1:], margins[:-1], margins[1:], strict=True))
+    def month(day):
+        return before if day < date_range[0] else day.replace(day=1)
+
+    # Invoiced, third party costs of down payments and of other invoices,
+    # logged third party costs
+    sums = defaultdict(lambda: defaultdict(lambda: [Z2, Z2, Z2, Z2]))
+    for project, day, type, total, third_party_costs in (
+        Invoice.objects
+        .invoiced()
+        .filter(project__in=projects, invoiced_on__lte=date_range[1])
+        .order_by()
+        .values_list(
+            "project", "invoiced_on", "type", "total_excl_tax", "third_party_costs"
+        )
+    ):
+        row = sums[project][month(day)]
+        row[0] += total
+        row[1 if type == Invoice.DOWN_PAYMENT else 2] += third_party_costs
+    for project, day, third_party_costs in (
+        LoggedCost.objects
+        .filter(
+            service__project__in=projects,
+            rendered_on__lte=date_range[1],
+            third_party_costs__isnull=False,
+        )
+        .order_by()
+        .values_list("service__project", "rendered_on", "third_party_costs")
+    ):
+        sums[project][month(day)][3] += third_party_costs
+
+    for project, months in sums.items():
+        totals = [Z2, Z2, Z2, Z2]
+        margin = Z2
+        for current, row in sorted(months.items()):
+            totals = [a + b for a, b in zip(totals, row, strict=True)]
+            previous, margin = margin, max(totals[0] - max(totals[1:]), Z2)
+            if current != before and margin != previous:
+                yield project, current, margin - previous
 
 
 def declined_deals(date_range, *, users=None):

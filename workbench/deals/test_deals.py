@@ -1,8 +1,10 @@
 import datetime as dt
 from decimal import Decimal
 
+from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django.utils.translation import deactivate_all
 from time_machine import travel
@@ -15,6 +17,7 @@ from workbench.invoices.models import Invoice
 from workbench.management.commands.analyze_deals import gross_margin_projection
 from workbench.offers.models import Offer
 from workbench.projects.models import Project
+from workbench.reporting.squeeze import gross_margin_components
 from workbench.templatetags.workbench import deal_group
 from workbench.tools.formats import local_date_format
 from workbench.tools.forms import WarningsForm
@@ -1454,6 +1457,57 @@ class DealsTest(TestCase):
             "maintenance_without_deal"
         ]
         self.assertEqual(row["gross_margin"], "2800.00")
+
+    def test_maintenance_queries(self):
+        """Long periods (or mistyped years) don't take queries per month, and
+        the months agree with the invoiced gross margin of the project"""
+        project = factories.ProjectFactory.create(type=Project.MAINTENANCE)
+        service = factories.ServiceFactory.create(project=project)
+        for days, type, subtotal, third_party_costs in [
+            (0, Invoice.DOWN_PAYMENT, 500, 200),
+            (40, Invoice.FIXED, 100, 300),
+            (100, Invoice.FIXED, 1000, 0),
+            (430, Invoice.FIXED, 50, 100),
+        ]:
+            factories.InvoiceFactory.create(
+                project=project,
+                type=type,
+                subtotal=subtotal,
+                third_party_costs=third_party_costs,
+                status=Invoice.SENT,
+                invoiced_on=dt.date(2024, 1, 20) + dt.timedelta(days=days),
+                due_on=dt.date(2026, 1, 1),
+            )
+        for day, cost in [(dt.date(2024, 1, 5), 50), (dt.date(2024, 9, 1), 700)]:
+            factories.LoggedCostFactory.create(
+                service=service, rendered_on=day, cost=cost, third_party_costs=cost
+            )
+
+        for date_range in [
+            [dt.date(2024, 1, 1), dt.date(2025, 12, 31)],
+            [dt.date(2024, 3, 1), dt.date(2024, 9, 15)],
+        ]:
+            before, after = (
+                gross_margin_components([project.pk], invoiced_until=day)[project.pk][
+                    "invoiced"
+                ]
+                for day in [date_range[0] - dt.timedelta(days=1), date_range[1]]
+            )
+            stats = accepted_deals(date_range)
+            with self.subTest(date_range=date_range):
+                self.assertTrue(after - before)
+                self.assertEqual(stats["maintenance_sum"], after - before)
+                self.assertEqual(
+                    sum(m["maintenance"] for m in stats["by_month_and_valuetype"]),
+                    after - before,
+                )
+
+        def queries(until):
+            with CaptureQueriesContext(connection) as context:
+                accepted_deals([dt.date(2024, 1, 1), dt.date(until, 12, 31)])
+            return len(context)
+
+        self.assertEqual(queries(2100), queries(2025))
 
     def test_maintenance_without_deal_costs_without_invoice(self):
         """Logged third party costs count in periods without invoice too, the
