@@ -62,6 +62,12 @@ def annual_working_time_view(request):
         users = active_users(year)
     elif user and details:
         users = User.objects.filter(id=user, anonymized_on=None)
+    elif user and user != str(request.user.pk):
+        # E.g. the links of the warnings mail
+        messages.warning(
+            request,
+            _("Only personnel administration sees the working time of others."),
+        )
     if not users:
         users = [request.user]
     statistics = annual_working_time(year, users=users)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:22+0100\n"
+"POT-Creation-Date: 2026-12-23 09:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1231,6 +1231,10 @@ msgstr "%(absence)s: %(days)s Tage, das Soll zählt %(suggested)s"
 #, python-format
 msgid "These absences are outside employments now, they count as working time anyway: %s"
 msgstr "Diese Abwesenheiten liegen jetzt ausserhalb von Anstellungen, sie zählen trotzdem als Arbeitszeit: %s"
+
+#: workbench/awt/views.py
+msgid "Only personnel administration sees the working time of others."
+msgstr "Nur die Personaladministration sieht die Arbeitszeit anderer."
 
 #: workbench/awt/views.py
 msgid "Filter invalid, no absences available."
