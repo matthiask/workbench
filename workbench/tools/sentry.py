@@ -67,12 +67,21 @@ def submitted_fields(request):
     return described
 
 
+def _strip_referer(event):
+    """The query of the previous page contains searches (names) and tokens"""
+    headers = (event.get("request") or {}).get("headers") or {}
+    for name, value in headers.items():
+        if name.lower() == "referer" and isinstance(value, str):
+            headers[name] = value.split("?")[0]
+
+
 def describe_request(request):
     """Adds the description to the events reported during this request"""
     if not sentry_sdk.get_client().is_active():
         return
 
     def processor(event, hint):
+        _strip_referer(event)
         # API tokens replace the user later on. The session's user has been
         # loaded by the middleware, this runs no query.
         if user_id := request.user.pk:

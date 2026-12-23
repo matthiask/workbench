@@ -83,11 +83,28 @@ class SentryTest(TestCase):
             describe_request(request)
             [processor] = scope._event_processors[-1:]
             with self.assertNumQueries(0):
-                event = processor({}, {})
+                event = processor(
+                    {
+                        "request": {
+                            "headers": {
+                                "Host": "example.com",
+                                "Referer": "https://example.com/projects/?q=Muster",
+                            }
+                        }
+                    },
+                    {},
+                )
         self.assertEqual(
             event,
             {
                 "user": {"id": str(request.user.pk)},
                 "contexts": {"submitted fields": {"hours": "5"}},
+                # Without the searches of the previous page
+                "request": {
+                    "headers": {
+                        "Host": "example.com",
+                        "Referer": "https://example.com/projects/",
+                    }
+                },
             },
         )
