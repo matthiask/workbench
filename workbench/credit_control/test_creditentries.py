@@ -834,6 +834,25 @@ class CreditEntriesTest(TestCase):
         self.assertEqual(len(entry["payment_notice"]), 1000)
         self.assertTrue(entry["payment_notice"].startswith("Sammelgutschrift; Muster"))
 
+    def test_zkb_late_quotes(self):
+        """The derived references of rows don't depend on where doubled quotes
+        first appear in the file"""
+        header = (
+            "Datum;Buchungstext;Zahlungszweck;Details;ZKB-Referenz;Referenznummer;"
+            "Belastung CHF;Gutschrift CHF;Valuta;Saldo CHF\n"
+        )
+        plain = (
+            '"02.11.2026";"Gutschrift Muster";"";"";"Z1";"";"";"5.00";"02.11.2026";""\n'
+        )
+        quoted = (
+            '"03.11.2026";"Gutschrift: Firma ""Muster"" AG";"";"";"";"";"";'
+            '"100.00";"03.11.2026";""\n'
+        )
+        early = parse_zkb_csv((header + quoted + plain * 100).encode())
+        late = parse_zkb_csv((header + plain * 100 + quoted).encode())
+        self.assertEqual(early[0]["payment_notice"], 'Gutschrift: Firma "Muster" AG')
+        self.assertEqual(early[0], late[-1])
+
     def test_zkb_empty_reference(self):
         """Rows without ZKB reference get a stable reference derived from
         the row, identical rows on the same day are kept apart"""

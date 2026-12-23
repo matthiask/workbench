@@ -13,9 +13,8 @@ def parse_zkb_csv(data):
     f = io.StringIO()
     f.write(force_str(data, encoding="utf-8", errors="ignore"))
     f.seek(0)
-    dialect = csv.Sniffer().sniff(f.read(4096))
-    f.seek(0)
-    reader = csv.reader(f, dialect)
+    # Not sniffed: doubled quotes were only recognized near the beginning
+    reader = csv.reader(f, delimiter=";", doublequote=True)
     first_line = next(reader)
 
     day_column = first_line.index("Valuta")
