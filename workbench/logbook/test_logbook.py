@@ -276,6 +276,16 @@ class LogbookTest(TestCase):
         service.allow_logging = False
         service.save()
         hours = LoggedHours.objects.get()
+        # The form still offers (and selects) their service, new entries don't
+        cost = factories.LoggedCostFactory.create(
+            service=service, rendered_by=project.owned_by
+        )
+        option = f'<option value="{service.id}" selected>'
+        for entry in [hours, cost]:
+            response = self.client.get(entry.urls["update"], headers=MODAL)
+            self.assertContains(response, option)
+        response = self.client.get(project.urls["createhours"], headers=MODAL)
+        self.assertNotContains(response, f'<option value="{service.id}"')
         response = self.client.post(
             hours.urls["update"],
             {**data, "modal-description": "Updated"},

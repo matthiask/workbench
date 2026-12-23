@@ -219,7 +219,7 @@ class BreaksTest(TestCase):
         response = self.client.post(
             Break.urls["create"],
             {
-                "modal-day": "9999-01-01",
+                "modal-day": "2999-01-01",
                 "modal-starts_at": "12:00",
                 "modal-ends_at": "12:45",
                 "modal-description": "",

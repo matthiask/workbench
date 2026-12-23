@@ -436,8 +436,18 @@ def past_year(day):
     return day.year < today.year
 
 
+class LoggingServicesMixin:
+    def _logging_services(self):
+        """The services which allow logging and the entry's own: entries may
+        stay on services which don't allow logging anymore"""
+        services = self.project.services.logging()
+        if self.instance.service_id:
+            services |= self.project.services.filter(pk=self.instance.service_id)
+        return services
+
+
 @add_prefix("modal")
-class LoggedHoursForm(ModelForm):
+class LoggedHoursForm(LoggingServicesMixin, ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
     # The next page view celebrates new hours; not the API's (``dry_run``
     # would celebrate what's rolled back)
@@ -514,9 +524,7 @@ class LoggedHoursForm(ModelForm):
         # queryset (which validates) at least only those of the project
         self.fields["service"].queryset = self.project.services.all()
         self.fields["service"].widget = ComboboxSelect()
-        self.fields[
-            "service"
-        ].choices = self.project.services.logging().choices_with_pins(
+        self.fields["service"].choices = self._logging_services().choices_with_pins(
             project=self.project, user=self.request.user
         )
         self.fields["service"].required = False
@@ -874,7 +882,7 @@ class LoggedHoursForm(ModelForm):
 
 
 @add_prefix("modal")
-class LoggedCostForm(ModelForm):
+class LoggedCostForm(LoggingServicesMixin, ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
 
     class Meta:
@@ -929,7 +937,7 @@ class LoggedCostForm(ModelForm):
         # queryset (which validates) at least only those of the project
         self.fields["service"].queryset = self.project.services.all()
         self.fields["service"].widget = ComboboxSelect()
-        self.fields["service"].choices = self.project.services.logging().choices()
+        self.fields["service"].choices = self._logging_services().choices()
         self.fields["cost"].help_text = mark_safe(
             "{} "
             '<a href="#" data-multiply-cost="1" class="">100%</a> '
