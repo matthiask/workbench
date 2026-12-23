@@ -1594,6 +1594,13 @@ class OffersTest(TestCase):
             postal_address="Anything\nStreet\nCity",
         )
         self.client.force_login(offer.owned_by)
+        # The dialog only asks for the offered date if it's missing
+        response = self.client.post(
+            f"{offer.urls['set_status']}?status={Offer.ACCEPTED}",
+            {"closed_on": in_days(-20).isoformat()},
+            headers=MODAL,
+        )
+        self.assertContains(response, 'value="closed-before-offered"')
         data = {
             "title": "Website",
             "owned_by": offer.owned_by_id,
@@ -1726,8 +1733,8 @@ class OffersTest(TestCase):
         response = self.client.post(
             f"{url}?status={Offer.OFFERED}",
             {
-                "offered_on": in_days(0).isoformat(),
-                "valid_until": in_days(60).isoformat(),
+                "offered_on": in_days(-3).isoformat(),
+                "valid_until": in_days(57).isoformat(),
             },
             headers=MODAL,
         )

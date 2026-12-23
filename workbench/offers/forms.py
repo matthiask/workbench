@@ -418,7 +418,8 @@ class OfferForm(PostalAddressSelectionForm):
 
         if (
             (closed_on := data.get("closed_on"))
-            and (offered_on := data.get("offered_on"))
+            # The dialog leaves out the date if there's one already
+            and (offered_on := data.get("offered_on", self.instance.offered_on))
             and closed_on < offered_on
             and {"closed_on", "offered_on", "status"} & set(self.changed_data)
         ):
