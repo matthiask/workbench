@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:34+0100\n"
+"POT-Creation-Date: 2026-12-23 13:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -215,7 +215,7 @@ msgstr "Zugriff auf Produktivitätsberichte."
 #: workbench/templates/reporting/projected_gross_margin.html
 #: workbench/tools/xlsx.py
 msgid "projected gross margin"
-msgstr "geplanter Umsatz"
+msgstr "geplanter bereinigter Umsatz"
 
 #: workbench/accounts/features.py
 msgid "personnel administration"
@@ -5514,7 +5514,7 @@ msgstr "Ungültige Kunde/Kontakt-Kombination"
 
 #: workbench/projects/forms.py workbench/reporting/views.py
 msgid "No projected gross margin"
-msgstr "Kein geplanter Umsatz"
+msgstr "Kein geplanter bereinigter Umsatz"
 
 #: workbench/projects/forms.py
 msgid "All types"
@@ -6127,7 +6127,7 @@ msgstr "Offeriert (nur offene Projekte)"
 
 #: workbench/reporting/squeeze.py
 msgid "projected gross margin (only open projects)"
-msgstr "geplanter Umsatz (nur offene Projekte)"
+msgstr "geplanter bereinigter Umsatz (nur offene Projekte)"
 
 #: workbench/reporting/squeeze.py
 msgid "invoiced without third party costs"
@@ -6135,7 +6135,7 @@ msgstr "Verrechnet minus Fremdkosten"
 
 #: workbench/reporting/squeeze.py
 msgid "gross margin (estimated)"
-msgstr "Deckungsbeitrag (geschätzt)"
+msgstr "Umsatz bereinigt (geschätzt)"
 
 #: workbench/reporting/squeeze.py
 msgid "offered hours (only open projects)"
@@ -6159,7 +6159,7 @@ msgstr "Stunden für Verrechnung im Zeitraum"
 
 #: workbench/reporting/squeeze.py
 msgid "period gross margin"
-msgstr "Umsatz im Zeitraum"
+msgstr "Umsatz bereinigt im Zeitraum"
 
 #: workbench/reporting/squeeze.py
 msgid "period rate"
@@ -6208,7 +6208,7 @@ msgstr "externe Prozente"
 
 #: workbench/reporting/squeeze.py
 msgid "Target value: gross margin"
-msgstr "Erwartung Umsatz"
+msgstr "Erwartung Umsatz bereinigt"
 
 #: workbench/reporting/squeeze.py
 #: workbench/templates/invoices/unsent_projected_invoices_mail.html
@@ -6554,6 +6554,10 @@ msgstr "Kaffee- und Donut-Pause"
 #: workbench/templates/accounts/login.html
 msgid "Sign in"
 msgstr "Anmelden"
+
+#: workbench/templates/accounts/pin.html
+msgid "Pin"
+msgstr "Anpinnen"
 
 #: workbench/templates/accounts/team_detail.html
 #: workbench/templates/accounts/user_base.html
@@ -7208,7 +7212,7 @@ msgstr "Offerten über die Geschäfte hinaus"
 
 #: workbench/templates/deals/deal_detail.html
 msgid "Gross margin of the accepted offers compared with the accepted deals of the project (and this one): the accepted deals report counts the offers beyond the deals, offers with a negative gross margin count nothing."
-msgstr "Bruttomarge der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Der Bericht der gewonnenen Geschäfte zählt die Offerten über die Geschäfte hinaus, Offerten mit negativer Bruttomarge zählen nichts."
+msgstr "Umsatz bereinigt der akzeptierten Offerten verglichen mit den akzeptierten Geschäften des Projekts (und diesem): Der Bericht der gewonnenen Geschäfte zählt die Offerten über die Geschäfte hinaus, Offerten mit negativem bereinigtem Umsatz zählen nichts."
 
 #: workbench/templates/deals/deal_detail.html
 msgid "No project. Choose the project the deal sells work on when updating the deal."
@@ -8428,11 +8432,11 @@ msgstr "Der Ansatz für akzeptierte Offerten verwendet nur deren Betrag und dere
 
 #: workbench/templates/projects/project_projected_invoices_form.html
 msgid "Update projected gross margin"
-msgstr "Geplanten Umsatz bearbeiten"
+msgstr "Geplanten bereinigten Umsatz bearbeiten"
 
 #: workbench/templates/projects/project_projected_invoices_list.html
 msgid "Cumulative gross margin, invoices without third party costs."
-msgstr "Kumulierter Umsatz, Rechnungen ohne Fremdkosten."
+msgstr "Kumulierter bereinigter Umsatz, Rechnungen ohne Fremdkosten."
 
 #: workbench/templates/projects/project_statistics.html
 msgid "Only not assigned to an invoice"
@@ -8541,7 +8545,7 @@ msgstr "FTE"
 
 #: workbench/templates/reporting/key_data.html
 msgid "Margin / FTE"
-msgstr "Umsatz / FTE"
+msgstr "Umsatz bereinigt / FTE"
 
 #: workbench/templates/reporting/key_data.html
 msgid "projection"
@@ -8667,7 +8671,7 @@ msgstr "davon über Offerte"
 
 #: workbench/templates/reporting/project_budget_statistics.html
 msgid "Covered by projected gross margin which has not been invoiced yet (approximation)"
-msgstr "Durch noch nicht verrechneten geplanten Umsatz gedeckt (Näherung)"
+msgstr "Durch noch nicht verrechneten geplanten bereinigten Umsatz gedeckt (Näherung)"
 
 #: workbench/templates/reporting/project_budget_statistics.html
 msgid "thereof planned"
@@ -8716,7 +8720,7 @@ msgstr "Stunden im Zeitraum"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Period gross margin"
-msgstr "Deckungsbeitrag im Zeitraum"
+msgstr "Umsatz bereinigt im Zeitraum"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "User breakdown"
@@ -8756,7 +8760,7 @@ msgstr "Erwarteter Ansatz"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Expected margin"
-msgstr "Erwarteter Deckungsbeitrag"
+msgstr "Erwarteter bereinigter Umsatz"
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Project breakdown"
@@ -8784,8 +8788,8 @@ msgid "Hours logged in the period on internal projects of the types marked as ou
 msgstr "Im Zeitraum auf interne Projekte der als Outreach markierten Typen (%(types)s) erfasste Stunden. Es zählt die aufgewendete Zeit, nicht die Stunden für Verrechnung."
 
 #: workbench/templates/reporting/squeeze.html
-msgid "The value of the deals accepted in the period, split between the contributors by their weight like in the accepted deals report. Deal values are revenue, not gross margin."
-msgstr "Der Wert der im Zeitraum gewonnenen Geschäfte, wie im Bericht der gewonnenen Geschäfte nach Gewichtung auf die Beteiligten aufgeteilt. Die Werte der Geschäfte sind Umsatz, nicht bereinigter Umsatz."
+msgid "The value of the deals accepted in the period, split between the contributors by their weight like in the accepted deals report. Deal values are gross margin, without third party costs."
+msgstr "Der Wert der im Zeitraum gewonnenen Geschäfte, nach Gewicht auf die Beteiligten aufgeteilt wie im Bericht der gewonnenen Geschäfte. Geschäftswerte sind bereinigter Umsatz, ohne Fremdkosten."
 
 #: workbench/templates/reporting/squeeze.html
 msgid "Per hour"
@@ -9012,7 +9016,7 @@ msgstr "Dieses Feld darf nicht null sein, \"\" leert es."
 msgid "Expected one of %s."
 msgstr "Erlaubt sind: %s."
 
-#: workbench/tools/api.py
+#: workbench/tools/api.py workbench/tools/validation.py
 #, python-format
 msgid "Dates have to be between %(min)s and %(max)s."
 msgstr "Das Datum muss zwischen %(min)s und %(max)s liegen."

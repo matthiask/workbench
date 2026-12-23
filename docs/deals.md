@@ -19,7 +19,8 @@ project.
   decision date.
 - **Decision expected on**, with shortcuts for one week to three months.
 - **Value**: an amount per value type (e.g. per kind of work); the
-  deal's value is their sum.
+  deal's value is their sum. Enter gross margin, without third party
+  costs: reports compare it with the gross margin of offers.
 - **Driving force**: who contributes, normally or as main driving force.
   The owner always contributes. The accepted deals report
   splits won values by these contributions.

@@ -67,6 +67,7 @@ gettext("Unable to submit the logbook entry. Your session may have expired, plea
 gettext("Unconfirmed")
 gettext("Undo")
 gettext("What outcome do you seek?")
+gettext("You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again?")
 pgettext("one letter Friday", "F")
 pgettext("one letter Monday", "M")
 pgettext("one letter Saturday", "S")

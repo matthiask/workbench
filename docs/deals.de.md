@@ -23,6 +23,8 @@ Organisation, einer Person oder einem Projekt.
   Monate.
 - **Wert**: ein Betrag pro Werttyp (z.B. pro Art der Arbeit); der Wert
   des Geschäfts ist ihre Summe.
+  Erfasse den bereinigten Umsatz, also ohne Fremdkosten: Berichte
+  vergleichen ihn mit dem der Offerten.
 - **Treibende Kraft**: wer beiträgt, normal oder als hauptsächlich
   treibende Kraft. Wer Owner ist, trägt immer bei. Der Bericht der
   gewonnenen Geschäfte teilt gewonnene Werte nach diesen Beiträgen auf.
@@ -46,12 +48,12 @@ Projekts lehnt seine offenen Geschäfte ab.
 ## Geschäfte und Offerten
 
 Die Seite eines Geschäfts vergleicht die akzeptierten Offerten seines
-Projekts (Bruttomarge, ohne Fremdkosten) mit den Geschäften, die es
+Projekts (Umsatz bereinigt, ohne Fremdkosten) mit den Geschäften, die es
 verkaufen: den akzeptierten und dem Geschäft selbst. Der Bericht der
 gewonnenen Geschäfte zählt die akzeptierten Offerten eines Projekts,
 soweit sie seine akzeptierten Geschäfte übersteigen; ein zu tiefer
 Geschäftswert zeigt sich also dort, die Seite des Geschäfts zählt sie
-gleich. Offerten mit negativer Bruttomarge (z.B. Gutschriften) zählen
+gleich. Offerten mit negativem bereinigtem Umsatz (z.B. Gutschriften) zählen
 nichts: Sie nehmen nicht zurück, was frühere Offerten gezählt haben. Solange ein Projekt ein
 offenes Geschäft hat, warten seine akzeptierten Offerten darauf;
 Workbench warnt beim Akzeptieren einer solchen Offerte, und ebenso

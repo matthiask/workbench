@@ -620,8 +620,8 @@ hours). Everyone with outreach hours or contributions is listed, those
 without outreach hours last (by deals desc). The info button explains the
 columns; the rate links to a modal per person with the outreach projects
 (hours) and the deals (value, share). The total row sums the rows, deals
-without contributions are left out. Deal values are revenue, not gross
-margin, outreach also contains work which serves acquisition only
+without contributions are left out. Deal values are gross margin (without
+third party costs), outreach also contains work which serves acquisition only
 indirectly (e.g. company communications), and deals are often won long
 after the outreach, so the ratio only means something over longer periods.
 The section (also in `/api/reports/squeeze/`) shows deal values and
