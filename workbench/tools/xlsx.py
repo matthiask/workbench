@@ -18,8 +18,13 @@ from workbench.tools.formats import Z1, Z2
 
 class WorkbenchXLSXDocument(XLSXDocument):
     def add_sheet(self, title=None):
-        # Excel doesn't allow longer names
-        super().add_sheet(title and title[:31])
+        # Excel doesn't allow longer names, openpyxl makes them unique by
+        # adding numbers
+        if title and len(title) > 31:
+            title = title[:31]
+            if title in self.workbook.sheetnames:
+                title = title[:28]
+        super().add_sheet(title)
 
     def table_from_queryset(self, queryset, additional=()):
         """Without the search index"""

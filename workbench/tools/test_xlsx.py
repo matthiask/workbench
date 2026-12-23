@@ -19,14 +19,16 @@ class XLSXTest(TestCase):
         with override("en"), warnings.catch_warnings():
             warnings.simplefilter("error")
             xlsx.add_sheet("ledger-with-a-name-which-is-much-too-long")
+            xlsx.add_sheet("ledger-with-a-name-which-is-much-too-long-2")
             xlsx.table_from_queryset(
                 Deal.objects.all(), additional=[("X", lambda d: 5)]
             )
         with io.BytesIO() as f:
             xlsx.workbook.save(f)
             workbook = load_workbook(f)
-        ledger, deals = workbook.sheetnames
-        self.assertEqual(len(ledger), 31)
+        *ledgers, deals = workbook.sheetnames
+        self.assertLessEqual(max(len(ledger) for ledger in ledgers), 31)
+        self.assertEqual(len(set(ledgers)), 2)
         titles, row = workbook[deals].iter_rows(values_only=True)
         self.assertIn("Title", titles)
         self.assertFalse({"fts", "Fts"} & set(titles))
