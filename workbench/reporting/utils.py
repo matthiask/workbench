@@ -93,15 +93,21 @@ def sum_by_month(queryset, *, date_field, field="total_excl_tax"):
 
 def effort_cost_by_project(logged_hours):
     """Hours times the service's effort rate per project as
-    ``{project_id: {"cost": ..., "hours_rate_undefined": ..., "hours": ...}}``.
+    ``{project_id: {"cost": ..., "time_cost": ..., "hours_rate_undefined": ...,
+    "hours": ...}}``.
 
     Hours on services without an effort rate aren't valued, they are only
     reported in ``hours_rate_undefined``. The cost uses the invoiced hours,
-    the hours are the time spent."""
+    the time cost and the hours are the time spent."""
     from workbench.logbook.models import HOURS_FOR_INVOICING
 
     projects = defaultdict(
-        lambda: {"cost": Z2, "hours_rate_undefined": Z1, "hours": Z1}
+        lambda: {
+            "cost": Z2,
+            "time_cost": Z2,
+            "hours_rate_undefined": Z1,
+            "hours": Z1,
+        }
     )
     for project, rate, hours, hours_for_invoicing in (
         logged_hours
@@ -114,6 +120,7 @@ def effort_cost_by_project(logged_hours):
             projects[project]["hours_rate_undefined"] += hours
         else:
             projects[project]["cost"] += rate * hours_for_invoicing
+            projects[project]["time_cost"] += rate * hours
         projects[project]["hours"] += hours
     return projects
 

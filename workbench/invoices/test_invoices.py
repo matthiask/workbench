@@ -1355,7 +1355,12 @@ class InvoicesTest(TestCase):
         self.assertEqual(gs["total_logged_cost"], 600)
         self.assertEqual(
             effort_cost_by_project(LoggedHours.objects.all())[project.id],
-            {"cost": 600, "hours_rate_undefined": 0, "hours": Decimal("1.5")},
+            {
+                "cost": 600,
+                "time_cost": 300,
+                "hours_rate_undefined": 0,
+                "hours": Decimal("1.5"),
+            },
         )
 
         invoice = factories.InvoiceFactory.create(

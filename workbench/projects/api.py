@@ -66,6 +66,7 @@ from workbench.projects.models import (
 from workbench.reporting.models import CostCenter
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.squeeze import projects_gross_margin
+from workbench.reporting.utils import sum_by
 from workbench.services.models import ServiceType
 from workbench.tools.api import (
     IGNORE_WARNINGS,
@@ -455,18 +456,39 @@ class StatsFilter(Schema):
 
 
 class HoursStats(Schema):
-    offered: Decimal
+    offered: Decimal = Field(
+        description="Budgeted hours: also of services without offer and of"
+        " offers which haven't been accepted yet."
+    )
+    accepted: Decimal = Field(
+        description="Budgeted hours of accepted offers, with a budget retainer"
+        " also of the services without offer it pays for."
+    )
     logged: Decimal
     logged_rate_undefined: Decimal
     planned: Decimal
 
 
 class AmountStats(Schema):
-    sold: Decimal
+    sold: Decimal = Field(description="Accepted offers and net budget transfers.")
+    accepted: Decimal = Field(description="Accepted offers, without budget transfers.")
     invoiced: Decimal
-    effort_cost: Decimal
-    cost: Decimal
-    third_party_costs: Decimal
+    effort_cost: Decimal = Field(
+        description="Logged hours at the services' rates, using the hours for"
+        " invoicing where they are set."
+    )
+    time_cost: Decimal = Field(
+        description="The time spent at the services' rates, without the hours"
+        " for invoicing. Hours without rate aren't valued, see"
+        " hours.logged_rate_undefined."
+    )
+    cost: Decimal = Field(description="All logged costs, including third party costs.")
+    own_cost: Decimal = Field(
+        description="Logged costs without their third party costs."
+    )
+    third_party_costs: Decimal = Field(
+        description="Logged third party costs which haven't been invoiced yet."
+    )
     not_invoiced: Decimal
 
 
@@ -558,6 +580,16 @@ def project_stats(request, filters: Query[StatsFilter]):
         for row in project_budget_statistics(projects)["statistics"]
     }
 
+    third_party_costs = sum_by(
+        LoggedCost.objects.filter(
+            service__project__in=projects,
+            third_party_costs__isnull=False,
+            rendered_on__lte=dt.date.today(),
+        ),
+        key="service__project",
+        field="third_party_costs",
+    )
+
     user_ids = set()
     logged_hours = defaultdict(list)
     for row in (
@@ -611,6 +643,7 @@ def project_stats(request, filters: Query[StatsFilter]):
             "project": project_out(project, request),
             "hours": {
                 "offered": b["service_hours"],
+                "accepted": gm["hours_accepted_offered"],
                 "logged": b["hours"],
                 "logged_rate_undefined": b["effort_hours_with_rate_undefined"],
                 "planned": sum(
@@ -619,11 +652,16 @@ def project_stats(request, filters: Query[StatsFilter]):
                 ),
             },
             "amounts": {
+                "own_cost": (b["cost"] - third_party_costs[project.id]).quantize(Z2)
+            }
+            | {
                 key: b[field].quantize(Z2)
                 for key, field in [
                     ("sold", "sold"),
+                    ("accepted", "accepted"),
                     ("invoiced", "invoiced"),
                     ("effort_cost", "effort_cost"),
+                    ("time_cost", "time_cost"),
                     ("cost", "cost"),
                     ("third_party_costs", "third_party_costs"),
                     ("not_invoiced", "delta"),

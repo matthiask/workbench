@@ -99,6 +99,7 @@ def project_budget_statistics(projects, *, cutoff_date=None):
             "logbook": cost_per_project[project.id] + effort[project.id]["cost"],
             "cost": cost_per_project[project.id],
             "effort_cost": effort[project.id]["cost"],
+            "time_cost": effort[project.id]["time_cost"],
             "effort_hours_with_rate_undefined": effort[project.id][
                 "hours_rate_undefined"
             ],

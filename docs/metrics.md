@@ -661,6 +661,16 @@ also feeds the project detail page (warnings about projected invoices) and
 gross_margin, rate, offered, projected, invoiced, budget_adjustment, quantized
 to 0.01; `amounts.sold` includes the budget adjustment too).
 
+The other figures of `GET /api/projects/stats/` are those of the project
+budget statistics up to today, plus:
+
+| Field | Computation |
+|---|---|
+| `hours.accepted` | `hours_accepted_offered` below; `hours.offered` are all budgeted hours |
+| `amounts.accepted` | total of the accepted offers (`accepted_offers_by_project()`), `amounts.sold` without budget transfers |
+| `amounts.time_cost` | Σ `effort_rate × hours`: the time spent, while `effort_cost` uses `HOURS_FOR_INVOICING`. Hours without rate aren't valued in either (`hours.logged_rate_undefined`) |
+| `amounts.own_cost` | Σ `LoggedCost.cost` − Σ `LoggedCost.third_party_costs`, invoiced or not; `amounts.third_party_costs` are only those not invoiced yet |
+
 Answers: how profitable is this single project over its whole life, overall
 and counting accepted offers only.
 

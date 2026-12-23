@@ -246,6 +246,7 @@ class ProjectsAPITest(TestCase):
             stats["hours"],
             {
                 "offered": "10.0",
+                "accepted": "10.0",
                 "logged": "5.0",
                 "logged_rate_undefined": "0.0",
                 "planned": "8.0",
@@ -289,6 +290,44 @@ class ProjectsAPITest(TestCase):
         ).json()
         self.assertEqual(len(data), 2)
         self.assertEqual(Decimal(data[1]["hours"]["logged"]), 0)
+
+    def test_stats_worked_and_accepted(self):
+        """The time spent is valued without the hours for invoicing, own costs
+        leave out third party costs, accepted offers are separate from the
+        rest of the budget and from budget transfers"""
+        project = factories.ProjectFactory.create()
+        offer = factories.OfferFactory.create(project=project, status=Offer.ACCEPTED)
+        service = factories.ServiceFactory.create(
+            project=project, offer=offer, effort_hours=10, effort_rate=200
+        )
+        factories.ServiceFactory.create(
+            project=project, effort_hours=5, effort_rate=200
+        )
+        factories.LoggedHoursFactory.create(
+            service=service, hours=1, hours_for_invoicing=3
+        )
+        factories.LoggedCostFactory.create(
+            service=service, cost=100, third_party_costs=80
+        )
+        factories.LoggedCostFactory.create(service=service, cost=15)
+        BudgetTransfer.objects.create(
+            from_project=factories.ProjectFactory.create(),
+            to_project=project,
+            title="Later",
+            amount=100,
+            created_by=project.owned_by,
+        )
+        self.client.force_login(project.owned_by)
+
+        [stats] = self.client.get(f"/api/projects/stats/?ids={project.pk}").json()
+        self.assertEqual(stats["hours"]["offered"], "15.0")
+        self.assertEqual(stats["hours"]["accepted"], "10.0")
+        self.assertEqual(stats["amounts"]["accepted"], "2000.00")
+        self.assertEqual(stats["amounts"]["sold"], "2100.00")
+        self.assertEqual(stats["amounts"]["effort_cost"], "600.00")
+        self.assertEqual(stats["amounts"]["time_cost"], "200.00")
+        self.assertEqual(stats["amounts"]["cost"], "115.00")
+        self.assertEqual(stats["amounts"]["own_cost"], "35.00")
 
     def test_no_messages_for_the_web_interface(self):
         """Messages added during API requests don't show up later in the web
