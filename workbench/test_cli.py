@@ -581,6 +581,38 @@ class CLITest(TestCase):
         self.assertIn(f"Deleted budget transfer {transfer.pk}.", result.output)
         self.assertFalse(BudgetTransfer.objects.exists())
 
+    def test_dry_runs_show_changes(self):
+        """Dry runs show the changed fields to have them confirmed"""
+        service = factories.ServiceFactory.create(effort_type="Design", effort_rate=100)
+        result = self.wb(
+            *("services", "update", service.pk, "--hourly-rate", 150, "--optional"),
+            *("--description", "New text", "--cost", 90, "--third-party-costs", 80),
+            "--dry-run",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        for text in ["150.00 (Design)", "optional", "New text", "costs 80.00"]:
+            self.assertIn(text, result.output)
+
+        invoice = factories.InvoiceFactory.create(postal_address="Beispiel AG\nBern")
+        result = self.wb("invoices", "show", invoice.pk)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertRegex(result.output, r"(?s)Postal address.*Beispiel AG.*Bern")
+        self.assertIn(str(invoice.contact.full_name), result.output)
+
+    def test_moving_the_last_person(self):
+        """Organizations archived with their last person are mentioned"""
+        previous = factories.OrganizationFactory.create()
+        person = factories.PersonFactory.create(organization=previous)
+        other = factories.OrganizationFactory.create()
+        for args in [["--dry-run"], []]:
+            result = self.wb(
+                "people", "update", person.pk, "--organization", other.pk, *args
+            )
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertIn(f"Archived {previous.name} (#{previous.pk})", result.output)
+        previous.refresh_from_db()
+        self.assertTrue(previous.is_archived)
+
     def test_projected_invoices_set(self):
         """The projected invoices of a project are replaced from options or a
         file"""
@@ -601,6 +633,13 @@ class CLITest(TestCase):
             list(project.projected_invoices.values_list("gross_margin", "description")),
             [(5000, "Phase 1"), (2500.5, "")],
         )
+
+        # Descriptions which aren't given are kept, empty ones are removed
+        descriptions = project.projected_invoices.values_list("description", flat=True)
+        self.wb("projected-invoices", "set", project.pk, "--invoice", f"{first}=6000")
+        self.assertEqual(list(descriptions.all()), ["Phase 1"])
+        self.wb("projected-invoices", "set", project.pk, "--invoice", f"{first}=6000:")
+        self.assertEqual(list(descriptions.all()), [""])
 
         path = self.directory / "projected.yaml"
         path.write_text(

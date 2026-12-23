@@ -153,6 +153,11 @@ def _echo_invoice(data):
                 if (recurring := data.get("recurring_invoice"))
                 else None,
             ),
+            (
+                "Contact",
+                contact["full_name"] if (contact := data.get("contact")) else None,
+            ),
+            ("Postal address", data.get("postal_address")),
             ("Owned by", data["owned_by"]),
             ("Invoiced on", data["invoiced_on"]),
             ("Due on", data["due_on"]),
@@ -174,6 +179,7 @@ def _echo_invoice(data):
             ("Total excl. tax", data["total_excl_tax"]),
             ("Third party costs", data["third_party_costs"]),
             ("Total", data["total"]),
+            ("Payment notice", data.get("payment_notice")),
             ("URL", data["url"]),
         ],
         url=data["url"],

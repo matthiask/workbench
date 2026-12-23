@@ -1736,15 +1736,24 @@ def _change_person_fields(person, data, error):
         error(e["loc"], e["msg"])
 
 
+class PersonUpdated(PersonDetailOut):
+    changed_organizations: list[OrganizationOut] = Field(
+        description="Organizations which have been archived with their last"
+        " active person or reactivated by this change."
+    )
+
+
 def _update_organizations_archival(person, *, previous, archival_changed, moving):
-    """Like the person form"""
+    """Like the person form, returns the organizations which changed"""
+    changed = []
     if archival_changed:
-        update_organization_archival(person)
+        changed.append(update_organization_archival(person))
     elif moving:
-        unarchive_organization(person)
+        changed.append(unarchive_organization(person))
     if moving and previous:
         # Like merging, it may have no active people anymore
-        archive_organization_without_people(previous)
+        changed.append(archive_organization_without_people(previous))
+    return [organization for organization in changed if organization]
 
 
 def _person_update_warnings(person, data, *, name, moving, ignore_warnings, user):
@@ -1804,7 +1813,7 @@ def _person_update_warnings(person, data, *, name, moving, ignore_warnings, user
         raise ValidationError(warnings)
 
 
-@router.patch("/contacts/people/{int:person_id}/", response=PersonDetailOut)
+@router.patch("/contacts/people/{int:person_id}/", response=PersonUpdated)
 def person_update(
     request,
     person_id: int,
@@ -1946,7 +1955,7 @@ def person_update(
         person.save()
         if data.primary_contact is not None:
             take_over_organization(person)
-        _update_organizations_archival(
+        changed = _update_organizations_archival(
             person, previous=previous, archival_changed=archival_changed, moving=moving
         )
         for group in add:
@@ -1957,7 +1966,11 @@ def person_update(
         person = Person.objects.select_related("organization", "primary_contact").get(
             pk=person.pk
         )
-        result = person_out(person, request)
+        result = person_out(person, request) | {
+            "changed_organizations": [
+                organization_out(organization, request) for organization in changed
+            ]
+        }
         if dry_run:
             transaction.set_rollback(True)
     return result

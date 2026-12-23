@@ -870,6 +870,10 @@ def update_person(
     if dry_run:
         console.print("Dry run, nothing changed:")
     _echo_person(data)
+    for changed in data.get("changed_organizations", ()):
+        what = "Archived" if changed["is_archived"] else "Reactivated"
+        note = ", it has no active people anymore" if changed["is_archived"] else ""
+        click.echo(f"{what} {changed['name']} (#{changed['id']}){note}.")
 
 
 @people.command("change-address")
@@ -1435,7 +1439,8 @@ def _echo_person(data):
             ("Groups", ", ".join(data["groups"])),
             *(
                 (
-                    f"{label} ({detail['type']}, ID {detail['id']}"
+                    f"{label} ({detail['type']}, "
+                    + (f"ID {detail['id']}" if detail["id"] else "new")
                     # The first one is the primary one, e.g. for mailings
                     + (", primary" if len(data[key]) > 1 and index == 0 else "")
                     + ")",

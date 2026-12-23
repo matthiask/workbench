@@ -72,13 +72,35 @@ def _echo_service(data, *, dry_run, as_json, prefix=""):
         return
     if dry_run:
         prefix = "Dry run, nothing changed: " + prefix
-    hours = f" | {data['service_hours']}h" if data["service_hours"] else ""
+    effort = " × ".join(
+        part
+        for part in [
+            f"{data['service_hours']}h" if data["service_hours"] else "",
+            data["effort_rate"] or "",
+        ]
+        if part
+    )
+    if data["effort_type"]:
+        effort = f"{effort} ({data['effort_type']})" if effort else data["effort_type"]
+    hours = f" | {effort}" if effort else ""
     cost = f" | cost {data['cost']}" if data["cost"] else ""
+    if data.get("third_party_costs"):
+        cost += f" (third party costs {data['third_party_costs']})"
+    flags = "".join(
+        f" | {flag}"
+        for flag, applies in [
+            ("optional", data["is_optional"]),
+            ("no logging", not data["allow_logging"]),
+        ]
+        if applies
+    )
     console.print(
         f"{prefix}{link(data['id'] or '(new)', data['url'])} {data['title']}"
-        f" | offer: {data['offer'] or '(none)'}{hours}{cost}"
+        f" | offer: {data['offer'] or '(none)'}{hours}{cost}{flags}"
         f" | external reference: {data['external_reference'] or '(none)'}"
     )
+    if data["description"]:
+        console.print(data["description"], style="dim", markup=False)
 
 
 @services.command("types")

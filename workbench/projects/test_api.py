@@ -2155,7 +2155,8 @@ class ProjectsAPITest(TestCase):
                 )
             ),
             [
-                (past.pk, Decimal("1200.00"), ""),
+                # Kept, it hasn't been given
+                (past.pk, Decimal("1200.00"), past.description),
                 (response.json()["projected_invoices"][1]["id"], 3000, "Phase 2"),
             ],
         )

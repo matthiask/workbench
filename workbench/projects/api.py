@@ -1370,7 +1370,11 @@ class ProjectedInvoiceIn(InputSchema):
     gross_margin: Number = Field(
         description="Invoice total excl. tax minus third party costs incl. tax."
     )
-    description: str = Field(default="", max_length=200)
+    description: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Existing ones keep theirs unless given, empty removes it.",
+    )
 
 
 class ProjectedInvoicesIn(InputSchema):
@@ -1481,7 +1485,8 @@ def project_projected_invoices(
             ("gross_margin", item.gross_margin),
             ("description", item.description),
         ]:
-            values[f"{formset.prefix}-{form_index}-{name}"] = value
+            if name != "description" or value is not None:
+                values[f"{formset.prefix}-{form_index}-{name}"] = value
 
     form = ProjectedInvoicesProjectForm(values, **form_kwargs)
     if not form.is_valid():
@@ -1546,6 +1551,7 @@ class ServiceOut(Schema):
     invoiced_hours: Decimal = Field(description="Logged hours on invoices.")
     not_invoiced_hours: Decimal = Field(description="Logged hours not invoiced yet.")
     cost: Decimal | None
+    third_party_costs: Decimal | None
     logged_cost: Decimal
     is_optional: bool
     allow_logging: bool = Field(
@@ -1616,6 +1622,7 @@ def _service_out(service, request, *, controlling):
         "invoiced_hours": service.invoiced_hours or Z1,
         "not_invoiced_hours": service.not_invoiced_hours or Z1,
         "cost": service.cost,
+        "third_party_costs": service.third_party_costs,
         "logged_cost": service.logged_cost or Z2,
         "is_optional": service.is_optional,
         "allow_logging": service.allow_logging,

@@ -696,7 +696,7 @@ def delete_budget_transfer(transfer_id, dry_run, as_json):
 def _projected_invoice(value):
     """DATE=AMOUNT[:DESCRIPTION]"""
     day, sep, rest = value.partition("=")
-    amount, _sep, description = rest.partition(":")
+    amount, described, description = rest.partition(":")
     try:
         dt.date.fromisoformat(day.strip())
         amount = float(amount)
@@ -707,11 +707,8 @@ def _projected_invoice(value):
             f"expected DATE=AMOUNT[:DESCRIPTION], e.g. 2027-01-31=5000:Phase 1,"
             f" not {value!r}."
         )
-    return {
-        "invoiced_on": day.strip(),
-        "gross_margin": amount,
-        "description": description.strip(),
-    }
+    item = {"invoiced_on": day.strip(), "gross_margin": amount}
+    return item | ({"description": description.strip()} if described else {})
 
 
 # The command group is in wb.invoices with the search
@@ -736,7 +733,8 @@ def set_projected_invoices(project_id, invoices, file, clear, dry_run, as_json):
     """Replace the projected invoices of a project (by ID or code)
 
     Like the form in the web interface: the ones not given are deleted,
-    existing ones with the same date are changed. Dates must be after the
+    existing ones with the same date are changed (and keep their description
+    unless given, `DATE=AMOUNT:` removes it). Dates must be after the
     freeze date, closed projects get no new ones."""
     items = [_projected_invoice(value) for value in invoices]
     if file:
