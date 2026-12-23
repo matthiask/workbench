@@ -4,8 +4,8 @@
   {% if request.user.features.BOOKKEEPING %}
     <a href="{{ view.model.urls.upload }}" class="btn btn-quiet">{% translate 'Upload account statement' %}</a>
     <a href="{{ view.model.urls.assign }}" class="btn btn-quiet">{% translate 'Assign credit entries' %}</a>
+    {{ block.super }}
   {% endif %}
-  {{ block.super }}
 {% endblock search-form-buttons %}
 
 {% block objects %}

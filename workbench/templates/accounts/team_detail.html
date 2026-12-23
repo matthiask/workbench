@@ -2,8 +2,10 @@
 {% load i18n workbench %}
 
 {% block actions %}
-  <a href="{{ object.urls.planning }}" class="btn btn-primary">{% translate 'planning'|capfirst %}</a>
-  <a href="{{ object.urls.retrospective }}" class="btn btn-quiet">{% translate 'Retrospective' %}</a>
+  {% if request.user.features.PLANNING %}
+    <a href="{{ object.urls.planning }}" class="btn btn-primary">{% translate 'planning'|capfirst %}</a>
+    <a href="{{ object.urls.retrospective }}" class="btn btn-quiet">{% translate 'Retrospective' %}</a>
+  {% endif %}
   <a href="{% url 'awt_absence_calendar' %}?team={{ object.pk }}" class="btn btn-quiet">
     {% translate 'Absence calendar' %}
   </a>

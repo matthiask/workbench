@@ -27,7 +27,7 @@
                 {% link_or_none customer %} / {% link_or_none contact %}
               </th>
               <th class="text-nowrap text-end">
-                {% if contact.id %}
+                {% if contact.id and request.user.features.BOOKKEEPING %}
                   <div class="d-inline-flex gap-1">
                     <a
                       href="{% url 'invoices_dunning_letter' customer_id=customer.id contact_id=contact.id %}"
@@ -39,7 +39,7 @@
                       class="btn btn-quiet btn-sm py-0"
                     >{% translate 'Select recipient' %}</a>
                   </div>
-                {% else %}
+                {% elif not contact.id %}
                   <span class="text-danger">{% translate 'Contact missing' %}</span>
                 {% endif %}
               </th>

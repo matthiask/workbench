@@ -191,10 +191,12 @@
                 </a>
               {% endif %}
               <a class="dropdown-item" href="{% url 'invoices_reminders' %}">{% translate 'Reminders' %}</a>
-              <a
-                class="dropdown-item"
-                href="{% url 'credit_control_export_debtors' %}"
-              >{% translate 'Export debtors' %}</a>
+              {% if request.user.features.BOOKKEEPING %}
+                <a
+                  class="dropdown-item"
+                  href="{% url 'credit_control_export_debtors' %}"
+                >{% translate 'Export debtors' %}</a>
+              {% endif %}
             </div>
           </li>
           {% endmark_current %}

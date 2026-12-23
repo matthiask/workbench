@@ -1,6 +1,10 @@
 {% extends "generic/object_detail.html" %}
 {% load i18n workbench %}
 
+{% block page_actions %}
+  {% if request.user.features.BOOKKEEPING %}{{ block.super }}{% endif %}
+{% endblock page_actions %}
+
 {% block extra_fields %}
   <dt>{% translate 'invoice'|capfirst %}</dt>
   <dd>

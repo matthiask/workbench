@@ -7,26 +7,26 @@
     <div class="col-lg-8 col-xl-7">
       <div class="wb-page-header">
         <h1 class="mb-1 min-w-0">{{ object|h }} {% history_link object %}</h1>
-        <div class="wb-page-actions">
-          {% block actions %}
-            <a href="{{ object.urls.update }}" class="btn btn-primary">{% translate 'Update' %}</a>
-          {% endblock actions %}
-          <span class="dropdown">
-            <button
-              type="button"
-              class="btn btn-quiet btn-icon"
-              data-bs-toggle="dropdown"
-              aria-haspopup="true"
-              aria-expanded="false"
-              title="{% translate 'More actions' %}"
-            >
-              {% include 'svg/kebab-horizontal.svg' %}
-            </button>
-            <div class="dropdown-menu dropdown-menu-end">
-              <a href="{{ object.urls.delete }}" class="dropdown-item text-danger">{% translate 'Delete' %}</a>
-            </div>
-          </span>
-        </div>
+        {% block page_actions %}<div class="wb-page-actions">
+            {% block actions %}
+              <a href="{{ object.urls.update }}" class="btn btn-primary">{% translate 'Update' %}</a>
+            {% endblock actions %}
+            <span class="dropdown">
+              <button
+                type="button"
+                class="btn btn-quiet btn-icon"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                title="{% translate 'More actions' %}"
+              >
+                {% include 'svg/kebab-horizontal.svg' %}
+              </button>
+              <div class="dropdown-menu dropdown-menu-end">
+                <a href="{{ object.urls.delete }}" class="dropdown-item text-danger">{% translate 'Delete' %}</a>
+              </div>
+            </span>
+          </div>{% endblock page_actions %}
       </div>
       <section class="card">
         <div class="card-body">
