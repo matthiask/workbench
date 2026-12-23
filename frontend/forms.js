@@ -131,6 +131,31 @@ function currentToken(form) {
   if (token && field) field.value = token
 }
 
+// With a link instead of opening the tab: browsers only allow that for a few
+// seconds after a click
+function askToSignIn() {
+  const dialog = document.createElement("dialog")
+  dialog.className = "modal wb-modal"
+  dialog.innerHTML = `<div class="modal-dialog"><div class="modal-content">
+    <div class="modal-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-quiet" data-modal-close></button>
+      <a class="btn btn-primary" href="/accounts/login/" target="_blank"></a>
+    </div>
+  </div></div>`
+  dialog.querySelector(".modal-body").textContent = gettext(
+    "You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again.",
+  )
+  dialog.querySelector("button").textContent = gettext("Cancel")
+  const link = dialog.querySelector("a")
+  link.textContent = gettext("Sign in")
+  link.addEventListener("click", () => setTimeout(() => dialog.close()))
+  dialog.addEventListener("close", () => dialog.remove())
+  document.body.append(dialog)
+  dialog.showModal()
+  link.focus()
+}
+
 window.addEventListener(
   "submit",
   async (e) => {
@@ -156,14 +181,8 @@ window.addEventListener(
       form.requestSubmit(submitter)
       // Invalid fields keep it from being submitted
       delete form.dataset.sessionChecked
-    } else if (
-      confirm(
-        gettext(
-          "You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again?",
-        ),
-      )
-    ) {
-      window.open("/accounts/login/", "_blank")
+    } else {
+      askToSignIn()
     }
   },
   true,

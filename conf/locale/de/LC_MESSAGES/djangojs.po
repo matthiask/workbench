@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:25+0100\n"
+"POT-Creation-Date: 2026-12-23 14:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -80,6 +80,10 @@ msgstr "Anordnen"
 #: frontend/timer/createActivity.js
 msgid "Break"
 msgstr "Pause"
+
+#: conf/strings.js frontend/forms.js
+msgid "Cancel"
+msgstr "Abbrechen"
 
 #: conf/strings.js frontend/planning/index.js
 msgid "Close"
@@ -238,6 +242,10 @@ msgstr "Sende ins Logbuch"
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: conf/strings.js frontend/forms.js
+msgid "Sign in"
+msgstr "Anmelden"
+
 #: conf/strings.js frontend/timer/createActivity.js
 msgid "Smaller"
 msgstr "Kleiner"
@@ -304,8 +312,8 @@ msgid "What outcome do you seek?"
 msgstr "Welches Ergebnis strebst Du an?"
 
 #: conf/strings.js frontend/forms.js
-msgid "You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again?"
-msgstr "Du bist abgemeldet worden, es wurde noch nichts gespeichert. In einem neuen Tab wieder anmelden, danach hierher zurückkehren und nochmals speichern?"
+msgid "You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again."
+msgstr "Du bist abgemeldet worden, es wurde noch nichts gespeichert. Melde dich in einem neuen Tab wieder an, komm danach hierher zurück und speichere nochmals."
 
 #: conf/strings.js frontend/absences/utils.js
 msgctxt "one letter Friday"
