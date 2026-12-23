@@ -3,6 +3,7 @@ import {
   debounce,
   doSubmit,
   findAll,
+  gettext,
   on,
   onLoad,
   setValue,
@@ -106,6 +107,67 @@ on("click", "[data-select-all]", (e, el) => {
     input.dispatchEvent(new Event("change", { bubbles: true }))
   }
 })
+
+// Saving with an expired session leads to the login page and everything which
+// has been entered is lost: check it first if the page has been open for a
+// while. Runs before all other handlers, also those of dialogs.
+const loadedAt = Date.now()
+const CHECK_SESSION_AFTER = 10 * 60 * 1000
+
+async function isSignedIn() {
+  try {
+    const response = await fetch("/api/me/", { cache: "no-store" })
+    return response.status !== 401
+  } catch {
+    // Offline: submitting reports it
+    return true
+  }
+}
+
+function currentToken(form) {
+  // Signing in again in another tab changes the token
+  const token = document.cookie.match(/\bcsrftoken=([^;]+)/)?.[1]
+  const field = form.querySelector("input[name=csrfmiddlewaretoken]")
+  if (token && field) field.value = token
+}
+
+window.addEventListener(
+  "submit",
+  async (e) => {
+    const form = e.target
+    if (!(form instanceof HTMLFormElement) || form.method !== "post") return
+    // The login page is shown without the navigation
+    if (!document.querySelector(".wb-navbar")) return
+    if (form.dataset.sessionChecked !== undefined) {
+      delete form.dataset.sessionChecked
+      return
+    }
+    if (Date.now() - loadedAt < CHECK_SESSION_AFTER) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (form.dataset.checkingSession !== undefined) return
+    form.dataset.checkingSession = ""
+    const { submitter } = e
+    const signedIn = await isSignedIn()
+    delete form.dataset.checkingSession
+    if (signedIn) {
+      currentToken(form)
+      form.dataset.sessionChecked = ""
+      form.requestSubmit(submitter)
+      // Invalid fields keep it from being submitted
+      delete form.dataset.sessionChecked
+    } else if (
+      confirm(
+        gettext(
+          "You have been signed out, nothing has been saved yet. Sign in again in a new tab, then come back and save again?",
+        ),
+      )
+    ) {
+      window.open("/accounts/login/", "_blank")
+    }
+  },
+  true,
+)
 
 // Don't submit full page forms twice (double clicks, impatience): a second
 // submission cancels the first navigation but not its request, e.g. a fixed
