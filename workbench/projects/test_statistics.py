@@ -391,6 +391,7 @@ class StatisticsTest(TestCase):
                     "logbook": Decimal("3600.000"),
                     "cost": Decimal("0.00"),
                     "effort_cost": Decimal("3600.000"),
+                    "time_cost": Decimal("3600.000"),
                     "effort_hours_with_rate_undefined": Decimal("20.0"),
                     "third_party_costs": Decimal("0.00"),
                     "sold": Decimal("0.00"),
