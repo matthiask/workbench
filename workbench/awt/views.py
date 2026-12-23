@@ -28,6 +28,7 @@ from workbench.awt.reporting import (
     active_users,
     annual_working_time,
     anonymized_users_count,
+    expected_balance,
     suggested_absence_days,
     working_time_by_week,
 )
@@ -172,6 +173,9 @@ def person_report(row, *, year, as_of):
         "balance_beyond_limit": balance is not None and abs(balance) > BALANCE_LIMIT,
         "balance_as_of_days": balance / row["months"]["year"].working_time_per_day
         if balance is not None
+        else None,
+        "expected_balance": expected_balance(row)
+        if year == dt.date.today().year
         else None,
         "balance_chart": balance_chart(
             working_time_by_week(year, user=row["user"]), as_of=as_of

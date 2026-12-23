@@ -35,6 +35,7 @@ from workbench.awt.reporting import (
     annual_working_time_warnings,
     balance_cutoff,
     days_taken_and_planned,
+    expected_balance,
     two_consecutive_weeks,
 )
 from workbench.awt.tasks import (
@@ -320,6 +321,128 @@ class AWTTest(TestCase):
         self.assertEqual(totals["vacation_days_planned"], 12)
         self.assertEqual(totals["vacation_days_left"], 5)
         self.assertEqual(awt["overall"]["vacation_days_left"], 5)
+
+    def expected_balance(self, user):
+        [row] = annual_working_time(dt.date.today().year, users=[user])["statistics"]
+        return expected_balance(row)
+
+    def december(self, **kwargs):
+        """Someone who only started in December: 23 weekdays, one holiday"""
+        user = factories.UserFactory.create()
+        factories.YearFactory.create(
+            year=2026, working_time_model=user.working_time_model, december=23
+        )
+        factories.EmploymentFactory.create(
+            user=user, date_from=dt.date(2026, 12, 1), **kwargs
+        )
+        Holiday.objects.create(
+            working_time_model=user.working_time_model,
+            date=dt.date(2026, 12, 25),
+            name="Christmas",
+            fraction=1,
+        )
+        return user
+
+    @travel("2026-12-23 12:00")
+    def test_expected_balance(self):
+        """The balance at the end of the current month: the hours logged and
+        absences entered so far, and the target time left from today"""
+        user = self.december()
+        # 16 weekdays before today
+        hours = factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 22), hours=16 * 8 + 3
+        )
+
+        # 23rd, 24th, 28th to 31st, not the holiday
+        balance = self.expected_balance(user)
+        self.assertEqual(balance["date"], dt.date(2026, 12, 31))
+        self.assertEqual(balance["remaining"], 6 * 8)
+        self.assertEqual(balance["without_further_hours"], 3 - 6 * 8)
+        self.assertEqual(balance["expected"], 3)
+
+        self.assertEqual(balance["hours"], 16 * 8 + 3)
+        self.assertEqual(balance["absences_time"], 0)
+        self.assertEqual(balance["target"], 22 * 8)
+
+        # Part of today is done
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 23), hours=5
+        )
+        balance = self.expected_balance(user)
+        self.assertEqual(balance["remaining"], 6 * 8 - 5)
+        self.assertEqual(balance["expected"], 3)
+
+        # Overtime today doesn't shorten the other days
+        hours.pk = None
+        hours.rendered_on = dt.date(2026, 12, 23)
+        hours.hours = 5
+        hours.save()
+        balance = self.expected_balance(user)
+        self.assertEqual(balance["remaining"], 5 * 8)
+        self.assertEqual(balance["expected"], 5)
+
+        # Vacation is neither worked nor missing
+        VacationDaysOverride.objects.create(
+            user=user, year=2026, days=5, type=VacationDaysOverride.Type.ABSOLUTE
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 12, 28),
+            ends_on=dt.date(2026, 12, 31),
+            days=4,
+        )
+        balance = self.expected_balance(user)
+        self.assertEqual(balance["remaining"], 8)
+        self.assertEqual(balance["without_further_hours"], 5 - 8)
+        self.assertEqual(balance["expected"], 5)
+
+    @travel("2026-12-23 12:00")
+    def test_expected_balance_special_absences(self):
+        """Nobody works during unpaid leave, corrections aren't absences"""
+        user = self.december()
+        factories.LoggedHoursFactory.create(
+            rendered_by=user, rendered_on=dt.date(2026, 12, 22), hours=16 * 8
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 12, 28),
+            ends_on=dt.date(2026, 12, 31),
+            days=4,
+            reason=Absence.OTHER,
+        )
+        factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 12, 31),
+            days=-1,
+            reason=Absence.CORRECTION,
+        )
+        balance = self.expected_balance(user)
+        self.assertEqual(balance["remaining"], 2 * 8)
+        self.assertEqual(balance["expected"], -4 * 8 - 8)
+
+    @travel("2026-12-23 12:00")
+    def test_expected_balance_part_time(self):
+        user = self.december(percentage=50)
+        self.assertEqual(self.expected_balance(user)["remaining"], 6 * 4)
+
+    def test_expected_balance_tile(self):
+        user = self.december()
+        url = "/report/annual-working-time/?year=2026"
+        with travel("2026-12-23 12:00"):
+            self.client.force_login(user)
+            response = self.client.get(url)
+            self.assertContains(response, "Expected balance")
+            # The dialog shows the calculation
+            self.assertContains(
+                response, f'data-modal-show="expected-balance-{user.pk}"'
+            )
+            self.assertContains(response, "&minus;176.0h")
+            self.assertContains(response, "+48.0h")
+        # Past years are complete, and nobody is employed in November
+        for day in ["2027-01-05 12:00", "2026-11-05 12:00"]:
+            with travel(day):
+                self.client.force_login(user)
+                self.assertNotContains(self.client.get(url), "Expected balance")
 
     def test_balance_cutoff(self):
         """The balance is stated at the end of the last completed month"""

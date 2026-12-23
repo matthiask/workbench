@@ -278,7 +278,7 @@
         {% if statistics|length > 1 or user != request.user %}
           <h2 class="h4 mb-3"><a href="{% querystring user=user.pk %}">{{ user }}</a></h2>
         {% endif %}
-        <div class="wb-stats mb-4">
+        <div class="wb-stats {% if data.expected_balance %}wb-stats-4{% endif %} mb-4">
           <div class="wb-stat">
             <div class="wb-stat-label">{% translate 'Balance' %}</div>
             {% if totals.balance_as_of is None %}
@@ -298,6 +298,25 @@
               </div>
             {% endif %}
           </div>
+          {% if data.expected_balance %}
+            <a
+              class="wb-stat wb-stat-link"
+              href="#"
+              role="button"
+              data-modal-show="expected-balance-{{ user.pk }}"
+            >
+              <div class="wb-stat-label">
+                {% translate 'Expected balance at the end of the month' %}
+                <span class="wb-stat-icon">{% include "svg/info.svg" %}</span>
+              </div>
+              <div class="wb-stat-value">{{ data.expected_balance.expected|hours:True }}</div>
+              <div class="wb-stat-note">
+                {% blocktranslate with date=data.expected_balance.date|local_date_format trimmed %}
+                  on {{ date }}
+                {% endblocktranslate %}
+              </div>
+            </a>
+          {% endif %}
           <div class="wb-stat">
             <div class="wb-stat-label">{% translate 'Vacation days left' %}</div>
             <div class="wb-stat-value">{{ totals.vacation_days_left|days }}</div>
@@ -312,6 +331,77 @@
             <div class="wb-stat-value">{{ totals.absence_sickness|days }}</div>
           </div>
         </div>
+
+        {% with expected=data.expected_balance %}
+          {% if expected %}
+            <dialog class="modal wb-modal" id="expected-balance-{{ user.pk }}">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h4 class="modal-title">{% translate 'Expected balance at the end of the month' %}</h4>
+                    <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <table class="table table-sm wb-compact-table">
+                      {% if totals.balance_as_of is not None %}
+                        <tr>
+                          <td>
+                            {% blocktranslate with date=as_of|local_date_format trimmed %}
+                              Balance on {{ date }}
+                            {% endblocktranslate %}
+                          </td>
+                          <td class="text-end">{{ totals.balance_as_of|hours:True }}</td>
+                        </tr>
+                      {% endif %}
+                      <tr>
+                        <td>{% translate 'Hours logged this month' %}</td>
+                        <td class="text-end">{{ expected.hours|hours:True }}</td>
+                      </tr>
+                      <tr>
+                        <td>{% translate 'Absences this month which count as working time' %}</td>
+                        <td class="text-end">{{ expected.absences_time|hours:True }}</td>
+                      </tr>
+                      <tr>
+                        <td>{% translate 'Target time of the whole month' %}</td>
+                        <td class="text-end">&minus;{{ expected.target|hours }}</td>
+                      </tr>
+                      <tr class="wb-total-row">
+                        <th>{% translate 'Without further hours' %}</th>
+                        <th class="text-end">{{ expected.without_further_hours|hours:True }}</th>
+                      </tr>
+                      <tr>
+                        <td>
+                          {% translate 'Target time left from today' %}
+                          <div class="small text-body-secondary">
+                            {% translate 'Less holidays, absences and the hours already logged' %}
+                          </div>
+                        </td>
+                        <td class="text-end">{{ expected.remaining|hours:True }}</td>
+                      </tr>
+                      <tr class="wb-total-row">
+                        <th>
+                          {% blocktranslate with date=expected.date|local_date_format trimmed %}
+                            Expected balance on {{ date }}
+                          {% endblocktranslate %}
+                        </th>
+                        <th class="text-end">{{ expected.expected|hours:True }}</th>
+                      </tr>
+                    </table>
+                    <p class="small text-body-secondary mb-0">
+                      {% blocktranslate trimmed %}
+                        Vacation which isn't entered yet counts as target time left. Absences for other reasons aren't
+                        working time and lower the balance.
+                      {% endblocktranslate %}
+                    </p>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-modal-close>{% translate 'Close' %}</button>
+                  </div>
+                </div>
+              </div>
+            </dialog>
+          {% endif %}
+        {% endwith %}
 
         {% if data.balance_chart %}
           <section class="card mb-4">

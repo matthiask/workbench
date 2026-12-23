@@ -74,7 +74,13 @@ wie in der Planung.
   zählen).
 
 Die Kachel **Stundensaldo** zeigt den fortlaufenden Saldo Ende des letzten
-abgeschlossenen Monats. Das Wochendiagramm zählt bis heute ohne die
+abgeschlossenen Monats. Im laufenden Jahr zeigt **Voraussichtlicher
+Stundensaldo Ende Monat**, wo du dann stehst, wenn du ab heute deine
+Sollstunden arbeitest, mit den erfassten Abwesenheiten. Ein Klick zeigt die
+Berechnung, auch den Saldo, wenn du nichts mehr erfasst: Erfasse deine Ferien, sonst zählen
+ihre Tage als verbleibende Sollstunden. Abwesenheiten, die nicht als
+Arbeitszeit zählen («Andere Gründe», z.B. Kompensation von Überstunden),
+senken ihn. Das Wochendiagramm zählt bis heute ohne die
 Ferienkorrektur (Ferien über den Anspruch hinaus zählen darin), die
 Bilanz Ende Jahr alle zwölf Monate und die verbleibenden Ferientage; die
 drei können sich also unterscheiden, massgebend ist die Monatstabelle. Künftige Monate zählen schon ihre vollen

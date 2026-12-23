@@ -601,6 +601,78 @@ def target_and_absences_by_week(user, first, last, *, default_per_day=None):
     return weeks
 
 
+def expected_balance(row):
+    """The running balance at the end of the current month of a person (a row
+    of ``annual_working_time()`` of the current year)
+
+    ``without_further_hours`` only counts what has been entered, ``expected``
+    adds the target time remaining from today on: the target of the weekdays
+    less absences and logged hours. Overtime today doesn't shorten the other
+    days. ``None`` for people who aren't employed in this month."""
+    today = dt.date.today()
+    last = month_range(today)[1]
+    months = row["months"]
+    if not months["percentage"][today.month - 1]:
+        return None
+    per_day = months["year"].working_time_per_day
+
+    holidays = defaultdict(lambda: Z1)
+    for holiday in row["holiday_list"]:
+        holidays[holiday.date] += holiday.fraction
+
+    remaining = defaultdict(lambda: Z1)
+    for employment in months["employments"]:
+        for day in weekdays(
+            max(today, employment.date_from), min(last, employment.date_until)
+        ):
+            remaining[day] += (
+                per_day
+                * employment.percentage
+                / 100
+                * (1 - min(holidays.get(day, Z1), 1))
+            )
+
+    def absence_hours(absence):
+        days = absence_weekdays(absence)
+        for day in days:
+            if today <= day <= last:
+                yield day, absence.days / len(days) * per_day
+
+    # Not working time, e.g. days off for overtime or unpaid leave: nobody works on
+    # these days, but the hours don't make up for other days either
+    for absence in row["other_absences"]:
+        for day, hours in absence_hours(absence):
+            remaining[day] -= min(hours, max(remaining[day], Z1))
+    for key, absences in row["absences"].items():
+        # Corrections change the balance, not the days someone works
+        if key != "absence_correction":
+            for absence in absences:
+                for day, hours in absence_hours(absence):
+                    remaining[day] -= hours
+    for day, hours in (
+        LoggedHours.objects
+        .filter(rendered_by=row["user"], rendered_on__range=[today, last])
+        .order_by()
+        .values_list("rendered_on")
+        .annotate(Sum("hours"))
+    ):
+        remaining[day] -= hours
+
+    remaining[today] = max(remaining[today], Z1)
+    # Rounded: the days of absences don't always divide evenly
+    total = max(round(sum(remaining.values(), Z1), 6), Z1)
+    without_further_hours = row["running_sums"][today.month - 1]
+    return {
+        "date": last,
+        "hours": months["hours"][today.month - 1],
+        "absences_time": row["absences_time"][today.month - 1],
+        "target": months["target"][today.month - 1],
+        "remaining": total,
+        "without_further_hours": without_further_hours,
+        "expected": without_further_hours + total,
+    }
+
+
 def suggested_absence_days(user, starts_on, ends_on):
     """Days of an absence as the target counts them: weekdays less holidays
     times the employment percentage of each day
