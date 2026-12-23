@@ -1,5 +1,7 @@
 from django import forms
 from django.template.loader import render_to_string
+from django.utils.text import capfirst
+from django.utils.translation import gettext
 from fineforms.wrappers import FieldWrapper, html_safe
 
 
@@ -12,6 +14,20 @@ class BootstrapFieldWrapper(FieldWrapper):
 
     def __init__(self, field):
         self.field = field
+
+    def _accessible_name(self):
+        """For fields without a visible label: rows of tables, filters"""
+        if model := getattr(getattr(self.field.form, "_meta", None), "model", None):
+            for field in model._meta.fields:
+                if field.name == self.field.name:
+                    return capfirst(field.verbose_name)
+        field = self.field.field
+        if placeholder := field.widget.attrs.get("placeholder"):
+            return placeholder
+        # The first choice says what the filter is about, e.g. "All states"
+        if choice := next(iter(getattr(field, "choices", ())), None):
+            return str(choice[1]).strip("-")
+        return capfirst(gettext(self.field.name.replace("_", " ")))
 
     def __str__(self):
         extra_classes = []
@@ -54,6 +70,9 @@ class BootstrapFieldWrapper(FieldWrapper):
                     ),
                 )
             )
+
+        if not self.field.label and (name := self._accessible_name()):
+            widget.attrs.setdefault("aria-label", name)
 
         html = render_to_string(
             self.template_name,

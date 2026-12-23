@@ -4,24 +4,30 @@
       {{ field }}
       {{ label_tag }}
       {% if field.errors %}
-        <div class="invalid-feedback">
+        <div class="invalid-feedback" id="{{ field.auto_id }}_error">
           {% for error in field.errors %}
             {{ error }}
             {% if not forloop.last %}<br>{% endif %}
           {% endfor %}
         </div>
       {% endif %}
-      {% if field.field.help_text %}<small class="form-text text-muted">{{ field.field.help_text }}</small>{% endif %}
+      {% if field.field.help_text %}<small
+          class="form-text text-muted"
+          id="{{ field.auto_id }}_helptext"
+        >{{ field.field.help_text }}</small>{% endif %}
     </div>
   {% else %}
     {% if field.label %}{{ label_tag }}{% endif %}
     <div class="">
       {% if field.field.help_text %}
-        <small class="form-text text-muted form-help-text">{{ field.field.help_text }}</small>
+        <small
+          class="form-text text-muted form-help-text"
+          id="{{ field.auto_id }}_helptext"
+        >{{ field.field.help_text }}</small>
       {% endif %}
       {{ field }}
       {% if field.errors %}
-        <div class="invalid-feedback">
+        <div class="invalid-feedback" id="{{ field.auto_id }}_error">
           {% for error in field.errors %}
             {{ error }}
             {% if not forloop.last %}<br>{% endif %}

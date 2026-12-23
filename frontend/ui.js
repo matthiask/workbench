@@ -13,6 +13,7 @@ on("click", "[data-pin]", (_e, el) => {
     .then((r) => r.json())
     .then((data) => {
       el.dataset.pinned = data.pinned
+      el.setAttribute("aria-pressed", data.pinned)
     })
 })
 
