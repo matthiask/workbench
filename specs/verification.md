@@ -674,6 +674,11 @@ Not covered: swiping in Firefox and Safari, the order of pinned projects.
 - Error reports to Sentry contain the user's ID and the names of the
   submitted fields, but only numbers, dates and checkboxes as values
   (`workbench/tools/sentry.py`); local variables stay in.
+- workbench-bfag has no public holidays on purpose: they're entered as
+  absences, creating them would count them twice unless the annual working
+  time is adjusted too.
+- workbench-dbag has PERSONNEL_ADMINISTRATION on for everyone: only two
+  people use it, mostly without logging hours or absences.
 
 ### Round 53 (2026-12-22)
 
