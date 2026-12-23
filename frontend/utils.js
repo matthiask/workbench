@@ -5,7 +5,7 @@ export const $ = (sel) => document.querySelector(sel)
 export const gettext = (t) => (window.gettext || ((t) => t))(t)
 
 export function doSubmit(el) {
-  el.closest("form").requestSubmit()
+  el.closest("form")?.requestSubmit()
 }
 
 // Delegated event listener, the handler receives the matching element

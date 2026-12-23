@@ -1,6 +1,23 @@
 import { onLoad } from "../utils.js"
 import { keepInViewport } from "./menu.js"
 
+// Submitting while a search is running (Ctrl-Enter, or clicking save, which
+// takes the focus first) would drop the text and save the previous object
+const unsettled = new WeakMap()
+window.addEventListener(
+  "submit",
+  (e) => {
+    for (const el of e.target.querySelectorAll("[data-autocomplete-id]")) {
+      if (unsettled.get(el)?.()) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
+    }
+  },
+  true,
+)
+
 // Search field filling a hidden input with the ID of the chosen result, see
 // Autocomplete in workbench/tools/forms.py
 function initAutocomplete(el) {
@@ -16,6 +33,8 @@ function initAutocomplete(el) {
   let timeout = null
   let request = 0
   let searching = false
+  // The text dropped when the field lost the focus while searching
+  let dropped = null
   // The text the results have been found for
   let found = ""
   // Whether only the window lost the focus
@@ -128,7 +147,20 @@ function initAutocomplete(el) {
   })
   el.addEventListener("blur", () => {
     away = document.activeElement === el
-    if (!away) settle()
+    if (away) return
+    dropped =
+      searching && el.value.trim() ? { text: el.value, at: Date.now() } : null
+    settle()
+  })
+  unsettled.set(el, () => {
+    if (searching && el.value.trim()) return true
+    if (!dropped || Date.now() - dropped.at > 1000) return false
+    const { text } = dropped
+    dropped = null
+    el.focus()
+    el.value = text
+    el.dispatchEvent(new Event("input", { bubbles: true }))
+    return true
   })
   input.addEventListener("change", () => {
     if (clear) clear.disabled = !input.value
