@@ -1491,6 +1491,13 @@ a:hover {
   &:hover .pin {
     visibility: visible;
   }
+
+  // Touch screens
+  @media (hover: none) {
+    .wb-grabber {
+      visibility: visible;
+    }
+  }
 }
 
 .wb-service-title {
