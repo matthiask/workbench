@@ -529,6 +529,11 @@ order by ph.date
             [user.id for user in self.users] if self.users else list(self._user_ids)
         )
 
+        # PostgreSQL overestimates this query a lot, compiling it (JIT) takes
+        # longer than running it. Until the end of the transaction.
+        with connections["default"].cursor() as cursor:
+            cursor.execute("SET LOCAL jit = off")
+
         for week, user, capacity in query(
             """
 select
