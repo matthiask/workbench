@@ -680,9 +680,7 @@ deals, labor costs, green hours, key data, cash data and squeeze consistent.
 
 Open (low): forms whose row (a service, an email address) has been deleted in
 the meantime can't be saved, with an unclear message; saving planned work of
-a declined offer warns every time in the web interface; expired sessions
-lose what has been entered in full page forms; offers aren't found by their
-project's title; the debtors export lists invoices as they were before the
+a declined offer warns every time in the web interface; the debtors export lists invoices as they were before the
 freeze it does; contrast of muted figures and of the planning; filters and
 autocompletes for screen readers; `import_holidays` raises months again in a
 second run when they are short by more than their holidays; the signature
@@ -695,6 +693,19 @@ Not covered: nonsense values through the API's routes of the logbook, offers,
 planning, projects and services; scanning QR codes; real screen readers.
 
 ## Decided
+
+### Round 55 (2026-12-23)
+
+- Deal values are gross margin (without third party costs) everywhere, also
+  in squeeze. In German gross margin is "Umsatz bereinigt" on all pages.
+- Forms open for more than ten minutes check the session before saving and
+  ask to sign in in another tab, what has been entered stays.
+- PostgreSQL's JIT is off for the planning capacity (measured in
+  workbench-fhag: 0.3s instead of 1.3 to 2.8s for a person), which replaces
+  round 45's decision.
+- Offers are found by their project's title, deals aren't.
+- Suppressing planning update mails doesn't hide provisional work from the
+  clean-up of the project's owner.
 
 ### Round 54 (2026-12-23)
 
