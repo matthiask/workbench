@@ -4,6 +4,8 @@ html {
   line-height: 1.4;
   color: #000;
   hyphens: auto;
+  /* Very long words don't push the amounts off the page */
+  overflow-wrap: anywhere;
 }
 body {
   margin: 0;
