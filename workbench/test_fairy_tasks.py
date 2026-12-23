@@ -73,6 +73,25 @@ class FairyTasksTest(TestCase):
         self.assertEqual(held, [1])
         self.assertEqual(set_user_name.call_count, 2)
 
+    def test_lost_connection_still_locked(self):
+        """The server may hold the lock of the lost session for a while, the
+        tasks run nevertheless"""
+
+        def changes_mails():
+            raise OperationalError("server closed the connection unexpectedly")
+
+        later = mock.Mock(__name__="send_notes_digest")
+        with (
+            mock.patch(f"{PATH}.TASKS", [changes_mails, later]),
+            mock.patch(f"{PATH}.Command.lock", side_effect=[True, False]),
+            mock.patch.object(connection, "is_usable", return_value=False),
+            mock.patch.object(connection, "close"),
+            self.assertLogs(PATH, level="WARNING"),
+            self.assertRaisesMessage(CommandError, "changes_mails"),
+        ):
+            call_command("fairy_tasks")
+        later.assert_called_once()
+
     def test_concurrent_runs(self):
         """Fairy tasks don't run while they're already running, e.g. started
         twice by cron, the second run stops without failing"""

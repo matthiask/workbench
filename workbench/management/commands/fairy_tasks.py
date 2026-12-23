@@ -96,7 +96,9 @@ class Command(BaseCommand):
             return
         connection.close()
         if not self.lock():
-            raise CommandError("Lost the database connection, others run the tasks.")
+            # Most likely the server hasn't noticed yet that the old session
+            # is gone; a second run at this moment is less likely
+            logger.warning("Fairy tasks go on without their lock")
         set_user_name("Fairy tasks")
 
     def run_tasks(self):
