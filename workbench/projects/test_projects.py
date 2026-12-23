@@ -864,7 +864,7 @@ class ProjectsTest(TestCase):
         for term, invoices, offers in [
             ("Betaorg", [invoice], [offer]),
             ("Alphaorg", [], []),
-            ("Neuprojekt", [invoice], []),
+            ("Neuprojekt", [invoice], [offer]),
             ("Altprojekt", [], []),
         ]:
             with self.subTest(term=term):
@@ -891,7 +891,7 @@ class ProjectsTest(TestCase):
         }
         for model, migration in [
             (Invoice, "workbench.invoices.migrations.0044_refresh_fts"),
-            (Offer, "workbench.offers.migrations.0024_refresh_fts"),
+            (Offer, "workbench.offers.migrations.0027_fts_project_title"),
         ]:
             with self.subTest(model=model):
                 model.objects.update(_fts="stale")

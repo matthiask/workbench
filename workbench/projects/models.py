@@ -524,7 +524,7 @@ class Project(Model):
     def refresh_related_fts(self):
         """The search texts of invoices contain the customer (whose
         invoices follow the project's, see ``ProjectForm``) and the title,
-        offers copy the project's search text"""
+        offers the title and the project's search text"""
         from workbench.invoices.models import Invoice
         from workbench.offers.models import Offer
 

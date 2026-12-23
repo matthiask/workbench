@@ -273,7 +273,9 @@ class Offer(ModelWithTotal):
         return f"{self.project.get_absolute_url()}#offer{self.pk}"
 
     def fts_text(self):
-        return " ".join(str(part) for part in [self.code, self.project._fts])
+        return " ".join(
+            str(part) for part in [self.code, self.project.title, self.project._fts]
+        )
 
     def save(self, *args, **kwargs):
         new = not self.pk
