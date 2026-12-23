@@ -52,12 +52,18 @@ export function debounce(func, wait) {
 export const daysLater = (value, days) =>
   isoDate(new Date(new Date(value).getTime() + days * 86400 * 1000))
 
-// Sets a field when another one changes, if both are in the root
+// Sets a field when another one changes, if both are in the root. Chrome
+// changes dates with every digit of the year (0002, 0020, 0202, 2027), those
+// aren't followed.
 export const follow = (root, from, to, update) => {
   const fromEl = root.querySelector(from)
   const toEl = root.querySelector(to)
   if (fromEl && toEl) {
-    fromEl.addEventListener("change", () => update(fromEl, toEl))
+    fromEl.addEventListener("change", () => {
+      if (fromEl.type === "date" && fromEl.value && fromEl.value < "1000")
+        return
+      update(fromEl, toEl)
+    })
   }
 }
 
