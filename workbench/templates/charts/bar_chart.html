@@ -6,6 +6,13 @@
       {% endfor %}
     </div>
     <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="{{ label }}">
+      {% if chart.hatched %}
+        <defs>
+          <pattern id="wb-chart-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect class="wb-chart-hatch-line" width="3" height="6" />
+          </pattern>
+        </defs>
+      {% endif %}
       {% for tick in chart.y_ticks %}
         <line
           class="wb-chart-grid"
@@ -35,7 +42,10 @@
         </rect>
       {% endfor %}
       {% for series in chart.bars %}
-        <path class="wb-chart-bar {{ series.color }}" d="{{ series.path }}" />
+        <path
+          class="wb-chart-bar {{ series.color }}{% if series.hatched %} wb-chart-hatched{% endif %}"
+          d="{{ series.path }}"
+        />
       {% endfor %}
       <line
         class="wb-chart-baseline"

@@ -49,7 +49,8 @@ def bar_chart(
 
     ``bars`` and ``lines`` are lists of dicts with a ``label``, ``values``
     (one per category, ``None`` leaves out a point of a line) and a CSS
-    ``color`` class, lines optionally ``dashed``. Series with an empty label
+    ``color`` class, bars optionally ``hatched`` (e.g. for time which
+    doesn't count), lines optionally ``dashed``. Series with an empty label
     are left out of the legend and the tooltips. ``fmt`` formats values for
     the tooltips and ``axis_fmt`` (``fmt`` by default) for the axis."""
     axis_fmt = axis_fmt or fmt
@@ -112,7 +113,11 @@ def bar_chart(
                     center(index) - bar_width / 2, bar_width, y(start), y(start + value)
                 )
             )
-        bar_series.append({"color": series["color"], "path": "".join(paths)})
+        bar_series.append({
+            "color": series["color"],
+            "hatched": series.get("hatched", False),
+            "path": "".join(paths),
+        })
 
     line_series = []
     for series in lines:
@@ -136,7 +141,11 @@ def bar_chart(
         "bottom": height - BOTTOM,
         "zero": f"{y(0):.1f}",
         "legend": [
-            {"label": series["label"], "color": series["color"], "kind": "bar"}
+            {
+                "label": series["label"],
+                "color": series["color"],
+                "kind": "hatched" if series.get("hatched") else "bar",
+            }
             for series in bars
         ]
         + [
@@ -150,6 +159,7 @@ def bar_chart(
             if series["label"]
         ],
         "bars": bar_series,
+        "hatched": any(series["hatched"] for series in bar_series),
         "lines": line_series,
         "y_ticks": [
             {"y": f"{y(value):.1f}", "label": axis_fmt(Decimal(str(value)))}

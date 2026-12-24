@@ -242,4 +242,19 @@ class ToolsTest(TestCase):
             [item["kind"] for item in chart["legend"]], ["bar", "bar", "line"]
         )
 
+        self.assertFalse(chart["hatched"])
+
         self.assertEqual(bar_chart([])["y_ticks"][-1]["label"], "0.25")
+
+    def test_bar_chart_hatched(self):
+        """Hatched bars get a striped key, the chart defines the pattern"""
+        chart = bar_chart(
+            ["A"],
+            bars=[
+                {"label": "One", "values": [1], "color": "wb-series-1"},
+                {"label": "Two", "values": [1], "color": "x", "hatched": True},
+            ],
+        )
+        self.assertTrue(chart["hatched"])
+        self.assertEqual([bar["hatched"] for bar in chart["bars"]], [False, True])
+        self.assertEqual([item["kind"] for item in chart["legend"]], ["bar", "hatched"])

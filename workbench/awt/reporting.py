@@ -77,6 +77,7 @@ class Months(UserDict):
             "absence_paid": [Z1 for i in range(12)],
             "absence_school": [Z1 for i in range(12)],
             "absence_correction": [Z1 for i in range(12)],
+            "absence_other": [Z1 for i in range(12)],
             "vacation_days_correction": [Z1 for i in range(12)],
             "target": [Z1 for i in range(12)],
             "hours": [Z1 for i in range(12)],
@@ -219,6 +220,40 @@ def days_taken_and_planned(absences, *, today=None):
     return taken, planned
 
 
+def absence_days_by_month(absence):
+    """The days of an absence per month, as ``(month, days)`` pairs, split
+    by calendar days when it spans months"""
+    starts_on = absence.starts_on
+    ends_on = absence.ends_on or starts_on
+
+    # Absences only on a weekend count in their start month, like
+    # everywhere else (absence_weekdays())
+    if starts_on.month == ends_on.month or not any(weekdays(starts_on, ends_on)):
+        days = [(absence.starts_on.month, absence.days)]
+    else:
+        total = Decimal((ends_on - starts_on).days + 1)
+
+        calendar_days_per_month = [
+            (
+                m,
+                Decimal(
+                    (
+                        # end of absence or last day of this month
+                        min(ends_on, month_range(dt.date(ends_on.year, m, 1))[1])
+                        # start of absence or first day of this month
+                        - max(starts_on, dt.date(starts_on.year, m, 1))
+                    ).days
+                    # Always off by one
+                    + 1
+                ),
+            )
+            for m in range(starts_on.month, ends_on.month + 1)
+        ]
+        days = [(m, absence.days * d / total) for m, d in calendar_days_per_month]
+
+    return days
+
+
 def annual_working_time(year, *, users):  # noqa: C901
     absences = defaultdict(
         lambda: {
@@ -328,34 +363,7 @@ def annual_working_time(year, *, users):  # noqa: C901
         key = "absence_%s" % absence.reason
         absences[absence.user_id][key].append(absence)
 
-        starts_on = absence.starts_on
-        ends_on = absence.ends_on or starts_on
-
-        # Absences only on a weekend count in their start month, like
-        # everywhere else (absence_weekdays())
-        if starts_on.month == ends_on.month or not any(weekdays(starts_on, ends_on)):
-            days = [(absence.starts_on.month, absence.days)]
-        else:
-            total = Decimal((ends_on - starts_on).days + 1)
-
-            calendar_days_per_month = [
-                (
-                    m,
-                    Decimal(
-                        (
-                            # end of absence or last day of this month
-                            min(ends_on, month_range(dt.date(ends_on.year, m, 1))[1])
-                            # start of absence or first day of this month
-                            - max(starts_on, dt.date(starts_on.year, m, 1))
-                        ).days
-                        # Always off by one
-                        + 1
-                    ),
-                )
-                for m in range(starts_on.month, ends_on.month + 1)
-            ]
-            days = [(m, absence.days * d / total) for m, d in calendar_days_per_month]
-
+        days = absence_days_by_month(absence)
         for month, d in days:
             month_data[key][month - 1] += d
 
@@ -377,6 +385,9 @@ def annual_working_time(year, *, users):  # noqa: C901
         user__in=months.users_with_wtm, starts_on__year=year, is_working_time=False
     ):
         other_absences[absence.user_id].append(absence)
+        # Not working time, only shown in the chart of the person
+        for month, d in absence_days_by_month(absence):
+            months[absence.user_id]["absence_other"][month - 1] += d
 
     def absences_time(data):
         return [

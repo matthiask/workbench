@@ -105,6 +105,18 @@ def working_time_chart(row):
                 "color": "wb-series-1",
             },
             *(series for series in absences if any(series["values"])),
+            *(
+                [
+                    {
+                        "label": _("Other absences (no working time)"),
+                        "values": [days * per_day for days in months["absence_other"]],
+                        "color": "wb-series-muted",
+                        "hatched": True,
+                    }
+                ]
+                if any(months["absence_other"])
+                else []
+            ),
         ],
         lines=[
             {

@@ -80,7 +80,8 @@ Sollstunden arbeitest, mit den erfassten Abwesenheiten. Ein Klick zeigt die
 Berechnung, auch den Saldo, wenn du nichts mehr erfasst: Erfasse deine Ferien, sonst zählen
 ihre Tage als verbleibende Sollstunden. Abwesenheiten, die nicht als
 Arbeitszeit zählen («Andere Gründe», z.B. Kompensation von Überstunden),
-senken ihn. Das Wochendiagramm zählt bis heute ohne die
+senken ihn. Das Monatsdiagramm zeigt sie schraffiert über der
+Arbeitszeit: Sie erklären einen Monat unter den Sollstunden, zählen aber nicht. Das Wochendiagramm zählt bis heute ohne die
 Ferienkorrektur (Ferien über den Anspruch hinaus zählen darin), die
 Bilanz Ende Jahr alle zwölf Monate und die verbleibenden Ferientage; die
 drei können sich also unterscheiden, massgebend ist die Monatstabelle. Künftige Monate zählen schon ihre vollen

@@ -1671,6 +1671,17 @@ a:hover {
   stroke: var(--bs-card-bg);
 }
 
+// Hatched: time shown for information which doesn't count
+.wb-chart-bar.wb-chart-hatched {
+  fill: url(#wb-chart-hatch);
+}
+
+// Stripes as wide as the gaps between them
+.wb-chart-hatch-line {
+  fill: var(--bs-secondary-color);
+  opacity: 0.45;
+}
+
 .wb-chart-column {
   fill: transparent;
 
@@ -1691,6 +1702,18 @@ a:hover {
   border-top: 0;
   border-radius: 2px;
   background: var(--wb-series);
+}
+
+.wb-chart-key.wb-chart-key-hatched {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-top: 0;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--bs-secondary-color) 45%, transparent) 0 2px,
+    transparent 2px 4px
+  );
 }
 
 .wb-chart-key.wb-chart-key-line,
@@ -2681,7 +2704,7 @@ details.card:not([open]) > summary.card-header {
   polyline {
     fill: none;
     stroke: var(--bs-primary);
-    stroke-width: 1.5;
+    stroke-width: 1;
   }
 }
 

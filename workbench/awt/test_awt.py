@@ -2188,6 +2188,45 @@ class AWTTest(TestCase):
         awt = annual_working_time(2018, users=[user])["statistics"][0]
         self.assertEqual(awt["months"]["absence_vacation"][2:4], [1, 0])
 
+    def test_other_absences_in_the_working_time_chart(self):
+        """Absences which aren't working time are split between months like
+        the others and shown hatched in the chart, without changing the
+        balance"""
+        from workbench.awt.charts import working_time_chart
+
+        year = factories.YearFactory.create(year=2018)
+        user = factories.UserFactory.create(working_time_model=year.working_time_model)
+        Employment.objects.create(
+            user=user, date_from=dt.date(2018, 1, 1), percentage=100, vacation_weeks=5
+        )
+        before = annual_working_time(2018, users=[user])["statistics"][0]
+        self.assertIsNone(
+            next(
+                (bar for bar in working_time_chart(before)["bars"] if bar["hatched"]),
+                None,
+            )
+        )
+
+        user.absences.create(
+            starts_on=dt.date(2018, 4, 21),
+            ends_on=dt.date(2018, 5, 10),
+            days=10,
+            reason=Absence.OTHER,
+        )
+        awt = annual_working_time(2018, users=[user])["statistics"][0]
+        # 10 of 20 calendar days in April
+        self.assertEqual(awt["months"]["absence_other"][3:5], [5, 5])
+        self.assertEqual(awt["totals"]["balance"], before["totals"]["balance"])
+
+        chart = working_time_chart(awt)
+        self.assertEqual([bar["hatched"] for bar in chart["bars"]], [False, True])
+        self.assertEqual(
+            [item["kind"] for item in chart["legend"]], ["bar", "hatched", "line"]
+        )
+        self.assertIn(
+            "Other absences (no working time): 40.0h", chart["columns"][3]["title"]
+        )
+
     def test_vacation_days_taken_corrected(self):
         """Vacation beyond the available days doesn't count as taken"""
         year = factories.YearFactory.create(year=2018)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 20:04+0100\n"
+"POT-Creation-Date: 2026-12-24 17:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -743,6 +743,10 @@ msgstr "Arbeitszeit-Korrektur"
 #: workbench/templates/projects/campaign_detail.html workbench/timer/models.py
 msgid "logged hours"
 msgstr "Erfasste Stunden"
+
+#: workbench/awt/charts.py
+msgid "Other absences (no working time)"
+msgstr "Andere Abwesenheiten (keine Arbeitszeit)"
 
 #: workbench/awt/charts.py workbench/awt/pdf.py
 #: workbench/templates/awt/_year_details.html

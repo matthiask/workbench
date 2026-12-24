@@ -74,7 +74,8 @@ the month** shows where you will be if you work your target time from today
 on, with the absences you have entered. Click it for the calculation, also
 the balance if you log nothing more: enter your vacation, else its days count as target
 time left. Absences which don't count as working time (reason "other reasons",
-e.g. days off for overtime) lower it. The weekly chart counts up to today without the
+e.g. days off for overtime) lower it. The monthly chart shows them hatched on top of
+the working time: they explain a month below its target, but don't count. The weekly chart counts up to today without the
 vacation correction (vacation beyond the entitlement counts there), the
 year-end balance includes all twelve months and the vacation days left,
 so the three may differ; the monthly table is the reference. Future months already count their full target time,
