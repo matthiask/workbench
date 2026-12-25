@@ -117,6 +117,11 @@ def change_obj(
             }
         )
 
+    if "object" in aux and aux["object"] is None:
+        # Deleted after the period
+        final = pretty_deleted_object(actions[-1].new_row_data)
+        aux = aux | {"object": f"{final} ({_('deleted since')})"}
+
     if type == CREATE:
         return {
             "type": type,
@@ -278,6 +283,10 @@ def pretty_changes_external_work(*, organizations, milestones, projects):
     return prettifier
 
 
+def pretty_deleted_milestone(x):
+    return f"{x['title']} ({_date(x['date'])})"
+
+
 def pretty_deleted_object_external_work(x, *, organizations):
     provided_by = _object(organizations, x["provided_by_id"])
     return f"{x['title']} ({provided_by}, {_weeks(x['weeks'])})"
@@ -306,6 +315,14 @@ def _by_id(queryset, actions_by_object):
     """The objects of the queryset's table changed, by ID"""
     table = queryset.model._meta.db_table
     return queryset.in_bulk([pk for name, pk in actions_by_object if name == table])
+
+
+def _deleted_since(since, table, pretty):
+    """Descriptions of the deleted objects by ID, work keeps naming them"""
+    return {
+        int(action.row_data["id"]): pretty(action.row_data)
+        for action in _actions(since, None, table_name=table, action="D")
+    }
 
 
 def _providers(actions):
@@ -383,10 +400,12 @@ def changes(*, since, until=None):
     # the project
     milestones = defaultdict(list)
     changes = defaultdict(lambda: defaultdict(lambda: {"objects": []}))
-    project_milestones = {
-        m.id: m for m in Milestone.objects.filter(project__in=projects.keys())
-    }
-    project_offers = {
+    project_milestones = _deleted_since(
+        since, "planning_milestone", pretty_deleted_milestone
+    ) | {m.id: m for m in Milestone.objects.filter(project__in=projects.keys())}
+    project_offers = _deleted_since(
+        since, Offer._meta.db_table, operator.itemgetter("title")
+    ) | {
         o.id: o
         for o in Offer.objects.filter(project__in=projects.keys()).select_related(
             "owned_by", "project"
@@ -400,7 +419,7 @@ def changes(*, since, until=None):
             milestones_by_id,
             {
                 "pretty_changes": pretty_changes_milestone(),
-                "pretty_deleted_object": lambda x: f"{x['title']} ({_date(x['date'])})",
+                "pretty_deleted_object": pretty_deleted_milestone,
             },
         ),
         "planning_externalwork": (

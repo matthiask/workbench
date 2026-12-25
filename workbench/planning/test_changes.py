@@ -668,6 +668,55 @@ class ChangesTest(TestCase):
         self.assertEqual(milestone["object"], "Launch (01.11.2021)")
 
     @travel("2021-10-18")
+    def test_work_of_deleted_milestones_and_offers(self):
+        """Work names the milestone and the offer deleted since, not their IDs"""
+        self.set_current_user()
+        project = factories.ProjectFactory.create()
+        pw = factories.PlannedWorkFactory.create(
+            project=project,
+            weeks=[in_days(0)],
+            milestone=factories.MilestoneFactory.create(
+                project=project, date=in_days(14), title="Launch"
+            ),
+            offer=factories.OfferFactory.create(project=project, title="Website"),
+        )
+        LoggedAction.objects.all().update(
+            created_at=timezone.now() - dt.timedelta(days=14)
+        )
+        milestone, offer = pw.milestone, pw.offer
+        pw.offer = None
+        pw.save()
+        milestone.delete()
+        offer.delete()
+
+        c = updates.changes(since=timezone.now() - dt.timedelta(days=1))
+        [work] = [obj for obj in c[pw.user][project]["objects"] if "changes" in obj]
+        self.assertEqual(
+            {(row["field"], str(row["old"]), row["new"]) for row in work["changes"]},
+            {
+                ("milestone_id", "Launch (01.11.2021)", "<no value>"),
+                ("offer_id", "Website", "<no value>"),
+            },
+        )
+
+    def test_deleted_after_the_period(self):
+        """What has been deleted between the end of the week and the mail is
+        described as it was"""
+        self.set_current_user()
+        pw = factories.PlannedWorkFactory.create(title="Design", weeks=[in_days(0)])
+        until = timezone.now() + dt.timedelta(hours=1)
+        project, user = pw.project, pw.user
+        pw.delete()
+        LoggedAction.objects.filter(action="D").update(
+            created_at=until + dt.timedelta(minutes=30)
+        )
+
+        c = updates.changes(since=until - dt.timedelta(days=1), until=until)
+        [work] = c[user][project]["objects"]
+        self.assertEqual(work["type"], updates.CREATE)
+        self.assertRegex(work["object"], r"^Design \(.*\) \(deleted since\)$")
+
+    @travel("2021-10-18")
     def test_external_work(self):
         """Changes of external work (e.g. a customer's delivery moved) are
         mailed like milestones to everyone planned on the project"""
