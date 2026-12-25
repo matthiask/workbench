@@ -140,7 +140,9 @@ ones.
   It lists host names without answer, those whose server says that the site
   doesn't respond (502, 503 or 504) and certificates which are invalid or
   expire in less than two weeks. Other errors of a site count as an
-  answer.
+  answer. A certificate covering several host names can only be renewed if
+  all of them have a DNS entry: the mail warns when one is missing, long
+  before the certificate expires.
 - A **server** lists the outage contacts of all its active sites with
   their email addresses, to copy them for a mail about a maintenance
   window. Moving a site to another server only changes its server. Its

@@ -135,6 +135,10 @@ is fine. Without `--mailto` it prints the mail.
   reports the errors of the sites).
 - Certificates expiring in less than 14 days are problems: they're renewed
   earlier, so the renewal has failed.
+- A host name without address blocks the renewal of the certificate for all
+  other names it covers (cert-manager requests one certificate per ingress).
+  The names in the certificates of the responding hosts show this
+  (`blocked_renewals()`), nothing has to be known about the servers.
 - Host names with problems are checked again after 20 seconds.
 - The run reports to Sentry's cron monitoring (monitor `check-sites`, created
   by the first run with `--mailto`), which alerts when the job didn't run or

@@ -155,7 +155,9 @@ aktiven.
   gültig sind. Sie listet Hostnamen ohne Antwort, solche, deren Server
   meldet, dass die Site nicht antwortet (502, 503 oder 504), und
   Zertifikate, die ungültig sind oder in weniger als zwei Wochen ablaufen.
-  Andere Fehler einer Site gelten als Antwort.
+  Andere Fehler einer Site gelten als Antwort. Ein Zertifikat für mehrere
+  Hostnamen lässt sich nur erneuern, wenn alle einen DNS-Eintrag haben:
+  Fehlt einer, warnt die Mail, lange bevor das Zertifikat abläuft.
 - Ein **Server** listet die Kontakte für Störungen all seiner aktiven
   Sites mit ihren Emailadressen, zum Kopieren für eine Mail zu einem
   Wartungsfenster. Zieht eine Site um, ändert sich nur ihr Server. Seine

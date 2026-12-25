@@ -7,8 +7,11 @@
       {% blocktranslate with date=next_to_expire.expires_on|date:"d.m.Y" host=next_to_expire.host %}The next certificate expires on {{ date }} ({{ host }}).{% endblocktranslate %}
     {% endif %}
   </p>
-  {% for site, checks in problems %}
+  {% for site, checks, renewals in problems %}
     {% include "mails/_title.html" with title=site.title url=WORKBENCH.URL|add:site.get_absolute_url meta=site.server %}
+    {% for renewal in renewals %}
+      {% include "mails/_note.html" with text=renewal %}
+    {% endfor %}
     {% for check in checks %}
       <p style="margin: 0 0 8px">
         <strong>{{ check.host }}</strong>: {{ check.problem }}

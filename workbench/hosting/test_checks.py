@@ -13,7 +13,12 @@ from django.utils.translation import deactivate_all, override
 
 from workbench import factories
 from workbench.hosting import checks
-from workbench.hosting.checks import Check, check_host, check_hosts
+from workbench.hosting.checks import (
+    Check,
+    blocked_renewals,
+    check_host,
+    check_hosts,
+)
 from workbench.tools.testing import html_mail
 from workbench.tools.validation import in_days
 
@@ -23,7 +28,8 @@ def _connection(*, status=200, days=60, error=None):
     connection.connect.side_effect = error
     expires = dt.datetime.combine(in_days(days), dt.time(12))
     connection.sock.getpeercert.return_value = {
-        "notAfter": expires.strftime("%b %d %H:%M:%S %Y GMT")
+        "notAfter": expires.strftime("%b %d %H:%M:%S %Y GMT"),
+        "subjectAltName": (("DNS", "example.com"), ("DNS", "www.example.com")),
     }
     connection.getresponse.return_value.status = status
     return patch.object(http.client, "HTTPSConnection", return_value=connection)
@@ -40,6 +46,7 @@ class ChecksTest(SimpleTestCase):
                 check = check_host("example.com")
                 self.assertEqual(check.problem, "")
                 self.assertEqual(check.days_left, 60)
+                self.assertEqual(check.names, {"example.com", "www.example.com"})
         for status, problem in [
             (502, "502 Bad Gateway"),
             (503, "503 Service Unavailable"),
@@ -69,6 +76,33 @@ class ChecksTest(SimpleTestCase):
         ]:
             with self.subTest(error=error), _connection(error=error):
                 self.assertTrue(check_host("example.com").problem.startswith(problem))
+
+    def test_blocked_renewals(self):
+        """Certificates can't be renewed when one of their names has no
+        address anymore, whichever site it belongs to"""
+        gone = socket.gaierror(8, "unknown")
+        names = frozenset(["a.example.com", "xn--b-0fa.example.com", "c.example.com"])
+        result = {
+            check.host: check
+            for check in [
+                Check("a.example.com", 200, expires_on=in_days(60), names=names),
+                Check("c.example.com", 200, expires_on=in_days(60), names=names),
+                # Same name as in the certificate, entered differently
+                Check("b\xe4.example.com", error=gone),
+                # Not in any certificate
+                Check("d.example.com", error=gone),
+                Check("e.example.com", 200, expires_on=in_days(60), names={"e"}),
+            ]
+        }
+        [message] = blocked_renewals(result, ["a.example.com", "c.example.com"])
+        self.assertIn("expires on " + in_days(60).strftime("%d.%m.%Y"), message)
+        self.assertIn("3 host names", message)
+        self.assertIn("xn--b-0fa.example.com", message)
+        self.assertNotIn("d.example.com", message)
+        self.assertEqual(blocked_renewals(result, ["e.example.com"]), [])
+        # Other problems (a short interruption) don't say anything about DNS
+        result["b\xe4.example.com"] = Check("b\xe4.example.com", status=502)
+        self.assertEqual(blocked_renewals(result, ["a.example.com"]), [])
 
     def test_root_certificates(self):
         """The container has no root certificates of its own, all
@@ -116,7 +150,12 @@ class CheckSitesTest(TestCase):
         def check(host):
             if host in failing:
                 return Check(host, error=socket.gaierror(8, "unknown"))
-            return Check(host, status=200, expires_on=in_days(40))
+            return Check(
+                host,
+                status=200,
+                expires_on=in_days(40),
+                names=frozenset(["www.example.com", "example.com", "old.example.com"]),
+            )
 
         with (
             patch.object(checks, "check_host", check),
@@ -144,9 +183,13 @@ class CheckSitesTest(TestCase):
         [message] = mail.outbox
         self.assertEqual(message.subject, "Sites: 1 Hostname mit Problemen")
         text = "old.example.com: Der Hostname hat keine Adresse."
-        self.assertIn(f"www.example.com ({self.site.server})\n- {text}", message.body)
+        self.assertIn(f"www.example.com ({self.site.server})\n! ", message.body)
+        self.assertIn(f"\n- {text}\n", message.body)
         self.assertIn(self.site.get_absolute_url(), html_mail(message))
         self.assertNotIn("- example.com", message.body)
+        warning = "nicht erneuert werden"
+        self.assertEqual(message.body.count(warning), 1)
+        self.assertEqual(html_mail(message).count(warning), 1)
 
     def test_failures_reach_sentry(self):
         with (

@@ -29,6 +29,25 @@ class Check:
     status: int | None = None
     error: Exception | None = None
     expires_on: dt.date | None = None
+    names: frozenset[str] = frozenset()  # All host names of the certificate
+
+    @property
+    def ascii_host(self):
+        """The host name as in certificates"""
+        try:
+            return self.host.encode("idna").decode("ascii")
+        except UnicodeError:
+            return self.host
+
+    def read_certificate(self, certificate):
+        self.expires_on = dt.datetime.fromtimestamp(
+            ssl.cert_time_to_seconds(certificate["notAfter"]), dt.UTC
+        ).date()
+        self.names = frozenset(
+            name.lower()
+            for kind, name in certificate.get("subjectAltName", ())
+            if kind == "DNS"
+        )
 
     @property
     def days_left(self):
@@ -76,10 +95,7 @@ def check_host(host):
     )
     try:
         connection.connect()
-        not_after = connection.sock.getpeercert()["notAfter"]
-        check.expires_on = dt.datetime.fromtimestamp(
-            ssl.cert_time_to_seconds(not_after), dt.UTC
-        ).date()
+        check.read_certificate(connection.sock.getpeercert())
         connection.request("GET", "/", headers={"User-Agent": "Workbench site check"})
         check.status = connection.getresponse().status
     except (OSError, http.client.HTTPException, UnicodeError) as exc:
@@ -101,3 +117,34 @@ def check_hosts(hosts):
         time.sleep(RETRY_AFTER)
         checks |= run(failed)
     return checks
+
+
+def blocked_renewals(checks, hosts):
+    """Warnings about certificates of these hosts which can't be renewed:
+    they cover host names without address too. Certificates are only renewed
+    as a whole, after all of their names have been checked; until they
+    expire, everything seems fine."""
+    missing = {
+        check.ascii_host
+        for check in checks.values()
+        if isinstance(check.error, socket.gaierror)
+    }
+    certificates = {
+        (check.expires_on, check.names)
+        for host in hosts
+        if (check := checks[host]).names & missing
+    }
+    return [
+        _(
+            "The certificate expires on %(date)s and can't be renewed: it covers"
+            " %(count)s host names, these have no address: %(missing)s."
+        )
+        % {
+            "date": expires_on.strftime("%d.%m.%Y"),
+            "count": len(names),
+            "missing": ", ".join(sorted(names & missing)),
+        }
+        for expires_on, names in sorted(
+            certificates, key=lambda row: (row[0], sorted(row[1]))
+        )
+    ]
