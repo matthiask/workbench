@@ -1,6 +1,7 @@
 import datetime as dt
 import http.client
 import io
+import os
 import socket
 import ssl
 from unittest.mock import MagicMock, patch
@@ -68,6 +69,19 @@ class ChecksTest(SimpleTestCase):
         ]:
             with self.subTest(error=error), _connection(error=error):
                 self.assertTrue(check_host("example.com").problem.startswith(problem))
+
+    def test_root_certificates(self):
+        """The container has no root certificates of its own, all
+        certificates would be invalid"""
+        with (
+            patch.dict(os.environ, SSL_CERT_FILE="/nowhere", SSL_CERT_DIR="/nowhere"),
+            _connection() as connection,
+        ):
+            check_host("example.com")
+        context = connection.call_args[1]["context"]
+        self.assertGreater(len(context.get_ca_certs()), 50)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
 
     def test_second_chance(self):
         """Hosts with problems are checked again, the others aren't"""

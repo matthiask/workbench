@@ -9,6 +9,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+import certifi
 from django.utils.translation import gettext as _
 
 
@@ -68,7 +69,10 @@ def check_host(host):
     are an answer too"""
     check = Check(host)
     connection = http.client.HTTPSConnection(
-        host, timeout=TIMEOUT, context=ssl.create_default_context()
+        host,
+        timeout=TIMEOUT,
+        # The container has no root certificates of its own
+        context=ssl.create_default_context(cafile=certifi.where()),
     )
     try:
         connection.connect()
