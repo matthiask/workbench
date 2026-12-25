@@ -466,6 +466,8 @@ def cost_by_month_and_service_xlsx(request, pk):
         if service.is_budgeted:
             service_budget[service] = service.service_cost
             offer_budget[service.offer] += service.service_cost
+            if not service.offer:
+                offers[None].add(service)
         # Declined offers only appear when work was logged or invoiced on
         # them, below
         if service.offer and not service.offer.is_declined:

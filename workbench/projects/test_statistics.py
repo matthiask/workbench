@@ -760,6 +760,29 @@ class StatisticsTest(TestCase):
         self.assertTrue(any("Delivered anyway" in cell for cell in cells))
         self.assertFalse(any("Unwanted" in cell for cell in cells))
 
+    def test_cost_by_month_lists_all_budgeted_services(self):
+        """Services without offer are listed without logged work too, the rows
+        add up to the budget of their group"""
+        project = factories.ProjectFactory.create()
+        for title, rate in [("Design", 100), ("Support", 200)]:
+            service = factories.ServiceFactory.create(
+                project=project,
+                title=title,
+                effort_type="Any",
+                effort_rate=rate,
+                effort_hours=1,
+            )
+        self.client.force_login(project.owned_by)
+
+        def rows():
+            response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
+            sheet = load_workbook(io.BytesIO(response.content)).active
+            return list(sheet.iter_rows(min_row=7, values_only=True))
+
+        self.assertEqual([row[-2] for row in rows()][:3], [300, 100, 200])
+        factories.LoggedHoursFactory.create(service=service, hours=1)
+        self.assertEqual([row[-2] for row in rows()][:3], [300, 100, 200])
+
     def test_cost_by_month_invoiced(self):
         """Invoiced counts sent and paid invoices, all lines of a service and
         services without offer"""
