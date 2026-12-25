@@ -12,6 +12,12 @@ Z1 = Decimal("0.0")
 Z2 = Decimal("0.00")
 
 
+def round_half_up(value, exp=Z2):
+    """Like the values in the database and the API (Python rounds half cents
+    to the even neighbour by default)"""
+    return value.quantize(exp, rounding=ROUND_HALF_UP)
+
+
 def round_5cents(value):
     return (value / 5).quantize(Z2, rounding=ROUND_HALF_UP) * 5
 
@@ -29,7 +35,7 @@ def local_date_format(dttm, *, fmt=None):
 
 
 def _fmt(*, fmt, value, exp, plus_sign=False):
-    value = value.quantize(exp) if value else exp
+    value = round_half_up(value, exp) if value else exp
     value = value if value != 0 else exp  # Avoid -0.0
     return fmt.format("+" if plus_sign and value > 0 else "", value).replace(",", "’")
 

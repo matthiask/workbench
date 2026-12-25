@@ -91,7 +91,7 @@ from workbench.tools.api import (
     validate_form,
     without_query,
 )
-from workbench.tools.formats import Z1, Z2
+from workbench.tools.formats import Z1, Z2, round_half_up
 
 
 router = Router(tags=["projects"])
@@ -639,11 +639,11 @@ def _stats_figures(projects):
                 "planned": planned[pk],
             },
             "amounts": {
-                "own_cost": (b["cost"] - third_party_costs[pk]).quantize(Z2),
-                "not_invoiced": b["delta"].quantize(Z2),
+                "own_cost": round_half_up(b["cost"] - third_party_costs[pk]),
+                "not_invoiced": round_half_up(b["delta"]),
             }
             | {
-                key: b[key].quantize(Z2)
+                key: round_half_up(b[key])
                 for key in [
                     "sold",
                     "accepted",
@@ -655,7 +655,7 @@ def _stats_figures(projects):
                 ]
             },
             "gross_margin": {
-                key: gm[key].quantize(Z2)
+                key: round_half_up(gm[key])
                 for key in [
                     "gross_margin",
                     "rate",

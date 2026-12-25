@@ -378,6 +378,19 @@ class ProjectsAPITest(TestCase):
             self.client.get("/api/projects/stats/summary/").status_code, 400
         )
 
+    def test_statistics_round_half_cents_up(self):
+        """Half cents are rounded like in the reports and the database"""
+        service = factories.ServiceFactory.create(
+            effort_type="Dev", effort_rate=Decimal("133.25")
+        )
+        factories.LoggedHoursFactory.create(service=service, hours=Decimal("0.5"))
+        self.client.force_login(service.project.owned_by)
+        [stats] = self.client.get(
+            f"/api/projects/stats/?ids={service.project_id}"
+        ).json()
+        self.assertEqual(stats["amounts"]["not_invoiced"], "66.63")
+        self.assertEqual(stats["amounts"]["effort_cost"], "66.63")
+
     def test_no_messages_for_the_web_interface(self):
         """Messages added during API requests don't show up later in the web
         interface"""
