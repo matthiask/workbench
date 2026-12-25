@@ -1,10 +1,12 @@
 from django.contrib.messages.storage.cookie import CookieStorage
 from django.core.exceptions import ValidationError
 from django.test import RequestFactory, TestCase
+from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
 from ninja.errors import ValidationError as NinjaValidationError
 
 from workbench import factories
+from workbench.accounts.features import FEATURES, F
 from workbench.deals.models import Deal
 from workbench.invoices.forms import InvoiceForm
 from workbench.invoices.models import Invoice
@@ -328,3 +330,128 @@ class PatchWithFormTest(TestCase):
         self.assertEqual(convert(project.code), project.pk)
         with self.assertRaises(ValidationError):
             convert(project.pk + 1)
+
+
+class NonsenseTest(TestCase):
+    """Request bodies refuse nonsense the same way on all routes"""
+
+    def setUp(self):
+        deactivate_all()
+        self.pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        self.project = self.pw.project
+        self.client.force_login(self.project.owned_by)
+
+    def send(self, method, path, data):
+        response = getattr(self.client, method)(
+            f"/api/{path}", data, content_type="application/json"
+        )
+        return response.status_code, [
+            (error["loc"][-1], error["msg"]) for error in response.json()["detail"]
+        ] if response.status_code != 200 else None
+
+    def test_blank_titles(self):
+        for path in [f"projects/{self.project.pk}/offers/", "projects/"]:
+            with self.subTest(path=path):
+                status, errors = self.send("post", path, {"title": " "})
+                self.assertEqual(status, 422)
+                self.assertIn(("title", "This field cannot be blank."), errors)
+        self.assertEqual(
+            self.send("patch", f"planning/work/{self.pw.pk}/", {"title": " \n"}),
+            (422, [("title", "This field cannot be blank.")]),
+        )
+
+    def test_numbers_are_no_dates(self):
+        """Pydantic reads numbers as timestamps"""
+        for value in [0, "0", 86400, True]:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.send(
+                        "patch", f"projects/{self.project.pk}/", {"closed_on": value}
+                    ),
+                    (422, [("closed_on", "Dates are written like 2026-12-31.")]),
+                )
+        status, _errors = self.send(
+            "patch", f"planning/work/{self.pw.pk}/", {"weeks": [0]}
+        )
+        self.assertEqual(status, 422)
+
+    def test_planning_dates_far_away(self):
+        for path, data in [
+            (f"planning/work/{self.pw.pk}/", {"weeks": ["0206-03-03"]}),
+            (
+                f"projects/{self.project.pk}/planning/import/",
+                {"milestones": [{"title": "Launch", "date": "0206-03-01"}]},
+            ),
+            (
+                f"projects/{self.project.pk}/planning/import/",
+                {
+                    "milestones": [
+                        {
+                            "title": "Launch",
+                            "date": "2026-03-01",
+                            "phase_starts_on": "0206-03-01",
+                        }
+                    ]
+                },
+            ),
+        ]:
+            with self.subTest(data=data):
+                method = "post" if "import" in path else "patch"
+                status, errors = self.send(method, path, data)
+                self.assertEqual(status, 422)
+                self.assertIn("between 1900-01-01 and 2999-12-31", errors[0][1])
+
+    def test_invalid_characters(self):
+        """Dry runs refuse what can't be saved too"""
+        for title in ["Launch\x00", "Launch\ud800"]:
+            for query in ["", "?dry_run=true"]:
+                with self.subTest(title=title, query=query):
+                    status, errors = self.send(
+                        "patch", f"planning/work/{self.pw.pk}/{query}", {"title": title}
+                    )
+                    self.assertEqual(status, 422)
+                    self.assertEqual(errors[0][1], "Invalid characters or numbers.")
+
+    def test_very_long_numbers(self):
+        """Python refuses to convert more than 4300 digits"""
+        response = self.client.get(f"/api/projects/{'9' * 4301}/")
+        self.assertEqual(response.status_code, 422)
+
+    def test_id_zero(self):
+        """0 is an unknown ID, not a missing one"""
+        organization = factories.OrganizationFactory.create()
+        status, errors = self.send(
+            "post",
+            "projects/?ignore_warnings=no-contact",
+            {
+                "title": "Website",
+                "customer": organization.pk,
+                "contact": 0,
+                "type": "order",
+            },
+        )
+        self.assertEqual((status, errors[0][0]), (422, "contact"))
+        offer = factories.OfferFactory.create(project=self.project)
+        response = self.client.post(
+            "/api/services/",
+            {"title": "Design", "project": 0, "offer": offer.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(
+        FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.CAMPAIGNS: F.NEVER}
+    )
+    def test_null_for_fields_left_out(self):
+        """Emptying a value which may not be changed isn't ignored silently"""
+        url = f"projects/{self.project.pk}/"
+        self.assertEqual(self.send("patch", url, {"flat_rate": None}), (200, None))
+        Project.objects.filter(pk=self.project.pk).update(
+            flat_rate=100, campaign=factories.CampaignFactory.create()
+        )
+        for field in ["flat_rate", "campaign"]:
+            with self.subTest(field=field):
+                self.assertEqual(
+                    self.send("patch", url, {field: None}),
+                    (422, [(field, "This field cannot be changed.")]),
+                )

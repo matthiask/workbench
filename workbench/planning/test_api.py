@@ -912,6 +912,19 @@ class PlanningAPITest(TestCase):
                     "This field cannot be null.",
                 )
 
+    def test_export_of_project_with_date_far_away(self):
+        """The error names the period which the project's dates cover"""
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        factories.MilestoneFactory.create(
+            project=pw.project, date=dt.date(2010, 3, 1), title="Launch"
+        )
+        self.client.force_login(pw.user)
+        response = self.client.get(f"/api/planning/export/?project={pw.project_id}")
+        self.assertEqual(response.status_code, 422)
+        [error] = response.json()["detail"]
+        self.assertEqual(error["loc"], ["query", "project"])
+        self.assertIn("starts on 01.03.2010", error["msg"])
+
     def test_export_at_most_ten_years(self):
         """Exports cover at most ten years, they list every week"""
         user = factories.UserFactory.create()
@@ -932,7 +945,7 @@ class PlanningAPITest(TestCase):
         )
         response = self.client.get(f"/api/planning/export/?project={work.project_id}")
         self.assertEqual(response.status_code, 422)
-        self.assertEqual(response.json()["detail"][0]["loc"], ["query", "until"])
+        self.assertEqual(response.json()["detail"][0]["loc"], ["query", "project"])
 
     def test_export_project_with_milestones_after_work(self):
         """A project's export covers its milestones and external work after

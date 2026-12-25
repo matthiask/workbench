@@ -183,6 +183,14 @@ def validation_error(request, exc):
     )
 
 
+@api.exception_handler(ValueError)
+def too_many_digits(request, exc):
+    """Python refuses to convert very long numbers (e.g. IDs)"""
+    if "integer string conversion" not in str(exc):
+        raise exc
+    return invalid_value(request, exc)
+
+
 @api.exception_handler(DataError)
 @api.exception_handler(OverflowError)
 @api.exception_handler(UnicodeEncodeError)

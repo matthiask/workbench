@@ -64,18 +64,32 @@ from workbench.tools.api import (
     validate_form,
     without_query,
 )
-from workbench.tools.formats import Z1
+from workbench.tools.formats import Z1, local_date_format
 from workbench.tools.validation import monday
 
 
 EXPORT_MAX_DAYS = 3653  # Ten years
 
 
-def _check_export_period(period):
-    """Every week is listed, with the capacity of every user"""
+def _check_export_period(period, *, whole=None):
+    """Every week is listed, with the capacity of every user; ``whole`` is the
+    filter whose whole planning is exported"""
     if (period[1] - period[0]).days > EXPORT_MAX_DAYS:
         raise ValidationError([
             {
+                "loc": ["query", whole],
+                "msg": _(
+                    "The planning starts on %(since)s and ends on %(until)s, the"
+                    " period may cover at most ten years. Check the dates of the"
+                    " milestones and the work, or pass a period."
+                )
+                % {
+                    "since": local_date_format(period[0]),
+                    "until": local_date_format(period[1]),
+                },
+            }
+            if whole
+            else {
                 "loc": ["query", "until"],
                 "msg": _("The period may cover at most ten years."),
             }
@@ -1035,7 +1049,7 @@ class PlannedWorkBatch(InputSchema):
     )
     provisional: bool | None = Field(
         default=None,
-        description="Make the work provisional or definitive, unchanged if null.",
+        description="Make the work provisional or definitive, unchanged if left out.",
     )
     delete: bool = Field(
         default=False, description="Delete the work, the other changes are ignored."
@@ -1457,7 +1471,10 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
         )
         period = [weeks[0], weeks[-1] + dt.timedelta(days=6)] if weeks else [None, None]
         if weeks:
-            _check_export_period(period)
+            _check_export_period(
+                period,
+                whole="project" if filters.project is not None else "campaign",
+            )
         weeks = list(_mondays(*period)) if weeks else []
     work = list(work)
 

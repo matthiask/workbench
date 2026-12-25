@@ -1054,6 +1054,11 @@ def offers_renumber(
                 "msg": _("The project has no offer with this ID or code."),
             })
             continue
+        if f"offer_{offer.pk}_code" in fields:
+            errors.append({
+                "loc": ["body", "data", "codes", offer_id],
+                "msg": _("The offer is listed twice."),
+            })
         values[f"offer_{offer.pk}_code"] = code
         fields[f"offer_{offer.pk}_code"] = ["codes", offer_id]
     if errors:

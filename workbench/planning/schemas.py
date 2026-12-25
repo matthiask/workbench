@@ -1,9 +1,25 @@
 import datetime as dt
+from typing import Annotated
 
+from django.core.exceptions import ValidationError
 from ninja import Field
-from pydantic import model_validator
+from pydantic import AfterValidator, model_validator
+from pydantic_core import PydanticCustomError
 
 from workbench.tools.api import InputSchema, Number
+from workbench.tools.validation import validate_date
+
+
+def _planning_date(value):
+    """Typing errors like the year 206, like in the web interface's forms"""
+    try:
+        validate_date(value)
+    except ValidationError as exc:
+        raise PydanticCustomError(exc.code, exc.messages[0]) from exc
+    return value
+
+
+PlanningDate = Annotated[dt.date, AfterValidator(_planning_date)]
 
 
 class MilestoneIn(InputSchema):
@@ -19,8 +35,8 @@ class MilestoneIn(InputSchema):
         " references it in its milestone field.",
     )
     title: str = Field(min_length=1, max_length=200)
-    date: dt.date
-    phase_starts_on: dt.date | None = Field(
+    date: PlanningDate
+    phase_starts_on: PlanningDate | None = Field(
         default=None, description="Existing milestones keep it if left out."
     )
     estimated_total_hours: Number = Field(
@@ -56,7 +72,7 @@ class PlannedWorkIn(InputSchema):
         default=None,
         description="Key of a milestone in this import or ID of an existing milestone.",
     )
-    weeks: list[dt.date] | None = Field(
+    weeks: list[PlanningDate] | None = Field(
         default=None,
         min_length=1,
         description="Mondays of the weeks during which the work is done. Weeks"
@@ -121,7 +137,7 @@ class PlannedWorkPatch(InputSchema):
     milestone: int | None = Field(
         default=None, description="Milestone ID, null removes the milestone."
     )
-    weeks: list[dt.date] | None = Field(default=None, min_length=1)
+    weeks: list[PlanningDate] | None = Field(default=None, min_length=1)
     planned_hours: Number | None = Field(
         default=None, ge=0.1, description="Total hours, the hours per week go."
     )

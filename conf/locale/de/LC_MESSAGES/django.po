@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 17:09+0100\n"
+"POT-Creation-Date: 2026-12-25 10:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -579,7 +579,7 @@ msgstr "Das API-Token wurde gelöscht."
 msgid "Unknown query parameter."
 msgstr "Unbekannter Abfrageparameter."
 
-#: workbench/api.py
+#: workbench/api.py workbench/tools/api.py
 msgid "Invalid characters or numbers."
 msgstr "Ungültige Zeichen oder Zahlen."
 
@@ -4730,6 +4730,10 @@ msgid "The project has no offer with this ID or code."
 msgstr "Das Projekt hat keine Offerte mit dieser ID oder diesem Code."
 
 #: workbench/offers/api.py
+msgid "The offer is listed twice."
+msgstr "Die Offerte ist doppelt aufgeführt."
+
+#: workbench/offers/api.py
 msgid "Only the headings of offers in preparation can be changed."
 msgstr "Nur die Zwischentitel von Offerten in Vorbereitung können geändert werden."
 
@@ -4954,6 +4958,11 @@ msgstr "%s zu Projekt kopieren"
 #, python-format
 msgid "Set status: %(status)s"
 msgstr "Status setzen: %(status)s"
+
+#: workbench/planning/api.py
+#, python-format
+msgid "The planning starts on %(since)s and ends on %(until)s, the period may cover at most ten years. Check the dates of the milestones and the work, or pass a period."
+msgstr "Die Planung beginnt am %(since)s und endet am %(until)s, der Zeitraum darf höchstens zehn Jahre umfassen. Prüfe die Daten der Meilensteine und der Arbeit oder gib einen Zeitraum an."
 
 #: workbench/planning/api.py
 msgid "The period may cover at most ten years."
@@ -5228,6 +5237,12 @@ msgstr "Gelöscht"
 #: workbench/planning/updates.py
 msgid "Created and deleted"
 msgstr "Erstellt und gelöscht"
+
+#: workbench/planning/updates.py
+#: workbench/templates/awt/changes_by_others_mail.html
+#: workbench/templates/awt/changes_by_others_mail.txt
+msgid "deleted since"
+msgstr "inzwischen gelöscht"
 
 #: workbench/planning/updates.py
 msgid "Created"
@@ -6638,11 +6653,6 @@ msgstr "erfasst"
 #: workbench/templates/awt/changes_by_others_mail.txt
 msgid "deleted"
 msgstr "gelöscht"
-
-#: workbench/templates/awt/changes_by_others_mail.html
-#: workbench/templates/awt/changes_by_others_mail.txt
-msgid "deleted since"
-msgstr "inzwischen gelöscht"
 
 #: workbench/templates/awt/changes_by_others_mail.html
 #: workbench/templates/awt/changes_by_others_mail.txt
@@ -9079,6 +9089,14 @@ msgstr "Eine lokale Uhrzeit ohne Abweichung von UTC, z.B. 13:30."
 #: workbench/tools/api.py
 msgid "Enter a valid date and time."
 msgstr "Gib ein gültiges Datum mit Uhrzeit ein."
+
+#: workbench/tools/api.py
+msgid "Dates are written like 2026-12-31."
+msgstr "Daten werden wie 2026-12-31 geschrieben."
+
+#: workbench/tools/api.py
+msgid "This field cannot be blank."
+msgstr "Dieses Feld darf nicht leer sein."
 
 #: workbench/tools/api.py
 msgid "Expected a year, a month or a quarter like 2026-Q3, or a relative period like last-month."

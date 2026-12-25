@@ -356,8 +356,8 @@ def as_stored(instance):
 
 def unchangeable_errors(form, values, *, names, current, instance=None):
     """The web interface doesn't offer fields which the form disables or
-    leaves out, don't ignore them silently (empty and unchanged values are
-    fine)
+    leaves out, don't ignore them silently (unchanged values are fine, also
+    empty ones)
 
     ``values`` are the API's values by API field, ``names`` maps API fields
     to form fields (if they differ), ``current`` are the form fields'
@@ -373,10 +373,24 @@ def unchangeable_errors(form, values, *, names, current, instance=None):
         )
         or (
             not field
-            and value not in ("", [], ())
             and not unchanged_attribute(instance, name, value)
+            # Empty values are fine unless there's something to empty
+            and (value not in ("", [], ()) or _has_value(instance, name))
         )
     ]
+
+
+def _has_value(instance, name):
+    """Whether the model field which the form leaves out has a value"""
+    try:
+        field = instance._meta.get_field(name)
+    except AttributeError, FieldDoesNotExist:
+        return False
+    return (
+        field.concrete
+        and not field.many_to_many
+        and getattr(instance, field.attname) not in {None, ""}
+    )
 
 
 def unchanged_attribute(instance, name, value):
@@ -549,12 +563,49 @@ DryRun = Query[
 ProjectID = Annotated[int | None, Field(description="ID of the project.")]
 
 
+def _mentions(annotation, type_):
+    return annotation is type_ or any(
+        _mentions(arg, type_) for arg in get_args(annotation)
+    )
+
+
+def _refuse_nonsense(value, field):
+    """Values which would be stored as something else or not at all"""
+    if isinstance(value, list):
+        for item in value:
+            _refuse_nonsense(item, field)
+        return
+    # Pydantic reads numbers as timestamps, 0 is 1970-01-01
+    if (
+        _mentions(field.annotation, dt.date)
+        and isinstance(value, int | float | str)
+        and not (isinstance(value, str) and re.match(r"\d{4}-\d\d-\d\d", value))
+    ):
+        raise PydanticCustomError(
+            "date_parsing", _("Dates are written like 2026-12-31.")
+        )
+    if isinstance(value, str):
+        # Dry runs which don't save anything wouldn't notice
+        if re.search("[\x00\ud800-\udfff]", value):
+            raise PydanticCustomError(
+                "invalid_characters", _("Invalid characters or numbers.")
+            )
+        if (
+            value
+            and not value.strip()
+            and any(getattr(m, "min_length", 0) for m in field.metadata)
+        ):
+            raise PydanticCustomError("blank", _("This field cannot be blank."))
+
+
 class InputSchema(Schema):
     """Request bodies reject unknown fields: data under a wrong key (often
     from LLMs) would be lost silently. Yes/no fields reject null, which is
     neither (it would empty the field, i.e. mean no), and so do fields not
     accepting null at all (text and choices when creating); null for text
-    of changes is refused by ``null_errors()``"""
+    of changes is refused by ``null_errors()``. Also refused are numbers as
+    dates, characters which can't be stored and required text consisting of
+    spaces only."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -570,6 +621,12 @@ class InputSchema(Schema):
             annotation in {Any, type(None)} or type(None) in args
         ):
             raise PydanticCustomError("null", _("This field cannot be null."))
+        return value
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _no_nonsense(cls, value, info):
+        _refuse_nonsense(value, cls.model_fields[info.field_name])
         return value
 
 

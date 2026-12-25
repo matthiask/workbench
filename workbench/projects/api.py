@@ -1153,7 +1153,7 @@ def project_create(
             "description": data.description,
             # The form uses the contact's organization if empty
             "customer": "" if data.customer is None else data.customer,
-            "contact": data.contact or "",
+            "contact": "" if data.contact is None else data.contact,
             "type": data.type,
             "internal_type": _internal_type(data.internal_type),
             "owned_by": owned_by.pk,
@@ -1856,9 +1856,9 @@ def service_create(
     Warnings of the web interface (e.g. ``unspecific-service``) are errors
     unless they are ignored. The ID and the URL are null with ``dry_run``."""
     fields = data.model_dump(exclude_unset=True)
-    if data.project:
+    if data.project is not None:
         project = get_object_or_404(Project, pk=data.project)
-    elif data.offer:
+    elif data.offer is not None:
         project = get_object_or_404(
             Offer.objects.select_related("project"), pk=data.offer
         ).project
