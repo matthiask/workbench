@@ -721,10 +721,6 @@ Random histories (13 of 150 steps with money, 25 of up to 150 steps with
 contacts, the nightly tasks daily from 2026-12-08 to 2027-03-02 with failing
 mails, a year of working time) stayed consistent.
 
-Open decision of round 56: an invoice keeps the payment details of a payment
-which has been moved to another invoice in its payment notice, also after it
-has been set back to sent and paid by its own payment.
-
 Untested risks of round 56: invoice lines accept third party costs above their
 cost without warning when they're given explicitly (logged costs warn);
 merging people may drop the duplicate's approved but unsent outreach when the
@@ -749,6 +745,8 @@ comparing it with the audit log fail now and then (e.g.
   processes), the previous one still counts.
 - New work in the planning of a person is for this person, not for oneself.
 - "Cost by month" lists all budgeted services.
+- The payment notice of invoices is only advisory: details of a payment which
+  has been moved to another invoice stay in it.
 - Part-time people working on fixed days: the expected balance may be a few
   hours too high after an absence which isn't working time (documented), the
   report doesn't know on which days someone works.
