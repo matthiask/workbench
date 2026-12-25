@@ -113,6 +113,15 @@ class LoginTestCase(TestCase):
         # Login hint cookie has been removed when login fails
         self.assertEqual(client.cookies.get("login_hint").value, "")
 
+    def test_server_flow_ignores_case(self):
+        """Email addresses may be spelled differently by Google"""
+        user = factories.UserFactory.create(email="Hans.Muster@example.com")
+        FakeFlow.EMAIL = "hans.muster@example.com"
+        self.addCleanup(setattr, FakeFlow, "EMAIL", "user@example.com")
+        response = self.client.get("/accounts/oauth2/?code=x")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+
     def test_server_flow_user_data_failure(self):
         """Failing to fetch user data shouldn't produce an internal server error"""
         FakeFlow.EMAIL = "user@example.com"

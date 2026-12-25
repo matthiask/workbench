@@ -116,6 +116,10 @@ def oauth2(request):
         return redirect(login_url(request))
 
     email = user_data.get("email")
+    if email and not User.objects.filter(email=email).exists():
+        # The spelling may differ
+        stored = User.objects.filter(email__iexact=email).order_by("-is_active", "pk")
+        email = stored.values_list("email", flat=True).first() or email
     user = auth.authenticate(request, email=email)
     if user and user.is_active:
         next = request.session.pop(NEXT_SESSION_KEY, None)
