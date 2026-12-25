@@ -121,3 +121,25 @@ Run every few months (Biwak to-do) or before a maintenance window:
 
 The initial import uses the same skill: recurring invoices with the domain
 in their title, the vhosts and the Google spreadsheet, reviewed by hand.
+
+## 6. Daily check
+
+`./manage.py check_sites --mailto ADDRESSES` (its own cronjob, not one of the
+fairy tasks) requests the front page of all host names of the active sites
+(`workbench/hosting/checks.py`) and always sends a mail, also when everything
+is fine. Without `--mailto` it prints the mail.
+
+- **Whether the host responds, not whether the site works**: no connection,
+  no address, an invalid certificate and 502, 503 and 504 are problems. All
+  other answers are fine, also redirects (not followed), 401 and 500 (Sentry
+  reports the errors of the sites).
+- Certificates expiring in less than 14 days are problems: they're renewed
+  earlier, so the renewal has failed.
+- Host names with problems are checked again after 20 seconds.
+- The run reports to Sentry's cron monitoring (monitor `check-sites`, created
+  by the first run with `--mailto`), which alerts when the job didn't run or
+  failed: a missing mail is easily overlooked.
+- Nothing is stored. Replacing UptimeRobot would need checks every few
+  minutes, the last state per host name (to mail changes only, after several
+  failures) and a place outside of the cluster: from inside, an outage of
+  the whole cluster only shows as a missed run in Sentry.

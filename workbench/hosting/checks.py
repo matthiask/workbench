@@ -1,0 +1,99 @@
+"""Do the hosted sites respond, and are their certificates renewed? Not
+whether they work: errors of the sites themselves are reported elsewhere."""
+
+import datetime as dt
+import http.client
+import socket
+import ssl
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+
+from django.utils.translation import gettext as _
+
+
+TIMEOUT = 15  # Seconds, for connecting and for each read
+RETRY_AFTER = 20  # Seconds, short interruptions aren't worth a mail
+WORKERS = 10
+# Certificates are renewed weeks ahead, fewer days mean that it failed
+CERTIFICATE_DAYS = 14
+# Answers of the server in front of a site which doesn't respond. Everything
+# else, also 500, comes from the site.
+NOT_RESPONDING = {502, 503, 504}
+
+
+@dataclass
+class Check:
+    host: str
+    status: int | None = None
+    error: Exception | None = None
+    expires_on: dt.date | None = None
+
+    @property
+    def days_left(self):
+        return self.expires_on and (self.expires_on - dt.date.today()).days
+
+    @property
+    def expires_soon(self):
+        return self.expires_on is not None and self.days_left < CERTIFICATE_DAYS
+
+    @property
+    def problem(self):
+        """What's wrong in the active language, or an empty string"""
+        if self.error:
+            return _describe(self.error)
+        if self.status in NOT_RESPONDING:
+            return f"{self.status} {http.client.responses[self.status]}"
+        if self.expires_soon:
+            return _("The certificate expires in %(days)s days, on %(date)s.") % {
+                "days": self.days_left,
+                "date": self.expires_on.strftime("%d.%m.%Y"),
+            }
+        return ""
+
+
+def _describe(exc):
+    """Not called by the threads, which don't know the active language"""
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return _("Invalid certificate: %s") % exc.verify_message
+    if isinstance(exc, socket.gaierror):
+        return _("The host name has no address.")
+    if isinstance(exc, TimeoutError):
+        return _("No answer within %s seconds.") % TIMEOUT
+    return _("No connection: %s") % (exc or type(exc).__name__)
+
+
+def check_host(host):
+    """One request to the host's front page, redirects aren't followed: they
+    are an answer too"""
+    check = Check(host)
+    connection = http.client.HTTPSConnection(
+        host, timeout=TIMEOUT, context=ssl.create_default_context()
+    )
+    try:
+        connection.connect()
+        not_after = connection.sock.getpeercert()["notAfter"]
+        check.expires_on = dt.datetime.fromtimestamp(
+            ssl.cert_time_to_seconds(not_after), dt.UTC
+        ).date()
+        connection.request("GET", "/", headers={"User-Agent": "Workbench site check"})
+        check.status = connection.getresponse().status
+    except (OSError, http.client.HTTPException, UnicodeError) as exc:
+        check.error = exc
+    finally:
+        connection.close()
+    return check
+
+
+def check_hosts(hosts):
+    """Checks by host name; hosts not responding get a second chance"""
+
+    def run(names):
+        with ThreadPoolExecutor(WORKERS) as executor:
+            return {check.host: check for check in executor.map(check_host, names)}
+
+    checks = run(dict.fromkeys(hosts))
+    if failed := [host for host, check in checks.items() if check.problem]:
+        time.sleep(RETRY_AFTER)
+        checks |= run(failed)
+    return checks

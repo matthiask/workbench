@@ -135,6 +135,12 @@ ones.
 - Active sites without a running recurring invoice (and without a reason
   why there's none, e.g. a maintenance contract), without a contact for
   outages or whose owner has left are listed under "With problems".
+- A daily mail (if the installation sends it) tells whether all host names
+  of the active sites respond and how long their certificates are valid.
+  It lists host names without answer, those whose server says that the site
+  doesn't respond (502, 503 or 504) and certificates which are invalid or
+  expire in less than two weeks. Other errors of a site count as an
+  answer.
 - A **server** lists the outage contacts of all its active sites with
   their email addresses, to copy them for a mail about a maintenance
   window. Moving a site to another server only changes its server. Its

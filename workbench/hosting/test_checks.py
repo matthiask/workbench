@@ -1,0 +1,152 @@
+import datetime as dt
+import http.client
+import io
+import socket
+import ssl
+from unittest.mock import MagicMock, patch
+
+from django.core import mail
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase
+from django.utils.translation import deactivate_all, override
+
+from workbench import factories
+from workbench.hosting import checks
+from workbench.hosting.checks import Check, check_host, check_hosts
+from workbench.tools.testing import html_mail
+from workbench.tools.validation import in_days
+
+
+def _connection(*, status=200, days=60, error=None):
+    connection = MagicMock()
+    connection.connect.side_effect = error
+    expires = dt.datetime.combine(in_days(days), dt.time(12))
+    connection.sock.getpeercert.return_value = {
+        "notAfter": expires.strftime("%b %d %H:%M:%S %Y GMT")
+    }
+    connection.getresponse.return_value.status = status
+    return patch.object(http.client, "HTTPSConnection", return_value=connection)
+
+
+class ChecksTest(SimpleTestCase):
+    def setUp(self):
+        deactivate_all()
+
+    def test_answers(self):
+        """The site has to respond, not to work"""
+        for status in [200, 301, 401, 404, 500]:
+            with self.subTest(status=status), _connection(status=status):
+                check = check_host("example.com")
+                self.assertEqual(check.problem, "")
+                self.assertEqual(check.days_left, 60)
+        for status, problem in [
+            (502, "502 Bad Gateway"),
+            (503, "503 Service Unavailable"),
+            (504, "504 Gateway Timeout"),
+        ]:
+            with self.subTest(status=status), _connection(status=status):
+                self.assertEqual(check_host("example.com").problem, problem)
+
+    def test_certificates(self):
+        with _connection(days=14):
+            self.assertEqual(check_host("example.com").problem, "")
+        with _connection(days=13):
+            self.assertIn("expires in 13 days", check_host("example.com").problem)
+
+    def test_no_connection(self):
+        invalid = ssl.SSLCertVerificationError(1, "failed")
+        invalid.verify_message = "certificate has expired"
+        for error, problem in [
+            (socket.gaierror(8, "unknown"), "The host name has no address."),
+            (TimeoutError(), "No answer within 15 seconds."),
+            (invalid, "Invalid certificate: certificate has expired"),
+            (
+                ConnectionRefusedError(61, "Refused"),
+                "No connection: [Errno 61] Refused",
+            ),
+            (http.client.BadStatusLine(""), "No connection: "),
+        ]:
+            with self.subTest(error=error), _connection(error=error):
+                self.assertTrue(check_host("example.com").problem.startswith(problem))
+
+    def test_second_chance(self):
+        """Hosts with problems are checked again, the others aren't"""
+        calls = []
+
+        def check(host):
+            calls.append(host)
+            return Check(host, status=502 if calls.count(host) < 2 else 200)
+
+        def always_fine(host):
+            return Check(host, status=200) if host == "a" else check(host)
+
+        with (
+            patch.object(checks, "check_host", always_fine),
+            patch.object(checks, "RETRY_AFTER", 0),
+        ):
+            result = check_hosts(["a", "b", "b"])
+        self.assertEqual(list(result), ["a", "b"])
+        self.assertEqual([check.problem for check in result.values()], ["", ""])
+        self.assertEqual(calls, ["b", "b"])
+
+
+class CheckSitesTest(TestCase):
+    def setUp(self):
+        deactivate_all()
+        self.site = factories.SiteFactory.create(
+            title="www.example.com", domains="example.com\nold.example.com"
+        )
+        factories.SiteFactory.create(title="gone.example.com", is_archived=True)
+
+    def run_command(self, *args, failing=(), **kwargs):
+        def check(host):
+            if host in failing:
+                return Check(host, error=socket.gaierror(8, "unknown"))
+            return Check(host, status=200, expires_on=in_days(40))
+
+        with (
+            patch.object(checks, "check_host", check),
+            patch.object(checks, "RETRY_AFTER", 0),
+            patch("sentry_sdk.crons.decorator.capture_checkin") as checkin,
+        ):
+            try:
+                call_command("check_sites", *args, **kwargs)
+            finally:
+                self.statuses = [call[1]["status"] for call in checkin.call_args_list]
+
+    def test_mail_always(self):
+        """The mail is sent when everything is fine too"""
+        self.run_command("--mailto=a@example.com,b@example.com")
+        [message] = mail.outbox
+        self.assertEqual(message.to, ["a@example.com", "b@example.com"])
+        self.assertEqual(message.subject, "Sites: Alles antwortet")
+        self.assertIn("3 Hostnamen von 1 aktiven Sites", message.body)
+        self.assertNotIn("gone.example.com", message.body)
+        self.assertIn(in_days(40).strftime("%d.%m.%Y"), html_mail(message))
+        self.assertEqual(self.statuses, ["in_progress", "ok"])
+
+    def test_problems(self):
+        self.run_command("--mailto=a@example.com", failing=["old.example.com"])
+        [message] = mail.outbox
+        self.assertEqual(message.subject, "Sites: 1 Hostname mit Problemen")
+        text = "old.example.com: Der Hostname hat keine Adresse."
+        self.assertIn(f"www.example.com ({self.site.server})\n- {text}", message.body)
+        self.assertIn(self.site.get_absolute_url(), html_mail(message))
+        self.assertNotIn("- example.com", message.body)
+
+    def test_failures_reach_sentry(self):
+        with (
+            patch("workbench.tools.mails.EmailMultiAlternatives.send") as send,
+            self.assertRaises(OSError),
+        ):
+            send.side_effect = OSError
+            self.run_command("--mailto=a@example.com")
+        self.assertEqual(self.statuses, ["in_progress", "error"])
+
+    def test_without_mail(self):
+        """Runs by hand print the mail and don't count for Sentry"""
+        with override("en"):
+            out = io.StringIO()
+            self.run_command(stdout=out)
+        self.assertIn("Sites: Alles antwortet", out.getvalue())
+        self.assertEqual((mail.outbox, self.statuses), ([], []))

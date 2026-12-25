@@ -150,6 +150,12 @@ aktiven.
 - Aktive Sites ohne laufende Stapelrechnung (und ohne Grund
   dafür, z.B. einen Wartungsvertrag), ohne Kontakt für Störungen oder
   deren Owner nicht mehr da ist, stehen unter «Mit Problemen».
+- Eine tägliche Mail (falls die Installation sie verschickt) sagt, ob alle
+  Hostnamen der aktiven Sites antworten und wie lange ihre Zertifikate
+  gültig sind. Sie listet Hostnamen ohne Antwort, solche, deren Server
+  meldet, dass die Site nicht antwortet (502, 503 oder 504), und
+  Zertifikate, die ungültig sind oder in weniger als zwei Wochen ablaufen.
+  Andere Fehler einer Site gelten als Antwort.
 - Ein **Server** listet die Kontakte für Störungen all seiner aktiven
   Sites mit ihren Emailadressen, zum Kopieren für eine Mail zu einem
   Wartungsfenster. Zieht eine Site um, ändert sich nur ihr Server. Seine

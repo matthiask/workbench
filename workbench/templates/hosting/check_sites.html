@@ -1,0 +1,18 @@
+{% extends "mails/base.html" %}
+{% load i18n %}
+{% block content %}
+  <p style="margin: 0 0 8px">
+    {% blocktranslate with sites=sites|length %}Checked: {{ hosts }} host names of {{ sites }} active sites.{% endblocktranslate %}
+    {% if next_to_expire %}
+      {% blocktranslate with date=next_to_expire.expires_on|date:"d.m.Y" host=next_to_expire.host %}The next certificate expires on {{ date }} ({{ host }}).{% endblocktranslate %}
+    {% endif %}
+  </p>
+  {% for site, checks in problems %}
+    {% include "mails/_title.html" with title=site.title url=WORKBENCH.URL|add:site.get_absolute_url meta=site.server %}
+    {% for check in checks %}
+      <p style="margin: 0 0 8px">
+        <strong>{{ check.host }}</strong>: {{ check.problem }}
+      </p>
+    {% endfor %}
+  {% endfor %}
+{% endblock content %}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:41+0100\n"
+"POT-Creation-Date: 2026-12-25 11:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2912,6 +2912,30 @@ msgstr "Unbekannter Server %r."
 #, python-format
 msgid "%s isn't a contact of this site."
 msgstr "%s ist kein Kontakt dieser Site."
+
+#: workbench/hosting/checks.py
+#, python-format
+msgid "The certificate expires in %(days)s days, on %(date)s."
+msgstr "Das Zertifikat läuft in %(days)s Tagen ab, am %(date)s."
+
+#: workbench/hosting/checks.py
+#, python-format
+msgid "Invalid certificate: %s"
+msgstr "Ungültiges Zertifikat: %s"
+
+#: workbench/hosting/checks.py
+msgid "The host name has no address."
+msgstr "Der Hostname hat keine Adresse."
+
+#: workbench/hosting/checks.py
+#, python-format
+msgid "No answer within %s seconds."
+msgstr "Keine Antwort innerhalb von %s Sekunden."
+
+#: workbench/hosting/checks.py
+#, python-format
+msgid "No connection: %s"
+msgstr "Keine Verbindung: %s"
 
 #: workbench/hosting/forms.py
 msgid "With problems"
@@ -7351,6 +7375,29 @@ msgstr "Kapitel der Hilfe"
 #: workbench/templates/history_modal.html workbench/templatetags/workbench.py
 msgid "History"
 msgstr "Geschichte"
+
+#: workbench/templates/hosting/check_sites.html
+#: workbench/templates/hosting/check_sites.txt
+#, python-format
+msgid "Checked: %(hosts)s host names of %(sites)s active sites."
+msgstr "Geprüft: %(hosts)s Hostnamen von %(sites)s aktiven Sites."
+
+#: workbench/templates/hosting/check_sites.html
+#: workbench/templates/hosting/check_sites.txt
+#, python-format
+msgid "The next certificate expires on %(date)s (%(host)s)."
+msgstr "Das nächste Zertifikat läuft am %(date)s ab (%(host)s)."
+
+#: workbench/templates/hosting/check_sites.txt
+#, python-format
+msgid "Sites: %(counter)s host name with problems"
+msgid_plural "Sites: %(counter)s host names with problems"
+msgstr[0] "Sites: %(counter)s Hostname mit Problemen"
+msgstr[1] "Sites: %(counter)s Hostnamen mit Problemen"
+
+#: workbench/templates/hosting/check_sites.txt
+msgid "Sites: Everything responds"
+msgstr "Sites: Alles antwortet"
 
 #: workbench/templates/hosting/server_detail.html
 msgid "Contacts for outages and maintenance"
