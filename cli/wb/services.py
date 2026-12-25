@@ -279,10 +279,10 @@ def update_service(
     whether logging is allowed can.
     Logged hours don't prevent changes. The fields can also be read from a
     YAML or JSON file, the options override it."""
-    if offer and clear_offer:
+    if offer is not None and clear_offer:
         terminate("Pass either --offer or --clear-offer.")
     data = _service_data(file, **values, is_optional=optional)
-    if offer or clear_offer:
+    if offer is not None or clear_offer:
         data["offer"] = offer
     if logging is not None:
         data["allow_logging"] = logging

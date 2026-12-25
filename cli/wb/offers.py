@@ -434,8 +434,10 @@ def _offer_codes(ctx, param, value):
     codes = {}
     for item in value:
         offer, sep, number = item.rpartition("=")
-        if not sep or not offer or not number.isdigit():
+        if not sep or not offer or not (number.isascii() and number.isdigit()):
             raise click.BadParameter(f"expected OFFER=NUMBER, got {item!r}.")
+        if offer in codes:
+            raise click.BadParameter(f"{offer} is listed twice.")
         codes[offer] = int(number)
     return codes
 

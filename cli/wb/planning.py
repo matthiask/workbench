@@ -441,7 +441,8 @@ def _batch_selection(project, campaign, period, since, until, users, team):
         )
     if not period and not until:
         since = since or dt.datetime.combine(dt.date.today(), dt.time())
-        until = since + dt.timedelta(days=3652)  # The export's maximum
+        # The export's maximum
+        until = since + min(dt.timedelta(days=3652), dt.datetime.max - since)
     params = period_params(period, since, until, users=users, team=team)
     if project is not None:
         params["project"] = project

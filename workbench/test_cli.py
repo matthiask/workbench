@@ -1814,6 +1814,26 @@ planned_work:
         self.assertEqual(copy.owned_by, self.user)
         self.assertEqual(copy.services.count(), 1)
 
+    def test_text_is_printed_as_it_is(self):
+        """Text isn't interpreted as emojis or markup"""
+        offer = factories.OfferFactory.create(title="Ratio 1:100:2 [bold] :smile:")
+        result = self.wb("offers", "show", offer.pk)
+        self.assertIn(offer.title, result.output)
+
+    def test_id_zero_and_dates_far_ahead(self):
+        """Options with nonsense values are sent or refused, not dropped"""
+        service = factories.ServiceFactory.create()
+        result = self.wb("services", "update", service.pk, "--offer", 0, "--title", "x")
+        self.assertEqual(result.exit_code, 1)
+        service.refresh_from_db()
+        self.assertNotEqual(service.title, "x")
+        result = self.wb(
+            *["planning", "work", "batch", "--project", service.project_id],
+            *["--since", "9995-01-04", "--move-by-weeks", 1],
+        )
+        self.assertNotIn("Traceback", result.output)
+        self.assertNotIsInstance(result.exception, OverflowError)
+
     def test_offers_renumber(self):
         project = factories.ProjectFactory.create()
         offer = factories.OfferFactory.create(project=project, title="Relaunch")
@@ -1821,8 +1841,15 @@ planned_work:
         result = self.wb("offers", "renumber", project.pk, f"{second.code}=1")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Codes must be unique.", result.output)
-        result = self.wb("offers", "renumber", project.pk, "nonsense")
-        self.assertEqual(result.exit_code, 2)
+        for codes in [["nonsense"], ["42=\u00b2"], ["42=1", "42=3"]]:
+            result = self.wb("offers", "renumber", project.pk, *codes)
+            self.assertEqual(result.exit_code, 2)
+        # By code and by ID
+        result = self.wb(
+            "offers", "renumber", project.pk, f"{second.code}=5", f"{second.pk}=6"
+        )
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("The offer is listed twice.", result.output)
         result = self.wb(
             "offers", "renumber", project.pk, f"{second.code}=1", f"{offer.pk}=2"
         )

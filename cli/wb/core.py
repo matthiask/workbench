@@ -91,7 +91,8 @@ class _Console(Console):
         self._ends_with = "blank" if ends_blank else "text"
 
 
-console = _Console(markup=False, highlight=False)
+# Text of people is printed as it is, also :smile:
+console = _Console(markup=False, highlight=False, emoji=False)
 console.reset_sections()
 
 
