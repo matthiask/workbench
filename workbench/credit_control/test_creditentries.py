@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from django.apps import apps
 from django.conf import settings
+from django.db import connection
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils import timezone
@@ -166,6 +167,30 @@ class CreditEntriesTest(TestCase):
         for invoice in [later, in_preparation]:
             invoice.refresh_from_db()
             self.assertIsNone(invoice.archived_at)
+
+    def test_search_without_people(self):
+        """Payments aren't found by the initials of their invoice's owner,
+        they would stay when the owner is anonymized"""
+        invoice = factories.InvoiceFactory.create(
+            title="Website - relaunch",
+            owned_by=factories.UserFactory.create(_short_name="hmu"),
+        )
+        payment = factories.CreditEntryFactory.create(invoice=invoice, total=200)
+        self.assertEqual(CreditEntry.objects.search("hmu").count(), 0)
+        self.assertEqual(CreditEntry.objects.search("relaunch").count(), 1)
+        self.assertEqual(CreditEntry.objects.search(invoice.code).count(), 1)
+
+        # The migration does the same for existing payments
+        text = payment._fts
+        self.assertEqual(text, f"{invoice.code} Website - relaunch 200")
+        CreditEntry.objects.update(_fts=f"{invoice} 200")
+        migration = importlib.import_module(
+            "workbench.credit_control.migrations.0010_search_without_people"
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(migration.SQL)
+        payment.refresh_from_db()
+        self.assertEqual(payment._fts, text)
 
     def test_payments_not_after_today(self):
         """Payments dated after today don't mark invoices as paid, the

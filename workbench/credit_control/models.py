@@ -127,7 +127,9 @@ class CreditEntry(Model):
         invoice.save()
 
     def fts_text(self):
-        return " ".join(str(part) for part in [self.invoice or "", self.total])
+        # Without the invoice's owner: people may be anonymized later
+        invoice = f"{self.invoice.code} {self.invoice.title}" if self.invoice else ""
+        return f"{invoice} {self.total}"
 
     def save(self, *args, **kwargs):
         self._fts = self.fts_text()
