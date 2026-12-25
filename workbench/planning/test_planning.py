@@ -756,6 +756,55 @@ class PlanningTest(TestCase):
             work.refresh_from_db()
             self.assertEqual(work.planned_hours, Decimal("4.6" if query else "6.9"))
 
+    def test_create_work_from_the_planning_of_someone_else(self):
+        """New work is for the person whose planning is shown"""
+        service_types = factories.service_types()
+        milestone = factories.MilestoneFactory.create(date=in_days(7))
+        project = milestone.project
+        offer = factories.OfferFactory.create(project=project)
+        work = factories.PlannedWorkFactory.create(
+            project=project,
+            offer=offer,
+            weeks=[monday()],
+            service_type=service_types.consulting,
+        )
+        person = work.user
+        self.client.force_login(factories.UserFactory.create())
+
+        planning = reverse("accounts_user_planning", kwargs={"pk": person.pk})
+        response = self.client.get(planning)
+        create = reverse("planning_plannedwork_create")
+        self.assertContains(response, f'href="{create}?user={person.pk}"')
+        # The project picker passes the person on
+        response = self.client.get(f"{create}?user={person.pk}", headers=MODAL)
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(
+            f"{create}?user={person.pk}", {"modal-project": project.pk}, headers=MODAL
+        )
+        self.assertIn(f"user={person.pk}", str(response.headers))
+
+        def urls(user):
+            [record] = reporting.user_planning(user, [monday(), in_days(14)])[
+                "projects_offers"
+            ]
+            return [
+                record["project"]["creatework"],
+                record["offers"][0]["offer"]["creatework"],
+                record["project"]["milestones"][0]["creatework"],
+            ]
+
+        for url in urls(person):
+            with self.subTest(url=url):
+                form = self.client.get(url, headers=MODAL).context["form"]
+                self.assertEqual(str(form["user"].value()), str(person.pk))
+
+        # People who left get no new work
+        person.is_active = False
+        person.save()
+        for url in urls(person):
+            self.assertNotIn("user=", url)
+        self.assertNotContains(self.client.get(planning), f"{create}?user=")
+
     def test_switch_planned_hours_input(self):
         """Changing the input also changes which hours a resize preserves."""
         work = factories.PlannedWorkFactory.create(

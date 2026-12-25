@@ -39,7 +39,8 @@ deine Installation sie eingeschaltet hat.
 
 - Ziehe über Wochen in der Zeile des Projekts, einer Offerte oder eines
   Meilensteins, oder klicke eine einzelne Woche an: Das Formular öffnet
-  sich mit diesen Wochen.
+  sich mit diesen Wochen. In der Planung einer Person ist neue
+  Arbeit für diese Person.
 - Ziehe einen Balken, um ihn zu verschieben, oder seine Enden, um ihn zu
   verlängern oder zu verkürzen. Änderungen werden sofort
   gespeichert; gibt es Warnungen (z.B. Wochen nach dem Meilenstein),

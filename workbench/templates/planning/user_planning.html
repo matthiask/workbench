@@ -7,7 +7,11 @@
 {% endblock title %}
 
 {% block actions %}
-  <a href="{% url 'planning_plannedwork_create' %}" data-modal class="btn btn-primary">
+  <a
+    href="{% url 'planning_plannedwork_create' %}{% if object.is_active %}?user={{ object.pk }}{% endif %}"
+    data-modal
+    class="btn btn-primary"
+  >
     {% include 'svg/plus.svg' %}
     {% translate 'planned work'|capfirst %}
   </a>

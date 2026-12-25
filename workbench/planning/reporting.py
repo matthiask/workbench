@@ -2,6 +2,7 @@ import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 from itertools import islice, starmap, takewhile
+from urllib.parse import urlencode
 
 from django.db import connections
 from django.db.models import Q, Sum
@@ -53,8 +54,10 @@ def absence_week_shares(starts_on, ends_on, *, employed=None):
 
 
 class Planning:
-    def __init__(self, *, weeks, users=None, projects=None):
+    def __init__(self, *, weeks, users=None, projects=None, create_for=None):
         self.weeks = weeks
+        # New work is for this person instead of oneself
+        self.create_for = create_for
         self.users = users
 
         self._by_week = defaultdict(lambda: Z1)
@@ -193,6 +196,12 @@ class Planning:
                 self.add_project_milestone(ms.project, ms)
                 self._project_ids.add(ms.project.pk)
 
+    def _creatework_url(self, project, **params):
+        if self.create_for:
+            params["user"] = self.create_for.pk
+        url = project.urls["creatework"]
+        return f"{url}?{urlencode(params)}" if params else url
+
     def add_project_milestone(self, project, milestone):
         if milestone and (not self._milestones[project][milestone]):
             start = milestone.phase_starts_on or milestone.date
@@ -218,7 +227,7 @@ class Planning:
                 "date_value": milestone.date,
                 "weekday": milestone.date.isocalendar()[2],
                 "url": milestone.urls["detail"],
-                "creatework": project.urls["creatework"] + f"?milestone={milestone.pk}",
+                "creatework": self._creatework_url(project, milestone=milestone.pk),
                 "weeks": weeks,
                 "graphical_weeks": graphical_weeks,
             })
@@ -426,8 +435,9 @@ order by ph.date
                         "is_declined": offer.is_declined,
                         "is_accepted": offer.is_accepted,
                         "url": offer.get_absolute_url(),
-                        "creatework": offer.project.urls["creatework"]
-                        + f"?offer={offer.pk}",
+                        "creatework": self._creatework_url(
+                            offer.project, offer=offer.pk
+                        ),
                         **self._decision(offer),
                     }
                     if offer
@@ -498,7 +508,7 @@ order by ph.date
                 "is_closed": bool(project.closed_on),
                 "url": project.get_absolute_url(),
                 "planning": project.urls["planning"],
-                "creatework": project.urls["creatework"],
+                "creatework": self._creatework_url(project),
                 "createexternalwork": project.urls["createexternalwork"],
                 "date_from": date_from,
                 "date_until": date_until,
@@ -750,7 +760,9 @@ on week=abs_week and user_id=abs_user_id
 def user_planning(user, date_range):
     start, end = date_range
     weeks = list(takewhile(lambda x: x <= end, recurring(monday(start), "weekly")))
-    planning = Planning(weeks=weeks, users=[user])
+    planning = Planning(
+        weeks=weeks, users=[user], create_for=user if user.is_active else None
+    )
     planning.add_planned_work_and_milestones(
         user.planned_work.select_related("service_type"),
         Milestone.objects.filter(

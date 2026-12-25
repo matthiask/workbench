@@ -37,7 +37,8 @@ enabled it.
 ## Planning work
 
 - Drag across weeks in the row of the project, an offer or a milestone,
-  or click a single week: the form opens with those weeks.
+  or click a single week: the form opens with those weeks. In the
+  planning of a person, new work is for this person.
 - Drag a bar to move it, or its edges to make it longer or shorter. Changes are
   saved right away; if there are warnings (e.g. weeks after the
   milestone), "Ignore warnings" saves them anyway.

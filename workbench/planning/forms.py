@@ -202,7 +202,8 @@ class PlannedWorkForm(ModelForm):
 
         initial = kwargs.setdefault("initial", {})
         request = kwargs["request"]
-        for field in ["offer", "milestone"]:
+        # The planning of a person creates work for this person
+        for field in ["offer", "milestone", "user"]:
             if value := request.GET.get(field):
                 initial.setdefault(field, value)
         # Weeks dragged in the planning
