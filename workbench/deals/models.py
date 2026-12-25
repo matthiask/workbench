@@ -317,8 +317,12 @@ class Deal(Model):
                 sum((v.value for v in self.values.all()), Z2) if self.pk else Z2
             )
 
+        new = not self.pk
         self._fts = self.fts_text()
         super().save(*args, **kwargs)
+        if new:  # The code contains the ID
+            self._fts = self.fts_text()
+            super().save(update_fields=["_fts"])
 
     save.alters_data = True
 

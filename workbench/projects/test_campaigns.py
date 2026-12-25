@@ -202,6 +202,12 @@ class CampaignsTest(TestCase):
         response = self.client.get(campaign.urls["create"] + "?copy=blub")
         self.assertEqual(response.status_code, 200)  # No crash
 
+    def test_new_campaigns_are_found_by_code(self):
+        """The code is in the search text right after creating"""
+        campaign = factories.CampaignFactory.create()
+        self.assertEqual(Campaign.objects.search(campaign.code).get(), campaign)
+        self.assertEqual(campaign._fts, campaign.fts_text())
+
     @override_settings(FEATURES={FEATURES.CAMPAIGNS: F.NEVER})
     def test_feature_required(self):
         """Campaign views require the CAMPAIGNS feature, like the API"""

@@ -29,6 +29,12 @@ class DealsTest(TestCase):
     def setUp(self):
         deactivate_all()
 
+    def test_new_deals_are_found_by_code(self):
+        """The code is in the search text right after creating"""
+        deal = factories.DealFactory.create()
+        self.assertEqual(Deal.objects.search(deal.code).get(), deal)
+        self.assertEqual(deal._fts, deal.fts_text())
+
     def test_create_prefills_contact_and_customer(self):
         """New deals take the customer and contact of the link they were
         created from, invalid IDs are ignored"""

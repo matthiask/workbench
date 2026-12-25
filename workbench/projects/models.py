@@ -162,8 +162,12 @@ class Campaign(Model):
         return " ".join(str(part) for part in [self.code, self.customer.name])
 
     def save(self, *args, **kwargs):
+        new = not self.pk
         self._fts = self.fts_text()
         super().save(*args, **kwargs)
+        if new:  # The code contains the ID
+            self._fts = self.fts_text()
+            super().save(update_fields=["_fts"])
 
     save.alters_data = True
 
