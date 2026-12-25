@@ -26,6 +26,7 @@ from workbench.planning.models import (
     PLANNED_HOURS,
     WEEKS_AHEAD,
     ExternalWork,
+    Milestone,
     PlannedWork,
 )
 from workbench.planning.xlsx import PlanningXLSXDocument
@@ -798,6 +799,25 @@ class PlanningTest(TestCase):
             self.assertTrue(checkbox(post(**ignore)))
             clock.shift(-dt.timedelta(hours=6))
             self.assertEqual(post(**ignore).headers.get("HX-Refresh"), "true")
+
+    def test_lists_are_ordered_unambiguously(self):
+        """Entries with the same date aren't repeated or missing on the pages"""
+        project = factories.ProjectFactory.create()
+        Milestone.objects.bulk_create(
+            Milestone(project=project, title=str(i), date=in_days(i % 5))
+            for i in range(600)
+        )
+        self.client.force_login(project.owned_by)
+        url = reverse("planning_milestone_list")
+        pks = [
+            milestone.pk
+            for page in range(1, 7)
+            for milestone in self.client.get(f"{url}?page={page}").context[
+                "object_list"
+            ]
+        ]
+        self.assertEqual(len(pks), 600)
+        self.assertEqual(len(set(pks)), 600)
 
     def test_create_work_from_the_planning_of_someone_else(self):
         """New work is for the person whose planning is shown"""

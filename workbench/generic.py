@@ -81,6 +81,18 @@ class ToolsMixin:
         return super().get_context_data(**kwargs)
 
 
+def ordered_unambiguously(queryset):
+    """Entries whose other values are equal come in any order, a different
+    one for each page: some would be repeated, others missing"""
+    query = queryset.query
+    ordering = query.order_by or (
+        queryset.model._meta.ordering if query.default_ordering else ()
+    )
+    if {"pk", "-pk", "id", "-id"} & {o for o in ordering if isinstance(o, str)}:
+        return queryset
+    return queryset.order_by(*ordering, "pk")
+
+
 class ListView(ToolsMixin, vanilla.ListView):
     paginate_by = 100
     search_form_class = None
@@ -117,7 +129,9 @@ class ListView(ToolsMixin, vanilla.ListView):
 
     def get_queryset(self):
         # Search forms may add totals of all matches (not only of the page)
-        self.filtered_queryset = self.search_form.filter(super().get_queryset())
+        self.filtered_queryset = ordered_unambiguously(
+            self.search_form.filter(super().get_queryset())
+        )
         return self.filtered_queryset
 
     def get_context_data(self, **kwargs):
