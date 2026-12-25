@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.forms.utils import flatatt
 from django.urls import reverse
 from django.utils.encoding import force_str
+from django.utils.functional import classproperty
 from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
@@ -156,6 +157,16 @@ class Autocomplete(forms.TextInput):
         )
 
 
+def _ignore_warnings_ids():
+    """The current and the previous name of the checkbox ignoring warnings
+
+    The name changes every three hours, so that ignoring warnings stays
+    intentional: requests always sending the codes stop working. It only
+    depends on the clock, several server processes have to agree on it."""
+    period = int(time.time() // 10800)
+    return [f"__ig_{period}", f"__ig_{period - 1}"]
+
+
 class WarningsForm:
     """
     Form class mixin which allows implementing validation warnings
@@ -198,7 +209,12 @@ class WarningsForm:
         )
 
     def _ignored_warnings(self):
-        return set(self.data.get(self.ignore_warnings_id, "").split())
+        # Also the name of the previous hours, the form may just have been shown
+        return {
+            code
+            for name in _ignore_warnings_ids()
+            for code in self.data.get(name, "").split()
+        }
 
     def should_ignore_warnings(self, code):
         """Whether the user has seen the warning with this code and ignored
@@ -216,7 +232,9 @@ class WarningsForm:
     def ignore_warnings_value(self):
         return " ".join(sorted(self.warnings))
 
-    ignore_warnings_id = f"__ig_{int(time.time() / 10800)}"
+    @classproperty
+    def ignore_warnings_id(cls):
+        return _ignore_warnings_ids()[0]
 
 
 def delete_planned_work_field(label):

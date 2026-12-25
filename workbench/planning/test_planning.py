@@ -11,8 +11,10 @@ from django.db.models import Sum
 from django.test import RequestFactory, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import deactivate_all, override
 from openpyxl import load_workbook
+from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.models import User
@@ -755,6 +757,47 @@ class PlanningTest(TestCase):
             self.assertEqual(result["planned_hours"], "6.9")
             work.refresh_from_db()
             self.assertEqual(work.planned_hours, Decimal("4.6" if query else "6.9"))
+
+    def test_ignored_warnings_do_not_depend_on_the_process(self):
+        """The name of the checkbox follows the clock, not the start of the
+        server process, and only counts for a few hours"""
+        service_types = factories.service_types()
+        offer = factories.OfferFactory.create(
+            status=Offer.DECLINED, offered_on=in_days(0), closed_on=in_days(0)
+        )
+        project = offer.project
+        self.client.force_login(project.owned_by)
+
+        def post(**kwargs):
+            return self.client.post(
+                project.urls["creatework"],
+                {
+                    "modal-user": project.owned_by_id,
+                    "modal-title": "Work",
+                    "modal-weeks": [monday().isoformat()],
+                    "modal-total_hours": 5,
+                    "modal-offer": offer.pk,
+                    "modal-service_type": service_types.consulting.pk,
+                    **kwargs,
+                },
+                headers=MODAL,
+            )
+
+        def checkbox(response):
+            form = response.context["form"]
+            self.assertTrue(form.warnings)
+            return {form.ignore_warnings_id: form.ignore_warnings_value}
+
+        start = timezone.now().replace(hour=8, minute=59)
+        with travel(start, tick=False) as clock:
+            ignore = checkbox(post())
+            clock.shift(dt.timedelta(minutes=2))
+            # Shown again under another name, the previous one still counts
+            self.assertNotEqual(checkbox(post()), ignore)
+            clock.shift(dt.timedelta(hours=6))
+            self.assertTrue(checkbox(post(**ignore)))
+            clock.shift(-dt.timedelta(hours=6))
+            self.assertEqual(post(**ignore).headers.get("HX-Refresh"), "true")
 
     def test_create_work_from_the_planning_of_someone_else(self):
         """New work is for the person whose planning is shown"""
