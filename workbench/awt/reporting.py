@@ -612,6 +612,18 @@ def target_and_absences_by_week(user, first, last, *, default_per_day=None):
     return weeks
 
 
+def _absence_days(absence, holidays):
+    """An absence's days spread over its weekdays less holidays, which its
+    days don't include (see ``suggested_absence_days()``)"""
+    weights = {
+        day: 1 - min(holidays.get(day, Z1), 1) for day in absence_weekdays(absence)
+    }
+    if not any(weights.values()):
+        weights = dict.fromkeys(weights, 1)
+    total = sum(weights.values())
+    return [(day, absence.days * weight / total) for day, weight in weights.items()]
+
+
 def expected_balance(row):
     """The running balance at the end of the current month of a person (a row
     of ``annual_working_time()`` of the current year)
@@ -644,10 +656,9 @@ def expected_balance(row):
             )
 
     def absence_hours(absence):
-        days = absence_weekdays(absence)
-        for day in days:
+        for day, days in _absence_days(absence, holidays):
             if today <= day <= last:
-                yield day, absence.days / len(days) * per_day
+                yield day, days * per_day
 
     # Not working time, e.g. days off for overtime or unpaid leave: nobody works on
     # these days, but the hours don't make up for other days either

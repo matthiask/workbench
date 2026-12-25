@@ -420,6 +420,28 @@ class AWTTest(TestCase):
         self.assertEqual(balance["remaining"], 2 * 8)
         self.assertEqual(balance["expected"], -4 * 8 - 8)
 
+    def test_expected_balance_absence_across_holiday(self):
+        """The days of absences don't include holidays, so nothing is left to
+        work on the other days"""
+        user = self.december()
+        absence = factories.AbsenceFactory.create(
+            user=user,
+            starts_on=dt.date(2026, 12, 21),
+            ends_on=dt.date(2026, 12, 31),
+            days=8,
+        )
+        for reason in [Absence.VACATION, Absence.OTHER]:
+            absence.reason = reason
+            absence.save()
+            for day, remaining in [(14, 5 * 8), (21, 0), (25, 0), (28, 0)]:
+                with (
+                    self.subTest(reason=reason, day=day),
+                    travel(dt.datetime(2026, 12, day, 12)),
+                ):
+                    self.assertEqual(
+                        self.expected_balance(user)["remaining"], remaining
+                    )
+
     @travel("2026-12-23 12:00")
     def test_expected_balance_part_time(self):
         user = self.december(percentage=50)
