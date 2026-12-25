@@ -169,7 +169,8 @@ Edit `conf/locale/de/LC_MESSAGES/django.po` manually. Remove the `#, fuzzy` flag
   (dates, numbers, related objects) and is refused elsewhere with the code
   `null` (`null_errors()`, also in `validate_form()`), not ignored or
   turned into `""`; yes/no fields reject it too (unanswered questions like
-  `delete_planned_work` excepted).
+  `delete_planned_work` excepted). Numbers as dates, blank required text and
+  characters which can't be stored are refused by `InputSchema` too.
 - Web forms validate the API too (`validate_form()`): their warnings are
   errors carrying a code, ignored only when listed in `ignore_warnings`.
   Changes go through the web form with `patch_with_form()`, deletions

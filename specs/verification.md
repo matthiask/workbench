@@ -700,7 +700,58 @@ types with the same title in the deal statistics of the API.
 Not covered: nonsense values through the API's routes of the logbook, offers,
 planning, projects and services; scanning QR codes; real screen readers.
 
+Round 56 (2026-12-25, the changes of round 55, working time, money over time,
+planning and forms from the server's side, contacts, users and nightly tasks,
+nonsense values through the API's routes of the logbook, offers, planning,
+projects and services, `wb`) fixed its verified bugs: the expected balance
+counted a share of public holidays within absences as target time left (since
+2026-12-23); ignored warnings came back when another server process answered
+(the checkbox had the name of the process' start); lists with equal dates
+repeated entries on the next pages and left out others; the planning mail
+named deleted milestones and offers by ID and work deleted before the mail
+"None"; new deals and campaigns weren't found by their code; payments kept the
+initials of anonymized people in their search text; signing in compared email
+addresses case-sensitively; half cents were rounded down in the web interface
+and up in the API; "Cost by month" left out budgeted services which count in
+their group. In the API and `wb`: numbers as dates, blank titles, characters
+which can't be stored in dry runs, the ID 0, planning dates far away, null for
+fields which can't be changed, very long numbers (500), emojis in printed text.
+
+Random histories (13 of 150 steps with money, 25 of up to 150 steps with
+contacts, the nightly tasks daily from 2026-12-08 to 2027-03-02 with failing
+mails, a year of working time) stayed consistent.
+
+Open decision of round 56: an invoice keeps the payment details of a payment
+which has been moved to another invoice in its payment notice, also after it
+has been set back to sent and paid by its own payment.
+
+Untested risks of round 56: invoice lines accept third party costs above their
+cost without warning when they're given explicitly (logged costs warn);
+merging people may drop the duplicate's approved but unsent outreach when the
+person kept has an open one for the same address; the admin saves people
+before their details, the search text may be outdated; nonsense IDs in the web
+interface's API tokens page and when sorting services; `?customer=0` gives the
+Gantt chart for customers.
+Not covered: a browser, squeeze per person, the web tables and exports against
+the API, nonsense bodies outside of the areas above.
+
+Locally, the clock of the Podman VM may run ahead of the host's: tests
+comparing it with the audit log fail now and then (e.g.
+`test_unchanged_amounts_follow_the_source`, `logbook-changed`).
+
 ## Decided
+
+### Round 56 (2026-12-25)
+
+- The name of the "Ignore warnings" checkbox changes every three hours on
+  purpose: ignoring warnings should stay intentional, requests always sending
+  the codes stop working. The name follows the clock (the same for all server
+  processes), the previous one still counts.
+- New work in the planning of a person is for this person, not for oneself.
+- "Cost by month" lists all budgeted services.
+- Part-time people working on fixed days: the expected balance may be a few
+  hours too high after an absence which isn't working time (documented), the
+  report doesn't know on which days someone works.
 
 ### Round 55 (2026-12-23)
 
