@@ -1,14 +1,13 @@
-import datetime as dt
 from collections import defaultdict
 
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import F
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from workbench import generic
 from workbench.contacts.models import Organization, Person
@@ -166,13 +165,8 @@ class RecurringInvoiceDetailView(generic.DetailView):
         return self.render_to_response(context)
 
 
+@require_safe
 def reminders(request):
-    if request.method == "POST":
-        Invoice.objects.overdue().filter(id__in=request.POST.getlist("invoice")).update(
-            last_reminded_on=dt.date.today()
-        )
-        return HttpResponseRedirect(".")
-
     invoices = (
         Invoice.objects
         .overdue()

@@ -3436,7 +3436,12 @@ class InvoicesTest(TestCase):
         self.client.force_login(factories.UserFactory.create())
         response = self.client.get("/invoices/reminders/")
         self.assertContains(response, "Not reminded yet", 2)
-        # print(response, response.content.decode("utf-8"))
+
+        # Only sending reminders marks invoices as reminded
+        response = self.client.post("/invoices/reminders/", {"invoice": invoice.pk})
+        self.assertEqual(response.status_code, 405)
+        invoice.refresh_from_db()
+        self.assertIsNone(invoice.last_reminded_on)
 
         response = self.client.get(
             f"/invoices/reminders/{invoice.customer_id}/{invoice.contact_id}/"
@@ -3447,26 +3452,12 @@ class InvoicesTest(TestCase):
         invoice.refresh_from_db()
         self.assertIs(invoice.last_reminded_on, None)
 
-        response = self.client.post("/invoices/reminders/", {"invoice": [invoice.pk]})
-        self.assertRedirects(response, "/invoices/reminders/")
-
-        invoice.refresh_from_db()
-        self.assertEqual(invoice.last_reminded_on, dt.date.today())
+        invoice.last_reminded_on = dt.date.today()
+        invoice.save()
         self.assertEqual(invoice.payment_reminders_sent_at(), [dt.date.today()])
 
         response = self.client.get("/invoices/reminders/")
         self.assertContains(response, "Not reminded yet", 1)
-
-        # Only overdue invoices are marked as reminded
-        not_due = factories.InvoiceFactory.create(
-            subtotal=100,
-            invoiced_on=in_days(-10),
-            due_on=in_days(5),
-            status=Invoice.SENT,
-        )
-        self.client.post("/invoices/reminders/", {"invoice": [not_due.pk]})
-        not_due.refresh_from_db()
-        self.assertIsNone(not_due.last_reminded_on)
 
     def test_send_reminder_without_overdue_invoices(self):
         """Sending a reminder for invoices paid since the form was loaded is
