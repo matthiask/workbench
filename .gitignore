@@ -5,7 +5,7 @@
 .DS_Store
 .tox
 .vscode
-/.coverage
+/.coverage*
 /.env
 /build
 /cli/build
