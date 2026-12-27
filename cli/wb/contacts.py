@@ -1281,6 +1281,8 @@ def reassign_people(former, to, suggested, since, dry_run, as_json):
         terminate("Pass either --to or --suggested.")
     if to and not former:
         terminate("--to needs --from.")
+    if since and not suggested:
+        terminate("--since needs --suggested.")
     data = request(
         "POST",
         "contacts/people/reassign/",

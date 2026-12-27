@@ -2544,6 +2544,14 @@ def person_reassign(request, data: ReassignIn, *, dry_run: DryRun = False):
         raise ValidationError([
             {"loc": ["body", "data", "from"], "msg": _("This field is required.")}
         ])
+    if data.since and not data.suggested:
+        # Not ignored: everyone would be reassigned
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "since"],
+                "msg": _("Only when reassigning to the suggestions."),
+            }
+        ])
     people = Person.objects.active().select_related("primary_contact").order_by("pk")
     if data.from_:
         people = people.filter(
