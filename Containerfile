@@ -12,10 +12,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 ADD pyproject.toml uv.lock .
-RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv uv sync
+# Compile the bytecode into the image: the app runs as a user who can't write
+# it, so every process would compile the modules again when starting. Not an
+# ENV, "uv run" in CMD would compile at every start too.
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv UV_COMPILE_BYTECODE=1 uv sync
 ADD . /src
 COPY conf/_env .env
-RUN uv run python manage.py collectstatic --noinput && rm .env
+RUN uv run python manage.py collectstatic --noinput && rm .env \
+    && uv run python -m compileall -q workbench wsgi.py
 RUN useradd -U -m deploy
 USER deploy
 EXPOSE 8000
