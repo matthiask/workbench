@@ -411,8 +411,7 @@ def _projections_overdue(project):
 
 def without_budget(owner):
     """Open orders with logged hours but without budgeted hours or costs
-    (nor budget transfers covering the logged work): their hours count as
-    overdrawn right away"""
+    (nor budget transfers covering the logged work)"""
     projects = list(
         Project.objects
         .open()
