@@ -618,6 +618,7 @@ class LogbookTest(TestCase):
         hours.refresh_from_db()
         self.assertIsNone(hours.hours_for_invoicing)
 
+    @travel("2026-06-15 12:00")
     def test_past_week_logging(self):
         """Past week logging is allowed with LATE_LOGGING"""
         service = factories.ServiceFactory.create()

@@ -12,10 +12,10 @@ from workbench.accounts.features import FEATURES, F
 from workbench.expenses.models import ExpenseReport
 from workbench.invoices.models import Invoice
 from workbench.logbook.celebrations import SESSION_KEY
-from workbench.logbook.models import Break, LoggedCost, LoggedHours
+from workbench.logbook.models import Break, LoggedCost, LoggedHours, breaks_lock
 from workbench.projects.models import Project
 from workbench.timer.models import Timestamp
-from workbench.tools.validation import in_days, logbook_lock
+from workbench.tools.validation import in_days
 
 
 class LogbookAPITest(TestCase):
@@ -286,6 +286,7 @@ class LogbookChangesAPITest(TestCase):
         response = self.post(url, data | {"hours": 8}, ignore=["take-a-break"])
         self.assertEqual(response.status_code, 200, response.content)
 
+    @travel("2026-06-15 12:00")
     def test_costs_in_past_years(self):
         """Costs dated in past years warn, probably an editing error: they
         change closed years' figures"""
@@ -1149,7 +1150,7 @@ class BreaksAPITest(TestCase):
         self.assertEqual(self.client.delete(url).status_code, 404)
 
         # Old breaks are refused like in the web interface
-        old = self._break(user, day=logbook_lock() - dt.timedelta(days=8))
+        old = self._break(user, day=breaks_lock() - dt.timedelta(days=1))
         response = self.client.delete(f"/api/logbook/breaks/{old.pk}/")
         self.assertEqual(response.status_code, 422)
         self.assertEqual(

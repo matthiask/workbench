@@ -10,7 +10,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
-from workbench.logbook.models import Break
+from workbench.logbook.models import Break, breaks_lock
 from workbench.timer.models import Timestamp
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, check_code, messages
@@ -390,7 +390,7 @@ class BreaksTest(TestCase):
         """Old breaks can't be deleted, like they can't be logged or changed"""
         user = factories.UserFactory.create()
         self.client.force_login(user)
-        day = logbook_lock() - dt.timedelta(days=8)
+        day = breaks_lock() - dt.timedelta(days=1)
         brk = Break.objects.create(
             user=user,
             starts_at=c(day, dt.time(12, 0)),
@@ -400,7 +400,7 @@ class BreaksTest(TestCase):
         self.assertEqual(messages(response), ["Cannot delete old breaks."])
         self.assertTrue(Break.objects.filter(pk=brk.pk).exists())
 
-        day = logbook_lock() - dt.timedelta(days=7)
+        day = breaks_lock()
         brk = Break.objects.create(
             user=user,
             starts_at=c(day, dt.time(12, 0)),

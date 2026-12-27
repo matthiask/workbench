@@ -369,6 +369,7 @@ class AbsenceCreateAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertTrue(Absence.objects.filter(pk=old.pk).exists())
 
+    @travel("2026-07-15 12:00")
     def test_long_absences(self):
         """Absences may have more than 99.99 days, e.g. a long sickness (they
         don't span calendar years)"""
