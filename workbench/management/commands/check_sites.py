@@ -32,7 +32,6 @@ def sites_mail(*, to):
         {
             "sites": sites,
             "hosts": len(checks),
-            "failed": sum(1 for check in checks.values() if check.problem),
             "problems": problems,
             "next_to_expire": min(
                 (check for check in checks.values() if check.expires_on),

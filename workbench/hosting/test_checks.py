@@ -181,7 +181,7 @@ class CheckSitesTest(TestCase):
     def test_problems(self):
         self.run_command("--mailto=a@example.com", failing=["old.example.com"])
         [message] = mail.outbox
-        self.assertEqual(message.subject, "Sites: 1 Hostname mit Problemen")
+        self.assertEqual(message.subject, "Sites: 1 mit Problemen")
         text = "old.example.com: Der Hostname hat keine Adresse."
         self.assertIn(f"www.example.com ({self.site.server})\n! ", message.body)
         self.assertIn(f"\n- {text}\n", message.body)
@@ -190,6 +190,17 @@ class CheckSitesTest(TestCase):
         warning = "nicht erneuert werden"
         self.assertEqual(message.body.count(warning), 1)
         self.assertEqual(html_mail(message).count(warning), 1)
+
+    def test_counts_sites(self):
+        """The subject counts sites, not their host names, also those whose
+        certificate can't be renewed because of another site's host name"""
+        factories.SiteFactory.create(title="other.example.com")
+        self.run_command(
+            "--mailto=a@example.com",
+            failing=["www.example.com", "example.com", "old.example.com"],
+        )
+        # other.example.com responds, with a certificate for all host names
+        self.assertEqual(mail.outbox[0].subject, "Sites: 2 mit Problemen")
 
     def test_failures_reach_sentry(self):
         with (

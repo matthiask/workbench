@@ -7395,10 +7395,8 @@ msgstr "Das nächste Zertifikat läuft am %(date)s ab (%(host)s)."
 
 #: workbench/templates/hosting/check_sites.txt
 #, python-format
-msgid "Sites: %(counter)s host name with problems"
-msgid_plural "Sites: %(counter)s host names with problems"
-msgstr[0] "Sites: %(counter)s Hostname mit Problemen"
-msgstr[1] "Sites: %(counter)s Hostnamen mit Problemen"
+msgid "Sites: %(counter)s with problems"
+msgstr "Sites: %(counter)s mit Problemen"
 
 #: workbench/templates/hosting/check_sites.txt
 msgid "Sites: Everything responds"
