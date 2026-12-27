@@ -22,6 +22,7 @@ from workbench.projects.closing import (
     close_old_projects,
     old_project_ids,
     old_projects,
+    work_not_invoiced,
 )
 from workbench.projects.models import Project
 from workbench.tools.testing import html_mail
@@ -169,6 +170,15 @@ class OldProjectsTest(TestCase):
         )
         (row,) = old_projects()["to_close"]
         self.assertEqual(row["work"]["value"], Decimal("50.00"))
+
+    def test_half_cents(self):
+        """Half cents are rounded up like everywhere"""
+        service = factories.ServiceFactory.create(effort_type="Any", effort_rate=133.25)
+        factories.LoggedHoursFactory.create(service=service, hours=Decimal("0.5"))
+        self.assertEqual(
+            work_not_invoiced([service.project])[service.project_id]["value"],
+            Decimal("66.63"),
+        )
 
     def test_offers_still_valid(self):
         """Sent offers still valid keep the project open, closing would decline

@@ -31,7 +31,7 @@ from workbench.projects.models import BudgetTransfer, Project
 from workbench.reporting.key_data import projected_gross_margin
 from workbench.reporting.project_budget_statistics import project_budget_statistics
 from workbench.reporting.utils import accepted_offers_by_project, sum_by
-from workbench.tools.formats import Z1, Z2, currency, local_date_format
+from workbench.tools.formats import Z1, Z2, currency, local_date_format, round_half_up
 from workbench.tools.mails import render_mail
 from workbench.tools.validation import monday
 
@@ -134,7 +134,7 @@ def work_not_invoiced(projects):
     )
     return {
         project_id: {
-            "value": max(statistics[project_id]["delta"], Z2).quantize(Z2)
+            "value": round_half_up(max(statistics[project_id]["delta"], Z2))
             if project_id in statistics
             else Z2,
             "hours_without_rate": without_rate[project_id],

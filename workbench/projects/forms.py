@@ -30,7 +30,7 @@ from workbench.reporting.models import FreezeDate
 from workbench.reporting.squeeze import gross_margin_components, project_gross_margin
 from workbench.reporting.utils import accepted_offers_by_project, sum_of
 from workbench.services.models import ServiceType
-from workbench.tools.formats import Z2, currency, local_date_format
+from workbench.tools.formats import Z2, currency, local_date_format, round_half_up
 from workbench.tools.forms import (
     Autocomplete,
     ComboboxSelect,
@@ -388,7 +388,7 @@ class ProjectForm(ModelForm):
                         ", ",
                         '<a href="#" data-field-value="{}">{}%</a>',
                         (
-                            ((cost_cap / 100 * percentage).quantize(Z2), percentage)
+                            (round_half_up(cost_cap / 100 * percentage), percentage)
                             for percentage in (75, 80, 90)
                         ),
                     ),

@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 
 from workbench import generic
 from workbench.expenses.models import ExchangeRates, ExpenseReport
-from workbench.tools.formats import Z2, currency, local_date_format
+from workbench.tools.formats import Z2, currency, local_date_format, round_half_up
 from workbench.tools.pdf import MarkupParagraph, mm, pdf_response, sanitize
 
 
@@ -180,4 +180,4 @@ def convert(request):
             },
         })
     cost = form.cleaned_data["cost"] / Decimal(str(rates.rates["rates"][code]))
-    return JsonResponse({"cost": cost.quantize(Z2)})
+    return JsonResponse({"cost": round_half_up(cost)})
