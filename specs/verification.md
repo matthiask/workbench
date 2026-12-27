@@ -731,6 +731,38 @@ Gantt chart for customers.
 Not covered: a browser, squeeze per person, the web tables and exports against
 the API, nonsense bodies outside of the areas above.
 
+Round 57 (2026-12-27, money over time, working time and planning on other
+dates, contacts, users, hosted sites and nightly tasks, the API and `wb`, the
+changes since round 55) fixed its verified bugs. Sites: an invalid host name
+stopped the daily mail, the warning about blocked renewals disappeared with
+the host name or its site, interruptions of the resolver were reported as
+missing addresses. Half cents were rounded to even in the closing mails.
+Superscript digits in query parameters and impossible detected timestamps were
+server errors. In the API and `wb`: `since` was ignored when reassigning
+people to someone (everyone was reassigned), the ID 0 was dropped in four
+places, yes and no were numbers (`true` was one hour), titles, short names and
+keys of files listed twice (the last one won) and closing fields of reopened
+deals were dropped. Tests about past days would have failed in January.
+The docs contradicted each other about the green hours of projects with only
+declined offers (profitable, see "Reports and key figures").
+
+awt, logbook, timer and planning (440 tests) passed on dates around the turn
+of the year, daylight saving changes and February 29th, as did reports,
+accounts, projects and nightly tasks (670 tests). Random data sets with money
+(76), planning (60) and timestamps (300) stayed consistent.
+
+Untested risks of round 57: "Check now" waits up to 15 seconds for connecting
+and again for the answer, longer than a proxy may allow; Cloudflare's 520 to
+526 count as an answer of the site; host names with ß are looked up with ss;
+signing in prefers the exact spelling of an email address, also of an inactive
+user; the output of services hides `effort_rate` without CONTROLLING as null;
+`wb recurring-invoices update --change-invoices-owner` alone seems to change
+nothing; `analyze_deals` doesn't know offers without deal; phases which began
+more than two weeks ago without work may look cut off in the Gantt chart.
+Not covered: a browser, payment import parsers, recurring invoices and
+reminders over time, web tables against their exports, whether the skills name
+existing commands (true now, no test).
+
 Locally, the clock of the Podman VM may run ahead of the host's: tests
 comparing it with the audit log fail now and then (e.g.
 `test_unchanged_amounts_follow_the_source`, `logbook-changed`).
