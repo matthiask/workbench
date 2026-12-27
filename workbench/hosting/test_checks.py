@@ -19,7 +19,7 @@ from workbench.hosting.checks import (
     check_host,
     check_hosts,
 )
-from workbench.tools.testing import html_mail
+from workbench.tools.testing import MODAL, html_mail
 from workbench.tools.validation import in_days
 
 
@@ -218,3 +218,61 @@ class CheckSitesTest(TestCase):
             self.run_command(stdout=out)
         self.assertIn("Sites: Alles antwortet", out.getvalue())
         self.assertEqual((mail.outbox, self.statuses), ([], []))
+
+
+class CheckSiteViewTest(TestCase):
+    def setUp(self):
+        self.enterContext(override("en"))
+        self.site = factories.SiteFactory.create(
+            title="www.example.com", domains="example.com"
+        )
+        self.client.force_login(self.site.owned_by)
+
+    def check(self, *, failing=(), names=("www.example.com", "example.com")):
+        self.checked = []
+
+        def check(host):
+            self.checked.append(host)
+            if host in failing:
+                return Check(host, error=socket.gaierror(8, "unknown"))
+            return Check(
+                host, status=200, expires_on=in_days(40), names=frozenset(names)
+            )
+
+        with (
+            patch.object(checks, "check_host", check),
+            patch.object(checks, "RETRY_AFTER", 0),
+        ):
+            response = self.client.get(self.site.urls["check"], headers=MODAL)
+        # No second chance, somebody is waiting for the answer
+        self.assertEqual(len(self.checked), len(set(self.checked)))
+        return response
+
+    def test_check(self):
+        """Only the host names of this site are checked, once"""
+        factories.SiteFactory.create(title="unrelated.example.com")
+        self.assertContains(
+            self.client.get(self.site.get_absolute_url()),
+            f'href="{self.site.urls["check"]}"',
+        )
+        response = self.check()
+        self.assertContains(response, "Everything responds")
+        self.assertContains(response, in_days(40).strftime("%d.%m.%Y"))
+        self.assertEqual(sorted(self.checked), ["example.com", "www.example.com"])
+
+        response = self.check(failing=["example.com"])
+        self.assertNotContains(response, "Everything responds")
+        self.assertContains(response, "The host name has no address.", 1)
+        self.assertContains(response, "be renewed", 1)
+
+    def test_names_of_other_sites(self):
+        """A host name of another site blocks the renewal of the certificate
+        too, the result is the same as in the daily mail"""
+        factories.SiteFactory.create(title="other.example.com")
+        response = self.check(
+            failing=["other.example.com"],
+            names=["www.example.com", "example.com", "other.example.com"],
+        )
+        self.assertNotContains(response, "Everything responds")
+        self.assertContains(response, "be renewed", 1)
+        self.assertNotContains(response, "The host name has no address.")

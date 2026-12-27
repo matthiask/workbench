@@ -24,6 +24,9 @@
     <div class="wb-page-actions">
       <a href="{{ object.urls.update }}" class="btn btn-primary">{% translate 'Update' %}</a>
       <a href="{{ object.urls.add_contact }}" class="btn btn-quiet" data-modal>{% translate 'Add contact' %}</a>
+      {% if not object.is_archived %}
+        <a href="{{ object.urls.check }}" class="btn btn-quiet" data-modal>{% translate 'Check now' %}</a>
+      {% endif %}
       <span class="dropdown">
         <button
           type="button"

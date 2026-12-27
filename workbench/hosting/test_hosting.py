@@ -681,7 +681,12 @@ class ViewsTest(TestCase):
     @override_settings(FEATURES={FEATURES.HOSTING: F.NEVER})
     def test_without_feature(self):
         site = factories.SiteFactory.create()
-        for url in [Site.urls["list"], site.urls["detail"], site.server.urls["detail"]]:
+        for url in [
+            Site.urls["list"],
+            site.urls["detail"],
+            site.urls["check"],
+            site.server.urls["detail"],
+        ]:
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertRedirects(response, "/", fetch_redirect_response=False)

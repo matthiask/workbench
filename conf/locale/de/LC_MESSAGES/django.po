@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:28+0100\n"
+"POT-Creation-Date: 2026-12-27 15:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7411,9 +7411,34 @@ msgstr "Kontakte für Störungen und Wartungen"
 msgid "copy"
 msgstr "kopieren"
 
+#: workbench/templates/hosting/site_check.html
+#, python-format
+msgid "Check of %(site)s"
+msgstr "Prüfung von %(site)s"
+
+#: workbench/templates/hosting/site_check.html
+msgid "Everything responds"
+msgstr "Alles antwortet"
+
+#: workbench/templates/hosting/site_check.html
+msgid "Checked host names"
+msgstr "Geprüfte Hostnamen"
+
+#: workbench/templates/hosting/site_check.html
+msgid "Certificate valid until"
+msgstr "Zertifikat gültig bis"
+
+#: workbench/templates/hosting/site_check.html
+msgid "Check again"
+msgstr "Nochmals prüfen"
+
 #: workbench/templates/hosting/site_detail.html
 msgid "Add contact"
 msgstr "Kontakt hinzufügen"
+
+#: workbench/templates/hosting/site_detail.html
+msgid "Check now"
+msgstr "Jetzt prüfen"
 
 #: workbench/templates/hosting/site_detail.html
 msgid "No contacts yet."

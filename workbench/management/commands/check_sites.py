@@ -3,7 +3,7 @@ from django.conf import settings
 from django.core.management import BaseCommand
 from django.utils.translation import override
 
-from workbench.hosting.checks import blocked_renewals, check_hosts
+from workbench.hosting.checks import check_hosts, next_to_expire, site_problems
 from workbench.hosting.models import Site
 from workbench.tools.mails import render_mail
 
@@ -22,9 +22,7 @@ def sites_mail(*, to):
     checks = check_hosts(host for site in sites for host in site.host_names())
     problems = []
     for site in sites:
-        hosts = list(dict.fromkeys(site.host_names()))
-        failed = [checks[host] for host in hosts if checks[host].problem]
-        renewals = blocked_renewals(checks, hosts)
+        failed, renewals = site_problems(site, checks)
         if failed or renewals:
             problems.append((site, failed, renewals))
     return render_mail(
@@ -33,11 +31,7 @@ def sites_mail(*, to):
             "sites": sites,
             "hosts": len(checks),
             "problems": problems,
-            "next_to_expire": min(
-                (check for check in checks.values() if check.expires_on),
-                key=lambda check: check.expires_on,
-                default=None,
-            ),
+            "next_to_expire": next_to_expire(checks),
         },
         to=to,
     )

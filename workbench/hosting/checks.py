@@ -105,7 +105,7 @@ def check_host(host):
     return check
 
 
-def check_hosts(hosts):
+def check_hosts(hosts, *, retry=True):
     """Checks by host name; hosts not responding get a second chance"""
 
     def run(names):
@@ -113,7 +113,8 @@ def check_hosts(hosts):
             return {check.host: check for check in executor.map(check_host, names)}
 
     checks = run(dict.fromkeys(hosts))
-    if failed := [host for host, check in checks.items() if check.problem]:
+    failed = [host for host, check in checks.items() if check.problem]
+    if retry and failed:
         time.sleep(RETRY_AFTER)
         checks |= run(failed)
     return checks
@@ -148,3 +149,34 @@ def blocked_renewals(checks, hosts):
             certificates, key=lambda row: (row[0], sorted(row[1]))
         )
     ]
+
+
+def site_problems(site, checks):
+    """The failed checks of the site's host names and the warnings about their
+    certificates"""
+    hosts = list(dict.fromkeys(site.host_names()))
+    failed = [checks[host] for host in hosts if checks[host].problem]
+    return failed, blocked_renewals(checks, hosts)
+
+
+def next_to_expire(checks):
+    """The check with the certificate expiring first, or None"""
+    return min(
+        (check for check in checks.values() if check.expires_on),
+        key=lambda check: check.expires_on,
+        default=None,
+    )
+
+
+def check_site(site, *, other_hosts):
+    """Checks of the site's host names while somebody waits, without second
+    chance. The other host names in its certificates are checked too when
+    they're in ``other_hosts``: they may block the renewal."""
+    checks = check_hosts(site.host_names(), retry=False)
+    names = frozenset().union(*(check.names for check in checks.values()))
+    others = [
+        host
+        for host in other_hosts
+        if host not in checks and Check(host).ascii_host in names
+    ]
+    return checks | check_hosts(others, retry=False)

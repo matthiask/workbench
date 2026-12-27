@@ -142,7 +142,8 @@ ones.
   expire in less than two weeks. Other errors of a site count as an
   answer. A certificate covering several host names can only be renewed if
   all of them have a DNS entry: the mail warns when one is missing, long
-  before the certificate expires.
+  before the certificate expires. **Check now** on the page of a site repeats
+  the check for this site only, e.g. after fixing a problem.
 - A **server** lists the outage contacts of all its active sites with
   their email addresses, to copy them for a mail about a maintenance
   window. Moving a site to another server only changes its server. Its

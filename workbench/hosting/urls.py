@@ -11,7 +11,7 @@ from workbench.hosting.forms import (
     SiteSearchForm,
 )
 from workbench.hosting.models import Server, Site, SiteContact
-from workbench.hosting.views import SiteContactDeleteView
+from workbench.hosting.views import SiteCheckView, SiteContactDeleteView
 
 
 urlpatterns = [
@@ -33,6 +33,11 @@ urlpatterns = [
         "sites/<int:pk>/",
         hosting_only(generic.DetailView.as_view(model=Site)),
         name="hosting_site_detail",
+    ),
+    path(
+        "sites/<int:pk>/check/",
+        hosting_only(SiteCheckView.as_view()),
+        name="hosting_site_check",
     ),
     path(
         "sites/create/",
