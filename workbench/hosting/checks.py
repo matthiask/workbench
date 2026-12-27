@@ -78,6 +78,8 @@ def _describe(exc):
         return _("Invalid certificate: %s") % exc.verify_message
     if isinstance(exc, socket.gaierror):
         return _("The host name has no address.")
+    if isinstance(exc, http.client.InvalidURL):
+        return _("Invalid host name.")
     if isinstance(exc, TimeoutError):
         return _("No answer within %s seconds.") % TIMEOUT
     return _("No connection: %s") % (exc or type(exc).__name__)
@@ -87,12 +89,13 @@ def check_host(host):
     """One request to the host's front page, redirects aren't followed: they
     are an answer too"""
     check = Check(host)
-    connection = http.client.HTTPSConnection(
-        host,
-        timeout=TIMEOUT,
-        # The container has no root certificates of its own
-        context=ssl.create_default_context(cafile=certifi.where()),
-    )
+    # The container has no root certificates of its own
+    context = ssl.create_default_context(cafile=certifi.where())
+    try:
+        connection = http.client.HTTPSConnection(host, timeout=TIMEOUT, context=context)
+    except http.client.InvalidURL as exc:  # E.g. entered with https://
+        check.error = exc
+        return check
     try:
         connection.connect()
         check.read_certificate(connection.sock.getpeercert())

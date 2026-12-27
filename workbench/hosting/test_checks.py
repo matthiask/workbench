@@ -77,6 +77,13 @@ class ChecksTest(SimpleTestCase):
             with self.subTest(error=error), _connection(error=error):
                 self.assertTrue(check_host("example.com").problem.startswith(problem))
 
+    def test_invalid_host_names(self):
+        """Sites entered with a scheme, a space etc. are problems of their
+        own, they don't stop the check of the others"""
+        for host in ["https://www.example.com", "intranet beispiel", "a.ch:abc"]:
+            with self.subTest(host=host):
+                self.assertEqual(check_host(host).problem, "Invalid host name.")
+
     def test_blocked_renewals(self):
         """Certificates can't be renewed when one of their names has no
         address anymore, whichever site it belongs to"""

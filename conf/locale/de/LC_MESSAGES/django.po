@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 15:38+0100\n"
+"POT-Creation-Date: 2026-12-27 17:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2926,6 +2926,10 @@ msgstr "Ungültiges Zertifikat: %s"
 #: workbench/hosting/checks.py
 msgid "The host name has no address."
 msgstr "Der Hostname hat keine Adresse."
+
+#: workbench/hosting/checks.py
+msgid "Invalid host name."
+msgstr "Ungültiger Hostname."
 
 #: workbench/hosting/checks.py
 #, python-format
