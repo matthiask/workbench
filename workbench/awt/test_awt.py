@@ -691,6 +691,17 @@ class AWTTest(TestCase):
         response = post(in_days(-5), 10)
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    @override_settings(FEATURES={FEATURES.PERSONNEL_ADMINISTRATION: F.USER})
+    def test_superscript_ids(self):
+        """Superscript digits are digits for Python, but no numbers"""
+        self.client.force_login(
+            factories.UserFactory.create(_features=[FEATURES.PERSONNEL_ADMINISTRATION])
+        )
+        response = self.client.get("/report/annual-working-time/?user=\u00b2")
+        self.assertRedirects(response, "/report/annual-working-time/")
+        response = self.client.get("/absences/create/?replaces=\u00b2", headers=MODAL)
+        self.assertEqual(response.status_code, 200)
+
     def test_more_days_than_weekdays(self):
         """Absences with more days than the weekdays of their range warn,
         corrections don't"""

@@ -321,7 +321,7 @@ def set_order(request):
     keys = []  # (model, id)
     for id in request.POST.getlist("ids"):
         model, _sep, pk = id.rpartition("-")
-        if pk.isdigit() and model in {"", "heading"}:
+        if pk.isdecimal() and model in {"", "heading"}:
             keys.append((OfferHeading if model else Service, int(pk)))
     service_ids = [pk for model, pk in keys if model is Service]
     heading_ids = [pk for model, pk in keys if model is OfferHeading]

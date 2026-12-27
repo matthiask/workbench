@@ -61,9 +61,13 @@ class DetectedTimestampForm(forms.Form):
     detected_ends_at = forms.CharField()
 
     def clean_detected_ends_at(self):
-        value = parse_datetime(self.cleaned_data.get("detected_ends_at"))
+        data = self.cleaned_data.get("detected_ends_at")
+        try:
+            value = parse_datetime(data)
+        except ValueError:  # Well-formed, but e.g. February 30th
+            value = None
         if not value:
-            raise forms.ValidationError("Invalid value '%s'" % value)
+            raise forms.ValidationError("Invalid value '%s'" % data)
         return value
 
     def build_if_valid(self, **kwargs):

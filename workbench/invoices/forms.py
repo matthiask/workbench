@@ -547,7 +547,7 @@ class SettleInvoiceForm(ModelForm):
             for row in Invoice.STATUS_CHOICES
             if row[0] in {Invoice.PAID, Invoice.CANCELED}
         ]
-        if (status := self.request.GET.get("status", "")).isdigit():
+        if (status := self.request.GET.get("status", "")).isdecimal():
             self.initial["status"] = int(status)
         elif self.instance.status not in {Invoice.PAID, Invoice.CANCELED}:
             self.initial["status"] = Invoice.PAID
@@ -2724,7 +2724,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if (
             self.is_bound
             and (posted := str(self.data.get(self.add_prefix("customer")) or ""))
-            and posted.isdigit()
+            and posted.isdecimal()
         ):
             customer_id = int(posted)
         self.fields["site"].queryset = Site.objects.filter(

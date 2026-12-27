@@ -262,7 +262,7 @@ def history(request, db_table, attribute, id):
     if attribute != "id":
         # Generic relations need the content type too
         for key in cfg.get("generic", ()):
-            if (value := request.GET.get(key, "")).isdigit():
+            if (value := request.GET.get(key, "")).isdecimal():
                 filters[key] = value
     actions = LoggedAction.objects.for_model(model).with_data(**filters)
     actions = reduce(

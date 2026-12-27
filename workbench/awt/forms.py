@@ -138,7 +138,7 @@ class AbsenceForm(ModelForm, WarningsForm):
         self.replaces = (
             Absence.objects.filter(pk=pk).first()
             if not self.instance.pk
-            and (pk := request.GET.get("replaces", "")).isdigit()
+            and (pk := request.GET.get("replaces", "")).isdecimal()
             else None
         )
         # Also people who left (e.g. their last absences), not anonymized ones

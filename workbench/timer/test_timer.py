@@ -1072,6 +1072,12 @@ class TimestampsTest(TestCase):
         self.assertFalse(
             DetectedTimestampForm({"detected_ends_at": "2010-21-01"}).is_valid()
         )
+        # Well-formed, but there's no such day
+        self.assertFalse(
+            DetectedTimestampForm({
+                "detected_ends_at": "2026-02-30T12:00:00Z"
+            }).is_valid()
+        )
         self.assertTrue(
             DetectedTimestampForm({
                 "detected_ends_at": "2010-01-01 15:30+02:00"

@@ -45,7 +45,7 @@ def annual_working_time_view(request):
     user = request.GET.get("user")
     # The computations look at the years before and after too
     if not dt.MINYEAR < year < dt.MAXYEAR or (
-        user and user != "active" and not user.isdigit()
+        user and user != "active" and not user.isdecimal()
     ):
         return redirect(".")
 

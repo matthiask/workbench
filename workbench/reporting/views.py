@@ -508,7 +508,7 @@ class ProjectBudgetStatisticsForm(Form):
             ),
         ]
         # Links and the API may filter by one user who left
-        if str(data and data.get("owned_by") or "").isdigit() and (
+        if str(data and data.get("owned_by") or "").isdecimal() and (
             inactive := User.objects.filter(
                 pk=data["owned_by"], is_active=False
             ).first()
@@ -688,7 +688,7 @@ class DateRangeAndTeamFilterForm(DateRangeFilterForm):
         super().__init__(*args, **kwargs)
         # Anonymized users only when filtering by them (links)
         team = str(self.data.get("team") or "")
-        include = -int(team) if team.startswith("-") and team[1:].isdigit() else None
+        include = -int(team) if team.startswith("-") and team[1:].isdecimal() else None
 
         self.fields["team"] = forms.TypedChoiceField(
             choices=[
