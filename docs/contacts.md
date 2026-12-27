@@ -72,7 +72,8 @@ fields follow for sorting and filtering.
   stay first, the moved ones follow; the organization's central details
   aren't moved to its people. Notes are combined, central details of the
   duplicate which differ from those kept (email addresses, phone number,
-  billing address) go into the notes. Merging someone of another
+  billing address) go into the notes. A person kept without organization
+  gets the duplicate's. Merging someone of another
   organization warns about their work addresses, which would become
   addresses of the organization kept. "Possible duplicates" on the
   lists and on people finds candidates.

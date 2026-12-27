@@ -77,7 +77,8 @@ current name (e.g. after a marriage). Then:
 
 Projects, deals, invoices, details and groups move (the details of the
 person kept stay first, check whether the primary ones are still right);
-name and organization stay those of the person kept; an inactive primary contact is replaced by
+name and organization stay those of the person kept (without organization
+they get the duplicate's); an inactive primary contact is replaced by
 the duplicate's active one. If the duplicate is the contact of projects or
 deals and the person kept belongs to another organization, Workbench warns
 (`other-organization`); only pass `--ignore-warning other-organization`

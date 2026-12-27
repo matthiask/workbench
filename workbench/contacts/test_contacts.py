@@ -1465,7 +1465,9 @@ class ContactsTest(TestCase):
         """Recurring invoices create invoices for their contact, merging their
         contact into someone of another organization is a warning too"""
         recurring = factories.RecurringInvoiceFactory.create()
-        keep = factories.PersonFactory.create()
+        keep = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
         warnings = merge_warnings(
             duplicate=recurring.contact, keep=keep, user=recurring.owned_by
         )
@@ -1527,6 +1529,23 @@ class ContactsTest(TestCase):
         merge_people(duplicate=duplicate, keep=keep)
         keep.refresh_from_db()
         self.assertFalse(keep.is_archived)
+
+    def test_merge_takes_over_organization(self):
+        """Someone without organization gets the duplicate's, which stays in
+        use; nothing to warn about"""
+        organization = factories.OrganizationFactory.create()
+        duplicate = factories.PersonFactory.create(organization=organization)
+        factories.ProjectFactory.create(customer=organization, contact=duplicate)
+        keep = factories.PersonFactory.create(organization=None)
+        self.assertEqual(
+            merge_warnings(duplicate=duplicate, keep=keep, user=keep.primary_contact),
+            [],
+        )
+        merge_people(duplicate=duplicate, keep=keep)
+        keep.refresh_from_db()
+        self.assertEqual(keep.organization, organization)
+        organization.refresh_from_db()
+        self.assertFalse(organization.is_archived)
 
     def test_merge_away_last_active_person(self):
         """Merging away the last active person of another organization
@@ -1665,7 +1684,9 @@ class ContactsTest(TestCase):
         """Merging into people of other organizations is confirmed"""
         project = factories.ProjectFactory.create()
         person = project.contact
-        keep = factories.PersonFactory.create()
+        keep = factories.PersonFactory.create(
+            organization=factories.OrganizationFactory.create()
+        )
         self.client.force_login(person.primary_contact)
         url = person.urls["merge"]
         ajax = MODAL

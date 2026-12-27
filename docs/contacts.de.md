@@ -78,7 +78,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   verschobenen folgen; die zentralen Angaben der Organisation gehen nicht
   an ihre Personen. Bemerkungen werden zusammengefügt, abweichende
   zentrale Angaben des Duplikats (E-Mail-Adressen, Telefonnummer,
-  Rechnungsadresse) kommen in die Bemerkungen. Beim Zusammenführen einer
+  Rechnungsadresse) kommen in die Bemerkungen. Hat die behaltene Person
+  keine Organisation, erhält sie die des Duplikats. Beim Zusammenführen einer
   Person einer anderen Organisation warnt Workbench vor ihren
   Geschäftsadressen, die zu Adressen der behaltenen Organisation würden.
   «Mögliche Duplikate» auf den Listen und bei Personen findet

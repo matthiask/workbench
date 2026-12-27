@@ -70,7 +70,8 @@ def contact_of(person, *, user):
 
 def merge_warnings(*, duplicate, keep, user):
     """``(message, code)`` of things to confirm before merging"""
-    if duplicate.organization_id == keep.organization_id:
+    if keep.organization_id in {None, duplicate.organization_id}:
+        # Without organization they get the duplicate's
         return []
     warnings = []
     if related := contact_of(duplicate, user=user):
@@ -85,7 +86,7 @@ def merge_warnings(*, duplicate, keep, user):
         ))
     # Moved work addresses become addresses of the other organization, e.g.
     # proposed for its invoices (details the person kept has are dropped)
-    if keep.organization and not keep.organization.is_private_person:
+    if not keep.organization.is_private_person:
         existing = _detail_keys(keep.postaladdresses.all(), ADDRESS_FIELDS)
         if addresses := [
             address
@@ -214,16 +215,20 @@ def merge_people(*, duplicate, keep):
     Projects, deals, invoices, site contacts, the linked user and the contact details move
     (details the person to keep has already are dropped, the moved ones come
     after those of the person to keep), groups are added
-    like in the person form, notes are appended, the job title is taken over
-    if the person to keep has none and the date of birth if the person to
+    like in the person form, notes are appended, the organization and the job
+    title are taken over if the person to keep has none and the date of birth if the person to
     keep has none or one without the year. The person kept is archived
-    only if both were and the duplicate isn't in use (``person_in_use()``). Name and organization stay those of the person to
+    only if both were and the duplicate isn't in use (``person_in_use()``). The name stays the one of the person to
     keep, the primary contact too unless it's an inactive user and the
     duplicate's is active."""
     if errors := merge_errors(duplicate=duplicate, keep=keep):
         raise ValidationError(errors)
 
     with transaction.atomic():
+        # First, the organization's central details aren't moved
+        if not keep.organization:
+            keep.organization = duplicate.organization
+
         # The details of the person to keep come first, then the moved ones
         # of the duplicate in their order
         ordered_details = []
