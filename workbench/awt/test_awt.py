@@ -660,6 +660,8 @@ class AWTTest(TestCase):
         )
         self.assertEqual(response.headers.get("HX-Refresh"), "true")
 
+    # Absences can't cross the end of the year
+    @travel(dt.date(2021, 10, 15))
     def test_absence_outside_employment(self):
         """Absences outside employments are a warning, they would count as
         working time against a target of zero"""
