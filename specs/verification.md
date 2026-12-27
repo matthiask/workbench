@@ -769,6 +769,14 @@ comparing it with the audit log fail now and then (e.g.
 
 ## Decided
 
+### Round 57 (2026-12-27)
+
+- Merging someone into a person without organization: the person kept gets
+  the duplicate's organization.
+- Removing people from groups they aren't in isn't an error (API and `wb`).
+- Host names are taken out of pasted URLs and lists when saving and checking
+  sites; what isn't a host name can still be saved, the daily mail reports it.
+
 ### Round 56 (2026-12-25)
 
 - The name of the "Ignore warnings" checkbox changes every three hours on
