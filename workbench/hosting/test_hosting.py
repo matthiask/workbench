@@ -33,6 +33,45 @@ class SiteTest(TestCase):
                 list(response.context["form"].warnings), ["changed-since-loaded"]
             )
 
+    def test_parse_host_names(self):
+        """Host names are found in pasted URLs and lists, also in those saved
+        before; what isn't one stays, the daily check reports it"""
+        for value, host_names in [
+            ("https://www.Example.com/shop?a=b#c", ["www.example.com"]),
+            ("www.example.com/", ["www.example.com"]),
+            ("http://user@example.com:8080", ["example.com"]),
+            ("//example.com.", ["example.com"]),
+            ("z\xfcrich.example.com", ["z\xfcrich.example.com"]),
+            (
+                "a.example.com, b.example.com;c.example.com",
+                ["a.example.com", "b.example.com", "c.example.com"],
+            ),
+            ("a.example.com\n\nhttps://A.example.com/", ["a.example.com"]),
+            ("https://", ["https://"]),
+        ]:
+            with self.subTest(value=value):
+                site = Site(title="www.example.org", domains=value)
+                self.assertEqual(site.host_names(), ["www.example.org", *host_names])
+        site = Site(title="https://www.example.org/", domains="www.example.org")
+        self.assertEqual(site.host_names(), ["www.example.org"])
+        site = Site(title="Intranet Beispiel")
+        self.assertEqual(site.host_names(), ["intranet beispiel"])
+
+    def test_form_host_names(self):
+        """The form saves the host names of pasted URLs"""
+        site = factories.SiteFactory.create()
+        self.client.force_login(site.owned_by)
+        response = self.client.get(site.urls["update"])
+        data = loaded_form_data(response) | {
+            "title": "https://www.Example.com/",
+            "domains": "https://example.com/shop, shop.example.com",
+        }
+        response = self.client.post(site.urls["update"], data)
+        self.assertEqual(response.status_code, 302)
+        site.refresh_from_db()
+        self.assertEqual(site.title, "www.example.com")
+        self.assertEqual(site.domains, "example.com\nshop.example.com")
+
     def test_problems(self):
         """Active sites need a running recurring invoice (or a reason why
         there's none) and an active contact for outages"""

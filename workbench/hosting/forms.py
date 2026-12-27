@@ -7,6 +7,8 @@ from workbench.hosting.models import (
     Server,
     Site,
     SiteContact,
+    parse_host_name,
+    parse_host_names,
     removing_last_outage_contact,
 )
 from workbench.tools.forms import Autocomplete, Form, ModelForm, Textarea, add_prefix
@@ -183,7 +185,7 @@ class SiteForm(ModelForm):
         return instance
 
     def clean_title(self):
-        return self.cleaned_data["title"].strip().lower()
+        return parse_host_name(self.cleaned_data["title"])
 
     def clean(self):
         data = super().clean()
@@ -260,8 +262,8 @@ class SiteForm(ModelForm):
         return data
 
     def clean_domains(self):
-        """One host name per line, also those separated by spaces"""
-        return "\n".join(self.cleaned_data["domains"].lower().split())
+        """One host name per line, also those separated by spaces or commas"""
+        return "\n".join(parse_host_names(self.cleaned_data["domains"]))
 
 
 def running_invoices_warning(running):

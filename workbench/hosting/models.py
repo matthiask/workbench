@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
@@ -10,6 +11,27 @@ from workbench.contacts.models import Organization, Person
 from workbench.tools.models import Model, SearchQuerySet
 from workbench.tools.search import refresh_fts
 from workbench.tools.urls import model_urls
+
+
+HOST_NAME = re.compile(
+    r"(?:(?:[a-z][a-z0-9+.-]*:)?//)?(?:[^\s/?#@]*@)?"
+    r"([^\s/:?#@,;]+?)\.?(?::\d+)?(?:[/?#].*)?"
+)
+
+
+def parse_host_name(value):
+    """The lowercased host name, also of a pasted URL; anything else is left
+    as it is, the daily check reports it"""
+    value = value.strip().lower()
+    match = HOST_NAME.fullmatch(value)
+    return match[1] if match else value
+
+
+def parse_host_names(value):
+    """Host names separated by spaces, lines, commas or semicolons, each once"""
+    return list(
+        dict.fromkeys(parse_host_name(v) for v in re.split(r"[\s,;]+", value) if v)
+    )
 
 
 class ServerQuerySet(SearchQuerySet):
@@ -190,10 +212,9 @@ class Site(Model):
     save.alters_data = True
 
     def host_names(self):
-        """The title and the further domains, lowercased"""
-        return [
-            name.lower() for name in [self.title.strip(), *self.domains.split()] if name
-        ]
+        """The title and the further domains, lowercased, each once"""
+        names = [parse_host_name(self.title), *parse_host_names(self.domains)]
+        return list(dict.fromkeys(filter(None, names)))
 
     def running_invoices(self):
         return [

@@ -185,7 +185,7 @@ def blocked_renewals(checks, hosts, missing):
 def site_problems(site, checks, missing):
     """The failed checks of the site's host names and the warnings about their
     certificates"""
-    hosts = list(dict.fromkeys(site.host_names()))
+    hosts = site.host_names()
     failed = [checks[host] for host in hosts if checks[host].problem]
     return failed, blocked_renewals(checks, hosts, missing)
 

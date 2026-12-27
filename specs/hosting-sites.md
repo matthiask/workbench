@@ -56,7 +56,9 @@ RecurringInvoice.site → Site (SET_NULL, optional)
 ```
 
 - `Site.host_names()`: title and domains, lowercased, for matching
-  ingresses and vhosts.
+  ingresses and vhosts. Pasted URLs and lists are reduced to their host names
+  (`parse_host_name()`, also when saving); what isn't one stays and is
+  reported by the daily check.
 - `no_invoice_reason`: free text ("maintenance contract", "internal",
   "included in the mandate").
 - Archiving a site keeps its history; archived sites have no problems and

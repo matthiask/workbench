@@ -23,7 +23,7 @@ class SiteCheckView(generic.DetailView):
     template_name = "hosting/site_check.html"
 
     def get_context_data(self, **kwargs):
-        hosts = list(dict.fromkeys(self.object.host_names()))
+        hosts = self.object.host_names()
         # No second chance, somebody is waiting
         checks = check_hosts(hosts, retry=False)
         failed, renewals = site_problems(

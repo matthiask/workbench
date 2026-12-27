@@ -482,7 +482,7 @@ def site_create(
     ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Create a site, validated like in the web interface; the title and the
-    domains are lowercased. A title another site has already is a warning
+    domains are lowercased, host names are taken out of URLs. A title another site has already is a warning
     (``duplicate-site``)."""
     values = data.dict()
     if not values["owned_by"]:
