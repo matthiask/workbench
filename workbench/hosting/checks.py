@@ -21,6 +21,8 @@ CERTIFICATE_DAYS = 14
 # Answers of the server in front of a site which doesn't respond. Everything
 # else, also 500, comes from the site.
 NOT_RESPONDING = {502, 503, 504}
+# Answers of the resolver that there's no address, others are interruptions
+NO_ADDRESS = {socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME)}
 
 
 @dataclass
@@ -72,11 +74,15 @@ class Check:
         return ""
 
 
+def _no_address(exc):
+    return isinstance(exc, socket.gaierror) and exc.errno in NO_ADDRESS
+
+
 def _describe(exc):
     """Not called by the threads, which don't know the active language"""
     if isinstance(exc, ssl.SSLCertVerificationError):
         return _("Invalid certificate: %s") % exc.verify_message
-    if isinstance(exc, socket.gaierror):
+    if _no_address(exc):
         return _("The host name has no address.")
     if isinstance(exc, http.client.InvalidURL):
         return _("Invalid host name.")
@@ -123,16 +129,38 @@ def check_hosts(hosts, *, retry=True):
     return checks
 
 
-def blocked_renewals(checks, hosts):
-    """Warnings about certificates of these hosts which can't be renewed:
-    they cover host names without address too. Certificates are only renewed
-    as a whole, after all of their names have been checked; until they
-    expire, everything seems fine."""
-    missing = {
-        check.ascii_host
-        for check in checks.values()
-        if isinstance(check.error, socket.gaierror)
+def has_no_address(host):
+    try:
+        socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        return _no_address(exc)
+    except UnicodeError:
+        pass
+    return False
+
+
+def names_without_address(checks):
+    """Host names without address, as in certificates: those checked, and the
+    other names in their certificates. Nobody may have entered those in
+    Workbench, or not anymore."""
+    checked = {check.ascii_host: check for check in checks.values()}
+    others = sorted(
+        name
+        for name in frozenset().union(*(check.names for check in checks.values()))
+        if name not in checked and not name.startswith("*.")
+    )
+    with ThreadPoolExecutor(WORKERS) as executor:
+        missing = list(executor.map(has_no_address, others))
+    return {host for host, check in checked.items() if _no_address(check.error)} | {
+        name for name, is_missing in zip(others, missing, strict=True) if is_missing
     }
+
+
+def blocked_renewals(checks, hosts, missing):
+    """Warnings about certificates of these hosts which can't be renewed:
+    they cover host names without address (``names_without_address()``) too.
+    Certificates are only renewed as a whole, after all of their names have
+    been checked; until they expire, everything seems fine."""
     certificates = {
         (check.expires_on, check.names)
         for host in hosts
@@ -154,12 +182,12 @@ def blocked_renewals(checks, hosts):
     ]
 
 
-def site_problems(site, checks):
+def site_problems(site, checks, missing):
     """The failed checks of the site's host names and the warnings about their
     certificates"""
     hosts = list(dict.fromkeys(site.host_names()))
     failed = [checks[host] for host in hosts if checks[host].problem]
-    return failed, blocked_renewals(checks, hosts)
+    return failed, blocked_renewals(checks, hosts, missing)
 
 
 def next_to_expire(checks):
@@ -169,17 +197,3 @@ def next_to_expire(checks):
         key=lambda check: check.expires_on,
         default=None,
     )
-
-
-def check_site(site, *, other_hosts):
-    """Checks of the site's host names while somebody waits, without second
-    chance. The other host names in its certificates are checked too when
-    they're in ``other_hosts``: they may block the renewal."""
-    checks = check_hosts(site.host_names(), retry=False)
-    names = frozenset().union(*(check.names for check in checks.values()))
-    others = [
-        host
-        for host in other_hosts
-        if host not in checks and Check(host).ascii_host in names
-    ]
-    return checks | check_hosts(others, retry=False)

@@ -1,5 +1,10 @@
 from workbench import generic
-from workbench.hosting.checks import check_site, next_to_expire, site_problems
+from workbench.hosting.checks import (
+    check_hosts,
+    names_without_address,
+    next_to_expire,
+    site_problems,
+)
 from workbench.hosting.forms import SiteContactDeleteForm
 from workbench.hosting.models import Site
 
@@ -18,19 +23,17 @@ class SiteCheckView(generic.DetailView):
     template_name = "hosting/site_check.html"
 
     def get_context_data(self, **kwargs):
-        checks = check_site(
-            self.object,
-            other_hosts=[
-                host for site in Site.objects.active() for host in site.host_names()
-            ],
-        )
-        failed, renewals = site_problems(self.object, checks)
         hosts = list(dict.fromkeys(self.object.host_names()))
+        # No second chance, somebody is waiting
+        checks = check_hosts(hosts, retry=False)
+        failed, renewals = site_problems(
+            self.object, checks, names_without_address(checks)
+        )
         return super().get_context_data(
             site=self.object,
             hosts=hosts,
             failed=failed,
             renewals=renewals,
-            next_to_expire=next_to_expire({host: checks[host] for host in hosts}),
+            next_to_expire=next_to_expire(checks),
             **kwargs,
         )

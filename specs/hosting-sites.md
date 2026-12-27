@@ -138,11 +138,13 @@ is fine. Without `--mailto` it prints the mail.
 - A host name without address blocks the renewal of the certificate for all
   other names it covers (cert-manager requests one certificate per ingress).
   The names in the certificates of the responding hosts show this
-  (`blocked_renewals()`), nothing has to be known about the servers.
+  (`blocked_renewals()`), nothing has to be known about the servers: names
+  which aren't in Workbench (anymore) are looked up too. When the resolver
+  doesn't answer, that's an interruption and says nothing about the address.
 - Host names with problems are checked again after 20 seconds.
 - The subject counts the sites with problems, not their host names.
 - "Check now" on the site page checks a single site in a dialog, with the same
-  rules (also the host names of other sites in its certificates) but without
+  rules (also all host names in its certificates) but without
   the second chance, because somebody is waiting.
 - The run reports to Sentry's cron monitoring (monitor `check-sites`, created
   by the first run with `--mailto`), which alerts when the job didn't run or

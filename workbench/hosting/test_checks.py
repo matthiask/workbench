@@ -18,6 +18,7 @@ from workbench.hosting.checks import (
     blocked_renewals,
     check_host,
     check_hosts,
+    names_without_address,
 )
 from workbench.tools.testing import MODAL, html_mail
 from workbench.tools.validation import in_days
@@ -65,7 +66,10 @@ class ChecksTest(SimpleTestCase):
         invalid = ssl.SSLCertVerificationError(1, "failed")
         invalid.verify_message = "certificate has expired"
         for error, problem in [
-            (socket.gaierror(8, "unknown"), "The host name has no address."),
+            (
+                socket.gaierror(socket.EAI_NONAME, "unknown"),
+                "The host name has no address.",
+            ),
             (TimeoutError(), "No answer within 15 seconds."),
             (invalid, "Invalid certificate: certificate has expired"),
             (
@@ -73,6 +77,11 @@ class ChecksTest(SimpleTestCase):
                 "No connection: [Errno 61] Refused",
             ),
             (http.client.BadStatusLine(""), "No connection: "),
+            # The resolver didn't answer, the host name may have an address
+            (
+                socket.gaierror(socket.EAI_AGAIN, "Temporary failure"),
+                "No connection: ",
+            ),
         ]:
             with self.subTest(error=error), _connection(error=error):
                 self.assertTrue(check_host("example.com").problem.startswith(problem))
@@ -84,10 +93,30 @@ class ChecksTest(SimpleTestCase):
             with self.subTest(host=host):
                 self.assertEqual(check_host(host).problem, "Invalid host name.")
 
+    def test_names_without_address(self):
+        """Names in certificates which nobody entered in Workbench (or whose
+        site has been archived) are looked up, wildcards can't be"""
+        errors = {
+            "gone.example.com": socket.EAI_NONAME,
+            "unknown.example.com": socket.EAI_AGAIN,
+        }
+
+        def getaddrinfo(host, *args, **kwargs):
+            self.assertNotIn("*", host)
+            self.assertNotEqual(host, "a.example.com")
+            if host in errors:
+                raise socket.gaierror(errors[host], "unknown")
+            return []
+
+        names = {"a.example.com", "b.example.com", "*.example.com", *errors}
+        result = {"a.example.com": Check("a.example.com", 200, names=frozenset(names))}
+        with patch.object(socket, "getaddrinfo", getaddrinfo):
+            self.assertEqual(names_without_address(result), {"gone.example.com"})
+
     def test_blocked_renewals(self):
         """Certificates can't be renewed when one of their names has no
         address anymore, whichever site it belongs to"""
-        gone = socket.gaierror(8, "unknown")
+        gone = socket.gaierror(socket.EAI_NONAME, "unknown")
         names = frozenset(["a.example.com", "xn--b-0fa.example.com", "c.example.com"])
         result = {
             check.host: check
@@ -98,18 +127,26 @@ class ChecksTest(SimpleTestCase):
                 Check("b\xe4.example.com", error=gone),
                 # Not in any certificate
                 Check("d.example.com", error=gone),
-                Check("e.example.com", 200, expires_on=in_days(60), names={"e"}),
+                Check(
+                    "e.example.com",
+                    200,
+                    expires_on=in_days(60),
+                    names={"e.example.com"},
+                ),
             ]
         }
-        [message] = blocked_renewals(result, ["a.example.com", "c.example.com"])
+        missing = names_without_address(result)
+        [message] = blocked_renewals(
+            result, ["a.example.com", "c.example.com"], missing
+        )
         self.assertIn("expires on " + in_days(60).strftime("%d.%m.%Y"), message)
         self.assertIn("3 host names", message)
         self.assertIn("xn--b-0fa.example.com", message)
         self.assertNotIn("d.example.com", message)
-        self.assertEqual(blocked_renewals(result, ["e.example.com"]), [])
+        self.assertEqual(blocked_renewals(result, ["e.example.com"], missing), [])
         # Other problems (a short interruption) don't say anything about DNS
         result["b\xe4.example.com"] = Check("b\xe4.example.com", status=502)
-        self.assertEqual(blocked_renewals(result, ["a.example.com"]), [])
+        self.assertNotIn("xn--b-0fa.example.com", names_without_address(result))
 
     def test_root_certificates(self):
         """The container has no root certificates of its own, all
@@ -156,7 +193,7 @@ class CheckSitesTest(TestCase):
     def run_command(self, *args, failing=(), **kwargs):
         def check(host):
             if host in failing:
-                return Check(host, error=socket.gaierror(8, "unknown"))
+                return Check(host, error=socket.gaierror(socket.EAI_NONAME, "unknown"))
             return Check(
                 host,
                 status=200,
@@ -166,6 +203,7 @@ class CheckSitesTest(TestCase):
 
         with (
             patch.object(checks, "check_host", check),
+            patch.object(checks, "has_no_address", lambda name: name in failing),
             patch.object(checks, "RETRY_AFTER", 0),
             patch("sentry_sdk.crons.decorator.capture_checkin") as checkin,
         ):
@@ -209,6 +247,16 @@ class CheckSitesTest(TestCase):
         # other.example.com responds, with a certificate for all host names
         self.assertEqual(mail.outbox[0].subject, "Sites: 2 mit Problemen")
 
+    def test_removed_host_names(self):
+        """Removing a host name without address from the site doesn't remove
+        it from the certificate, whose renewal stays blocked"""
+        self.site.domains = "example.com"
+        self.site.save()
+        self.run_command("--mailto=a@example.com", failing=["old.example.com"])
+        [message] = mail.outbox
+        self.assertEqual(message.subject, "Sites: 1 mit Problemen")
+        self.assertIn("keine Adresse: old.example.com", message.body)
+
     def test_failures_reach_sentry(self):
         with (
             patch("workbench.tools.mails.EmailMultiAlternatives.send") as send,
@@ -241,13 +289,14 @@ class CheckSiteViewTest(TestCase):
         def check(host):
             self.checked.append(host)
             if host in failing:
-                return Check(host, error=socket.gaierror(8, "unknown"))
+                return Check(host, error=socket.gaierror(socket.EAI_NONAME, "unknown"))
             return Check(
                 host, status=200, expires_on=in_days(40), names=frozenset(names)
             )
 
         with (
             patch.object(checks, "check_host", check),
+            patch.object(checks, "has_no_address", lambda name: name in failing),
             patch.object(checks, "RETRY_AFTER", 0),
         ):
             response = self.client.get(self.site.urls["check"], headers=MODAL)
@@ -272,10 +321,9 @@ class CheckSiteViewTest(TestCase):
         self.assertContains(response, "The host name has no address.", 1)
         self.assertContains(response, "be renewed", 1)
 
-    def test_names_of_other_sites(self):
-        """A host name of another site blocks the renewal of the certificate
-        too, the result is the same as in the daily mail"""
-        factories.SiteFactory.create(title="other.example.com")
+    def test_other_names(self):
+        """Any host name of the certificate blocks its renewal, also when
+        it isn't in Workbench (anymore), like in the daily mail"""
         response = self.check(
             failing=["other.example.com"],
             names=["www.example.com", "example.com", "other.example.com"],

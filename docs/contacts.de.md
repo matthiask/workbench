@@ -157,7 +157,8 @@ aktiven.
   Zertifikate, die ungültig sind oder in weniger als zwei Wochen ablaufen.
   Andere Fehler einer Site gelten als Antwort. Ein Zertifikat für mehrere
   Hostnamen lässt sich nur erneuern, wenn alle einen DNS-Eintrag haben:
-  Fehlt einer, warnt die Mail, lange bevor das Zertifikat abläuft. **Jetzt
+  Fehlt einer (auch für einen Hostnamen, der nur im Zertifikat steht, nicht
+  in Workbench), warnt die Mail, lange bevor das Zertifikat abläuft. **Jetzt
   prüfen** auf der Seite einer Site wiederholt die Prüfung nur für diese
   Site, z.B. nach dem Beheben eines Problems.
 - Ein **Server** listet die Kontakte für Störungen all seiner aktiven
