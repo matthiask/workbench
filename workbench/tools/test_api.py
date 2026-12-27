@@ -360,6 +360,25 @@ class NonsenseTest(TestCase):
             (422, [("title", "This field cannot be blank.")]),
         )
 
+    def test_yes_and_no_are_no_numbers(self):
+        """Pydantic reads true as 1 (one hour, the ID 1), YAML reads on as
+        true"""
+        error = "Yes or no isn't valid here."
+        path = f"projects/{self.project.pk}/"
+        self.assertEqual(
+            self.send("patch", path, {"customer": True}), (422, [("customer", error)])
+        )
+        status, errors = self.send(
+            "post", "deals/", {"title": "Relaunch", "values": {"Design": True}}
+        )
+        self.assertEqual(status, 422)
+        self.assertIn(("values", error), errors)
+        # Where they belong they're fine, also in objects
+        status, _errors = self.send(
+            "patch", f"planning/work/{self.pw.pk}/", {"is_provisional": True}
+        )
+        self.assertEqual(status, 200)
+
     def test_numbers_are_no_dates(self):
         """Pydantic reads numbers as timestamps"""
         for value in [0, "0", 86400, True]:

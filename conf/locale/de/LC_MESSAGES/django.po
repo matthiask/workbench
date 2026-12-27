@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 17:34+0100\n"
+"POT-Creation-Date: 2026-12-27 17:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1493,7 +1493,7 @@ msgstr "%(person)s (ID %(id)s) existiert bereits. Erlaube Duplikate, falls es si
 msgid "%(person)s (ID %(id)s) has been archived. Unarchive them instead, or allow duplicates if this is someone else."
 msgstr "%(person)s (ID %(id)s) wurde archiviert. Hole die Person aus dem Archiv, oder erlaube Duplikate, falls es sich um jemand anderes handelt."
 
-#: workbench/contacts/api.py workbench/contacts/forms.py
+#: workbench/contacts/api.py workbench/contacts/forms.py workbench/deals/api.py
 msgid "Listed twice."
 msgstr "Doppelt aufgeführt."
 
@@ -1563,6 +1563,10 @@ msgstr "Entweder einer Person oder gemäss den Vorschlägen zuweisen."
 #: workbench/planning/api.py workbench/projects/forms.py
 msgid "This field is required."
 msgstr "Dieses Feld ist zwingend erforderlich."
+
+#: workbench/contacts/api.py
+msgid "Only when reassigning to the suggestions."
+msgstr "Nur beim Zuweisen an die Vorschläge."
 
 #: workbench/contacts/apps.py workbench/templates/base.html
 #: workbench/templates/contacts/object_list.html
@@ -2432,6 +2436,10 @@ msgstr "Unbekanntes Projekt %r, erwartet wird eine ID oder ein Code wie 2026-017
 #, python-format
 msgid "Unknown or missing closing type. Choices: %s"
 msgstr "Unbekannter oder fehlender Abschlussgrund. Auswahl: %s"
+
+#: workbench/deals/api.py
+msgid "Only when closing the deal."
+msgstr "Nur beim Schliessen des Geschäfts."
 
 #: workbench/deals/apps.py workbench/deals/models.py
 #: workbench/templates/base.html
@@ -9174,6 +9182,10 @@ msgid "Dates are written like 2026-12-31."
 msgstr "Daten werden wie 2026-12-31 geschrieben."
 
 #: workbench/tools/api.py
+msgid "Yes or no isn't valid here."
+msgstr "Ja oder nein ist hier nicht gültig."
+
+#: workbench/tools/api.py
 msgid "This field cannot be blank."
 msgstr "Dieses Feld darf nicht leer sein."
 
@@ -9450,9 +9462,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 #, python-format
 #~ msgid "Unknown offer %r, expected an ID or a code like %s."
 #~ msgstr "Unbekannte Offerte %r, erwartet wird eine ID oder ein Code wie %s."
-
-#~ msgid "Offers are only settled when closing a deal."
-#~ msgstr "Offerten werden nur beim Schliessen eines Geschäfts erledigt."
 
 #~ msgid "This deal has no related offers to settle."
 #~ msgstr "Dieser Deal hat keine verknüpften Offerten, die erledigt werden könnten."

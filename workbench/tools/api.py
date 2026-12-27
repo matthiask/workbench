@@ -2,7 +2,7 @@ import copy
 import datetime as dt
 import re
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Annotated, Any, get_args
+from typing import Annotated, Any, get_args, get_origin
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import models, transaction
@@ -569,11 +569,23 @@ def _mentions(annotation, type_):
     )
 
 
+def _mentions_dict(annotation):
+    return get_origin(annotation) is dict or any(
+        _mentions_dict(arg) for arg in get_args(annotation)
+    )
+
+
 def _refuse_nonsense(value, field):
     """Values which would be stored as something else or not at all"""
     if isinstance(value, list):
         for item in value:
             _refuse_nonsense(item, field)
+        return
+    if isinstance(value, dict) and _mentions_dict(field.annotation):
+        # Objects have their own schema
+        for item in value.values():
+            if not isinstance(item, list | dict):
+                _refuse_nonsense(item, field)
         return
     # Pydantic reads numbers as timestamps, 0 is 1970-01-01
     if (
@@ -584,6 +596,13 @@ def _refuse_nonsense(value, field):
         raise PydanticCustomError(
             "date_parsing", _("Dates are written like 2026-12-31.")
         )
+    # Pydantic reads true as 1
+    if (
+        isinstance(value, bool)
+        and not _mentions(field.annotation, bool)
+        and not _mentions(field.annotation, Any)
+    ):
+        raise PydanticCustomError("bool", _("Yes or no isn't valid here."))
     if isinstance(value, str):
         # Dry runs which don't save anything wouldn't notice
         if re.search("[\x00\ud800-\udfff]", value):
@@ -604,7 +623,7 @@ class InputSchema(Schema):
     neither (it would empty the field, i.e. mean no), and so do fields not
     accepting null at all (text and choices when creating); null for text
     of changes is refused by ``null_errors()``. Also refused are numbers as
-    dates, characters which can't be stored and required text consisting of
+    dates, yes and no as numbers, characters which can't be stored and required text consisting of
     spaces only."""
 
     model_config = ConfigDict(extra="forbid")
