@@ -124,7 +124,7 @@ def note_create(request, data: NoteIn, *, dry_run: DryRun = False):
 
     The description is Markdown. Like in the web interface, the owner of the
     object finds it in the daily notes digest mail."""
-    targets = [key for key in TARGETS if getattr(data, key)]
+    targets = [key for key in TARGETS if getattr(data, key) is not None]
     if len(targets) != 1:
         raise ValidationError([
             {

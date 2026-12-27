@@ -567,6 +567,59 @@ class DealsAPITest(TestCase):
             [["body", "data", "owned_by"], ["body", "data", "values", "Nope"]],
         )
 
+    def test_nothing_is_dropped(self):
+        """Input which can't be used is refused, not dropped: the contact 0,
+        titles and short names given twice, closing fields when reopening"""
+        user = factories.UserFactory.create(_short_name="ab")
+        factories.ValueTypeFactory.create(title="Design")
+        organization = factories.OrganizationFactory.create()
+        deal = factories.DealFactory.create(owned_by=user, status=Deal.DECLINED)
+        self.client.force_login(user)
+
+        def errors(method, url, data):
+            response = getattr(self.client, method)(
+                f"/api/deals/{url}", data, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 422, response.content)
+            return [
+                (".".join(map(str, error["loc"][2:])), error["msg"])
+                for error in response.json()["detail"]
+            ]
+
+        new = {
+            "title": "Relaunch",
+            "customer": organization.pk,
+            "probability": "normal",
+        }
+        self.assertIn(
+            "contact",
+            dict(errors("post", "?ignore_warnings=no-contact", new | {"contact": 0})),
+        )
+        self.assertIn(
+            ("values.design", "Listed twice."),
+            errors("post", "", new | {"values": {"Design": "1", "design": "2"}}),
+        )
+        self.assertEqual(
+            errors("patch", f"{deal.pk}/", {"contributions": {"ab": 100, "AB": 50}}),
+            [("contributions.AB", "Listed twice.")],
+        )
+        self.assertEqual(
+            errors(
+                "post",
+                f"{deal.pk}/status/",
+                {
+                    "status": "open",
+                    "closing_type": "nonsense",
+                    "closing_notice": "Lost",
+                    "closed_on": "2026-12-01",
+                },
+            ),
+            [
+                (field, "Only when closing the deal.")
+                for field in ["closing_type", "closing_notice", "closed_on"]
+            ],
+        )
+
     def test_reopen_deal_of_closed_project(self):
         """Reopening a deal of a closed project warns, like linking an open
         deal to one"""

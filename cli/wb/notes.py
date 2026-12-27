@@ -86,7 +86,7 @@ def search_notes(
         ("project", project),
         ("created_by", created_by),
     ]:
-        if value:
+        if value or value == 0:
             params[key] = value
     params |= period_params(period, since, until)
     data = request("GET", "notes/", params=params | page_params(limit, offset))

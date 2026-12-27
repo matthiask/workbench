@@ -233,3 +233,17 @@ class NotesAPITest(TestCase):
         self.assertEqual(response.json()["id"], note.pk)
         self.assertFalse(Note.objects.filter(pk=note.pk).exists())
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_create_zero(self):
+        """The ID 0 is a target too, it isn't dropped"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        for targets in [{"project": project.pk, "deal": 0}, {"deal": 0}]:
+            with self.subTest(targets=targets):
+                response = self.client.post(
+                    "/api/notes/",
+                    {"title": "Call", "description": "Budget", **targets},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+        self.assertFalse(Note.objects.exists())

@@ -643,6 +643,8 @@ def _values_and_attributes(data, form_data, error, *, deal=None):
     by_title = {vt.title.casefold(): vt for vt in value_types}
     for title, value in data.values.items():
         if vt := by_title.get(title.casefold()):
+            if f"value_{vt.id}" in fields:
+                error(["values", title], _("Listed twice."))
             form_data[f"value_{vt.id}"] = "" if value is None else value
             fields[f"value_{vt.id}"] = ["values", vt.title]
         else:
@@ -657,6 +659,7 @@ def _values_and_attributes(data, form_data, error, *, deal=None):
         if not group.is_archived or group.id in current
     ]
     by_title = {group.title.casefold(): group for group in groups}
+    given = set()
     for title, attribute_title in data.attributes.items():
         if not (group := by_title.get(title.casefold())):
             error(
@@ -664,6 +667,9 @@ def _values_and_attributes(data, form_data, error, *, deal=None):
                 _("Unknown attribute group. Choices: %s") % _choices(groups),
             )
             continue
+        if group.id in given:
+            error(["attributes", title], _("Listed twice."))
+        given.add(group.id)
         attributes = list(group.attributes.active(include=current.get(group.id)))
         attribute = next(
             (a for a in attributes if a.title.casefold() == attribute_title.casefold()),
@@ -735,15 +741,15 @@ def deal_create(
             error(["owned_by"], _("Unknown or inactive user %r.") % data.owned_by)
 
     customer = data.customer
-    if customer is None and data.contact:
+    if customer is None and data.contact is not None:
         contact = Person.objects.filter(pk=data.contact).first()
         customer = contact.organization_id if contact else None
 
     form_data = {
         "title": data.title,
         "description": data.description,
-        "customer": customer or "",
-        "contact": data.contact or "",
+        "customer": "" if customer is None else customer,
+        "contact": "" if data.contact is None else data.contact,
         "project": _project_pk(data.project, error),
         "owned_by": owned_by.pk if owned_by else "",
         "probability": PROBABILITIES[data.probability],
@@ -874,6 +880,7 @@ def deal_update(
     if values["owned_by"] == deal.owned_by_id:
         field = f"user_{values['owned_by']}_contribution"
         values[field] = values.get(field) or 100
+    given = set()
     for short_name, weight in data.contributions.items():
         user = User.objects.by_short_name(short_name).first()
         # Active users and those contributing already, like in the form
@@ -882,6 +889,9 @@ def deal_update(
         ):
             error(["contributions", short_name], _("Unknown user %r.") % short_name)
             continue
+        if user.pk in given:
+            error(["contributions", short_name], _("Listed twice."))
+        given.add(user.pk)
         values[field] = weight
     fields = _values_and_attributes(data, values, error, deal=deal)
     if errors:
@@ -953,6 +963,15 @@ def deal_status(
             values["closing_notice"] = data.closing_notice
         if data.closed_on:
             values["closed_on"] = data.closed_on
+    else:
+        errors.extend(
+            {
+                "loc": ["body", "data", field],
+                "msg": _("Only when closing the deal."),
+            }
+            for field in ["closing_type", "closing_notice", "closed_on"]
+            if getattr(data, field)
+        )
     if errors:
         raise ValidationError(errors)
 

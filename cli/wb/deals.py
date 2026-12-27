@@ -152,7 +152,11 @@ def _key_values(values, option):
         key, sep, value = pair.partition("=")
         if not sep:
             terminate(f"{option} expects KEY=VALUE, got {pair!r}.")
-        result[key.strip()] = value.strip()
+        key = key.strip()
+        # The server compares titles and short names ignoring case
+        if key.casefold() in map(str.casefold, result):
+            terminate(f"{option} {key} is given twice.")
+        result[key] = value.strip()
     return result
 
 

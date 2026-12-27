@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import json
 import os
 import re
@@ -3430,6 +3431,38 @@ planned_work:
         result = self.wb("invoices", "services", "delete", service.pk)
         self.assertEqual(result.exit_code, 1)
         self.assertIn("not in preparation anymore", result.output)
+
+    def test_nothing_is_dropped(self):
+        """Options which can't be used are errors: the ID 0, keys given twice
+        (also in files), a date which doesn't limit anything"""
+        deal = factories.DealFactory.create()
+        Note.objects.create(
+            content_object=deal, created_by=self.user, title="Call", description="."
+        )
+        self.assertIn("No notes found.", self.wb("notes", "search", "--deal", 0).output)
+
+        result = self.wb(
+            "people", "reassign", "--from", "a", "--to", "b", "--since", "2026-12-01"
+        )
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("--since needs --suggested.", result.output)
+
+        result = self.wb(
+            "deals", "update", deal.pk, "--value", "Design=1", "--value", "design=2"
+        )
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("--value design is given twice.", result.output)
+
+        for content in [
+            "title: Relaunch\nservices: []\nservices: []\n",
+            '{"services": [{"cost": 1, "cost": 2}]}',
+        ]:
+            with self.subTest(content=content), self.assertRaises(SystemExit):
+                wb.core.load(io.StringIO(content))
+        self.assertEqual(
+            wb.core.load(io.StringIO("a: &a {x: 1, y: 1}\nb: {<<: *a, x: 2}")),
+            {"a": {"x": 1, "y": 1}, "b": {"x": 2, "y": 1}},
+        )
 
     def test_notes_update_delete(self):
         """Notes are shown, changed and deleted"""

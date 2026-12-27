@@ -1506,6 +1506,45 @@ class ContactsAPITest(TestCase):
             ("new", "deal"),
         )
 
+    def test_reassign_since_needs_suggested(self):
+        """The date only limits suggestions, without them everyone would be
+        reassigned"""
+        former = factories.UserFactory.create(_short_name="old", is_active=False)
+        to = factories.UserFactory.create(_short_name="new")
+        person = factories.PersonFactory.create(primary_contact=former)
+        self.client.force_login(to)
+        response = self.client.post(
+            "/api/contacts/people/reassign/",
+            {"from": "old", "to": "new", "since": "2026-12-01"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(
+            [error["loc"][-1] for error in response.json()["detail"]], ["since"]
+        )
+        person.refresh_from_db()
+        self.assertEqual(person.primary_contact, former)
+
+    def test_create_organization_zero(self):
+        """The ID 0 isn't the same as no organization"""
+        self.client.force_login(factories.UserFactory.create())
+        for extra in [{}, {"new_organization": "Beispiel AG"}]:
+            with self.subTest(extra=extra):
+                response = self.client.post(
+                    "/api/contacts/people/",
+                    {
+                        "given_name": "Hans",
+                        "family_name": "Muster",
+                        "address": "Herr",
+                        "salutation": "Lieber Hans",
+                        "organization": 0,
+                        **extra,
+                    },
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422, response.content)
+        self.assertFalse(Person.objects.filter(family_name="Muster").exists())
+
     def test_reassign(self):
         """People of users who left get suggestions from their projects and
         deals (as their contact first, then of their organization) and are

@@ -715,7 +715,20 @@ def download(path, output, *, params=None):
 
 
 class _Loader(yaml.SafeLoader):
-    """Keeps dates as strings, the server parses them"""
+    """Keeps dates as strings, the server parses them; keys listed twice are
+    errors, the first one would be lost"""
+
+    def construct_mapping(self, node, **kwargs):
+        keys = set()
+        for key, _value in node.value:
+            if key.tag == "tag:yaml.org,2002:merge":
+                continue
+            if (key.tag, key.value) in keys:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"{key.value!r} is listed twice", key.start_mark
+                )
+            keys.add((key.tag, key.value))
+        return super().construct_mapping(node, **kwargs)
 
 
 _Loader.yaml_implicit_resolvers = {

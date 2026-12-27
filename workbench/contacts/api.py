@@ -1190,7 +1190,7 @@ def _duplicates(data, *, allow_duplicates):
     archived = Person.objects.filter(
         is_archived=True, given_name__iexact=given_name, family_name__iexact=family_name
     )
-    if data.organization:
+    if data.organization is not None:
         archived = archived.filter(organization=data.organization)
     elif new_organization:
         archived = archived.filter(organization__name__iexact=new_organization)
@@ -1322,7 +1322,7 @@ def person_create(
     (``email-in-use``). Nothing is saved if anything is invalid or with
     ``dry_run``."""
     errors = []
-    if data.organization and data.new_organization:
+    if data.organization is not None and data.new_organization:
         errors.append({
             "loc": ["body", "data", "new_organization"],
             "msg": _("Either use an existing organization or create a new one."),
@@ -1397,7 +1397,7 @@ def person_create(
                 "address_on_first_name_terms": data.address_on_first_name_terms,
                 "job_title": data.job_title,
                 "notes": data.notes,
-                "organization": organization or "",
+                "organization": "" if organization is None else organization,
                 "primary_contact": (primary_contact or request.user).pk,
             },
             # The form offers users who left only if they're set already
