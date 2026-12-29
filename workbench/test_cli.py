@@ -4351,6 +4351,24 @@ planned_work:
         result = self.wb("reports", "hours-per-type")
         self.assertRegex(result.output, r"Total .*3\.0 .*100%.*\(100%\)")
 
+        # Internal types with the same name
+        with patch(
+            "wb.reports.request",
+            return_value={
+                "users": [
+                    {
+                        "user": "ab",
+                        "types": [
+                            {"type": "Education", "hours": "3.1"},
+                            {"type": "Education", "hours": "5.2"},
+                        ],
+                    }
+                ]
+            },
+        ):
+            result = self.wb("reports", "hours-per-type", "--csv")
+        self.assertEqual(result.output.splitlines()[1], "ab,8.3")
+
         result = self.wb("reports", "hours-per-type", "--period", "nope")
         self.assertEqual(result.exit_code, 1)
         self.assertIn("period", result.output)

@@ -1,5 +1,6 @@
 import datetime as dt
 import html
+from collections import defaultdict
 from decimal import Decimal
 from typing import Literal
 
@@ -361,6 +362,14 @@ class DealHistory(Schema):
     changes: list[DealChange]
 
 
+def _sum_by_title(values):
+    """Different value types may have the same title"""
+    by_title = defaultdict(lambda: Z2)
+    for value in values:
+        by_title[value["type"].title] += value["value"]
+    return by_title
+
+
 @router.get("/deals/stats/", response=DealStats)
 def deal_stats(request, filters: Query[DealStatsFilter]):
     """Deals accepted and declined in the period (this week by default), with
@@ -410,9 +419,7 @@ def deal_stats(request, filters: Query[DealStatsFilter]):
                 {
                     "month": f"{row['month']:%Y-%m}",
                     "sum": row["sum"],
-                    "values": {
-                        value["type"].title: value["value"] for value in row["values"]
-                    },
+                    "values": _sum_by_title(row["values"]),
                     "offers_without_deal": row["offers"],
                     "maintenance_without_deal": row["maintenance"],
                 }

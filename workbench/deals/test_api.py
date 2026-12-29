@@ -58,6 +58,22 @@ class DealsAPITest(TestCase):
         self.assertEqual(data["code"], deal.code)
         self.assertEqual(data["contact"]["id"], deal.contact_id)
 
+    def test_stats_with_value_types_of_the_same_title(self):
+        """The values per month add up to their sum"""
+        deal = factories.DealFactory.create()
+        for value in [100, 250]:
+            type = factories.ValueTypeFactory.create(title="Design")
+            Value.objects.create(deal=deal, type=type, value=value)
+        deal.contributions.create(user=deal.owned_by)
+        deal.status = Deal.ACCEPTED
+        deal.closed_on = dt.date.today()
+        deal.save()
+        self.client.force_login(deal.owned_by)
+        data = self.client.get("/api/deals/stats/").json()["accepted"]
+        [month] = data["by_month"]
+        self.assertEqual(month["sum"], "350.00")
+        self.assertEqual(month["values"], {"Design": "350.00"})
+
     def test_stats(self):
         """Accepted and declined deals of a period, and their history"""
         user = factories.UserFactory.create(_short_name="ab")

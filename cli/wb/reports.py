@@ -1,5 +1,8 @@
 """Reports"""
 
+from collections import defaultdict
+from decimal import Decimal
+
 import click
 
 from wb.core import (
@@ -728,6 +731,14 @@ def hours_per_customer(
     console.print(table)
 
 
+def _hours_by_type(types):
+    """Different internal types may have the same name"""
+    hours = defaultdict(Decimal)
+    for type in types:
+        hours[type["type"]] += Decimal(type["hours"])
+    return hours
+
+
 @reports.command("hours-per-type")
 @period_options("defaults to this week")
 @users_options
@@ -744,10 +755,7 @@ def hours_per_type(period, since, until, users, team, as_csv, as_json):
     )
     if as_csv:
         echo_csv(
-            [
-                row | {"types": {type["type"]: type["hours"] for type in row["types"]}}
-                for row in data["users"]
-            ],
+            [row | {"types": _hours_by_type(row["types"])} for row in data["users"]],
             COLUMNS["hours-per-type"],
         )
         return
