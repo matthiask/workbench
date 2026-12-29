@@ -225,10 +225,11 @@ function failed(e) {
   console.error(e.detail.error || e.detail.ctx?.response?.status)
 }
 
-// Parts of the dialog which load their content on their own (hx-get)
+// Parts which load their content on their own (hx-get), in the dialog or, in
+// its own tab, in the page
 const modalPart = (e) => {
   const target = e.detail.ctx?.target
-  return target !== dialog && dialog?.contains(target) ? target : null
+  return target?.matches?.("[hx-get]") ? target : null
 }
 function partFailed(e, part) {
   part.textContent = gettext("Unable to load the content")
