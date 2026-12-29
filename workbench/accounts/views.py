@@ -4,6 +4,7 @@ from authlib.google import GoogleOAuth2Client
 from django.conf import settings
 from django.contrib import auth, messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Case, When
 from django.http import (
     Http404,
     HttpResponseBadRequest,
@@ -116,9 +117,11 @@ def oauth2(request):
         return redirect(login_url(request))
 
     email = user_data.get("email")
-    if email and not User.objects.filter(email=email).exists():
-        # The spelling may differ
-        stored = User.objects.filter(email__iexact=email).order_by("-is_active", "pk")
+    if email:
+        # The spelling may differ; active users first, then the exact spelling
+        stored = User.objects.filter(email__iexact=email).order_by(
+            "-is_active", Case(When(email=email, then=0), default=1), "pk"
+        )
         email = stored.values_list("email", flat=True).first() or email
     user = auth.authenticate(request, email=email)
     if user and user.is_active:

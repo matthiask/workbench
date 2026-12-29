@@ -268,6 +268,18 @@ class LoginTestCase(TestCase):
             self.client.get("/accounts/oauth2/"), "/", fetch_redirect_response=False
         )
 
+    def test_active_user_with_another_spelling(self):
+        """An inactive user with the exact spelling doesn't keep the active
+        one from signing in"""
+        FakeFlow.EMAIL = "Hans@example.com"
+        FakeFlow.RAISE_EXCEPTION = False
+        factories.UserFactory.create(email="Hans@example.com", is_active=False)
+        user = factories.UserFactory.create(email="hans@example.com")
+
+        response = self.client.get("/accounts/oauth2/?code=x")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+
     def test_next_abandoned(self):
         """A sign-in abandoned at Google doesn't decide where the next one
         goes"""
