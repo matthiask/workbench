@@ -85,23 +85,35 @@ def is_ios(user_agent):
 
 def render_vcard_response(request, vcard, subject=""):
     if is_ios(request.headers.get("User-Agent") or ""):
-        attachment_mail(
+        mail = attachment_mail(
             ": ".join(filter(None, ("vCard", subject))),
             filename="vcard.vcf",
             content=vcard,
             mimetype="text/x-vCard",
             to=[request.user.email],
             reply_to=[request.user.email],
-        ).send(fail_silently=True)
-        messages.success(
-            request,
-            _(
-                "You seem to be using iOS. iOS does not support directly opening"
-                " vCard files. Instead, you have been sent an email containing"
-                " the vCard to your email address, %s."
-            )
-            % request.user.email,
         )
+        try:
+            mail.send()
+        except OSError as exc:  # Includes SMTPException
+            messages.error(
+                request,
+                _(
+                    "You seem to be using iOS. iOS does not support directly opening"
+                    " vCard files. The email with the vCard could not be sent: %s"
+                )
+                % exc,
+            )
+        else:
+            messages.success(
+                request,
+                _(
+                    "You seem to be using iOS. iOS does not support directly opening"
+                    " vCard files. Instead, you have been sent an email containing"
+                    " the vCard to your email address, %s."
+                )
+                % request.user.email,
+            )
         return HttpResponseRedirect(request.headers.get("Referer") or "/")
 
     response = HttpResponse(vcard, content_type="text/x-vCard;charset=utf-8")

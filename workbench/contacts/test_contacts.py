@@ -2830,6 +2830,21 @@ class ContactsTest(TestCase):
         self.assertEqual(mail.outbox[0].attachments[0][0], "vcard.vcf")
         self.assertIn("vcard.vcf", html_mail(mail.outbox[0]))
 
+    def test_vcard_mail_fails(self):
+        """A vCard which can't be sent (iOS) doesn't claim to have been sent"""
+        person = factories.PersonFactory.create()
+        self.client.force_login(person.primary_contact)
+        with mock.patch(
+            "django.core.mail.EmailMessage.send", side_effect=ConnectionRefusedError
+        ):
+            response = self.client.get(
+                person.urls["vcard"],
+                headers={"referer": person.urls["detail"], "user-agent": "iPhone"},
+                follow=True,
+            )
+        self.assertNotContains(response, "you have been sent an email")
+        self.assertContains(response, "could not be sent")
+
     def test_vcard(self):
         """Test aspects of the generated vCard export"""
         person = factories.PersonFactory.create(
