@@ -1,5 +1,5 @@
 import {
-  formatAmount,
+  formatCurrency,
   invoiceTotals,
   lineAmount,
   lineThirdPartyCosts,
@@ -38,7 +38,7 @@ function updateInvoiceService(row) {
     hours: value(hours),
     cost: value(cost),
   })
-  row.querySelector("[data-amount]").textContent = formatAmount(amount)
+  row.querySelector("[data-amount]").textContent = formatCurrency(amount)
   row.querySelector("[data-nothing-invoiced]").hidden = !(
     amount === 0 && "somethingToInvoice" in row.dataset
   )
@@ -49,7 +49,7 @@ function updateInvoiceService(row) {
     value(cost),
   )
   row.querySelector("output[data-third-party-costs]").textContent =
-    formatAmount(thirdPartyCosts)
+    formatCurrency(thirdPartyCosts)
   row.querySelector("[data-third-party-costs-note]").hidden = !thirdPartyCosts
   return { amount, thirdPartyCosts }
 }
@@ -83,7 +83,7 @@ function updateInvoiceTotals(form) {
   )
   const write = (sel, value) => {
     const el = form.querySelector(sel)
-    if (el) el.textContent = formatAmount(value)
+    if (el) el.textContent = formatCurrency(value)
   }
   write("[data-subtotal]", subtotal)
   write("[data-excl-third-party-costs]", subtotal - thirdPartyCosts)

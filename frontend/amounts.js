@@ -1,8 +1,11 @@
 // Calculations of the forms with amounts, without the DOM
 
 // Rounded to 5 cents like Offer._calculate_total() and
-// Invoice._calculate_total()
-export const roundToFiveCents = (value) => Math.round(value / 0.05) * 0.05
+// Invoice._calculate_total(): halves away from zero. The amounts are floats,
+// 275 + 8.1% is slightly less than 297.275
+export const roundToFiveCents = (value) =>
+  (Math.sign(value) * Math.round(Number((Math.abs(value) * 20).toFixed(6)))) /
+  20
 
 // Like currency() in workbench/tools/formats.py
 export const formatCurrency = (value) =>
@@ -12,12 +15,6 @@ export const formatCurrency = (value) =>
       maximumFractionDigits: 2,
     })
     .replace(/,/g, "’")
-
-export const formatAmount = (value) =>
-  value.toLocaleString("de-CH", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
 
 // The amount of a service or a line of an invoice
 export const lineAmount = ({ rate, hours, cost }) => rate * hours + cost

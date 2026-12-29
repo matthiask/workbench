@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-  formatAmount,
   formatCurrency,
   invoiceTotals,
   lineAmount,
@@ -19,14 +18,14 @@ test("rounds to 5 cents", () => {
   assert.equal(roundToFiveCents(10.03).toFixed(2), "10.05")
   assert.equal(roundToFiveCents(0), 0)
   assert.equal(roundToFiveCents(-10.03).toFixed(2), "-10.05")
+  // Halves are rounded up (away from zero) like on the server
+  assert.equal(totalInclTax(275, 8.1).toFixed(2), "297.30")
+  assert.equal(totalInclTax(-275, 8.1).toFixed(2), "-297.30")
 })
 
 test("formats amounts", () => {
   assert.equal(formatCurrency(1234567.5), "1’234’567.50")
   assert.equal(formatCurrency(0), "0.00")
-  // The group separator depends on the ICU data: ' or ’
-  assert.equal(formatAmount(1234.5).replace("’", "'"), "1'234.50")
-  assert.equal(formatAmount(0), "0.00")
 })
 
 test("line amounts and third party costs", () => {
