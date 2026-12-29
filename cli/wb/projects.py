@@ -91,7 +91,6 @@ def search(query, customer, owned_by, include_closed, limit, offset, as_csv, as_
 def show_project(project_id, as_json):
     """Show a project and its offers, by ID or code (2026-0042)"""
     project = request("GET", f"projects/{project_id}/")
-    # Offers require the controlling feature
     offers = request(
         "GET",
         "offers/",

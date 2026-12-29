@@ -760,6 +760,12 @@ class RecurringTest(TestCase):
         response = self.client.post(ri.urls["update"], data | {"liable_to_vat": ""})
         self.assertContains(response, "recurring-invoice-created-already")
 
+        # Also when an end date after them is set at the same time
+        response = self.client.post(
+            ri.urls["update"], data | {"subtotal": 120, "ends_on": "2027-01-31"}
+        )
+        self.assertContains(response, "recurring-invoice-created-already")
+
         # Not for periods which haven't been invoiced yet
         response = self.client.post(ri.urls["update"], data | {"ends_on": "2027-01-31"})
         self.assertRedirects(response, ri.urls["detail"])

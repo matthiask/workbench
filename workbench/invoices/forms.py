@@ -3092,10 +3092,11 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if not self.instance.pk:
             return
         invoices = self.instance.invoices.exclude(status=Invoice.CANCELED)
+        later = Q()
         if "ends_on" in self.changed_data and (ends_on := data.get("ends_on")):
             # The period running on the end date is invoiced in full
-            invoices = invoices.filter(service_period_from__gt=ends_on)
-        elif {
+            later |= Q(service_period_from__gt=ends_on)
+        if {
             "subtotal",
             "discount",
             "liable_to_vat",
@@ -3103,10 +3104,10 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             "customer",
             "contact",
         } & set(self.changed_data):
-            invoices = invoices.filter(service_period_from__gt=dt.date.today())
-        else:
+            later |= Q(service_period_from__gt=dt.date.today())
+        if not later:
             return
-        if invoices := list(invoices.order_by("service_period_from")):
+        if invoices := list(invoices.filter(later).order_by("service_period_from")):
             self.add_warning(
                 _(
                     "Invoices for later periods have been created already: %s."
