@@ -827,7 +827,8 @@ comparing it with the audit log fail now and then (e.g.
 - The dunning mail shows what the reminder asks for (all overdue invoices of the
   contact) and the number of payments which haven't been assigned.
 - The dialog of a site check opens at once and loads the results.
-- `analyze_deals` is removed, also from the cron jobs of workbench-fhag.
+- `analyze_deals` is removed. Its monthly cron job in workbench-fhag's
+  `values.yaml` (ArgoCD repository) has to go with the next deployment.
 
 ### Round 57 (2026-12-27)
 
