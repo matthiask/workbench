@@ -2614,7 +2614,11 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     "contact": invoice.contact_id,
                     "title": invoice.title,
                     "description": invoice.description,
-                    "owned_by": invoice.owned_by_id,
+                    # The owner may have left
+                    "owned_by": invoice.owned_by_id
+                    if invoice.owned_by.is_active
+                    else request.user.pk,
+                    "site": invoice.site_id,
                     "postal_address": invoice.postal_address,
                     "periodicity": invoice.periodicity,
                     "create_invoice_on_day": invoice.create_invoice_on_day,
@@ -2684,7 +2688,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             self.propose_mail()
             self.add_change_invoices_owner_field()
 
-        self.limit_sites(customer=customer, contact=contact)
+        self.limit_sites()
 
     def add_change_invoices_owner_field(self):
         """Invoices in preparation keep their owner when the recurring invoice
@@ -2739,7 +2743,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         initial.update({"customer": site.customer, "site": site, "title": site.title})
         return site.customer
 
-    def limit_sites(self, *, customer, contact):
+    def limit_sites(self):
         """Only the active sites of the customer (and the current site), and
         only with the hosting feature (not in the pre-form). The customer
         posted counts, it may change in the same post (clean() checks)"""
@@ -2748,11 +2752,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if not self.request.user.features[FEATURES.HOSTING]:
             self.fields.pop("site")
             return
-        customer_id = (
-            self.instance.customer_id
-            or (customer and customer.pk)
-            or (contact and contact.organization_id)
-        )
+        customer_id = self.instance.customer_id or self.initial.get("customer")
         if (
             self.is_bound
             and (posted := str(self.data.get(self.add_prefix("customer")) or ""))

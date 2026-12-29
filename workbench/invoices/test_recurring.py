@@ -1176,6 +1176,29 @@ class RecurringTest(TestCase):
         response = self.client.get(invoice.urls["create"] + "?copy=blub")
         self.assertEqual(response.status_code, 200)  # No crash
 
+    def test_copy_owner_and_site(self):
+        """Copies keep the owner, except for one who left, and the site"""
+        user = factories.UserFactory.create()
+        site = factories.SiteFactory.create()
+        invoice = factories.RecurringInvoiceFactory.create(
+            site=site, customer=site.customer, contact=None
+        )
+        self.client.force_login(user)
+        url = f"{invoice.urls['create']}?copy={invoice.pk}"
+
+        form = self.client.get(url).context["form"]
+        self.assertEqual(form["owned_by"].value(), invoice.owned_by_id)
+        self.assertEqual(form["site"].value(), site.pk)
+        self.assertIn(site, form.fields["site"].queryset)
+
+        invoice.owned_by.is_active = False
+        invoice.owned_by.save()
+        site.is_archived = True
+        site.save()
+        form = self.client.get(url).context["form"]
+        self.assertEqual(form["owned_by"].value(), user.pk)
+        self.assertNotIn(site, form.fields["site"].queryset)
+
     def test_renewal_candidates(self):
         """Renewal candidates depends on start date and the day of period when
         the invoice is created"""
