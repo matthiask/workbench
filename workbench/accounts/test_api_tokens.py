@@ -141,6 +141,18 @@ class APITokenTest(TestCase):
         self.client.post("/accounts/api-tokens/", {"delete": token.pk})
         self.assertFalse(user.api_tokens.exists())
 
+    def test_nonsense(self):
+        """Invalid IDs and characters aren't server errors"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        url = "/accounts/api-tokens/"
+        for pk in ["abc", "\N{SUPERSCRIPT TWO}", "9" * 5000]:
+            with self.subTest(pk=pk[:5]):
+                response = self.client.post(url, {"delete": pk})
+                self.assertEqual(response.status_code, 404)
+        self.client.post(url, {"title": "Lap\0top", "access": "read"})
+        self.assertEqual(user.api_tokens.get().title, "Laptop")
+
     def test_admin(self):
         """Admins can revoke tokens, but not create or change them"""
         token, _secret = APIToken.create_for(

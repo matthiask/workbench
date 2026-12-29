@@ -36,7 +36,7 @@ def logbook_lock():
 def query_id(value):
     """An ID from a query parameter, 404 unless it's one (ASCII digits within
     the range of the database's integers)"""
-    if value.isascii() and value.isdigit() and int(value) < 2**31:
+    if re.fullmatch(r"[0-9]{1,10}", value) and int(value) < 2**31:
         return int(value)
     raise Http404
 

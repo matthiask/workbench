@@ -22,6 +22,7 @@ from workbench import cli_version
 from workbench.accounts.forms import UserForm
 from workbench.accounts.models import API_TOKEN_LIFETIME, APIToken, User
 from workbench.generic import UpdateView
+from workbench.tools.validation import query_id
 
 
 def accounts(request):
@@ -170,10 +171,10 @@ def api_tokens(request):
     secret = None
     if request.method == "POST":
         if pk := request.POST.get("delete"):
-            request.user.api_tokens.filter(pk=pk).delete()
+            request.user.api_tokens.filter(pk=query_id(pk)).delete()
             messages.success(request, _("The API token has been deleted."))
             return redirect("accounts_api_tokens")
-        title = request.POST.get("title", "").strip()
+        title = request.POST.get("title", "").replace("\0", "").strip()
         access = request.POST.get("access")
         if title and access in APIToken.Access.values:
             _token, secret = APIToken.create_for(
