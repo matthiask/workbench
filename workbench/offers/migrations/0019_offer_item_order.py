@@ -18,6 +18,7 @@ class Migration(migrations.Migration):
                 blank=True,
                 default=list,
                 editable=False,
+                verbose_name="order of the services and headings",
             ),
         ),
     ]

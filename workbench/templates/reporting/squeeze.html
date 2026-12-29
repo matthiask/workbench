@@ -28,7 +28,7 @@
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{{ p.project }}</h4>
-                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="{% translate 'Close' %}"></button>
               </div>
               <div class="modal-body">
                 <div class="wb-stats mb-4">
@@ -194,7 +194,7 @@
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{{ ud.user }}</h4>
-                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="{% translate 'Close' %}"></button>
               </div>
               <div class="modal-body">
                 <p class="text-body-secondary small">{{ data.date_range.0 }} – {{ data.date_range.1 }}</p>
@@ -400,7 +400,7 @@
             <div class="modal-content">
               <div class="modal-header">
                 <h4 class="modal-title">{% translate 'Outreach' %}</h4>
-                <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+                <button type="button" class="btn-close" data-modal-close aria-label="{% translate 'Close' %}"></button>
               </div>
               <div class="modal-body">
                 <dl>
@@ -449,7 +449,8 @@
               <div class="modal-content">
                 <div class="modal-header">
                   <h4 class="modal-title">{{ row.user }}</h4>
-                  <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+                  <button type="button" class="btn-close" data-modal-close aria-label="{% translate 'Close' %}">
+                  </button>
                 </div>
                 <div class="modal-body">
                   <p class="text-body-secondary small">{{ data.date_range.0 }} – {{ data.date_range.1 }}</p>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 17:37+0100\n"
+"POT-Creation-Date: 2026-12-29 11:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3142,15 +3142,15 @@ msgstr "Leistung %s ist keine der Leistungen, die verrechnet werden."
 msgid "Select the services to invoice, or invoice an offer."
 msgstr "Wähle die zu verrechnenden Leistungen aus oder verrechne eine Offerte."
 
+#: workbench/invoices/api.py workbench/invoices/forms.py
+msgid "Only services invoices have services."
+msgstr "Nur Leistungsrechnungen haben Leistungen."
+
 #: workbench/invoices/api.py workbench/offers/api.py workbench/planning/api.py
 #: workbench/projects/api.py
 #, python-format
 msgid "Unknown service type %r."
 msgstr "Unbekannter Leistungstyp %r."
-
-#: workbench/invoices/api.py workbench/invoices/forms.py
-msgid "Only services invoices have services."
-msgstr "Nur Leistungsrechnungen haben Leistungen."
 
 #: workbench/invoices/api.py workbench/invoices/views.py
 #: workbench/offers/api.py workbench/offers/views.py
@@ -3170,6 +3170,10 @@ msgstr "%(model)s %(value)r existiert nicht."
 #: workbench/invoices/api.py workbench/tools/api.py
 msgid "This field cannot be changed."
 msgstr "Dieses Feld kann nicht geändert werden."
+
+#: workbench/invoices/api.py
+msgid "The owner of the recurring invoice doesn't change. Change the owner of its invoices one by one (wb invoices update --owned-by)."
+msgstr "Der Owner der wiederkehrenden Rechnung ändert sich nicht. Ändere den Owner der einzelnen Rechnungen (wb invoices update --owned-by)."
 
 #: workbench/invoices/forms.py
 msgid "Due"
@@ -4920,6 +4924,10 @@ msgstr "Fülle dieses Feld aus, wenn Du die weitere Leistungserfassung auf den L
 msgid "One URL per line, e.g. of issues or pull requests."
 msgstr "Eine URL pro Zeile, z.B. von Issues oder Pull Requests."
 
+#: workbench/offers/models.py
+msgid "order of the services and headings"
+msgstr "Reihenfolge der Leistungen und Titel"
+
 #: workbench/offers/models.py workbench/templates/projects/project_detail.html
 msgid "is budget retainer"
 msgstr "behält Budget zurück"
@@ -6387,6 +6395,10 @@ msgstr "Datum von"
 msgid "Date until"
 msgstr "Datum bis"
 
+#: workbench/reporting/views.py workbench/tools/api.py
+msgid "The end of the period must not be before its start."
+msgstr "Das Ende des Zeitraums darf nicht vor dessen Beginn liegen."
+
 #: workbench/reporting/views.py
 #: workbench/templates/reporting/accepted_deals.html
 msgid "Offers without deal"
@@ -6397,10 +6409,6 @@ msgstr "Offerten ohne Geschäft"
 #: workbench/templates/reporting/accepted_deals_for_user.html
 msgid "Maintenance without deal"
 msgstr "Wartung ohne Geschäft"
-
-#: workbench/reporting/views.py workbench/tools/api.py
-msgid "The end of the period must not be before its start."
-msgstr "Das Ende des Zeitraums darf nicht vor dessen Beginn liegen."
 
 #: workbench/reporting/views.py
 #: workbench/templates/reporting/accepted_deals.html
@@ -6465,6 +6473,22 @@ msgid "Show %(more)s more"
 msgid_plural "Show %(more)s more"
 msgstr[0] "Noch %(more)s anzeigen"
 msgstr[1] "Noch %(more)s anzeigen"
+
+#: workbench/templates/_theme_toggle.html
+msgid "Change the theme"
+msgstr "Darstellung wechseln"
+
+#: workbench/templates/_theme_toggle.html
+msgid "Theme: Auto"
+msgstr "Darstellung: Automatisch"
+
+#: workbench/templates/_theme_toggle.html
+msgid "Theme: Light"
+msgstr "Darstellung: Hell"
+
+#: workbench/templates/_theme_toggle.html
+msgid "Theme: Dark"
+msgstr "Darstellung: Dunkel"
 
 #: workbench/templates/accounts/anonymization_notice.html
 #: workbench/templates/accounts/anonymization_notice.txt
@@ -6801,7 +6825,10 @@ msgstr "inaktiv"
 msgid "Vacation planning!"
 msgstr "Ferienplanung!"
 
-#: workbench/templates/awt/year_detail.html workbench/templates/modal.html
+#: workbench/templates/awt/year_detail.html
+#: workbench/templates/generic/select_object.html
+#: workbench/templates/modal.html workbench/templates/modal_confirm_delete.html
+#: workbench/templates/modalform.html
 #: workbench/templates/reporting/logging.html
 #: workbench/templates/reporting/squeeze.html
 msgid "Close"

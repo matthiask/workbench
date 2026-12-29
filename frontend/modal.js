@@ -246,6 +246,12 @@ on("click", "[data-modal-show]", (e, el) => {
   e.preventDefault()
   document.getElementById(el.dataset.modalShow)?.showModal()
 })
+// Links which are buttons react to the space key too
+on("keydown", 'a[role="button"][data-modal-show]', (e, el) => {
+  if (e.key !== " ") return
+  e.preventDefault()
+  el.click()
+})
 let pressed = null
 document.addEventListener("mousedown", (e) => {
   pressed = e.target

@@ -756,9 +756,9 @@ function Offer({ offer, work_list, createUrl }) {
           ) : null}
           <a href={offer.url} target="_blank" rel="noopener noreferrer">
             {offer.title}
-            {offer.is_declined ? gettext("(declined)") : ""}
+            {offer.is_declined ? ` ${gettext("(declined)")}` : ""}
             {!offer.is_accepted && !offer.is_declined
-              ? gettext("(not accepted yet)")
+              ? ` ${gettext("(not accepted yet)")}`
               : ""}
           </a>
         </Cell>

@@ -197,7 +197,11 @@ class Offer(ModelWithTotal):
     # The order of the services and headings ("s<id>", "h<id>"): the audit
     # log doesn't record positions of services, the offer history needs it
     item_order = ArrayField(
-        models.CharField(max_length=20), default=list, blank=True, editable=False
+        models.CharField(max_length=20),
+        verbose_name=_("order of the services and headings"),
+        default=list,
+        blank=True,
+        editable=False,
     )
     is_budget_retainer = models.BooleanField(
         _("is budget retainer"),

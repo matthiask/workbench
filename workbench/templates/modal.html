@@ -5,7 +5,7 @@
       <h4 class="modal-title" id="modal-title">
         {% block title %}{{ title }}{% endblock %}
       </h4>
-      <button type="button" class="btn-close" data-modal-close aria-label="Close"></button>
+      <button type="button" class="btn-close" data-modal-close aria-label="{% translate 'Close' %}"></button>
     </div>
     <div class="modal-body clearfix">
       {% bootstrap_messages %}
