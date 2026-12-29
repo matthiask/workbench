@@ -812,6 +812,27 @@ comparing it with the audit log fail now and then (e.g.
 
 ## Decided
 
+### Round 59 (2026-12-29)
+
+- Services in projects and offers warn about third party costs higher than
+  their cost, also at a cost of 0. The offers API lists it in `warnings` like
+  its other hints, without refusing the offer.
+- Copies of recurring invoices keep their site, how new invoices are sent and a
+  mail which has been changed; a proposed mail is proposed again. Copies of
+  projects keep the campaign, the cost center, the budget alert and suppressed
+  planning mails.
+- Sending offers compares the tax rate with today's, not with the date of the
+  offer.
+- The export of the invoice list stays a CSV on purpose, it's much quicker than
+  XLSX. Texts starting with "=" or "-" may be read as formulas by spreadsheets;
+  may be revisited.
+- The planning export for a period lists milestones due in the period only, not
+  those whose phase covers it.
+- Texts which only differ in their line endings aren't changes (browsers send
+  CRLF, the API stores LF).
+- Checked for the turn of the year 2026/27 (week 53): the nightly tasks, mails,
+  annual working time and planning from 2026-12-28 to 2027-02-01.
+
 ### Round 58 (2026-12-29)
 
 - The feature CONTROLLING is gone, it was on for everyone in all installations.
