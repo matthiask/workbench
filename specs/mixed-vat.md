@@ -69,7 +69,8 @@ standard rate as far as we know. Reselling something with a reduced rate
 
 ## Decision
 
-- One rate per invoice stays.
+- One rate per invoice stays: a few hundred francs per rate change are nothing
+  compared with the added danger of incorrect invoices.
 - The higher rate applies when an invoice covers work of both rates.
 - The 26 invoices with too little VAT are mostly recurring ones: they took
   the rate of the first day of their period. They take the higher rate of
