@@ -655,14 +655,32 @@ class DateRangeFilterForm(Form):
         validators=[validate_date],
     )
 
+    def default_period(self):
+        return monday(), monday() + dt.timedelta(days=6)
+
     def __init__(self, data, *args, **kwargs):
         data = data.copy()
-        # Also emptied fields, the reports need a period
+        # Also emptied fields, the reports need a period. If only one is given
+        # the other one is the same day unless the default is on its right side
+        # (ISO dates are compared as text, invalid ones are refused later)
+        date_from, date_until = (day.isoformat() for day in self.default_period())
         if not data.get("date_from"):
-            data["date_from"] = monday().isoformat()
+            data["date_from"] = min(date_from, data.get("date_until") or date_from)
         if not data.get("date_until"):
-            data["date_until"] = (monday() + dt.timedelta(days=6)).isoformat()
+            data["date_until"] = max(date_until, data["date_from"])
         super().__init__(data, *args, **kwargs)
+
+    def clean(self):
+        data = super().clean()
+        if (
+            (date_from := data.get("date_from"))
+            and (date_until := data.get("date_until"))
+            and date_from > date_until
+        ):
+            raise forms.ValidationError(
+                _("The end of the period must not be before its start.")
+            )
+        return data
 
     def periods(self):
         """Predefined periods offered next to the date fields"""
@@ -673,14 +691,8 @@ class DateRangeFilterForm(Form):
 
 
 class LastMonthDateRangeFilterForm(DateRangeFilterForm):
-    def __init__(self, data, *args, **kwargs):
-        data = data.copy()
-        date_from, date_until = last_month_range()
-        if not data.get("date_from"):
-            data["date_from"] = date_from.isoformat()
-        if not data.get("date_until"):
-            data["date_until"] = date_until.isoformat()
-        super().__init__(data, *args, **kwargs)
+    def default_period(self):
+        return last_month_range()
 
 
 class DateRangeAndTeamFilterForm(DateRangeFilterForm):

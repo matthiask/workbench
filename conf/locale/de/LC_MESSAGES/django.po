@@ -6398,6 +6398,10 @@ msgstr "Offerten ohne Geschäft"
 msgid "Maintenance without deal"
 msgstr "Wartung ohne Geschäft"
 
+#: workbench/reporting/views.py workbench/tools/api.py
+msgid "The end of the period must not be before its start."
+msgstr "Das Ende des Zeitraums darf nicht vor dessen Beginn liegen."
+
 #: workbench/reporting/views.py
 #: workbench/templates/reporting/accepted_deals.html
 msgid "target"
@@ -9196,10 +9200,6 @@ msgstr "Erwartet wird ein Jahr, ein Monat oder ein Quartal wie 2026-Q3, oder ein
 #: workbench/tools/api.py
 msgid "Invalid month."
 msgstr "Ungültiger Monat."
-
-#: workbench/tools/api.py
-msgid "The end of the period must not be before its start."
-msgstr "Das Ende des Zeitraums darf nicht vor dessen Beginn liegen."
 
 #: workbench/tools/api.py
 msgid "Unknown team."

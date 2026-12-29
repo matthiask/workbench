@@ -21,6 +21,27 @@ from workbench.tools.testing import MODAL
 
 
 class ReportingTest(TestCase):
+    def test_period_ends_before_it_starts(self):
+        """Reversed periods are refused, like in the API (their targets were
+        negative)"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in ["accepted-deals", "hours-per-type", "squeeze", "labor-costs"]:
+            with self.subTest(url=url):
+                response = self.client.get(
+                    f"/report/{url}/?date_from=2026-12-31&date_until=2026-01-01"
+                )
+                self.assertRedirects(
+                    response, f"/report/{url}/", fetch_redirect_response=False
+                )
+
+    def test_period_starts_later(self):
+        """Only the start is given: the period ends on it at the earliest"""
+        self.client.force_login(factories.UserFactory.create())
+        for url in ["accepted-deals", "squeeze"]:
+            with self.subTest(url=url):
+                response = self.client.get(f"/report/{url}/?date_from=2999-01-05")
+                self.assertContains(response, 'value="2999-01-05"', 2)
+
     def test_accruals(self):
         """Accrual calculation does not crash..."""
         obj = Accruals.objects.for_cutoff_date(dt.date.today())
