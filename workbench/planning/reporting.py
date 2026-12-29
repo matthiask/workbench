@@ -814,6 +814,12 @@ WITH sq AS (
 
     UNION ALL
 
+    SELECT date_trunc('week', least(phase_starts_on, date))::date
+    FROM planning_milestone
+    WHERE project_id = ANY(%s)
+
+    UNION ALL
+
     SELECT date_trunc('week', date)::date
     FROM planning_milestone
     WHERE project_id = ANY(%s)
@@ -826,7 +832,7 @@ WITH sq AS (
 )
 SELECT MIN(week), MAX(week) FROM sq
             """,
-            [project_ids, project_ids, project_ids],
+            [project_ids] * 4,
         )
         first, last = next(iter(cursor))
 

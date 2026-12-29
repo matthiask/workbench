@@ -1170,6 +1170,15 @@ class PlanningTest(TestCase):
             ],
         )
 
+    def test_gantt_chart_phase_began_earlier(self):
+        """The weeks include the whole phase of milestones without work"""
+        start = monday() - dt.timedelta(days=70)
+        milestone = factories.MilestoneFactory.create(
+            date=monday() + dt.timedelta(days=30), phase_starts_on=start
+        )
+        weeks = reporting.project_planning(milestone.project)["weeks"]
+        self.assertEqual(weeks[0]["monday"], start)
+
     def test_gantt_chart_short_colors(self):
         """Service types may have colors with three digits, milestones' colors
         replace them"""
