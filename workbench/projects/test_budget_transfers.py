@@ -511,6 +511,25 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn(message, response.json()["detail"][-1]["msg"])
 
+    def test_hidden_without_controlling(self):
+        """The project page shows transfers only to people who may open them"""
+        user = factories.UserFactory.create()
+        source, target = factories.ProjectFactory.create_batch(2, owned_by=user)
+        BudgetTransfer.objects.create(
+            from_project=source,
+            to_project=target,
+            title="Rest of the website",
+            amount=5000,
+            created_by=user,
+        )
+        self.client.force_login(user)
+        for project in [source, target]:
+            with self.subTest(project=project.pk):
+                url = project.get_absolute_url()
+                self.assertContains(self.client.get(url), "Rest of the website")
+                with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+                    self.assertNotContains(self.client.get(url), "Rest of the website")
+
     def test_transferred_budget_stays_covered(self):
         """Cancelling the invoice of a project whose budget has been
         transferred away is refused, lower or delete the transfer first"""

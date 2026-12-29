@@ -733,62 +733,70 @@
     </section>
   {% endfor %}
 
-  {% with transfers_out=object.budget_transfers_out.all transfers_in=object.budget_transfers_in.all %}
-    {% if transfers_out or transfers_in %}
-      <section class="card mb-4">
-        <div class="card-header">{% translate 'budget transfers'|capfirst %}</div>
-        <div class="list-group list-group-flush">
-          {% for transfer in transfers_out %}
-            {# The whole row opens the edit modal, which also holds Delete. #}
-            <div class="list-group-item list-group-item-action position-relative" id="budgettransfer{{ transfer.pk }}">
-              <a
-                href="{{ transfer.urls.update }}"
-                class="stretched-link"
-                data-modal
-                aria-label="{{ transfer.title }}"
-              ></a>
-              &minus;{{ transfer.amount|currency }}
-              {{ transfer.title }}
-              <span class="position-relative z-2">{% history_link transfer %}</span>
-              <br>
-              <small class="text-secondary">
-                {% if transfer.to_project %}
-                  {% translate 'moved to' %}
+  {% if request.user.features.CONTROLLING %}
+    {% with transfers_out=object.budget_transfers_out.all transfers_in=object.budget_transfers_in.all %}
+      {% if transfers_out or transfers_in %}
+        <section class="card mb-4">
+          <div class="card-header">{% translate 'budget transfers'|capfirst %}</div>
+          <div class="list-group list-group-flush">
+            {% for transfer in transfers_out %}
+              {# The whole row opens the edit modal, which also holds Delete. #}
+              <div
+                class="list-group-item list-group-item-action position-relative"
+                id="budgettransfer{{ transfer.pk }}"
+              >
+                <a
+                  href="{{ transfer.urls.update }}"
+                  class="stretched-link"
+                  data-modal
+                  aria-label="{{ transfer.title }}"
+                ></a>
+                &minus;{{ transfer.amount|currency }}
+                {{ transfer.title }}
+                <span class="position-relative z-2">{% history_link transfer %}</span>
+                <br>
+                <small class="text-secondary">
+                  {% if transfer.to_project %}
+                    {% translate 'moved to' %}
+                    <span class="position-relative z-2">
+                      {% link_or_none transfer.to_project %}
+                    </span>
+                  {% else %}
+                    {% translate 'reserved, no target project yet' %}
+                  {% endif %}
+                </small>
+                {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
+              </div>
+            {% endfor %}
+            {% for transfer in transfers_in %}
+              <div
+                class="list-group-item list-group-item-action position-relative"
+                id="budgettransfer{{ transfer.pk }}"
+              >
+                <a
+                  href="{{ transfer.urls.update }}"
+                  class="stretched-link"
+                  data-modal
+                  aria-label="{{ transfer.title }}"
+                ></a>
+                &plus;{{ transfer.amount|currency }}
+                {{ transfer.title }}
+                <span class="position-relative z-2">{% history_link transfer %}</span>
+                <br>
+                <small class="text-secondary">
+                  {% translate 'moved from' %}
                   <span class="position-relative z-2">
-                    {% link_or_none transfer.to_project %}
+                    {% link_or_none transfer.from_project %}
                   </span>
-                {% else %}
-                  {% translate 'reserved, no target project yet' %}
-                {% endif %}
-              </small>
-              {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
-            </div>
-          {% endfor %}
-          {% for transfer in transfers_in %}
-            <div class="list-group-item list-group-item-action position-relative" id="budgettransfer{{ transfer.pk }}">
-              <a
-                href="{{ transfer.urls.update }}"
-                class="stretched-link"
-                data-modal
-                aria-label="{{ transfer.title }}"
-              ></a>
-              &plus;{{ transfer.amount|currency }}
-              {{ transfer.title }}
-              <span class="position-relative z-2">{% history_link transfer %}</span>
-              <br>
-              <small class="text-secondary">
-                {% translate 'moved from' %}
-                <span class="position-relative z-2">
-                  {% link_or_none transfer.from_project %}
-                </span>
-              </small>
-              {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
-            </div>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-  {% endwith %}
+                </small>
+                {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
 
   {% if request.user.features.CONTROLLING %}
     <section class="card mb-4">
