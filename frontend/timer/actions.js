@@ -7,6 +7,7 @@ import {
   formatDate,
   formatTime,
   newActivityPosition,
+  oncePerActivity,
   parseTimeInput,
   timestamp,
 } from "./utils.js"
@@ -99,43 +100,45 @@ const BREAK_SPANS_DAYS = () =>
     "The break started on another day and breaks can't span midnight. Open the break form to log it with the right end, or reset it.",
   )
 
-export async function saveBreak(dispatch, activity, { reload = true } = {}) {
-  const fields = breakFields(activity.startedAt, new Date())
-  if (!fields) {
-    alert(BREAK_SPANS_DAYS())
-    return
-  }
-  if (breakTooShort(fields)) {
-    dispatch({
-      type: "UPDATE_ACTIVITY",
-      id: activity.id,
-      fields: { startedAt: null, description: "" },
-    })
-    return
-  }
+export const saveBreak = oncePerActivity(
+  async (dispatch, activity, { reload = true } = {}) => {
+    const fields = breakFields(activity.startedAt, new Date())
+    if (!fields) {
+      alert(BREAK_SPANS_DAYS())
+      return
+    }
+    if (breakTooShort(fields)) {
+      dispatch({
+        type: "UPDATE_ACTIVITY",
+        id: activity.id,
+        fields: { startedAt: null, description: "" },
+      })
+      return
+    }
 
-  const body = new FormData()
-  body.append("modal-day", fields.day)
-  body.append("modal-starts_at", fields.starts_at)
-  body.append("modal-ends_at", fields.ends_at)
-  if (activity.description)
-    body.append("modal-description", activity.description)
+    const body = new FormData()
+    body.append("modal-day", fields.day)
+    body.append("modal-starts_at", fields.starts_at)
+    body.append("modal-ends_at", fields.ends_at)
+    if (activity.description)
+      body.append("modal-description", activity.description)
 
-  const response = await postForm(BREAK_URL, body)
-  if (!response) return
-  if (response.headers.get("HX-Refresh") === "true") {
-    dispatch({
-      type: "UPDATE_ACTIVITY",
-      id: activity.id,
-      fields: { startedAt: null, description: "" },
-    })
-    if (reload) window.location.reload()
-  } else if (await showFormResponse(response)) {
-    // The form came back with errors or warnings. Remember the activity so
-    // that submitting the modal successfully still resets it.
-    dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
-  }
-}
+    const response = await postForm(BREAK_URL, body)
+    if (!response) return
+    if (response.headers.get("HX-Refresh") === "true") {
+      dispatch({
+        type: "UPDATE_ACTIVITY",
+        id: activity.id,
+        fields: { startedAt: null, description: "" },
+      })
+      if (reload) window.location.reload()
+    } else if (await showFormResponse(response)) {
+      // The form came back with errors or warnings. Remember the activity so
+      // that submitting the modal successfully still resets it.
+      dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
+    }
+  },
+)
 
 // The activity whose form is open is reset when the form has been saved: only
 // remember it if its form is opened, openModal() ignores clicks while another
@@ -249,36 +252,39 @@ export function selectCreatedService(dispatch, objectId) {
   serviceActivity = null
 }
 
-export async function sendLogbook(dispatch, { activity, current }) {
-  const url = endpoint(CREATE_HOURS, activity.project.value)
+export const sendLogbook = oncePerActivity(
+  async (dispatch, activity, { current }) => {
+    const url = endpoint(CREATE_HOURS, activity.project.value)
 
-  const body = new FormData()
-  if (activity.service) body.append("modal-service", activity.service.value)
-  body.append("modal-description", activity.description)
-  body.append("modal-hours", Math.ceil(activity.seconds / 360) / 10)
-  body.append(
-    "modal-rendered_by",
-    document.getElementById("current-user").dataset.currentUser,
-  )
-  // The local day, toISOString() would be the UTC day after midnight
-  body.append("modal-rendered_on", formatDate(new Date()))
+    const body = new FormData()
+    if (activity.service) body.append("modal-service", activity.service.value)
+    body.append("modal-description", activity.description)
+    body.append("modal-hours", Math.ceil(activity.seconds / 360) / 10)
+    body.append(
+      "modal-rendered_by",
+      document.getElementById("current-user").dataset.currentUser,
+    )
+    // The local day, toISOString() would be the UTC day after midnight
+    body.append("modal-rendered_on", formatDate(new Date()))
 
-  const response = await postForm(url, body)
-  if (!response) return
-  if (current && current.id === activity.id) dispatch({ type: "STOP", current })
-  if (response.headers.get("HX-Refresh") === "true") {
-    dispatch({
-      type: "UPDATE_ACTIVITY",
-      id: activity.id,
-      fields: { description: "", seconds: 0 },
-    })
-    window.location.reload()
-  } else if (await showFormResponse(response)) {
-    // The form came back with errors or warnings. Remember the activity so
-    // that submitting the modal successfully still resets it.
-    dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
-  }
-}
+    const response = await postForm(url, body)
+    if (!response) return
+    if (current && current.id === activity.id)
+      dispatch({ type: "STOP", current })
+    if (response.headers.get("HX-Refresh") === "true") {
+      dispatch({
+        type: "UPDATE_ACTIVITY",
+        id: activity.id,
+        fields: { description: "", seconds: 0 },
+      })
+      window.location.reload()
+    } else if (await showFormResponse(response)) {
+      // The form came back with errors or warnings. Remember the activity so
+      // that submitting the modal successfully still resets it.
+      dispatch({ type: "MODAL_ACTIVITY", id: activity.id })
+    }
+  },
+)
 
 const formatForPrompt = (s) => {
   const h = Math.floor(s / 3600)

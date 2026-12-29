@@ -185,12 +185,7 @@ export const Activity = connect((state, ownProps) => ({
               }`}
               disabled={!activity.project || !isReady}
               type="button"
-              onClick={() =>
-                sendLogbook(dispatch, {
-                  activity,
-                  current,
-                })
-              }
+              onClick={() => sendLogbook(dispatch, activity, { current })}
               title={gettext("Send to logbook")}
             >
               {icons.save}

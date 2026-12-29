@@ -11,6 +11,7 @@ import {
   formatDate,
   formatTime,
   freeSpot,
+  oncePerActivity,
   parseTimeInput,
   position,
   prettyDuration,
@@ -198,4 +199,27 @@ test("the page title shows the running activity and its time", () => {
     "0:59 Beispiel AG: Website – Timer",
   )
   assert.equal(runningTitle({ seconds: 60 }, "Timer"), "1:00 – Timer")
+})
+
+test("activities are sent once while the request is running", async () => {
+  const sent = []
+  let finish
+  const send = oncePerActivity((_dispatch, activity) => {
+    sent.push(activity.id)
+    return new Promise((resolve, reject) => {
+      finish = activity.fails ? reject : resolve
+    })
+  })
+  const first = send(null, { id: 1 })
+  await send(null, { id: 1 })
+  assert.deepEqual(sent, [1])
+  finish()
+  await first
+
+  // Again afterwards, also after an error
+  const failing = send(null, { id: 1, fails: true })
+  finish(new Error("offline"))
+  await assert.rejects(failing)
+  send(null, { id: 1 })
+  assert.deepEqual(sent, [1, 1, 1])
 })

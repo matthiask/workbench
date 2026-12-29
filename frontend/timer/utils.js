@@ -2,6 +2,21 @@ export function createIdentifier() {
   return `${Date.now()}.${Math.floor(Math.random() * 10000)}`
 }
 
+// Ignores calls for an activity while the previous one is running, e.g. double
+// clicks, which would log its hours twice
+export function oncePerActivity(fn) {
+  const running = new Set()
+  return async (dispatch, activity, options) => {
+    if (running.has(activity.id)) return
+    running.add(activity.id)
+    try {
+      await fn(dispatch, activity, options)
+    } finally {
+      running.delete(activity.id)
+    }
+  }
+}
+
 const pad = (n) => String(n).padStart(2, "0")
 
 // The local date and time for form fields
