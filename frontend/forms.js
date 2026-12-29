@@ -1,3 +1,6 @@
+// Before the session check below: it stops the submission, afterwards the text of
+// a searching autocomplete would be forgotten and the previous object saved
+import "./widgets/autocomplete.js"
 import {
   $,
   debounce,
