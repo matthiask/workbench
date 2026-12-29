@@ -104,6 +104,15 @@ class Server(Model):
             person.email = person.contact_email
         return list(people.values())
 
+    def outage_emails(self):
+        """Their addresses for a mail, several people may be reached through
+        the same one"""
+        return list(
+            dict.fromkeys(
+                person.email for person in self.outage_contacts() if person.email
+            )
+        )
+
 
 class SiteQuerySet(SearchQuerySet):
     def active(self):

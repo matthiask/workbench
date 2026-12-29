@@ -187,6 +187,22 @@ class SiteTest(TestCase):
         self.assertEqual(contacts, [person])
         self.assertEqual(contacts[0].site_titles, [site_a, site_b])
 
+    def test_outage_emails(self):
+        """Every address once, also when several people are reached through
+        their organization's or the last one has none"""
+        site = factories.SiteFactory.create()
+        organization = factories.OrganizationFactory.create(email="info@example.com")
+        for name, belongs_to in [("A", organization), ("B", organization), ("C", None)]:
+            person = factories.PersonFactory.create(
+                given_name=name, organization=belongs_to
+            )
+            SiteContact.objects.create(
+                site=site, person=person, role=SiteContact.OUTAGE
+            )
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get(site.server.get_absolute_url())
+        self.assertContains(response, ">info@example.com</textarea>")
+
     def test_outage_contacts_central_details(self):
         """Outage contacts without own email address or phone number are
         reached through their organization's central ones"""
