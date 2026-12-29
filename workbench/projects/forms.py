@@ -319,6 +319,12 @@ class ProjectForm(ModelForm):
                     "type": project.type,
                     "internal_type": project.internal_type_id,
                     "flat_rate": project.flat_rate,
+                    "campaign": project.campaign_id,
+                    "cost_center": project.cost_center_id,
+                    "budget_alert_at": project.budget_alert_at,
+                    "suppress_planning_update_mails": (
+                        project.suppress_planning_update_mails
+                    ),
                     "owned_by": (
                         project.owned_by_id
                         if project.owned_by.is_active

@@ -7,7 +7,8 @@ hours and costs, offers, invoices and planning.
 
 "Projects" → "+ Project", or "New" → "Project" on an organization or a
 person, which fills in the customer. "Copy" in a project's menu starts a
-new project with its details. Projects are numbered per year
+new project with its details and settings (also the campaign, the cost
+center and the budget alert). Projects are numbered per year
 (e.g. 2026-0042).
 
 | Type | |

@@ -7,7 +7,8 @@ erfassten Stunden und Kosten, Offerten, Rechnungen und die Planung.
 
 «Projekte» → «+ Projekt», oder «Neu» → «Projekt» bei einer Organisation
 oder Person, was die Kundschaft ausfüllt. «Kopieren» im Menü eines
-Projekts beginnt ein neues Projekt mit seinen Angaben. Projekte werden
+Projekts beginnt ein neues Projekt mit seinen Angaben und Einstellungen
+(auch Kampagne, Kostenstelle und Budgetwarnung). Projekte werden
 pro Jahr nummeriert (z.B. 2026-0042).
 
 | Typ | |

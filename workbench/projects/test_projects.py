@@ -901,6 +901,23 @@ class ProjectsTest(TestCase):
                     dict(model.objects.values_list("pk", "_fts")), expected[model]
                 )
 
+    def test_copy_settings(self):
+        """Copies of projects keep their settings"""
+        project = factories.ProjectFactory.create(
+            campaign=factories.CampaignFactory.create(),
+            cost_center=factories.CostCenterFactory.create(),
+            budget_alert_at=5000,
+            suppress_planning_update_mails=True,
+        )
+        self.client.force_login(project.owned_by)
+        form = self.client.get(f"{project.urls['create']}?copy={project.pk}").context[
+            "form"
+        ]
+        self.assertEqual(form["campaign"].value(), project.campaign_id)
+        self.assertEqual(form["cost_center"].value(), project.cost_center_id)
+        self.assertEqual(form["budget_alert_at"].value(), 5000)
+        self.assertTrue(form["suppress_planning_update_mails"].value())
+
     def test_copy(self):
         """Copying projects works"""
         project = factories.ProjectFactory.create()
