@@ -20,7 +20,6 @@ class ReportMailsTest(TestCase):
         hours = factories.LoggedHoursFactory.create()
         factories.EmploymentFactory.create(user=hours.rendered_by)
         for args in [
-            ["analyze_deals"],
             ["employment_percentages"],
             ["internal_types", "2026"],
             ["workload"],

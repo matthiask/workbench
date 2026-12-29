@@ -757,7 +757,7 @@ and again for the answer, longer than a proxy may allow; Cloudflare's 520 to
 signing in prefers the exact spelling of an email address, also of an inactive
 user; the output of services hides `effort_rate` without CONTROLLING as null;
 `wb recurring-invoices update --change-invoices-owner` alone seems to change
-nothing; `analyze_deals` doesn't know offers without deal; phases which began
+nothing; phases which began
 more than two weeks ago without work may look cut off in the Gantt chart.
 Not covered: a browser, payment import parsers, recurring invoices and
 reminders over time, web tables against their exports, whether the skills name
