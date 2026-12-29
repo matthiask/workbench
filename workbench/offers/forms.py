@@ -258,7 +258,9 @@ class OfferForm(PostalAddressSelectionForm):
     def warn_about_tax_rate(self, data):
         # The offer may have been prepared (or copied) before a rate change; the
         # status dialog has no field for the rate
-        offered_on = data.get("offered_on") or dt.date.today()
+        # Also when an offer is sent again with its previous date
+        today = dt.date.today()
+        offered_on = max(data.get("offered_on") or today, today)
         if (
             data["status"] == Offer.OFFERED
             and "status" in self.changed_data

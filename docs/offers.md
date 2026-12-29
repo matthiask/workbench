@@ -69,7 +69,7 @@ on.
 "Set status" in the offer's menu on the project changes the status
 without opening the offer, asking only for the dates the new status needs
 (sent offers are valid for 60 days unless you change it). Sending an offer
-with another tax rate than the one valid that day warns, e.g. if it was
+with another tax rate than today's warns, e.g. if it was
 prepared before a rate change.
 
 The services, the discount and the tax settings of offered, accepted
