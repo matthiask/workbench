@@ -3062,9 +3062,14 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if "ends_on" in self.changed_data and (ends_on := data.get("ends_on")):
             # The period running on the end date is invoiced in full
             invoices = invoices.filter(service_period_from__gt=ends_on)
-        elif {"subtotal", "discount", "third_party_costs", "customer", "contact"} & set(
-            self.changed_data
-        ):
+        elif {
+            "subtotal",
+            "discount",
+            "liable_to_vat",
+            "third_party_costs",
+            "customer",
+            "contact",
+        } & set(self.changed_data):
             invoices = invoices.filter(service_period_from__gt=dt.date.today())
         else:
             return
