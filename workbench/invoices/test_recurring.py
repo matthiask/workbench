@@ -894,6 +894,24 @@ class RecurringTest(TestCase):
         )
         self.assertRedirects(response, ri.urls["detail"])
 
+    def test_total_after_change_of_tax_rate(self):
+        """The stored total follows the current tax rate, except of recurring
+        invoices which ended before"""
+        with travel("2023-12-01 08:00"):
+            running, ended = [
+                factories.RecurringInvoiceFactory.create(
+                    subtotal=1000, starts_on=dt.date(2023, 6, 1), ends_on=ends_on
+                )
+                for ends_on in [None, dt.date(2023, 12, 31)]
+            ]
+            self.assertEqual(running.total, Decimal("1077.00"))
+        with travel("2024-01-02 08:00"):
+            create_recurring_invoices_and_notify()
+            running.refresh_from_db()
+            ended.refresh_from_db()
+            self.assertEqual(running.total, Decimal("1081.00"))
+            self.assertEqual(ended.total, Decimal("1077.00"))
+
     def test_create_and_notify_failing_mail(self):
         """A failing mail doesn't keep the other owners from hearing about
         their invoices, the task fails afterwards"""

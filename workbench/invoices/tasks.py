@@ -16,7 +16,18 @@ from workbench.tools.formats import Z2, local_date_format
 from workbench.tools.mails import render_mail
 
 
+def _update_totals():
+    """The stored totals of running recurring invoices follow the current tax
+    rate, those which ended before a change keep theirs"""
+    for ri in RecurringInvoice.objects.open():
+        total = ri.total
+        ri._calculate_total()
+        if ri.total != total:
+            RecurringInvoice.objects.filter(pk=ri.pk).update(total=ri.total)
+
+
 def create_recurring_invoices_and_notify():
+    _update_totals()
     by_owner = defaultdict(list)
     via_admins = set()
     error = None
