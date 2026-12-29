@@ -40,6 +40,10 @@ def _time(value):
 def _create_timestamp(type_, args, as_json, *, project, service):
     """The first argument may be a time (13:30) or minutes relative to now
     (-5, +15), the others are notes"""
+    # Unknown options aren't refused by click because of -5
+    for arg in args:
+        if arg.startswith("--"):
+            raise click.NoSuchOption(arg)
     data = {"type": type_, "project": project, "service": service}
     if args and re.fullmatch(r"[0-9]{1,2}:[0-9]{2}", args[0]):
         data["time"] = args[0]

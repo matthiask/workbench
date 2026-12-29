@@ -4883,6 +4883,16 @@ planned_work:
         self.assertEqual(result.exit_code, 1)
         self.assertIn("There are no timestamps today", result.output)
 
+    def test_timestamps_unknown_options(self):
+        """Options aren't notes, e.g. --dry-run saved a timestamp"""
+        for args in [["--dry-run", "Meeting"], ["Meeting", "--notes", "A"]]:
+            for command in ["start", "stop"]:
+                with self.subTest(command=command, args=args):
+                    result = self.wb("timestamps", command, *args)
+                    self.assertEqual(result.exit_code, 2)
+                    self.assertIn("No such option", result.output)
+        self.assertFalse(Timestamp.objects.exists())
+
     def test_timestamps_delete_dry_run(self):
         """Deleting and undoing timestamps show what they'd delete only"""
         self.wb("timestamps", "start")
