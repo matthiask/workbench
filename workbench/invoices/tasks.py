@@ -186,13 +186,19 @@ def autodunning():
     if not managers:
         return
 
+    today = dt.date.today()
     try:
-        latest = CreditEntry.objects.latest("value_date").value_date
+        # Mistyped dates may be in the future
+        latest = (
+            CreditEntry.objects
+            .filter(value_date__lte=today)
+            .latest("value_date")
+            .value_date
+        )
     except CreditEntry.DoesNotExist:
         latest = dt.date.min
 
     # Payments of the last three weekdays, weekends have none
-    today = dt.date.today()
     weekdays_since = sum(
         (latest + dt.timedelta(days=i)).weekday() < 5
         for i in range(1, min((today - latest).days, 30) + 1)

@@ -3704,6 +3704,15 @@ class InvoicesTest(TestCase):
         self.assertIn("Please update the list", mail.outbox[0].body)
         self.assertIn("Please update the list", html_mail(mail.outbox[0]))
 
+    @travel("2026-11-24 08:00")
+    def test_autodunning_payment_dated_in_the_future(self):
+        """A mistyped value date doesn't make outdated payments recent"""
+        factories.UserFactory.create()
+        factories.CreditEntryFactory.create(value_date=dt.date(2026, 6, 20))
+        factories.CreditEntryFactory.create(value_date=dt.date(2062, 11, 20))
+        autodunning()
+        self.assertIn("Please update the list", mail.outbox[0].body)
+
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after
         the person has been deleted) under their customer"""
