@@ -2536,6 +2536,25 @@ def recurring_mail_proposal(data, *, user):
     return send_to, *sending.recurring_proposal(recurring_invoice, send_to)
 
 
+def mail_to_copy(recurring_invoice):
+    """The mail of a recurring invoice for its copy; what has only been
+    proposed stays empty and is proposed again, the owner or the contact may
+    be others"""
+    fields = ["send_to", "mail_subject", "mail_body"]
+    old = recurring_invoice
+    old_email = next(iter(sending.suggested_emails(old)), "")
+    proposed = [
+        old_email,
+        *sending.recurring_proposal(old, old.send_to or old_email),
+    ]
+    return {
+        field: ""
+        if normalized_text(getattr(old, field)) == normalized_text(value)
+        else getattr(old, field)
+        for field, value in zip(fields, proposed, strict=True)
+    }
+
+
 class RecurringMailProposalForm(Form):
     """The values of RecurringInvoiceForm its "Propose again" link sends"""
 
@@ -2600,6 +2619,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         contact = None
         customer = None
         self.pre_form = False
+        self.copied = None
         request = kwargs["request"]
         initial = kwargs.setdefault("initial", {})
 
@@ -2626,7 +2646,10 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     "discount": invoice.discount,
                     "third_party_costs": invoice.third_party_costs,
                     "liable_to_vat": invoice.liable_to_vat,
+                    "new_invoices": invoice.new_invoices,
+                    **mail_to_copy(invoice),
                 })
+                self.copied = invoice
 
         elif pk := request.GET.get("site"):
             customer = self.initial_from_site(pk, initial)
@@ -2839,14 +2862,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if outdated := self._outdated_in_mail(
             data, kept=kept, moved=moved, proposal=new[2] if new else ""
         ):
-            self.add_warning(
-                _(
-                    "The mail to the customer still contains previous values: %s."
-                    " Change it or propose it again."
-                )
-                % ", ".join(outdated),
-                code="recurring-invoice-mail-outdated",
-            )
+            self.add_mail_outdated_warning(outdated)
 
     def _outdated_in_mail(self, data, *, kept, moved, proposal):
         """What the texts and the recipient which stay (``kept``) contain of
@@ -2899,6 +2915,23 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         data["send_to"], subject, body = proposal
         data["mail_subject"] = data.get("mail_subject") or subject
         data["mail_body"] = data.get("mail_body") or body
+        if (
+            self.copied
+            and data.get("owned_by") != self.copied.owned_by
+            and (name := self.copied.owned_by.get_full_name())
+            and name in f"{data['mail_subject']}\n{data['mail_body']}"
+        ):
+            self.add_mail_outdated_warning([name])
+
+    def add_mail_outdated_warning(self, outdated):
+        self.add_warning(
+            _(
+                "The mail to the customer still contains previous values: %s."
+                " Change it or propose it again."
+            )
+            % ", ".join(outdated),
+            code="recurring-invoice-mail-outdated",
+        )
 
     def clean(self):
         data = super().clean()

@@ -173,7 +173,8 @@ ab dem Startdatum: Eine Stapelrechnung ab dem 31. Januar umfasst den
 31. Januar bis 28. Februar, den 1. bis 30. März, den 31. März bis
 30. April und so weiter. Sobald Rechnungen erstellt wurden, lassen sich
 Startdatum und Periodizität nicht mehr ändern; beende die Stapelrechnung
-dafür und erstelle eine neue. Eine beendete Stapelrechnung zu
+dafür und kopiere sie (die Kopie behält die Site und die Art, wie ihre
+Rechnungen verschickt werden). Eine beendete Stapelrechnung zu
 reaktivieren oder Rechnungen mehr Tage vor ihrer Periode zu erstellen
 warnt, wenn dadurch die Rechnungen mehrerer Perioden auf einmal
 entstehen, ebenso Stapelrechnungen, deren erste Periode schon vorbei ist.

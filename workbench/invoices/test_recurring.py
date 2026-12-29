@@ -12,6 +12,7 @@ from time_machine import travel
 
 from workbench import factories
 from workbench.accounts.features import FEATURES, F
+from workbench.invoices.forms import recurring_mail_proposal
 from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.invoices.tasks import create_recurring_invoices_and_notify
 from workbench.invoices.utils import recurring
@@ -20,7 +21,13 @@ from workbench.tools.api import form_data
 from workbench.tools.formats import currency, local_date_format
 from workbench.tools.forms import WarningsForm
 from workbench.tools.models import default_tax_rate
-from workbench.tools.testing import MODAL, check_code, html_mail, messages
+from workbench.tools.testing import (
+    MODAL,
+    check_code,
+    html_mail,
+    loaded_form_data,
+    messages,
+)
 from workbench.tools.validation import in_days
 
 
@@ -1198,6 +1205,53 @@ class RecurringTest(TestCase):
         form = self.client.get(url).context["form"]
         self.assertEqual(form["owned_by"].value(), user.pk)
         self.assertNotIn(site, form.fields["site"].queryset)
+
+    def test_copy_mail(self):
+        """Copies are sent like the original; the proposed mail is proposed
+        again (another owner signs it), a changed one is kept"""
+        invoice = factories.RecurringInvoiceFactory.create(
+            customer=factories.OrganizationFactory.create(email="info@example.com"),
+            contact=None,
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        _to, subject, body = recurring_mail_proposal(
+            {
+                "customer": invoice.customer,
+                "title": invoice.title,
+                "owned_by": invoice.owned_by,
+            },
+            user=user,
+        )
+        RecurringInvoice.objects.update(
+            new_invoices=RecurringInvoice.SEND,
+            send_to="info@example.com",
+            mail_subject=subject,
+            mail_body=body.replace("\n", "\r\n"),
+        )
+        url = f"{invoice.urls['create']}?copy={invoice.pk}"
+
+        form = self.client.get(url).context["form"]
+        self.assertEqual(form["new_invoices"].value(), RecurringInvoice.SEND)
+        self.assertFalse(form["mail_subject"].value())
+        self.assertFalse(form["mail_body"].value())
+
+        RecurringInvoice.objects.update(
+            send_to="copy@example.com",
+            mail_body=f"Hello\n\n{invoice.owned_by.get_full_name()}",
+        )
+        page = self.client.get(url)
+        self.assertEqual(page.context["form"]["send_to"].value(), "copy@example.com")
+        data = loaded_form_data(page, starts_on=in_days(0).isoformat())
+        response = self.client.post(url, data | {"owned_by": user.pk})
+        self.assertContains(response, "recurring-invoice-mail-outdated")
+        data[WarningsForm.ignore_warnings_id] = "no-contact"
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        copy = RecurringInvoice.objects.latest("pk")
+        self.assertEqual(copy.send_to, "copy@example.com")
+        self.assertIn(invoice.owned_by.get_full_name(), copy.mail_body)
 
     def test_renewal_candidates(self):
         """Renewal candidates depends on start date and the day of period when
