@@ -1450,8 +1450,8 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
         weeks = list(_mondays(*period))
         work = work.filter(weeks__overlap=weeks)
     else:
-        # The whole planning like the project's: planned work, milestones and
-        # external work
+        # The whole planning like the project's: planned work, milestones with
+        # their phases and external work
         scope = Q(project=filters.project) if filters.project is not None else Q()
         if filters.campaign is not None:
             scope &= Q(project__campaign=filters.campaign)
@@ -1459,7 +1459,11 @@ def planning_export(request, filters: Query[PlanningExportFilter]):
             {week for pw in work for week in pw.weeks}
             | {
                 monday(day)
-                for day in milestones.filter(scope).values_list("date", flat=True)
+                for days in milestones.filter(scope).values_list(
+                    "date", "phase_starts_on"
+                )
+                for day in days
+                if day
             }
             | {
                 week

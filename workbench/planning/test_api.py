@@ -947,6 +947,19 @@ class PlanningAPITest(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"][0]["loc"], ["query", "project"])
 
+    def test_export_project_with_phase(self):
+        """A project's export starts with the phase of its milestones, like
+        its planning"""
+        milestone = factories.MilestoneFactory.create(
+            date=in_days(60), phase_starts_on=in_days(20)
+        )
+        self.client.force_login(milestone.project.owned_by)
+        data = self.client.get(
+            f"/api/planning/export/?project={milestone.project_id}"
+        ).json()
+        self.assertEqual(data["since"], monday(in_days(20)).isoformat())
+        self.assertEqual(data["milestones"][0]["id"], milestone.pk)
+
     def test_export_project_with_milestones_after_work(self):
         """A project's export covers its milestones and external work after
         the planned work too, like its planning"""
