@@ -763,6 +763,49 @@ Not covered: a browser, payment import parsers, recurring invoices and
 reminders over time, web tables against their exports, whether the skills name
 existing commands (true now, no test).
 
+Round 58 (2026-12-29, payments, recurring invoices and reminders over time, the
+change of the VAT, the same figures in pages, exports, the API and `wb`, squeeze
+per person, contacts, sites, access and nightly tasks, the interface in
+Chromium, Firefox and WebKit, the skills, nonsense values on the remaining API
+routes, New Year) fixed its verified bugs. Money: running recurring invoices
+showed totals with 7.7% VAT until they were saved again (their invoices were
+right), changing whether they're liable to VAT didn't warn about invoices
+created already, the send dialog didn't warn about the tax rate, totals shown in
+forms were 5 cents lower than saved for some amounts. Interface: a double click
+in the timer logged the hours twice, a slow session check dropped the text of an
+autocomplete and saved the previous object, "Close" and "Theme" are translated.
+Reports: value types and internal types with the same title (the last one won
+in the API and the CSV of `wb`), periods ending before they start, the empty
+budget statistics export. Also: budget transfers on the project page without
+CONTROLLING, search texts of people changed in the admin, sign-in with an
+inactive user of the same address, unusable account statements, nonsense IDs.
+In the API and `wb`: `services` of other invoices and `change_invoices_owner`
+without a new owner were ignored, unknown options of `wb timestamps` became
+notes (`--dry-run` saved one), dry runs showed IDs which didn't exist.
+
+No wrong amounts in the reports: seven random data sets over 18 months agreed
+between pages, exports and API, squeeze, budget statistics and labor costs with
+an independent computation too. 1641 invoices of 48 recurring invoices over 28
+months had no gaps or overlaps. About 14'000 nonsense requests led to no server
+error. Every command and option named in the skills exists. Working time around
+New Year (12 kinds of employment on seven dates) is right.
+
+Open (low): negative credit entries can be imported but not edited (none so far);
+forms whose row has been deleted meanwhile say "hidden field id" instead of
+"remove the row"; saving planned work of a declined offer warns every time; very
+long words make the project page scroll sideways on phones; types of contact
+details consisting of spaces are saved empty.
+
+Untested risks of round 58: the next change of the VAT needs code
+(`default_tax_rate()`, the choices, `warn_about_tax_rate()`); two bookings with
+the same bank reference but different amounts collapse into one, a booking
+exported first without and later with reference is imported twice; the timeout of
+the site check applies per address and not to the resolver; host names with ß are
+looked up with ss; merging into a person without organization doesn't warn that
+their work address becomes the organization's; `wb` rounds percentages twice.
+Not covered: contents of the PDFs, touch gestures, dragging in the planning, the
+absence calendar, concurrent changes of planned work and absences.
+
 Locally, the clock of the Podman VM may run ahead of the host's: tests
 comparing it with the audit log fail now and then (e.g.
 `test_unchanged_amounts_follow_the_source`, `logbook-changed`).
