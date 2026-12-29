@@ -39,7 +39,13 @@ def loaded_form_data(response, **kwargs):
         name = form.add_prefix("loaded_state")
         assert f'name="{name}"' in response.content.decode(), "Not rendered"
         data[name] = form["loaded_state"].value()
-    return data
+    # Browsers submit CRLF, texts from the API have LF
+    return {
+        key: "\r\n".join(value.replace("\r\n", "\n").split("\n"))
+        if isinstance(value, str)
+        else value
+        for key, value in data.items()
+    }
 
 
 def html_mail(message):

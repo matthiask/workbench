@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.forms.utils import flatatt
 from django.urls import reverse
 from django.utils.encoding import force_str
-from django.utils.functional import classproperty
+from django.utils.functional import cached_property, classproperty
 from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
@@ -413,6 +413,21 @@ class ModelForm(WarningsForm, forms.ModelForm):
             self.fields["customer"].help_text = self.fields["customer"].help_text or _(
                 "Is automatically filled using the contact's organization."
             )
+
+    @cached_property
+    def changed_data(self):
+        """Without texts which only differ in their line endings: browsers
+        submit CRLF, texts from the API have LF"""
+        return [name for name in super().changed_data if not self._same_lines(name)]
+
+    def _same_lines(self, name):
+        old, new = self[name].initial, self[name].data
+        return (
+            isinstance(self.fields[name], forms.CharField)
+            and isinstance(old, str)
+            and isinstance(new, str)
+            and old.strip().replace("\r\n", "\n") == new.strip().replace("\r\n", "\n")
+        )
 
     def stored_state(self):
         """The stored state of the instance, ``{key: (label, value)}``: its

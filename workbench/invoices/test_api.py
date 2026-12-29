@@ -16,7 +16,7 @@ from workbench.offers.models import Offer
 from workbench.reporting.models import FreezeDate
 from workbench.services.models import ServiceType
 from workbench.tools.formats import local_date_format
-from workbench.tools.testing import MODAL
+from workbench.tools.testing import MODAL, loaded_form_data
 from workbench.tools.validation import in_days
 
 
@@ -426,6 +426,41 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(row["id"], invoice.id)
         self.assertEqual(row["days_overdue"], 30)
         self.assertIsNone(row["last_reminded_on"])
+
+    def test_line_endings_are_no_changes(self):
+        """Handing over a sent invoice created through the API doesn't warn
+        about its texts, browsers submit other line endings"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        response = self.client.post(
+            "/api/invoices/",
+            {
+                "project": project.pk,
+                "title": "Website",
+                "type": "fixed",
+                "description": "January\nFebruary",
+                "postal_address": "Beispiel AG\nMusterweg 1\n8000 Zürich",
+                "subtotal": "100",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        invoice = Invoice.objects.get()
+        Invoice.objects.update(
+            status=Invoice.SENT, invoiced_on=in_days(0), due_on=in_days(15)
+        )
+        page = self.client.get(invoice.urls["update"])
+        new_owner = factories.UserFactory.create()
+
+        data = loaded_form_data(page, description="January\nMarch")
+        response = self.client.post(invoice.urls["update"], data)
+        self.assertContains(response, "change &#x27;Description&#x27;.")
+
+        data = loaded_form_data(page, owned_by=new_owner.pk)
+        response = self.client.post(invoice.urls["update"], data)
+        self.assertRedirects(response, invoice.urls["detail"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.owned_by, new_owner)
 
     def test_recurring_invoices(self):
         """Recurring invoices which still renew by default"""
