@@ -812,6 +812,23 @@ comparing it with the audit log fail now and then (e.g.
 
 ## Decided
 
+### Round 58 (2026-12-29)
+
+- The feature CONTROLLING is gone, it was on for everyone in all installations.
+  Whatever required it (offers, invoices, amounts, reports) is for everyone who
+  signs in; earlier decisions mentioning it are superseded. The static
+  `ReportingToken` still only gets key data and cash data.
+- Invoices keep one VAT rate (`specs/mixed-vat.md`). Invoices of recurring
+  invoices get the rate of their service period, also when the freeze date moves
+  them; the higher one if it changes in between. Sending offers with another
+  rate than the current one warns.
+- Third party costs higher than the cost (lines) or the subtotal (fixed amounts,
+  recurring invoices) warn, like logged costs.
+- The dunning mail shows what the reminder asks for (all overdue invoices of the
+  contact) and the number of payments which haven't been assigned.
+- The dialog of a site check opens at once and loads the results.
+- `analyze_deals` is removed, also from the cron jobs of workbench-fhag.
+
 ### Round 57 (2026-12-27)
 
 - Merging someone into a person without organization: the person kept gets
