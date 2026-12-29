@@ -86,24 +86,22 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(target.items()[-1], moved)
 
     def test_feature_fields(self):
-        """Campaign, flat rate and internal type are only shown with their
-        features, like in the web interface"""
+        """Campaign and internal type are only shown with their features, like in the web interface"""
         internal_type = InternalType.objects.create(name="Outreach", percentage=10)
         project = factories.ProjectFactory.create(
             campaign=factories.CampaignFactory.create(),
-            flat_rate=150,
             internal_type=internal_type,
         )
         self.client.force_login(project.owned_by)
-        fields = ["campaign", "flat_rate", "internal_type"]
-        features = [FEATURES.CAMPAIGNS, FEATURES.CONTROLLING, FEATURES.INTERNAL_TYPES]
+        fields = ["campaign", "internal_type"]
+        features = [FEATURES.CAMPAIGNS, FEATURES.INTERNAL_TYPES]
 
         with override_settings(FEATURES=dict.fromkeys(features, F.ALWAYS)):
             data = self.client.get(f"/api/projects/{project.pk}/").json()
             self.assertTrue(all(data[field] for field in fields), data)
         with override_settings(FEATURES=dict.fromkeys(features, F.NEVER)):
             data = self.client.get(f"/api/projects/{project.pk}/").json()
-            self.assertEqual([data[field] for field in fields], [None, None, None])
+            self.assertEqual([data[field] for field in fields], [None, None])
 
     def test_close_with_open_invoices(self):
         """Closing a project with unapplied down payments or invoices in
@@ -1068,31 +1066,6 @@ class ProjectsAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
-    def test_moving_services_requires_controlling(self):
-        """Moving services to another offer requires controlling, like
-        dragging them"""
-        project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project)
-        service = factories.ServiceFactory.create(project=project)
-        self.client.force_login(project.owned_by)
-        url = f"/api/services/{service.pk}/"
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.patch(
-                url, {"offer": offer.pk}, content_type="application/json"
-            )
-            self.assertEqual(response.status_code, 422, response.content)
-            # Other fields can be changed
-            response = self.client.patch(
-                url, {"title": "Consulting"}, content_type="application/json"
-            )
-            self.assertEqual(response.status_code, 200, response.content)
-
-        response = self.client.patch(
-            url, {"offer": offer.pk}, content_type="application/json"
-        )
-        self.assertEqual(response.status_code, 200, response.content)
-
     def test_service_allow_logging(self):
         """Logging can be disallowed and allowed again like in the web
         interface, also on services of sent offers"""
@@ -1827,21 +1800,9 @@ class ProjectsAPITest(TestCase):
         deal = self.client.get(f"/api/offers/{offer.pk}/").json()["deals"]
         self.assertEqual({row["code"]: row["status"] for row in deal}[own.code], "open")
 
-        with override_settings(
-            FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.DEALS: F.NEVER}
-        ):
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
             self.assertIsNone(titles(f"/api/projects/{project.pk}/"))
             self.assertIsNone(titles(f"/api/offers/{offer.pk}/"))
-
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_services_rates_require_controlling(self):
-        """Rates require the controlling feature, like on the project page"""
-        service = factories.ServiceFactory.create(
-            effort_type="Design", effort_hours=10, effort_rate=200
-        )
-        self.client.force_login(service.project.owned_by)
-        data = self.client.get("/api/services/").json()["items"]
-        self.assertIsNone(data[0]["effort_rate"])
 
     def test_close_without_planned_work(self):
         """Answering the planned work question which isn't asked is fine"""
@@ -1977,7 +1938,6 @@ class ProjectsAPITest(TestCase):
     @override_settings(
         FEATURES={
             FEATURES.CAMPAIGNS: F.ALWAYS,
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.LABOR_COSTS: F.ALWAYS,
             FEATURES.PLANNING: F.ALWAYS,
         }
@@ -2067,7 +2027,7 @@ class ProjectsAPITest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.effort_rate, Decimal("180.00"))
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_update_fields_without_feature(self):
         """Fields of features the user doesn't have can't be changed, like in
         the web interface where they're missing"""
@@ -2223,7 +2183,7 @@ class ProjectsAPITest(TestCase):
         self.assertEqual(response.json()["total"], "0.00")
         self.assertFalse(project.projected_invoices.exists())
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_projected_invoices_feature(self):
         """Projected invoices require their feature, like in the web interface"""
         project = factories.ProjectFactory.create()

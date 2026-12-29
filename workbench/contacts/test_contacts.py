@@ -2739,8 +2739,8 @@ class ContactsTest(TestCase):
         self.assertContains(response, 'value="ABCD"')
 
     def test_organization_detail(self):
-        """The organization detail page contains a few additional headings
-        depending on the CONTROLLING feature"""
+        """The organization detail page contains the recent projects,
+        invoices and offers"""
         organization = factories.OrganizationFactory.create()
         self.client.force_login(organization.primary_contact)
 
@@ -2748,12 +2748,6 @@ class ContactsTest(TestCase):
         self.assertContains(response, "Recent projects")
         self.assertContains(response, "Recent invoices")
         self.assertContains(response, "Recent offers")
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.get(organization.urls["detail"])
-            self.assertContains(response, "Recent projects")
-            self.assertNotContains(response, "Recent invoices")
-            self.assertNotContains(response, "Recent offers")
 
     def test_organization_recurring_invoices(self):
         """The organization detail page lists open recurring invoices"""
@@ -2773,11 +2767,6 @@ class ContactsTest(TestCase):
         self.assertContains(
             response, f"/recurring-invoices/create/?customer={organization.pk}"
         )
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.get(organization.urls["detail"])
-            self.assertNotContains(response, "Hosting")
-            self.assertNotContains(response, "/recurring-invoices/create/")
 
     def test_organization_deals(self):
         """The organization detail page lists its deals with the DEALS
@@ -2818,11 +2807,6 @@ class ContactsTest(TestCase):
         self.assertContains(response, "Relaunch")
         self.assertContains(response, "Pitch")
         self.assertContains(response, "Recent invoices")
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.get(person.urls["detail"])
-            self.assertContains(response, "Relaunch")
-            self.assertNotContains(response, "Recent invoices")
 
     def test_vcard_export(self):
         """Persons' details can be exported as a vCard or mailed to iOS users"""

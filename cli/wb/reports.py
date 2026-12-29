@@ -151,7 +151,7 @@ COLUMNS = {
 
 @cli.group()
 def reports():
-    """Reports, most of them require the controlling feature"""
+    """Reports, some of them require features like in the web interface"""
 
 
 @reports.command("key-data")

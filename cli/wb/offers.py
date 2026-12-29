@@ -45,7 +45,7 @@ def offers(ctx):
 
     Without a command, lists your offers which may need action."""
     if ctx.invoked_subcommand is None:
-        echo_actionable("offers", "controlling")
+        echo_actionable("offers")
 
 
 @offers.command()

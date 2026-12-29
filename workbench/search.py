@@ -57,22 +57,21 @@ def search_sources(user):
         open_first(Organization.objects.all(), Q(is_archived=False)),
         open_first(Person.objects.select_related("organization"), Q(is_archived=False)),
     ])
-    if user.features[FEATURES.CONTROLLING]:
-        sources.extend([
-            open_first(
-                Invoice.objects.select_related("project", "owned_by"),
-                Q(status__in=(Invoice.IN_PREPARATION, Invoice.SENT)),
+    sources.extend([
+        open_first(
+            Invoice.objects.select_related("project", "owned_by"),
+            Q(status__in=(Invoice.IN_PREPARATION, Invoice.SENT)),
+        ),
+        RecurringInvoice.objects.select_related("owned_by"),
+        # Like the default of the offers list
+        open_first(
+            Offer.objects.select_related("project", "owned_by").order_by("-pk"),
+            Q(
+                project__closed_on__isnull=True,
+                status__in=(Offer.IN_PREPARATION, Offer.OFFERED),
             ),
-            RecurringInvoice.objects.select_related("owned_by"),
-            # Like the default of the offers list
-            open_first(
-                Offer.objects.select_related("project", "owned_by").order_by("-pk"),
-                Q(
-                    project__closed_on__isnull=True,
-                    status__in=(Offer.IN_PREPARATION, Offer.OFFERED),
-                ),
-            ),
-        ])
+        ),
+    ])
     if user.features[FEATURES.DEALS]:
         sources.append(
             open_first(

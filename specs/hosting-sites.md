@@ -88,8 +88,7 @@ server pages show them.
 - **Sites** list (`.wb-row`): title, server, customer, problems as badges.
   Filters: server, problems, archived.
 - **Site** page: fields, contacts by role (person, organization, email,
-  phone), recurring invoices (title, periodicity, ends on; only with
-  `CONTROLLING`), link to the password manager, notes.
+  phone), recurring invoices (title, periodicity, ends on), link to the password manager, notes.
 - **Server** page: its active sites, and the outage contacts of all of
   them with their email addresses, copyable as one list (for a BCC).
 - Organization, person and recurring invoice pages list their sites.

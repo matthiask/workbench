@@ -10,53 +10,34 @@ class APIFeaturesTest(TestCase):
     def tearDown(self):
         deactivate_all()
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.PLANNING: F.ALWAYS}
-    )
-    def test_controlling(self):
-        """The API requires the same features as the web interface"""
-        project = factories.ProjectFactory.create()
-        offer = factories.OfferFactory.create(project=project)
-        invoice = factories.InvoiceFactory.create(project=project)
-        self.client.force_login(project.owned_by)
-
+    def test_everything_requires_signing_in(self):
+        """Routes without a feature aren't open to everyone, the static token
+        is only for key data and cash data"""
+        offer = factories.OfferFactory.create()
+        invoice = factories.InvoiceFactory.create()
         for method, url in [
-            ("get", f"/api/projects/{project.pk}/offers/context/"),
-            ("post", f"/api/projects/{project.pk}/offers/"),
             ("get", "/api/offers/"),
-            ("get", f"/api/offers/{offer.pk}/"),
-            ("put", f"/api/offers/{offer.pk}/"),
-            ("get", f"/api/projects/stats/?ids={project.pk}"),
-            ("get", f"/api/projects/stats/summary/?ids={project.pk}"),
-            ("get", "/api/invoices/"),
-            ("post", "/api/invoices/"),
-            ("get", "/api/recurring-invoices/"),
-            ("patch", "/api/recurring-invoices/1/"),
-            ("get", f"/api/invoices/{invoice.pk}/"),
-            ("get", f"/api/invoices/{invoice.pk}/pdf/"),
             ("get", f"/api/offers/{offer.pk}/pdf/"),
-            ("get", "/api/reports/key-data/"),
-            ("get", "/api/reports/cash-data/"),
+            ("put", f"/api/offers/{offer.pk}/"),
+            ("post", f"/api/projects/{offer.project.pk}/offers/"),
+            ("get", f"/api/projects/{offer.project.pk}/budget-transfers/"),
+            ("get", f"/api/projects/stats/?ids={offer.project.pk}"),
+            ("get", "/api/invoices/"),
+            ("get", f"/api/invoices/{invoice.pk}/"),
+            ("get", "/api/recurring-invoices/"),
+            ("get", "/api/reports/budget/"),
+            ("get", "/api/reports/open-items/"),
+            ("get", "/api/reports/logging/"),
         ]:
-            with self.subTest(method=method, url=url):
-                response = getattr(self.client, method)(
-                    url, {}, content_type="application/json"
-                )
-                self.assertEqual(response.status_code, 403)
-
-        # Not restricted
-        for url in [
-            "/api/projects/",
-            f"/api/projects/{project.pk}/",
-            f"/api/projects/{project.pk}/planning/context/",
-            "/api/contacts/organizations/",
-            "/api/logbook/hours/",
-            "/api/absences/",
-            "/api/services/",
-            "/api/me/",
-        ]:
-            with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 200)
+            for headers in [{}, {"authorization": "Bearer secret"}]:
+                with (
+                    self.subTest(method=method, url=url, headers=headers),
+                    override_settings(KEY_DATA_API_TOKEN="secret"),
+                ):
+                    response = getattr(self.client, method)(
+                        url, {}, content_type="application/json", headers=headers
+                    )
+                    self.assertEqual(response.status_code, 401)
 
     def test_projected_gross_margin(self):
         """Projected invoices require the feature of their web view"""
@@ -65,14 +46,12 @@ class APIFeaturesTest(TestCase):
         url = "/api/projected-invoices/"
         with override_settings(
             FEATURES={
-                FEATURES.CONTROLLING: F.ALWAYS,
                 FEATURES.PROJECTED_GROSS_MARGIN: F.NEVER,
             }
         ):
             self.assertEqual(self.client.get(url).status_code, 403)
         with override_settings(
             FEATURES={
-                FEATURES.CONTROLLING: F.NEVER,
                 FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
             }
         ):

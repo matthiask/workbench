@@ -7,7 +7,6 @@ from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
 
 from workbench import factories
-from workbench.accounts.features import FEATURES, F
 from workbench.deals.models import Deal
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, item_keys
@@ -711,7 +710,7 @@ class OffersAPITest(TestCase):
         other.project.save()
         self.assertEqual(ids("?without_deal=true"), [])
         # Deals are a feature of their own
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
+        with override_settings(FEATURES={}):
             response = self.client.get("/api/offers/?without_deal=true")
             self.assertEqual(response.status_code, 422)
             self.assertEqual(

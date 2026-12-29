@@ -126,7 +126,7 @@ Offerten darauf. Offerten von Projekten ohne Geschäft zählen ganz.
 ## Projekte
 
 Die Kacheln auf einem Projekt zeigen die erfassten gegenüber den
-budgetierten Stunden und, mit Zugriff aufs Controlling, die erfassten
+budgetierten Stunden, die erfassten
 Leistungen und Kosten, die budgetierten Leistungen (teils noch nicht
 akzeptiert), das akzeptierte Offertentotal, was noch keiner
 Leistungsrechnung zugeordnet ist, und das Total verrechnet.

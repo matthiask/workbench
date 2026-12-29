@@ -205,7 +205,7 @@ def project_out(project, request):
         "internal_type": project.internal_type.name
         if project.internal_type and features[FEATURES.INTERNAL_TYPES]
         else None,
-        "flat_rate": project.flat_rate if features[FEATURES.CONTROLLING] else None,
+        "flat_rate": project.flat_rate,
         "budget_alert_at": project.budget_alert_at,
         "suppress_planning_update_mails": project.suppress_planning_update_mails,
         "created_at": project.created_at,
@@ -676,7 +676,6 @@ def _stats_figures(projects):
 @router.get(
     "/projects/stats/summary/",
     response=list[ProjectStatsSummary],
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def project_stats_summary(request, filters: Query[StatsFilter]):
     """The figures of ``/api/projects/stats/`` only, without services, hours
@@ -701,7 +700,6 @@ def project_stats_summary(request, filters: Query[StatsFilter]):
 @router.get(
     "/projects/stats/",
     response=list[ProjectStats],
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def project_stats(request, filters: Query[StatsFilter]):
     """Hours, amounts and gross margins of the selected projects
@@ -903,7 +901,6 @@ BUDGET_TRANSFER_FIELDS = {"to_project": object_pk(Project.objects.all())}
 @router.get(
     "/projects/{project_id}/budget-transfers/",
     response=list[BudgetTransferOut],
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def budget_transfer_list(request, project_id: str):
     """The budget transfers from and to a project (by ID or code), newest
@@ -918,7 +915,6 @@ def budget_transfer_list(request, project_id: str):
 @router.post(
     "/projects/{project_id}/budget-transfers/",
     response=BudgetTransferOut,
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def budget_transfer_create(
     request,
@@ -947,7 +943,6 @@ def budget_transfer_create(
 @router.get(
     "/budget-transfers/{int:transfer_id}/",
     response=BudgetTransferOut,
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def budget_transfer_detail(request, transfer_id: int):
     return budget_transfer_out(
@@ -958,7 +953,6 @@ def budget_transfer_detail(request, transfer_id: int):
 @router.patch(
     "/budget-transfers/{int:transfer_id}/",
     response=BudgetTransferOut,
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def budget_transfer_update(
     request,
@@ -985,7 +979,6 @@ def budget_transfer_update(
 @router.delete(
     "/budget-transfers/{int:transfer_id}/",
     response=BudgetTransferOut,
-    auth=user_auth(feature=FEATURES.CONTROLLING),
 )
 def budget_transfer_delete(request, transfer_id: int, *, dry_run: DryRun = False):
     """Delete a budget transfer, the budget goes back to its source project.
@@ -998,9 +991,7 @@ def budget_transfer_delete(request, transfer_id: int, *, dry_run: DryRun = False
 
 def project_budget_transfers(project, request):
     """The budget transfers of the project and their net effect on its
-    figures, ``None`` without the controlling feature"""
-    if not request.user.features[FEATURES.CONTROLLING]:
-        return {"budget_transfers": None, "budget_adjustment": None}
+    figures"""
     return {
         "budget_transfers": [
             budget_transfer_out(transfer, request)
@@ -1022,14 +1013,12 @@ class ProjectDetail(ProjectOut):
     deals: list[DealRef] | None = Field(
         description="The deals selling the project; null without the deals feature."
     )
-    budget_transfers: list[BudgetTransferOut] | None = Field(
-        description="Budget transfers from and to the project; null without"
-        " the controlling feature."
+    budget_transfers: list[BudgetTransferOut] = Field(
+        description="Budget transfers from and to the project."
     )
-    budget_adjustment: Amount | None = Field(
+    budget_adjustment: Amount = Field(
         description="Net budget transfers (in minus out), included in the sold"
-        " amount and the gross margin of the project's statistics; null"
-        " without the controlling feature."
+        " amount and the gross margin of the project's statistics."
     )
 
 
@@ -1550,9 +1539,7 @@ class ServiceOut(Schema):
     description: str
     external_reference: str
     effort_type: str
-    effort_rate: Decimal | None = Field(
-        description="Requires the controlling feature, null otherwise."
-    )
+    effort_rate: Decimal | None
     service_hours: Decimal
     logged_hours: Decimal
     invoiced_hours: Decimal = Field(description="Logged hours on invoices.")
@@ -1604,7 +1591,7 @@ def _services():
     )
 
 
-def _service_out(service, request, *, controlling):
+def _service_out(service, request):
     return {
         "id": service.id,
         "url": request.build_absolute_uri(
@@ -1623,7 +1610,7 @@ def _service_out(service, request, *, controlling):
         "description": service.description,
         "external_reference": service.external_reference,
         "effort_type": service.effort_type,
-        "effort_rate": service.effort_rate if controlling else None,
+        "effort_rate": service.effort_rate,
         "service_hours": service.service_hours,
         "logged_hours": service.logged_hours or Z1,
         "invoiced_hours": service.invoiced_hours or Z1,
@@ -1656,10 +1643,7 @@ def service_type_list(request):
 @router.get("/services/", response=list[ServiceOut])
 @paginate
 def service_list(request, filters: Query[ServiceFilter]):
-    """Services with their logged hours and costs
-
-    Same as on the project page: rates and amounts other than costs require
-    the controlling feature (see the offers and the project statistics)."""
+    """Services with their logged hours and costs"""
     services = _services()
     if filters.project is not None:
         services = services.filter(project=filters.project)
@@ -1669,10 +1653,9 @@ def service_list(request, filters: Query[ServiceFilter]):
         services = services.filter(external_reference=filters.external_reference)
     if filters.q:
         services = services.search(filters.q)
-    controlling = request.user.features[FEATURES.CONTROLLING]
     return Serialized(
         services,
-        lambda service: _service_out(service, request, controlling=controlling),
+        lambda service: _service_out(service, request),
     )
 
 
@@ -1790,27 +1773,10 @@ def _service_result(service, request, *, dry_run=False, created=False):
     result = _service_out(
         _services().get(pk=service.pk),
         request,
-        controlling=request.user.features[FEATURES.CONTROLLING],
     )
     if dry_run and created:
         result |= {"id": None, "url": None}
     return result
-
-
-def _check_offer_changeable(form, fields, current):
-    """The form ignores the offer when it's disabled (without controlling),
-    the API rejects changing it"""
-    if (
-        "offer" in fields
-        and form.fields["offer"].disabled
-        and fields["offer"] != current
-    ):
-        raise ValidationError([
-            {
-                "loc": ["body", "data", "offer"],
-                "msg": _("Moving services to another offer requires controlling."),
-            }
-        ])
 
 
 def _unchanged_service_value(form, field, value):
@@ -1870,7 +1836,6 @@ def service_create(
             }
         ])
     form = ServiceForm(project=project, request=request)
-    _check_offer_changeable(form, fields, None)
     _check_unchangeable(form, fields)
     values = _service_values(form_data(form), fields)
     form = ServiceForm(values, project=project, request=request)
@@ -1955,7 +1920,6 @@ def service_update(
                 }
                 for field in locked
             ])
-    _check_offer_changeable(form, fields, service.offer_id)
     _check_unchangeable(form, fields)
     values = _service_values(form_data(form), fields)
     form = ServiceForm(values, instance=service, request=request)
@@ -2029,7 +1993,6 @@ def service_reorder(request, data: ServiceOrder, *, dry_run: DryRun = False):
                 "msg": _("Services of offers which have been sent can't be reordered."),
             }
         ])
-    controlling = request.user.features[FEATURES.CONTROLLING]
     with transaction.atomic():
         # The offer's headings stay in their place
         reorder_services(
@@ -2037,10 +2000,7 @@ def service_reorder(request, data: ServiceOrder, *, dry_run: DryRun = False):
             headings=first.offer.headings.all() if first.offer else [],
         )
         ordered = {s.pk: s for s in _services().filter(pk__in=data.services)}
-        result = [
-            _service_out(ordered[pk], request, controlling=controlling)
-            for pk in data.services
-        ]
+        result = [_service_out(ordered[pk], request) for pk in data.services]
         if dry_run:
             transaction.set_rollback(True)
     return result
@@ -2092,17 +2052,14 @@ def service_reassign_logbook(
     )
     validate_form(form, fields={"service": ["to"]}, ignore_warnings=ignore_warnings)
 
-    controlling = request.user.features[FEATURES.CONTROLLING]
     with transaction.atomic():
         hours, costs = form.logbook_entries()
         counts = {"hours": hours.count(), "costs": costs.count()}
         target = form.save()
         services = {s.pk: s for s in _services().filter(pk__in=[service.pk, target.pk])}
         result = counts | {
-            "from": _service_out(
-                services[service.pk], request, controlling=controlling
-            ),
-            "to": _service_out(services[target.pk], request, controlling=controlling),
+            "from": _service_out(services[service.pk], request),
+            "to": _service_out(services[target.pk], request),
         }
         if dry_run:
             transaction.set_rollback(True)
@@ -2173,12 +2130,9 @@ def service_merge(
     )
     validate_form(form, ignore_warnings=ignore_warnings)
 
-    controlling = request.user.features[FEATURES.CONTROLLING]
     with transaction.atomic():
         keep = form.save()
-        result = _service_out(
-            _services().get(pk=keep.pk), request, controlling=controlling
-        )
+        result = _service_out(_services().get(pk=keep.pk), request)
         if dry_run:
             transaction.set_rollback(True)
     return result

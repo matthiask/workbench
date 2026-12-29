@@ -155,8 +155,6 @@ class CampaignsTest(TestCase):
         factories.ServiceFactory.create(project=project, offer=offer, cost=1000)
         offer.save()
         user = factories.UserFactory.create()
-        user._features.append(FEATURES.CONTROLLING)
-        user.save()
         self.client.force_login(user)
         response = self.client.get(project.customer.urls["detail"])
         self.assertContains(response, '<div class="wb-stat-value">1’000.00</div>')

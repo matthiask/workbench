@@ -15,8 +15,8 @@ shortcuts too.
 | <kbd>Ctrl-Shift-C</kbd> | Jump to a person |
 | <kbd>Ctrl-P</kbd> | Projects |
 | <kbd>Ctrl-Shift-P</kbd> | Jump to a project |
-| <kbd>Ctrl-O</kbd> | Offers (with access to controlling) |
-| <kbd>Ctrl-R</kbd> | Invoices (with access to controlling) |
+| <kbd>Ctrl-O</kbd> | Offers |
+| <kbd>Ctrl-R</kbd> | Invoices |
 | <kbd>Ctrl-D</kbd> | Deals (with access to deals) |
 | <kbd>Ctrl-T</kbd> | Timestamps |
 | <kbd>Ctrl-L</kbd> | Log hours on the project you're looking at, else on any project |

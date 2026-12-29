@@ -3,8 +3,7 @@
 Workbench offeriert und verrechnet **Leistungen**: Arbeitspakete wie
 «Kontaktformular», bepreist mit Stunden und einem Stundensatz und mit
 Kosten, nicht blosse Stunden. Eine Offerte gehört zu einem Projekt und
-besteht aus einigen seiner Leistungen. Offerten und Rechnungen brauchen
-Zugriff aufs Controlling.
+besteht aus einigen seiner Leistungen.
 
 ## Eine Offerte erstellen
 

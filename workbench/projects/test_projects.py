@@ -11,7 +11,7 @@ from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
-from workbench.accounts.features import FEATURES, F
+from workbench.accounts.features import F
 from workbench.contacts.models import Organization
 from workbench.deals.models import ClosingType, Deal
 from workbench.invoices.models import Invoice
@@ -1483,18 +1483,6 @@ class ProjectsTest(TestCase):
         sent.refresh_from_db()
         self.assertEqual(sent.effort_rate, 200)
 
-    def test_no_flat_rate(self):
-        """Uses without CONTROLLING do not see the flat rate field"""
-        project = factories.ProjectFactory.create()
-        self.client.force_login(project.owned_by)
-
-        response = self.client.get(project.urls["update"])
-        self.assertContains(response, "id_flat_rate")
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.get(project.urls["update"])
-            self.assertNotContains(response, "id_flat_rate")
-
     def test_project_closing_reopening(self):
         """Closing a project in the future isn't allowed"""
         project = factories.ProjectFactory.create()
@@ -2263,26 +2251,6 @@ class ProjectsTest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.offer, offer)
 
-    def test_new_services_in_offers_require_controlling(self):
-        """Without controlling, new services aren't created in an offer, also
-        not with the offer in the URL"""
-        offer = factories.OfferFactory.create()
-        project = offer.project
-        self.client.force_login(project.owned_by)
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.post(
-                project.urls["createservice"] + f"?offer={offer.pk}",
-                {
-                    "title": "Consulting service",
-                    "effort_type": "Consulting",
-                    "effort_rate": "180",
-                    "allow_logging": True,
-                },
-                headers=MODAL,
-            )
-        self.assertEqual(response.headers.get("HX-Refresh"), "true")
-        self.assertIsNone(project.services.get().offer)
-
     def test_services_without_negative_values(self):
         """Services have no negative hours, rates or costs, discounts reduce
         totals"""
@@ -2364,7 +2332,7 @@ class ProjectsTest(TestCase):
 
     def test_move_services_only_between_changeable_offers(self):
         """Services of offers which have been sent stay, services don't move
-        into them nor to another project, and moving needs controlling"""
+        into them nor to another project"""
         offer = factories.OfferFactory.create()
         project = offer.project
         sent = factories.OfferFactory.create(project=project, status=Offer.OFFERED)
@@ -2388,11 +2356,6 @@ class ProjectsTest(TestCase):
         self.assertEqual(move([service.pk], offer.pk), 403)
         offer.work_completed_on = None
         offer.save()
-
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            self.assertEqual(move([service.pk], offer.pk), 403)
-            # Reordering stays possible
-            self.assertEqual(move([service.pk], ""), 202)
 
         service.refresh_from_db()
         self.assertIsNone(service.offer)

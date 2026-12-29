@@ -3,7 +3,6 @@ from django.test.utils import override_settings
 from django.utils.translation import deactivate_all
 
 from workbench import factories
-from workbench.accounts.features import FEATURES, F
 from workbench.accounts.models import SpecialistField, Team
 from workbench.tools.validation import monday
 
@@ -31,7 +30,7 @@ class OverviewAPITest(TestCase):
         self.assertEqual(data["invoices"], [])
         self.assertEqual([d["id"] for d in data["deals"]], [deal.pk])
 
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
+        with override_settings(FEATURES={}):
             data = self.client.get("/api/me/overview/").json()
             self.assertEqual(len(data["offers"]), 1)
             self.assertIsNone(data["deals"])

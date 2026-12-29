@@ -1,7 +1,7 @@
 from django.urls import path
 
 from workbench import generic
-from workbench.accounts.features import bookkeeping_only, controlling_only
+from workbench.accounts.features import bookkeeping_only
 from workbench.credit_control.forms import (
     AccountStatementUploadForm,
     CreditEntryDeleteForm,
@@ -19,16 +19,14 @@ from workbench.credit_control.views import (
 urlpatterns = [
     path(
         "",
-        controlling_only(
-            generic.ListView.as_view(
-                model=CreditEntry, search_form_class=CreditEntrySearchForm
-            )
+        generic.ListView.as_view(
+            model=CreditEntry, search_form_class=CreditEntrySearchForm
         ),
         name="credit_control_creditentry_list",
     ),
     path(
         "<int:pk>/",
-        controlling_only(generic.DetailView.as_view(model=CreditEntry)),
+        generic.DetailView.as_view(model=CreditEntry),
         name="credit_control_creditentry_detail",
     ),
     path(

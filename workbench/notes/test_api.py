@@ -60,10 +60,8 @@ class NotesAPITest(TestCase):
         )
 
         # Notes on objects the user may not see are left out
-        with override_settings(
-            FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.DEALS: F.ALWAYS}
-        ):
-            self.assertEqual(ids(), [on_deal.pk])
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
+            self.assertEqual(ids(), [on_invoice.pk])
 
     def test_deleted_objects(self):
         """Notes of deleted objects are left out"""
@@ -85,7 +83,7 @@ class NotesAPITest(TestCase):
         other = factories.ProjectFactory.create()
         self.client.force_login(factories.UserFactory.create())
 
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+        with override_settings(FEATURES={}):
             response = self.client.post(
                 "/api/notes/",
                 {
@@ -212,9 +210,9 @@ class NotesAPITest(TestCase):
 
     def test_delete(self):
         """Notes of others can be deleted like in the web interface"""
-        invoice = factories.InvoiceFactory.create()
+        deal = factories.DealFactory.create()
         note = Note.objects.create(
-            content_object=invoice, created_by=invoice.owned_by, title="Reminder"
+            content_object=deal, created_by=deal.owned_by, title="Reminder"
         )
         self.client.force_login(factories.UserFactory.create())
 
@@ -223,7 +221,7 @@ class NotesAPITest(TestCase):
         self.assertEqual(response.json()["title"], "Reminder")
         self.assertTrue(Note.objects.filter(pk=note.pk).exists())
 
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
             response = self.client.delete(f"/api/notes/{note.pk}/")
         self.assertEqual(response.status_code, 404)
         self.assertTrue(Note.objects.filter(pk=note.pk).exists())

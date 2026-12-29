@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:44+0100\n"
+"POT-Creation-Date: 2026-12-29 11:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -110,10 +110,6 @@ msgstr "Kaffeepause"
 #: workbench/accounts/features.py workbench/accounts/forms.py
 msgid "Receive regular invites for a coffee break?"
 msgstr "Regelmässige Einladungen für eine Kaffeepause erhalten?"
-
-#: workbench/accounts/features.py
-msgid "Controlling"
-msgstr "Controlling"
 
 #: workbench/accounts/features.py workbench/templates/deals/deal_detail.html
 msgid "Deals"
@@ -5475,10 +5471,6 @@ msgstr "Die geplante Rechnung %r gehört nicht zu diesem Projekt."
 msgid "Projected invoice %r is listed twice."
 msgstr "Die geplante Rechnung %r ist doppelt aufgeführt."
 
-#: workbench/projects/api.py workbench/projects/views.py
-msgid "Moving services to another offer requires controlling."
-msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Controlling."
-
 #: workbench/projects/api.py
 msgid "Either the project or the offer is required."
 msgstr "Das Projekt oder die Offerte wird benötigt."
@@ -5501,7 +5493,6 @@ msgstr "Die Leistungen versendeter Offerten lassen sich nicht umsortieren."
 
 #: workbench/projects/apps.py workbench/projects/models.py
 #: workbench/reporting/squeeze.py workbench/templates/base.html
-#: workbench/templates/projects/campaign_detail.html
 #: workbench/templates/projects/object_list.html workbench/tools/xlsx.py
 msgid "projects"
 msgstr "Projekte"
@@ -9447,6 +9438,12 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Controlling"
+#~ msgstr "Controlling"
+
+#~ msgid "Moving services to another offer requires controlling."
+#~ msgstr "Leistungen in eine andere Offerte zu verschieben braucht Zugriff aufs Controlling."
 
 #, python-format
 #~ msgid "Hours with undefined rate: default of %(rate)s/h applied"

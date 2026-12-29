@@ -1,12 +1,10 @@
 {% extends "generic/object_list.html" %}
 {% load workbench %}
 {% block search-form-buttons %}
-  {% if request.user.features.CONTROLLING %}
-    <a href="{% querystring export='xlsx' %}" class="btn btn-quiet">
-      {% include 'svg/desktop-download.svg' %}
-      XLSX
-    </a>
-  {% endif %}
+  <a href="{% querystring export='xlsx' %}" class="btn btn-quiet">
+    {% include 'svg/desktop-download.svg' %}
+    XLSX
+  </a>
   <a href="{{ view.model.urls.create }}" class="btn btn-primary" data-modal>
     {% include "svg/plus.svg" %}
     {{ view.meta.verbose_name|capfirst }}

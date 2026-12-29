@@ -258,10 +258,7 @@ class LoggedHoursSearchForm(Form):
         }
 
     def response(self, request, queryset):
-        if (
-            request.GET.get("export") == "xlsx"
-            and request.user.features[FEATURES.CONTROLLING]
-        ):
+        if request.GET.get("export") == "xlsx":
             xlsx = WorkbenchXLSXDocument()
             xlsx.logged_hours(queryset)
             return xlsx.to_response("hours.xlsx")
@@ -404,10 +401,7 @@ class LoggedCostSearchForm(Form):
         return queryset.select_related("service__project__owned_by", "rendered_by")
 
     def response(self, request, queryset):
-        if (
-            request.GET.get("export") == "xlsx"
-            and request.user.features[FEATURES.CONTROLLING]
-        ):
+        if request.GET.get("export") == "xlsx":
             xlsx = WorkbenchXLSXDocument()
             xlsx.logged_costs(queryset)
             return xlsx.to_response("costs.xlsx")
@@ -1113,10 +1107,7 @@ class BreakSearchForm(Form):
         return queryset.select_related("user")
 
     def response(self, request, queryset):
-        if (
-            request.GET.get("export") == "xlsx"
-            and request.user.features[FEATURES.CONTROLLING]
-        ):
+        if request.GET.get("export") == "xlsx":
             xlsx = WorkbenchXLSXDocument()
             xlsx.table_from_queryset(queryset)
             return xlsx.to_response("breaks.xlsx")

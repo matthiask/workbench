@@ -413,25 +413,14 @@ class ReportsAPITest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.NEVER,
             FEATURES.PRODUCTIVITY: F.NEVER,
         }
     )
     def test_features(self):
         """The reports require the same features as in the web interface"""
+        self.assertEqual(self.client.get("/api/reports/squeeze/").status_code, 403)
         for url in [
-            "/api/reports/projected-gross-margin/",
             "/api/reports/budget/",
-            "/api/reports/third-party-costs/",
-            "/api/reports/open-items/",
-            "/api/reports/hours-per-type/",
-            "/api/reports/green-hours/",
-            "/api/reports/logging/",
-            "/api/reports/squeeze/",
-        ]:
-            with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 403)
-        for url in [
             "/api/reports/hours-per-customer/",
             "/api/reports/planning-vs-logbook/",
         ]:
@@ -440,7 +429,6 @@ class ReportsAPITest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.DEALS: F.NEVER,
             FEATURES.PRODUCTIVITY: F.NEVER,
         },

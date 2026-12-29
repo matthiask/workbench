@@ -1,7 +1,7 @@
 {% extends "generic/object_list.html" %}
 {% load i18n workbench %}
 {% block search-form-buttons %}
-  {% if request.GET and request.user.features.CONTROLLING %}
+  {% if request.GET %}
     <a href="{% querystring export='xlsx' %}" class="btn btn-quiet">
       {% include 'svg/desktop-download.svg' %}
       XLSX

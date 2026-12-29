@@ -25,9 +25,7 @@ from workbench.tools.validation import in_days
 
 
 class CreditEntriesTest(TestCase):
-    @override_settings(
-        FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS, FEATURES.CONTROLLING: F.ALWAYS}
-    )
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.ALWAYS})
     def test_export_debtors_payment_of_invoice_in_preparation(self):
         """A payment of an invoice which went back into preparation (not
         frozen yet) is listed, the invoice has no PDF without its date"""

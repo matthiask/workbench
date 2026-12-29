@@ -427,7 +427,6 @@ class CLITest(TestCase):
     @override_settings(
         FEATURES={
             FEATURES.CAMPAIGNS: F.ALWAYS,
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.LABOR_COSTS: F.ALWAYS,
             FEATURES.PLANNING: F.ALWAYS,
         }
@@ -4220,11 +4219,11 @@ planned_work:
         for noun in ["invoices", "recurring-invoices", "projected-invoices"]:
             self.assertEqual(self.wb(noun).exit_code, 0)
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
+    @override_settings(FEATURES={FEATURES.DEALS: F.NEVER})
     def test_defaults_missing_feature(self):
-        result = self.wb("offers")
+        result = self.wb("deals")
         self.assertEqual(result.exit_code, 1)
-        self.assertIn("Requires the controlling feature", result.output)
+        self.assertIn("Requires the deals feature", result.output)
 
     def test_search(self):
         """wb search finds everything like the web interface's search field"""
@@ -4568,7 +4567,6 @@ planned_work:
 
         with override_settings(
             FEATURES={
-                FEATURES.CONTROLLING: F.ALWAYS,
                 FEATURES.DEALS: F.NEVER,
                 FEATURES.PRODUCTIVITY: F.NEVER,
             }
@@ -4610,20 +4608,6 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Other absences planned", result.output)
         self.assertIn(self.user.get_short_name(), result.output)
-
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_missing_feature(self):
-        """Projects are shown without offers, offers aren't"""
-        project = factories.ProjectFactory.create(title="Relaunch")
-        factories.OfferFactory.create(project=project, title="Phase 1")
-
-        result = self.wb("projects", "show", project.pk)
-        self.assertEqual(result.exit_code, 0)
-        self.assertNotIn("Phase 1", result.output)
-
-        result = self.wb("offers", "search")
-        self.assertEqual(result.exit_code, 1)
-        self.assertIn("403", result.output)
 
     def test_unauthorized(self):
         """Invalid tokens tell people to log in again"""

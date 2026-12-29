@@ -47,12 +47,10 @@
       </div>
     </div>
     <div class="wb-page-actions">
-      {% if request.user.features.CONTROLLING %}
-        <a href="{{ project.urls.createservice }}" class="btn btn-primary" data-modal>
-          {% include "svg/plus.svg" %}
-          {% translate 'service'|capfirst %}
-        </a>
-      {% endif %}
+      <a href="{{ project.urls.createservice }}" class="btn btn-primary" data-modal>
+        {% include "svg/plus.svg" %}
+        {% translate 'service'|capfirst %}
+      </a>
       <span class="dropdown">
         <button
           class="btn btn-quiet dropdown-toggle"
@@ -74,15 +72,13 @@
               {% translate 'deal'|capfirst %}
             </a>
           {% endif %}
-          {% if request.user.features.CONTROLLING %}
-            <a href="{{ project.urls.createoffer }}" class="dropdown-item">{% translate 'offer'|capfirst %}</a>
-            <a href="{{ project.urls.createbudgettransfer }}" class="dropdown-item" data-modal>
-              {% translate 'budget transfer'|capfirst %}
-            </a>
-            <div class="dropdown-divider"></div>
-            <h6 class="dropdown-header">{% translate 'invoice'|capfirst %}</h6>
-            {% include "projects/_create_invoice_items.html" %}
-          {% endif %}
+          <a href="{{ project.urls.createoffer }}" class="dropdown-item">{% translate 'offer'|capfirst %}</a>
+          <a href="{{ project.urls.createbudgettransfer }}" class="dropdown-item" data-modal>
+            {% translate 'budget transfer'|capfirst %}
+          </a>
+          <div class="dropdown-divider"></div>
+          <h6 class="dropdown-header">{% translate 'invoice'|capfirst %}</h6>
+          {% include "projects/_create_invoice_items.html" %}
         </div>
       </span>
       <a href="{{ project.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
@@ -90,13 +86,11 @@
         <a href="{{ object.urls.planning }}" class="btn btn-quiet">{% translate 'planning'|capfirst %}</a>
       {% endif %}
       <a href="{{ object.urls.statistics }}" class="btn btn-quiet" data-modal>{% translate 'Statistics' %}</a>
-      {% if request.user.features.CONTROLLING %}
-        <a
-          href="{{ object.urls.profitability }}"
-          class="btn btn-quiet"
-          data-modal
-        >{% translate 'Profitability' %}</a>
-      {% endif %}
+      <a
+        href="{{ object.urls.profitability }}"
+        class="btn btn-quiet"
+        data-modal
+      >{% translate 'Profitability' %}</a>
       <span class="dropdown">
         <button
           type="button"
@@ -115,7 +109,7 @@
               {% translate 'projected gross margin'|capfirst %}
             </a>
           {% endif %}
-          {% if request.user.features.CONTROLLING and gs.offers|length > 1 %}
+          {% if gs.offers|length > 1 %}
             <div class="dropdown-divider"></div>
             <h6 class="dropdown-header">{% translate 'Project offers' %}</h6>
             <a class="dropdown-item" href="{{ object.urls.offers_pdf }}" target="_blank" rel="noopener noreferrer">
@@ -131,7 +125,7 @@
             >{% translate 'Download with signature line' %}</a>
             <a class="dropdown-item" href="{{ object.urls.renumber_offers }}">{% translate 'Renumber offers' %}</a>
           {% endif %}
-          {% if request.user.features.CONTROLLING and gs.offers %}
+          {% if gs.offers %}
             {% if gs.offers|length <= 1 %}<div class="dropdown-divider"></div>{% endif %}
             <a class="dropdown-item" href="{{ object.urls.offer_history }}">{% translate 'Offer history' %}</a>
           {% endif %}
@@ -183,94 +177,91 @@
             {% bar gs.logged_cost gs.service_cost %}
           </div>
         {% endif %}
-        {% if request.user.features.CONTROLLING %}
-          <div class="wb-stat">
-            <div class="wb-stat-label">{% translate 'Logged work and costs' %}</div>
-            <div class="wb-stat-value">
-              {{ gs.total_logged_cost|currency }}
-              {% if gs.total_logged_hours_rate_undefined %}
-                <span class="text-warning" title="{% translate 'undefined rate' %}">
-                  +{{ gs.total_logged_hours_rate_undefined|hours }}
-                </span>
-              {% endif %}
-            </div>
-            {% bar gs.total_logged_cost gs.total_service_cost %}
+        <div class="wb-stat">
+          <div class="wb-stat-label">{% translate 'Logged work and costs' %}</div>
+          <div class="wb-stat-value">
+            {{ gs.total_logged_cost|currency }}
+            {% if gs.total_logged_hours_rate_undefined %}
+              <span class="text-warning" title="{% translate 'undefined rate' %}">
+                +{{ gs.total_logged_hours_rate_undefined|hours }}
+              </span>
+            {% endif %}
           </div>
+          {% bar gs.total_logged_cost gs.total_service_cost %}
+        </div>
+        <div class="wb-stat">
+          <div class="wb-stat-label">{% translate 'Budgeted work and costs' %}</div>
+          <div class="wb-stat-value">
+            {{ gs.total_service_cost|currency }}
+            {% if gs.total_service_hours_rate_undefined %}
+              <span class="text-warning" title="{% translate 'undefined rate' %}">
+                +{{ gs.total_service_hours_rate_undefined|hours }}
+              </span>
+            {% endif %}
+          </div>
+          {% if gs.not_accepted_service_cost %}
+            <div class="wb-stat-note">
+              {% translate "Not accepted yet" %}: {{ gs.not_accepted_service_cost|currency }}
+            </div>
+          {% endif %}
+        </div>
+        {% if gs.has_budget_retainer_offers %}
           <div class="wb-stat">
-            <div class="wb-stat-label">{% translate 'Budgeted work and costs' %}</div>
-            <div class="wb-stat-value">
-              {{ gs.total_service_cost|currency }}
-              {% if gs.total_service_hours_rate_undefined %}
-                <span class="text-warning" title="{% translate 'undefined rate' %}">
-                  +{{ gs.total_service_hours_rate_undefined|hours }}
-                </span>
+            <div class="wb-stat-label">{% translate 'Budget retainment' %}</div>
+            <div class="wb-stat-value">{{ gs.budget_retainment|currency }}</div>
+            <div class="wb-stat-note">
+              {{ gs.budget_retainer_total|currency }}
+              {% translate 'sold' %},
+              {{ gs.released_service_cost|currency }}
+              {% translate 'freed' %}
+              {% if gs.budget_retainer_discount %}
+                ({% blocktranslate with discount=gs.budget_retainer_discount|currency trimmed %}incl.
+                  {{ discount }} discount{% endblocktranslate %})
               {% endif %}
             </div>
-            {% if gs.not_accepted_service_cost %}
+          </div>
+        {% else %}
+          <div class="wb-stat">
+            <div class="wb-stat-label">{% translate 'accepted offer total'|capfirst %}</div>
+            <div class="wb-stat-value">{{ gs.accepted_offers_total_excl_tax|currency }}</div>
+            {% if gs.accepted_offers_discount %}
               <div class="wb-stat-note">
-                {% translate "Not accepted yet" %}: {{ gs.not_accepted_service_cost|currency }}
+                {% blocktranslate with discount=gs.accepted_offers_discount|currency trimmed %}includes discount of
+                  {{ discount }}{% endblocktranslate %}
               </div>
             {% endif %}
           </div>
-          {% if gs.has_budget_retainer_offers %}
-            <div class="wb-stat">
-              <div class="wb-stat-label">{% translate 'Budget retainment' %}</div>
-              <div class="wb-stat-value">{{ gs.budget_retainment|currency }}</div>
-              <div class="wb-stat-note">
-                {{ gs.budget_retainer_total|currency }}
-                {% translate 'sold' %},
-                {{ gs.released_service_cost|currency }}
-                {% translate 'freed' %}
-                {% if gs.budget_retainer_discount %}
-                  ({% blocktranslate with discount=gs.budget_retainer_discount|currency trimmed %}incl.
-                    {{ discount }} discount{% endblocktranslate %})
-                {% endif %}
-              </div>
-            </div>
-          {% else %}
-            <div class="wb-stat">
-              <div class="wb-stat-label">{% translate 'accepted offer total'|capfirst %}</div>
-              <div class="wb-stat-value">{{ gs.accepted_offers_total_excl_tax|currency }}</div>
-              {% if gs.accepted_offers_discount %}
-                <div class="wb-stat-note">
-                  {% blocktranslate with discount=gs.accepted_offers_discount|currency trimmed %}includes discount of
-                    {{ discount }}{% endblocktranslate %}
-                </div>
-              {% endif %}
-            </div>
-          {% endif %}
-          <div class="wb-stat">
-            <div
-              class="wb-stat-label"
-              title="{% translate 'Hours and costs which were not invoiced using a service invoice' %}"
-            >
-              {% translate 'Not assigned to an invoice' %}
-              <span class="wb-stat-icon">{% include 'svg/info.svg' %}</span>
-            </div>
-            <div class="wb-stat-value">
-              {{ project.not_archived_total.total|currency }}
-              {% if project.not_archived_total.hours_rate_undefined %}
-                <span class="text-warning" title="{% translate 'undefined rate' %}">
-                  +{{ project.not_archived_total.hours_rate_undefined|hours }}
-                </span>
-              {% endif %}
-            </div>
-            <div class="wb-stat-note">
-              <a
-                href="{% url 'logbook_loggedhours_list' %}?project={{ project.pk }}&amp;not_archived=1"
-              >{% translate "hours" %}</a>
-              /
-              <a
-                href="{% url 'logbook_loggedcost_list' %}?project={{ project.pk }}&amp;not_archived=1"
-              >{% translate "cost" %}</a>
-            </div>
-          </div>
-          <div class="wb-stat">
-            <div class="wb-stat-label">{% translate 'Total invoiced excl. tax' %}</div>
-            <div class="wb-stat-value">{{ project.project_invoices_total_excl_tax|currency }}</div>
-          </div>
         {% endif %}
-        {# CONTROLLING #}
+        <div class="wb-stat">
+          <div
+            class="wb-stat-label"
+            title="{% translate 'Hours and costs which were not invoiced using a service invoice' %}"
+          >
+            {% translate 'Not assigned to an invoice' %}
+            <span class="wb-stat-icon">{% include 'svg/info.svg' %}</span>
+          </div>
+          <div class="wb-stat-value">
+            {{ project.not_archived_total.total|currency }}
+            {% if project.not_archived_total.hours_rate_undefined %}
+              <span class="text-warning" title="{% translate 'undefined rate' %}">
+                +{{ project.not_archived_total.hours_rate_undefined|hours }}
+              </span>
+            {% endif %}
+          </div>
+          <div class="wb-stat-note">
+            <a
+              href="{% url 'logbook_loggedhours_list' %}?project={{ project.pk }}&amp;not_archived=1"
+            >{% translate "hours" %}</a>
+            /
+            <a
+              href="{% url 'logbook_loggedcost_list' %}?project={{ project.pk }}&amp;not_archived=1"
+            >{% translate "cost" %}</a>
+          </div>
+        </div>
+        <div class="wb-stat">
+          <div class="wb-stat-label">{% translate 'Total invoiced excl. tax' %}</div>
+          <div class="wb-stat-value">{{ project.project_invoices_total_excl_tax|currency }}</div>
+        </div>
       </div>
       {% if project.budget_alert_at %}
         <div class="wb-stat-note mt-2">
@@ -447,7 +438,7 @@
         </div>
 
         <div class="wb-row-actions">
-          {% if request.user.features.CONTROLLING and not project.closed_on %}
+          {% if not project.closed_on %}
             {% if not offer or offer.services_changeable and not offer.work_completed_on %}
               <a
                 class="btn btn-quiet btn-sm btn-icon"
@@ -471,78 +462,70 @@
               <span class="wb-when-collapsed">{% include 'svg/unfold.svg' %}</span>
               <span class="wb-when-expanded">{% include 'svg/fold.svg' %}</span>
             </button>
-            {% if request.user.features.CONTROLLING %}
-              <a
+            <a
+              class="btn btn-quiet btn-sm btn-icon"
+              href="{{ offer.urls.pdf }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="PDF"
+            >
+              {% include 'svg/file-pdf.svg' %}
+            </a>
+            <a class="btn btn-quiet btn-sm btn-icon" href="{{ offer.urls.update }}" title="{% translate 'Update' %}">
+              {% include 'svg/pencil.svg' %}
+            </a>
+            <span class="dropdown">
+              <button
                 class="btn btn-quiet btn-sm btn-icon"
-                href="{{ offer.urls.pdf }}"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="PDF"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                title="{% translate 'More actions' %}"
               >
-                {% include 'svg/file-pdf.svg' %}
-              </a>
-              <a class="btn btn-quiet btn-sm btn-icon" href="{{ offer.urls.update }}" title="{% translate 'Update' %}">
-                {% include 'svg/pencil.svg' %}
-              </a>
-            {% endif %}
-            {% if request.user.features.CONTROLLING or request.user.features.PLANNING and not offer.work_completed_on %}
-              <span class="dropdown">
-                <button
-                  class="btn btn-quiet btn-sm btn-icon"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false"
-                  title="{% translate 'More actions' %}"
+                {% include 'svg/kebab-horizontal.svg' %}
+              </button>
+              <div class="dropdown-menu dropdown-menu-end">
+                <h6 class="dropdown-header">PDF</h6>
+                <a class="dropdown-item" href="{{ offer.urls.pdf }}?disposition=attachment">
+                  {% translate 'Download' %}
+                </a>
+                <a class="dropdown-item" href="{{ offer.urls.pdf }}?disposition=attachment&amp;signature_line=yes">
+                  {% translate 'Download with signature line' %}
+                </a>
+                {% if request.user.features.PLANNING and not offer.work_completed_on %}
+                  <div class="dropdown-divider"></div>
+                  <a
+                    class="dropdown-item"
+                    href="{{ project.urls.creatework }}?plan_offer={{ offer.pk }}"
+                    data-modal
+                  >
+                    {% translate 'Plan work' %}
+                  </a>
+                {% endif %}
+                <div class="dropdown-divider"></div>
+                <a
+                  class="dropdown-item"
+                  href="{{ project.urls.createinvoice }}?type=services&amp;offer={{ offer.pk }}"
                 >
-                  {% include 'svg/kebab-horizontal.svg' %}
-                </button>
-                <div class="dropdown-menu dropdown-menu-end">
-                  {% if request.user.features.CONTROLLING %}
-                    <h6 class="dropdown-header">PDF</h6>
-                    <a class="dropdown-item" href="{{ offer.urls.pdf }}?disposition=attachment">
-                      {% translate 'Download' %}
-                    </a>
-                    <a class="dropdown-item" href="{{ offer.urls.pdf }}?disposition=attachment&amp;signature_line=yes">
-                      {% translate 'Download with signature line' %}
-                    </a>
-                  {% endif %}
-                  {% if request.user.features.PLANNING and not offer.work_completed_on %}
-                    <div class="dropdown-divider"></div>
-                    <a
-                      class="dropdown-item"
-                      href="{{ project.urls.creatework }}?plan_offer={{ offer.pk }}"
-                      data-modal
-                    >
-                      {% translate 'Plan work' %}
-                    </a>
-                  {% endif %}
-                  {% if request.user.features.CONTROLLING %}
-                    <div class="dropdown-divider"></div>
-                    <a
-                      class="dropdown-item"
-                      href="{{ project.urls.createinvoice }}?type=services&amp;offer={{ offer.pk }}"
-                    >
-                      {% translate 'Create invoice' %}
-                    </a>
-                    <div class="dropdown-divider"></div>
-                    <h6 class="dropdown-header">{% translate 'Set status' %}</h6>
-                    {% for status, label in offer.other_statuses %}
-                      <a
-                        class="dropdown-item"
-                        href="{{ offer.urls.set_status }}?status={{ status }}"
-                        data-modal
-                      >{{ label }}</a>
-                    {% endfor %}
-                    <div class="dropdown-divider"></div>
-                    <h6 class="dropdown-header">{% translate 'offer'|capfirst %}</h6>
-                    <a class="dropdown-item" href="{{ offer.urls.copy }}" data-modal>{% translate 'Copy' %}</a>
-                    <a class="dropdown-item text-danger" href="{{ offer.urls.delete }}">{% translate 'Delete' %}</a>
-                  {% endif %}
-                </div>
-              </span>
-            {% endif %}
-          {% elif request.user.features.CONTROLLING %}
+                  {% translate 'Create invoice' %}
+                </a>
+                <div class="dropdown-divider"></div>
+                <h6 class="dropdown-header">{% translate 'Set status' %}</h6>
+                {% for status, label in offer.other_statuses %}
+                  <a
+                    class="dropdown-item"
+                    href="{{ offer.urls.set_status }}?status={{ status }}"
+                    data-modal
+                  >{{ label }}</a>
+                {% endfor %}
+                <div class="dropdown-divider"></div>
+                <h6 class="dropdown-header">{% translate 'offer'|capfirst %}</h6>
+                <a class="dropdown-item" href="{{ offer.urls.copy }}" data-modal>{% translate 'Copy' %}</a>
+                <a class="dropdown-item text-danger" href="{{ offer.urls.delete }}">{% translate 'Delete' %}</a>
+              </div>
+            </span>
+          {% else %}
             <a href="{{ project.urls.createoffer }}" class="btn btn-quiet btn-sm">
               {% include 'svg/plus.svg' %}
               {% translate 'offer'|capfirst %}
@@ -586,11 +569,9 @@
           data-sortable-container
           data-sortable-url="{% url 'projects_service_set_order' %}"
           data-sortable-offer="{{ offer.pk|default:'' }}"
-          {% if request.user.features.CONTROLLING %}
-            {# Services are dragged between offers, see move_services() #}
-            data-sortable-group="services"
-            {% if offer.work_completed_on %}data-sortable-no-put{% endif %}
-          {% endif %}
+          {# Services are dragged between offers, see move_services() #}
+          data-sortable-group="services"
+          {% if offer.work_completed_on %}data-sortable-no-put{% endif %}
         {% endif %}
       >
         {% for row in offer_data.items %}
@@ -693,7 +674,7 @@
                     {% include "svg/plus.svg" %}
                   </a>
                 {% endif %}
-                {% if row.service.pk and request.user.features.CONTROLLING %}
+                {% if row.service.pk %}
                   <a
                     href="{{ row.service.urls.update }}"
                     class="btn btn-quiet btn-sm btn-icon"
@@ -703,7 +684,7 @@
                     {% include "svg/pencil.svg" %}
                   </a>
                 {% endif %}
-                {% if row.service.pk and request.user.features.CONTROLLING or row.service.pk and request.user.features.PLANNING or row.service.is_logging_allowed %}
+                {% if row.service.pk or row.service.is_logging_allowed %}
                   <span class="dropdown">
                     <button
                       class="btn btn-quiet btn-sm btn-icon"
@@ -733,103 +714,99 @@
     </section>
   {% endfor %}
 
-  {% if request.user.features.CONTROLLING %}
-    {% with transfers_out=object.budget_transfers_out.all transfers_in=object.budget_transfers_in.all %}
-      {% if transfers_out or transfers_in %}
-        <section class="card mb-4">
-          <div class="card-header">{% translate 'budget transfers'|capfirst %}</div>
-          <div class="list-group list-group-flush">
-            {% for transfer in transfers_out %}
-              {# The whole row opens the edit modal, which also holds Delete. #}
-              <div
-                class="list-group-item list-group-item-action position-relative"
-                id="budgettransfer{{ transfer.pk }}"
-              >
-                <a
-                  href="{{ transfer.urls.update }}"
-                  class="stretched-link"
-                  data-modal
-                  aria-label="{{ transfer.title }}"
-                ></a>
-                &minus;{{ transfer.amount|currency }}
-                {{ transfer.title }}
-                <span class="position-relative z-2">{% history_link transfer %}</span>
-                <br>
-                <small class="text-secondary">
-                  {% if transfer.to_project %}
-                    {% translate 'moved to' %}
-                    <span class="position-relative z-2">
-                      {% link_or_none transfer.to_project %}
-                    </span>
-                  {% else %}
-                    {% translate 'reserved, no target project yet' %}
-                  {% endif %}
-                </small>
-                {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
-              </div>
-            {% endfor %}
-            {% for transfer in transfers_in %}
-              <div
-                class="list-group-item list-group-item-action position-relative"
-                id="budgettransfer{{ transfer.pk }}"
-              >
-                <a
-                  href="{{ transfer.urls.update }}"
-                  class="stretched-link"
-                  data-modal
-                  aria-label="{{ transfer.title }}"
-                ></a>
-                &plus;{{ transfer.amount|currency }}
-                {{ transfer.title }}
-                <span class="position-relative z-2">{% history_link transfer %}</span>
-                <br>
-                <small class="text-secondary">
-                  {% translate 'moved from' %}
+  {% with transfers_out=object.budget_transfers_out.all transfers_in=object.budget_transfers_in.all %}
+    {% if transfers_out or transfers_in %}
+      <section class="card mb-4">
+        <div class="card-header">{% translate 'budget transfers'|capfirst %}</div>
+        <div class="list-group list-group-flush">
+          {% for transfer in transfers_out %}
+            {# The whole row opens the edit modal, which also holds Delete. #}
+            <div
+              class="list-group-item list-group-item-action position-relative"
+              id="budgettransfer{{ transfer.pk }}"
+            >
+              <a
+                href="{{ transfer.urls.update }}"
+                class="stretched-link"
+                data-modal
+                aria-label="{{ transfer.title }}"
+              ></a>
+              &minus;{{ transfer.amount|currency }}
+              {{ transfer.title }}
+              <span class="position-relative z-2">{% history_link transfer %}</span>
+              <br>
+              <small class="text-secondary">
+                {% if transfer.to_project %}
+                  {% translate 'moved to' %}
                   <span class="position-relative z-2">
-                    {% link_or_none transfer.from_project %}
+                    {% link_or_none transfer.to_project %}
                   </span>
-                </small>
-                {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
-              </div>
-            {% endfor %}
-          </div>
-        </section>
-      {% endif %}
-    {% endwith %}
-  {% endif %}
+                {% else %}
+                  {% translate 'reserved, no target project yet' %}
+                {% endif %}
+              </small>
+              {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
+            </div>
+          {% endfor %}
+          {% for transfer in transfers_in %}
+            <div
+              class="list-group-item list-group-item-action position-relative"
+              id="budgettransfer{{ transfer.pk }}"
+            >
+              <a
+                href="{{ transfer.urls.update }}"
+                class="stretched-link"
+                data-modal
+                aria-label="{{ transfer.title }}"
+              ></a>
+              &plus;{{ transfer.amount|currency }}
+              {{ transfer.title }}
+              <span class="position-relative z-2">{% history_link transfer %}</span>
+              <br>
+              <small class="text-secondary">
+                {% translate 'moved from' %}
+                <span class="position-relative z-2">
+                  {% link_or_none transfer.from_project %}
+                </span>
+              </small>
+              {% if transfer.notes %}<small>{{ transfer.notes|linebreaksbr }}</small>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  {% endwith %}
 
-  {% if request.user.features.CONTROLLING %}
-    <section class="card mb-4">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        {% translate 'invoices'|capfirst %}
-        <span class="dropdown">
-          <button
-            class="btn btn-quiet btn-sm dropdown-toggle"
-            type="button"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-          >
-            {% include "svg/plus.svg" %}
-            {% translate 'New' %}
-          </button>
-          <div class="dropdown-menu dropdown-menu-end">
-            {% include "projects/_create_invoice_items.html" %}
-          </div>
-        </span>
-      </div>
-      <div class="list-group list-group-flush">
-        {% for invoice in object.project_invoices %}
-          <a href="{{ invoice.get_absolute_url }}" class="list-group-item list-group-item-action wb-invoice">
-            <span class="wb-invoice-title">{{ invoice|h }}</span>
-            <span class="wb-invoice-status">{{ invoice.status_badge }}</span>
-            <span class="text-secondary">{{ invoice.get_type_display }}</span>
-            <span class="text-end text-nowrap">{{ invoice.total_excl_tax|currency }}</span>
-          </a>
-        {% endfor %}
-      </div>
-    </section>
-  {% endif %}
+  <section class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      {% translate 'invoices'|capfirst %}
+      <span class="dropdown">
+        <button
+          class="btn btn-quiet btn-sm dropdown-toggle"
+          type="button"
+          data-bs-toggle="dropdown"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          {% include "svg/plus.svg" %}
+          {% translate 'New' %}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+          {% include "projects/_create_invoice_items.html" %}
+        </div>
+      </span>
+    </div>
+    <div class="list-group list-group-flush">
+      {% for invoice in object.project_invoices %}
+        <a href="{{ invoice.get_absolute_url }}" class="list-group-item list-group-item-action wb-invoice">
+          <span class="wb-invoice-title">{{ invoice|h }}</span>
+          <span class="wb-invoice-status">{{ invoice.status_badge }}</span>
+          <span class="text-secondary">{{ invoice.get_type_display }}</span>
+          <span class="text-end text-nowrap">{{ invoice.total_excl_tax|currency }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
 
   {% notes project %}
 
@@ -850,43 +827,41 @@
           {% translate 'Plan work' %}
         </a>
       {% endif %}
-      {% if request.user.features.CONTROLLING %}
+      <div class="dropdown-divider"></div>
+      <h6 class="dropdown-header">{% translate 'service'|capfirst %}</h6>
+      <a class="dropdown-item" href="{% url 'projects_service_reassign_logbook' pk %}" data-modal>
+        {% translate 'Reassign logbook entries' %}
+      </a>
+      <a class="dropdown-item" href="{% url 'projects_service_merge' pk %}" data-modal>
+        {% translate 'Merge into another service' %}
+      </a>
+      <a class="dropdown-item" href="{% url 'projects_service_move' pk %}" data-modal>
+        {% translate 'Move to other project' %}
+      </a>
+      <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_hours }}?service={{ pk }}">
+        {% translate 'Logbook batch update' %}: {% translate 'Hours' %}
+      </a>
+      <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_costs }}?service={{ pk }}">
+        {% translate 'Logbook batch update' %}: {% translate 'Costs' %}
+      </a>
+      <a class="dropdown-item text-danger" href="{% url 'projects_service_delete' pk %}" data-modal>
+        {% translate 'Delete' %}
+      </a>
+      <div data-if-without-rate>
         <div class="dropdown-divider"></div>
-        <h6 class="dropdown-header">{% translate 'service'|capfirst %}</h6>
-        <a class="dropdown-item" href="{% url 'projects_service_reassign_logbook' pk %}" data-modal>
-          {% translate 'Reassign logbook entries' %}
-        </a>
-        <a class="dropdown-item" href="{% url 'projects_service_merge' pk %}" data-modal>
-          {% translate 'Merge into another service' %}
-        </a>
-        <a class="dropdown-item" href="{% url 'projects_service_move' pk %}" data-modal>
-          {% translate 'Move to other project' %}
-        </a>
-        <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_hours }}?service={{ pk }}">
-          {% translate 'Logbook batch update' %}: {% translate 'Hours' %}
-        </a>
-        <a class="dropdown-item" href="{{ project.urls.logbook_batch_update_costs }}?service={{ pk }}">
-          {% translate 'Logbook batch update' %}: {% translate 'Costs' %}
-        </a>
-        <a class="dropdown-item text-danger" href="{% url 'projects_service_delete' pk %}" data-modal>
-          {% translate 'Delete' %}
-        </a>
-        <div data-if-without-rate>
-          <div class="dropdown-divider"></div>
-          <h6 class="dropdown-header">{% translate 'Assign service type' %}:</h6>
-          <form method="post" action="{% url 'projects_service_assign_service_type' pk %}">
-            {% csrf_token %}
-            {% for service_type in view.default_service_types %}
-              <button type="submit" class="dropdown-item" name="service_type" value="{{ service_type.pk }}">
-                <div class="d-flex w-100 justify-content-between gap-3">
-                  <span>{{ service_type.title }}</span>
-                  <span>{{ service_type.hourly_rate|currency }}</span>
-                </div>
-              </button>
-            {% endfor %}
-          </form>
-        </div>
-      {% endif %}
+        <h6 class="dropdown-header">{% translate 'Assign service type' %}:</h6>
+        <form method="post" action="{% url 'projects_service_assign_service_type' pk %}">
+          {% csrf_token %}
+          {% for service_type in view.default_service_types %}
+            <button type="submit" class="dropdown-item" name="service_type" value="{{ service_type.pk }}">
+              <div class="d-flex w-100 justify-content-between gap-3">
+                <span>{{ service_type.title }}</span>
+                <span>{{ service_type.hourly_rate|currency }}</span>
+              </div>
+            </button>
+          {% endfor %}
+        </form>
+      </div>
     </template>
   {% endwith %}
 {% endblock content %}

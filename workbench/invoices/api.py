@@ -78,7 +78,7 @@ from workbench.tools.pdf import invoice_filename, pdf_response
 
 
 # Same as in the web interface
-router = Router(auth=user_auth(feature=FEATURES.CONTROLLING), tags=["invoices"])
+router = Router(tags=["invoices"])
 
 STATUSES = KEYS["invoice_status"]
 

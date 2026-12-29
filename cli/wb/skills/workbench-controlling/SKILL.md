@@ -5,8 +5,8 @@ description: Summarize the financial state of the agency from Workbench reports 
 
 # Controlling summaries from Workbench reports
 
-The `wb` CLI talks to Workbench (see `wb --help`). Most reports require the
-controlling feature. Reading is enough: `wb login URL --read`. If a report
+The `wb` CLI talks to Workbench (see `wb --help`). Some reports require
+features. Reading is enough: `wb login URL --read`. If a report
 answers 403, the user lacks the feature; say so and leave that part out.
 
 Ask which month or period the summary is about and who reads it (the

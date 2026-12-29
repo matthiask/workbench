@@ -237,25 +237,23 @@
         </div>
       {% endwith %}
     {% endif %}
-    {% if request.user.features.CONTROLLING %}
-      {% with invoices=person.recent_invoices %}
-        <div class="col-lg-4">
-          <section class="card">
-            <div class="card-header">{% translate 'Recent invoices' %}</div>
-            <div class="list-group list-group-flush">
-              {% for invoice in invoices %}
-                <a class="list-group-item list-group-item-action" href="{{ invoice.get_absolute_url }}">
-                  {{ invoice|h }}
-                  {{ invoice.status_badge }}
-                </a>
-              {% empty %}
-                <div class="list-group-item text-secondary">&ndash;</div>
-              {% endfor %}
-            </div>
-          </section>
-        </div>
-      {% endwith %}
-    {% endif %}
+    {% with invoices=person.recent_invoices %}
+      <div class="col-lg-4">
+        <section class="card">
+          <div class="card-header">{% translate 'Recent invoices' %}</div>
+          <div class="list-group list-group-flush">
+            {% for invoice in invoices %}
+              <a class="list-group-item list-group-item-action" href="{{ invoice.get_absolute_url }}">
+                {{ invoice|h }}
+                {{ invoice.status_badge }}
+              </a>
+            {% empty %}
+              <div class="list-group-item text-secondary">&ndash;</div>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    {% endwith %}
     {% if request.user.features.HOSTING %}
       {% with site_contacts=person.site_contacts.all %}
         {% if site_contacts %}

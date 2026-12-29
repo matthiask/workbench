@@ -299,13 +299,10 @@ class SiteOut(Schema):
     problems: list[Problem]
     problems_labels: list[str]
     contacts: list[SiteContactOut]
-    recurring_invoices: list[SiteRecurringInvoiceOut] | None = Field(
-        description="Only with the controlling feature."
-    )
+    recurring_invoices: list[SiteRecurringInvoiceOut]
 
 
 def _site_out(site, request):
-    controlling = request.user.features[FEATURES.CONTROLLING]
     problems = site.problem_keys()
     return {
         "id": site.id,
@@ -346,9 +343,7 @@ def _site_out(site, request):
                 "ends_on": invoice.ends_on,
             }
             for invoice in site.recurringinvoices.all()
-        ]
-        if controlling
-        else None,
+        ],
     }
 
 
@@ -527,8 +522,7 @@ def site_delete(
     created by mistake; sites which don't run anymore are archived instead
 
     Its contacts are deleted too, its recurring invoices stay and only lose
-    their site (they're in the returned site, with the controlling
-    feature); running ones warn (``site-has-recurring-invoices``). Returns
+    their site (they're in the returned site); running ones warn (``site-has-recurring-invoices``). Returns
     the deleted site."""
     site = _site(site_id)
     result = _site_out(site, request)

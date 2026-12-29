@@ -119,7 +119,7 @@ wait for it. Offers of projects without deal count in full.
 ## Projects
 
 The tiles on a project show the logged hours against the budgeted ones
-and, with access to controlling, the logged work and costs, the
+and the logged work and costs, the
 budgeted work (some of it not accepted yet), the accepted offers total,
 what isn't part of a services invoice yet and the total invoiced.
 "Profitability" estimates the project's rate per hour: its gross margin

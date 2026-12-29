@@ -15,8 +15,8 @@ ihren Tastaturkürzeln.
 | <kbd>Ctrl-Shift-C</kbd> | Zu einer Person springen |
 | <kbd>Ctrl-P</kbd> | Projekte |
 | <kbd>Ctrl-Shift-P</kbd> | Zu einem Projekt springen |
-| <kbd>Ctrl-O</kbd> | Offerten (mit Zugriff aufs Controlling) |
-| <kbd>Ctrl-R</kbd> | Rechnungen (mit Zugriff aufs Controlling) |
+| <kbd>Ctrl-O</kbd> | Offerten |
+| <kbd>Ctrl-R</kbd> | Rechnungen |
 | <kbd>Ctrl-D</kbd> | Geschäfte (mit Zugriff auf Geschäfte) |
 | <kbd>Ctrl-T</kbd> | Zeitmarken |
 | <kbd>Ctrl-L</kbd> | Stunden auf dem angezeigten Projekt erfassen, sonst auf irgendeinem |

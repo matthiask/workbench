@@ -42,11 +42,9 @@
           <a href="{% url 'invoices_invoice_create' %}?customer={{ object.pk }}" class="dropdown-item">
             {% translate 'invoice'|capfirst %}
           </a>
-          {% if request.user.features.CONTROLLING %}
-            <a href="{% url 'invoices_recurringinvoice_create' %}?customer={{ object.pk }}" class="dropdown-item">
-              {% translate 'recurring invoice'|capfirst %}
-            </a>
-          {% endif %}
+          <a href="{% url 'invoices_recurringinvoice_create' %}?customer={{ object.pk }}" class="dropdown-item">
+            {% translate 'recurring invoice'|capfirst %}
+          </a>
           {% if request.user.features.DEALS %}
             <a href="{% url 'deals_deal_create' %}?customer={{ object.pk }}" class="dropdown-item">
               {% translate 'deal'|capfirst %}
@@ -79,40 +77,38 @@
     </div>
   </div>
 
-  {% if request.user.features.CONTROLLING %}
-    <div class="wb-stats wb-stats-4 mb-4">
-      <div class="wb-stat">
-        <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
-          <a
-            href="{% url 'offers_offer_list' %}?org={{ object.pk }}&amp;s=all"
-            class="text-reset"
-          >{% translate 'sold'|capfirst %}</a>
-        </div>
-        <div class="wb-stat-value">{{ object.statistics.sold|currency }}</div>
+  <div class="wb-stats wb-stats-4 mb-4">
+    <div class="wb-stat">
+      <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
+        <a
+          href="{% url 'offers_offer_list' %}?org={{ object.pk }}&amp;s=all"
+          class="text-reset"
+        >{% translate 'sold'|capfirst %}</a>
       </div>
-      <div class="wb-stat">
-        <div class="wb-stat-label">
-          <a
-            href="{% url 'invoices_invoice_list' %}?org={{ object.pk }}"
-            class="text-reset"
-          >{% translate 'Gross profit' %}</a>
-        </div>
-        <div class="wb-stat-value">{{ object.statistics.invoiced|currency }}</div>
-      </div>
-      <div class="wb-stat">
-        <div class="wb-stat-label">
-          <a href="{% url 'logbook_loggedhours_list' %}?organization={{ object.pk }}" class="text-reset">
-            {% translate 'logged hours'|capfirst %}
-          </a>
-        </div>
-        <div class="wb-stat-value">{{ object.statistics.hours|hours }}</div>
-      </div>
-      <div class="wb-stat">
-        <div class="wb-stat-label">{% translate 'Gross margin / hour' %}</div>
-        <div class="wb-stat-value">{{ object.statistics.gross_margin_per_hour|currency }}</div>
-      </div>
+      <div class="wb-stat-value">{{ object.statistics.sold|currency }}</div>
     </div>
-  {% endif %}
+    <div class="wb-stat">
+      <div class="wb-stat-label">
+        <a
+          href="{% url 'invoices_invoice_list' %}?org={{ object.pk }}"
+          class="text-reset"
+        >{% translate 'Gross profit' %}</a>
+      </div>
+      <div class="wb-stat-value">{{ object.statistics.invoiced|currency }}</div>
+    </div>
+    <div class="wb-stat">
+      <div class="wb-stat-label">
+        <a href="{% url 'logbook_loggedhours_list' %}?organization={{ object.pk }}" class="text-reset">
+          {% translate 'logged hours'|capfirst %}
+        </a>
+      </div>
+      <div class="wb-stat-value">{{ object.statistics.hours|hours }}</div>
+    </div>
+    <div class="wb-stat">
+      <div class="wb-stat-label">{% translate 'Gross margin / hour' %}</div>
+      <div class="wb-stat-value">{{ object.statistics.gross_margin_per_hour|currency }}</div>
+    </div>
+  </div>
 
   <div class="row g-4 mb-4">
     <div class="col-lg-4">
@@ -213,72 +209,70 @@
         </div>
       </section>
     </div>
-    {% if request.user.features.CONTROLLING %}
-      <div class="col-lg-6 col-xl-3">
-        <section class="card">
-          <div class="card-header">
-            <a href="{% url 'invoices_invoice_list' %}?org={{ organization.pk }}" class="text-reset">
-              {% translate 'Recent invoices' %}
+    <div class="col-lg-6 col-xl-3">
+      <section class="card">
+        <div class="card-header">
+          <a href="{% url 'invoices_invoice_list' %}?org={{ organization.pk }}" class="text-reset">
+            {% translate 'Recent invoices' %}
+          </a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for object in organization.recent_invoices %}
+            <a class="list-group-item list-group-item-action" href="{{ object.get_absolute_url }}">
+              {{ object|h }}
+              {{ object.status_badge }}
             </a>
-          </div>
-          <div class="list-group list-group-flush">
-            {% for object in organization.recent_invoices %}
-              <a class="list-group-item list-group-item-action" href="{{ object.get_absolute_url }}">
-                {{ object|h }}
-                {{ object.status_badge }}
+          {% empty %}
+            <div class="list-group-item text-secondary">&ndash;</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+    {% with recurring_invoices=organization.open_recurring_invoices %}
+      {% if recurring_invoices %}
+        <div class="col-lg-6 col-xl-3">
+          <section class="card">
+            <div class="card-header">
+              <a href="{% url 'invoices_recurringinvoice_list' %}?org={{ organization.pk }}" class="text-reset">
+                {% translate 'recurring invoices'|capfirst %}
               </a>
-            {% empty %}
-              <div class="list-group-item text-secondary">&ndash;</div>
-            {% endfor %}
-          </div>
-        </section>
-      </div>
-      {% with recurring_invoices=organization.open_recurring_invoices %}
-        {% if recurring_invoices %}
-          <div class="col-lg-6 col-xl-3">
-            <section class="card">
-              <div class="card-header">
-                <a href="{% url 'invoices_recurringinvoice_list' %}?org={{ organization.pk }}" class="text-reset">
-                  {% translate 'recurring invoices'|capfirst %}
+            </div>
+            <div class="list-group list-group-flush">
+              {% for object in recurring_invoices %}
+                <a class="list-group-item list-group-item-action wb-row" href="{{ object.get_absolute_url }}">
+                  <div class="wb-row-main">
+                    <div class="wb-row-title">{{ object|h }}</div>
+                    <div class="wb-row-meta"><span>{{ object.pretty_status }}</span></div>
+                  </div>
+                  <div class="wb-row-aside">
+                    <span class="wb-row-amount">{% total_incl_tax object %}</span>
+                  </div>
                 </a>
-              </div>
-              <div class="list-group list-group-flush">
-                {% for object in recurring_invoices %}
-                  <a class="list-group-item list-group-item-action wb-row" href="{{ object.get_absolute_url }}">
-                    <div class="wb-row-main">
-                      <div class="wb-row-title">{{ object|h }}</div>
-                      <div class="wb-row-meta"><span>{{ object.pretty_status }}</span></div>
-                    </div>
-                    <div class="wb-row-aside">
-                      <span class="wb-row-amount">{% total_incl_tax object %}</span>
-                    </div>
-                  </a>
-                {% endfor %}
-              </div>
-            </section>
-          </div>
-        {% endif %}
-      {% endwith %}
-      <div class="col-lg-6 col-xl-3">
-        <section class="card">
-          <div class="card-header">
-            <a href="{% url 'offers_offer_list' %}?org={{ organization.pk }}" class="text-reset">
-              {% translate 'Recent offers' %}
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+      {% endif %}
+    {% endwith %}
+    <div class="col-lg-6 col-xl-3">
+      <section class="card">
+        <div class="card-header">
+          <a href="{% url 'offers_offer_list' %}?org={{ organization.pk }}" class="text-reset">
+            {% translate 'Recent offers' %}
+          </a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for object in organization.recent_offers %}
+            <a class="list-group-item list-group-item-action" href="{{ object.get_absolute_url }}">
+              {{ object|h }}
+              {{ object.status_badge }}
             </a>
-          </div>
-          <div class="list-group list-group-flush">
-            {% for object in organization.recent_offers %}
-              <a class="list-group-item list-group-item-action" href="{{ object.get_absolute_url }}">
-                {{ object|h }}
-                {{ object.status_badge }}
-              </a>
-            {% empty %}
-              <div class="list-group-item text-secondary">&ndash;</div>
-            {% endfor %}
-          </div>
-        </section>
-      </div>
-    {% endif %}
+          {% empty %}
+            <div class="list-group-item text-secondary">&ndash;</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
     {% if request.user.features.DEALS %}
       <div class="col-lg-6 col-xl-3">
         <section class="card">

@@ -738,76 +738,75 @@ def sections(owner, *, viewer):
                 _projections_missing,
             ),
         ))
-    if has(FEATURES.CONTROLLING):
-        # Once, not per project
-        acquisition_note = acquisition()
-        # Listed in their own sections instead of the offers and invoices
-        started = work_started(owner)
-        no_email = list(without_email(owner))
-        rows.extend((
-            _section(
-                "down-payments",
-                _("Down payment missing"),
-                Project.urls["list"],
-                down_payment_missing(owner),
-                partial(_down_payment, acquisition=acquisition_note),
+    # Once, not per project
+    acquisition_note = acquisition()
+    # Listed in their own sections instead of the offers and invoices
+    started = work_started(owner)
+    no_email = list(without_email(owner))
+    rows.extend((
+        _section(
+            "down-payments",
+            _("Down payment missing"),
+            Project.urls["list"],
+            down_payment_missing(owner),
+            partial(_down_payment, acquisition=acquisition_note),
+        ),
+        _section(
+            "without-budget",
+            _("Orders without budget"),
+            Project.urls["list"],
+            without_budget(owner),
+            partial(_without_budget, acquisition=acquisition_note),
+        ),
+        _section(
+            "maintenance-not-invoiced",
+            _("Maintenance not invoiced"),
+            Project.urls["list"],
+            maintenance_not_invoiced(owner),
+            _maintenance_not_invoiced,
+        ),
+        _section(
+            "work-started",
+            _("Work started, offer not accepted"),
+            Offer.urls["list"],
+            started,
+            _work_started,
+        ),
+        _section(
+            "offers",
+            Offer._meta.verbose_name_plural,
+            Offer.urls["list"],
+            Offer.objects.maybe_actionable(
+                **actionable(owner), deals=has(FEATURES.DEALS)
+            ).exclude(pk__in=[offer.pk for offer in started]),
+            _offer,
+        ),
+        _section(
+            "reminders-without-email",
+            _("Reminders without email address"),
+            reverse("invoices_reminders"),
+            no_email,
+            _without_email,
+        ),
+        _section(
+            "invoices",
+            Invoice._meta.verbose_name_plural,
+            Invoice.urls["list"],
+            Invoice.objects.maybe_actionable(**actionable(owner)).exclude(
+                pk__in=[invoice.pk for invoice in no_email]
             ),
+            _invoice,
+        ),
+    ))
+    if user is None:
+        rows.append(
             _section(
-                "without-budget",
-                _("Orders without budget"),
-                Project.urls["list"],
-                without_budget(owner),
-                partial(_without_budget, acquisition=acquisition_note),
-            ),
-            _section(
-                "maintenance-not-invoiced",
-                _("Maintenance not invoiced"),
-                Project.urls["list"],
-                maintenance_not_invoiced(owner),
-                _maintenance_not_invoiced,
-            ),
-            _section(
-                "work-started",
-                _("Work started, offer not accepted"),
-                Offer.urls["list"],
-                started,
-                _work_started,
-            ),
-            _section(
-                "offers",
-                Offer._meta.verbose_name_plural,
-                Offer.urls["list"],
-                Offer.objects.maybe_actionable(
-                    **actionable(owner), deals=has(FEATURES.DEALS)
-                ).exclude(pk__in=[offer.pk for offer in started]),
-                _offer,
-            ),
-            _section(
-                "reminders-without-email",
-                _("Reminders without email address"),
-                reverse("invoices_reminders"),
-                no_email,
-                _without_email,
-            ),
-            _section(
-                "invoices",
-                Invoice._meta.verbose_name_plural,
-                Invoice.urls["list"],
-                Invoice.objects.maybe_actionable(**actionable(owner)).exclude(
-                    pk__in=[invoice.pk for invoice in no_email]
-                ),
-                _invoice,
-            ),
-        ))
-        if user is None:
-            rows.append(
-                _section(
-                    "recurring-invoices",
-                    RecurringInvoice._meta.verbose_name_plural,
-                    RecurringInvoice.urls["list"],
-                    RecurringInvoice.objects.maybe_actionable(),
-                )
+                "recurring-invoices",
+                RecurringInvoice._meta.verbose_name_plural,
+                RecurringInvoice.urls["list"],
+                RecurringInvoice.objects.maybe_actionable(),
             )
+        )
     if owner is not None and has(FEATURES.PERSONNEL_ADMINISTRATION):
         rows.append(
             _section(

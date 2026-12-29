@@ -76,10 +76,9 @@ class ReportingToken(HttpBearer):
         )
 
 
-# The static token for integrations, or users with the controlling feature
-# like in the web interface
+# The static token for integrations, or users like in the web interface
 router = Router(
-    auth=[ReportingToken(), *user_auth(feature=FEATURES.CONTROLLING)],
+    auth=[ReportingToken(), *user_auth()],
     tags=["reporting"],
 )
 
@@ -118,7 +117,7 @@ def key_data(
     else:
         first = last_month_range()[0]
     # The static token gets everything, users only the figures their
-    # features allow (deals and squeeze aren't controlling)
+    # features allow (deals and squeeze need their own)
     user = request.auth if isinstance(request.auth, User) else None
     return jsonable(
         key_data_for_month(
@@ -153,7 +152,7 @@ def cash_data_api(
 
 # The reports below are for users only, with the features of the web
 # interface's reports. The static token is for the integrations above.
-CONTROLLING = user_auth(feature=FEATURES.CONTROLLING)
+USERS = user_auth()
 
 
 def _user(user):
@@ -200,7 +199,7 @@ class ProjectedGrossMargin(Schema):
 @router.get(
     "/reports/projected-gross-margin/",
     response=ProjectedGrossMargin,
-    auth=CONTROLLING,
+    auth=USERS,
 )
 def projected_gross_margin(request):
     """Planned invoicing of open projects which hasn't been invoiced yet, by
@@ -287,7 +286,7 @@ class Budget(Schema):
     projects: list[BudgetProject]
 
 
-@router.get("/reports/budget/", response=Budget, auth=CONTROLLING)
+@router.get("/reports/budget/", response=Budget, auth=USERS)
 def budget(request, filters: Query[BudgetFilter]):
     """Project budget statistics: Logged effort and costs compared to what has
     been offered and invoiced, per open project on the cutoff ``date`` (today
@@ -364,7 +363,7 @@ class ThirdPartyCosts(Schema):
     projects: list[ThirdPartyCostsProject]
 
 
-@router.get("/reports/third-party-costs/", response=ThirdPartyCosts, auth=CONTROLLING)
+@router.get("/reports/third-party-costs/", response=ThirdPartyCosts, auth=USERS)
 def third_party_costs_api(request, filters: Query[ThirdPartyCostsFilter]):
     """Third party costs logged and invoiced per open project (or also closed
     during the current year); ``delta`` is positive for costs which haven't
@@ -415,7 +414,7 @@ class OpenItems(Schema):
     invoices: list[InvoiceOut]
 
 
-@router.get("/reports/open-items/", response=OpenItems, auth=CONTROLLING)
+@router.get("/reports/open-items/", response=OpenItems, auth=USERS)
 def open_items(request, filters: Query[CutoffFilter]):
     """Invoices which have been sent but not paid on the cutoff ``date`` (today
     by default), with totals per week of their due date"""
@@ -470,7 +469,7 @@ class HoursPerCustomer(HoursPeriod):
 
 
 # Not restricted in the web interface either
-@router.get("/reports/hours-per-customer/", response=HoursPerCustomer, auth=user_auth())
+@router.get("/reports/hours-per-customer/", response=HoursPerCustomer, auth=USERS)
 def hours_per_customer_api(request, filters: Query[HoursPeriodFilter]):
     """Logged hours per customer and user, this week by default"""
     period = date_range(filters, default=_this_week())
@@ -528,7 +527,7 @@ class HoursPerType(Period):
     users: list[UserTypeHours]
 
 
-@router.get("/reports/hours-per-type/", response=HoursPerType, auth=CONTROLLING)
+@router.get("/reports/hours-per-type/", response=HoursPerType, auth=USERS)
 def hours_per_type_api(request, filters: Query[PeriodFilter]):
     """Logged hours per user, external and per internal type, with the
     expected and reached percentages, this week by default"""
@@ -596,7 +595,7 @@ class GreenHours(Period):
     users: list[UserGreenHours]
 
 
-@router.get("/reports/green-hours/", response=GreenHours, auth=CONTROLLING)
+@router.get("/reports/green-hours/", response=GreenHours, auth=USERS)
 def green_hours_api(request, filters: Query[PeriodFilter]):
     """Logged hours per user: profitable (within the budget), overdrawn
     (beyond the budget), maintenance and internal, this week by default"""
@@ -718,7 +717,7 @@ class Logging(Period):
     users: list[UserLogging]
 
 
-@router.get("/reports/logging/", response=Logging, auth=CONTROLLING)
+@router.get("/reports/logging/", response=Logging, auth=USERS)
 def logging_api(request, filters: Query[DateRangeFilter]):
     """How and when users log their hours, this week by default. The delay is
     the average time in hours between noon of the day the work was done and

@@ -3,12 +3,10 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-from django.test.utils import override_settings
 from django.utils import timezone
 from django.utils.translation import deactivate_all
 
 from workbench import factories
-from workbench.accounts.features import FEATURES, F
 from workbench.invoices.models import Invoice
 from workbench.logbook.models import LoggedHours
 from workbench.offers.models import Offer
@@ -511,8 +509,8 @@ class BudgetTransferTest(TestCase):
         self.assertEqual(response.status_code, 422, response.content)
         self.assertIn(message, response.json()["detail"][-1]["msg"])
 
-    def test_hidden_without_controlling(self):
-        """The project page shows transfers only to people who may open them"""
+    def test_shown_on_both_projects(self):
+        """The pages of both projects show the transfer"""
         user = factories.UserFactory.create()
         source, target = factories.ProjectFactory.create_batch(2, owned_by=user)
         BudgetTransfer.objects.create(
@@ -527,8 +525,6 @@ class BudgetTransferTest(TestCase):
             with self.subTest(project=project.pk):
                 url = project.get_absolute_url()
                 self.assertContains(self.client.get(url), "Rest of the website")
-                with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-                    self.assertNotContains(self.client.get(url), "Rest of the website")
 
     def test_transferred_budget_stays_covered(self):
         """Cancelling the invoice of a project whose budget has been
@@ -847,28 +843,6 @@ class BudgetTransferTest(TestCase):
         service.save()
         self.assertEqual(transfer().headers.get("HX-Refresh"), "true")
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_requires_controlling(self):
-        """The form shows the gross margin of the project, like the
-        profitability modal it requires the controlling feature"""
-        project = factories.ProjectFactory.create()
-        transfer = BudgetTransfer.objects.create(
-            from_project=project,
-            title="Reserved",
-            amount=100,
-            created_by=project.owned_by,
-        )
-        self.client.force_login(project.owned_by)
-        for url in [
-            project.urls["createbudgettransfer"],
-            transfer.urls["update"],
-            transfer.urls["delete"],
-        ]:
-            with self.subTest(url=url):
-                self.assertRedirects(
-                    self.client.get(url), "/", fetch_redirect_response=False
-                )
-
 
 class BudgetTransferAPITest(TestCase):
     def setUp(self):
@@ -967,35 +941,6 @@ class BudgetTransferAPITest(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(BudgetTransfer.objects.exists())
         self.assertEqual(self.client.delete(url).status_code, 404)
-
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_requires_controlling(self):
-        """Like the web interface, budget transfers require the controlling
-        feature; the project leaves them out"""
-        project = factories.ProjectFactory.create()
-        transfer = BudgetTransfer.objects.create(
-            from_project=project,
-            title="Reserved",
-            amount=100,
-            created_by=project.owned_by,
-        )
-        self.client.force_login(project.owned_by)
-        url = f"/api/budget-transfers/{transfer.pk}/"
-        for method, path in [
-            ("get", f"/api/projects/{project.pk}/budget-transfers/"),
-            ("post", f"/api/projects/{project.pk}/budget-transfers/"),
-            ("get", url),
-            ("patch", url),
-            ("delete", url),
-        ]:
-            with self.subTest(method=method, path=path):
-                response = getattr(self.client, method)(
-                    path, {}, content_type="application/json"
-                )
-                self.assertEqual(response.status_code, 403)
-        detail = self.client.get(f"/api/projects/{project.pk}/").json()
-        self.assertIsNone(detail["budget_transfers"])
-        self.assertIsNone(detail["budget_adjustment"])
 
     def test_projects_with_transfers_are_not_deleted(self):
         """Deleting a project would delete or orphan its budget transfers"""

@@ -42,7 +42,7 @@ def deals(ctx):
 
     Without a command, lists your deals which may need action."""
     if ctx.invoked_subcommand is None:
-        echo_actionable("deals", "deals")
+        echo_actionable("deals")
 
 
 @deals.command("search")

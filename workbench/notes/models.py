@@ -21,8 +21,8 @@ from workbench.tools.urls import model_urls
 # they require (None: everyone)
 TARGETS = {
     "deal": (Deal, FEATURES.DEALS),
-    "invoice": (Invoice, FEATURES.CONTROLLING),
-    "recurring_invoice": (RecurringInvoice, FEATURES.CONTROLLING),
+    "invoice": (Invoice, None),
+    "recurring_invoice": (RecurringInvoice, None),
     "project": (Project, None),
 }
 

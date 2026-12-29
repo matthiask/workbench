@@ -69,12 +69,10 @@ class NotesTest(TestCase):
             titles(f"?created_by={invoice.owned_by.pk}"), ["Payment reminder"]
         )
 
-        with override_settings(
-            FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.DEALS: F.ALWAYS}
-        ):
-            self.assertEqual(titles(), ["Call with the board"])
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
+            self.assertEqual(titles(), ["Payment reminder"])
             # Not offered as a choice anymore
-            self.assertEqual(self.client.get("/notes/?type=invoice").status_code, 302)
+            self.assertEqual(self.client.get("/notes/?type=deal").status_code, 302)
 
     def test_form(self):
         """Assigning a note to a content object works as expected"""
@@ -143,12 +141,12 @@ class NotesTest(TestCase):
     def test_form_features_and_targets(self):
         """Notes are only added to, changed and deleted on objects whose notes
         the user may see"""
-        invoice = factories.InvoiceFactory.create()
+        deal = factories.DealFactory.create()
         offer = factories.OfferFactory.create()
         note = Note.objects.create(
-            content_object=invoice, title="Payment", created_by=invoice.owned_by
+            content_object=deal, title="Payment", created_by=deal.owned_by
         )
-        self.client.force_login(invoice.owned_by)
+        self.client.force_login(deal.owned_by)
         headers = MODAL
 
         def add(obj):
@@ -166,8 +164,8 @@ class NotesTest(TestCase):
         # Offers have no notes
         self.assertEqual(add(offer).status_code, 200)
 
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            self.assertEqual(add(invoice).status_code, 200)
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
+            self.assertEqual(add(deal).status_code, 200)
             for url in [note.urls["update"], note.urls["delete"]]:
                 with self.subTest(url=url):
                     response = self.client.get(url, headers=headers)
@@ -353,20 +351,20 @@ class NotesTest(TestCase):
             "service type",
         )
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.USER})
+    @override_settings(FEATURES={FEATURES.DEALS: F.USER})
     def test_history(self):
         """Notes have a history, also deleted ones are found through the
         history of their object; only with the feature of their object"""
         project = factories.ProjectFactory.create()
         user = project.owned_by
-        user._features.append(FEATURES.CONTROLLING)
+        user._features.append(FEATURES.DEALS)
         user.save()
-        invoice = factories.InvoiceFactory.create()
+        deal = factories.DealFactory.create()
         note = Note.objects.create(
             content_object=project, created_by=user, title="Kickoff"
         )
         secret = Note.objects.create(
-            content_object=invoice, created_by=user, title="Dunning"
+            content_object=deal, created_by=user, title="Dunning"
         )
         self.client.force_login(user)
         headers = MODAL
@@ -394,7 +392,7 @@ class NotesTest(TestCase):
         self.assertContains(response, "Kickoff")
         self.assertNotContains(response, "Dunning")
 
-        # Notes of invoices only with the controlling feature
+        # Notes of deals only with the deals feature
         other = factories.UserFactory.create()
         self.client.force_login(other)
         response = self.client.get(
@@ -402,8 +400,8 @@ class NotesTest(TestCase):
         )
         self.assertNotContains(response, "Dunning", status_code=response.status_code)
         response = self.client.get(
-            reverse("history", args=("notes_note", "object_id", invoice.pk))
-            + f"?content_type_id={ContentType.objects.get_for_model(invoice).pk}",
+            reverse("history", args=("notes_note", "object_id", deal.pk))
+            + f"?content_type_id={ContentType.objects.get_for_model(deal).pk}",
             headers=headers,
         )
         self.assertNotContains(response, "Dunning", status_code=response.status_code)

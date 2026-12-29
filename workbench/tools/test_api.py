@@ -458,19 +458,15 @@ class NonsenseTest(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.NEVER, FEATURES.CAMPAIGNS: F.NEVER}
-    )
+    @override_settings(FEATURES={FEATURES.CAMPAIGNS: F.NEVER})
     def test_null_for_fields_left_out(self):
         """Emptying a value which may not be changed isn't ignored silently"""
         url = f"projects/{self.project.pk}/"
-        self.assertEqual(self.send("patch", url, {"flat_rate": None}), (200, None))
+        self.assertEqual(self.send("patch", url, {"campaign": None}), (200, None))
         Project.objects.filter(pk=self.project.pk).update(
-            flat_rate=100, campaign=factories.CampaignFactory.create()
+            campaign=factories.CampaignFactory.create()
         )
-        for field in ["flat_rate", "campaign"]:
-            with self.subTest(field=field):
-                self.assertEqual(
-                    self.send("patch", url, {field: None}),
-                    (422, [(field, "This field cannot be changed.")]),
-                )
+        self.assertEqual(
+            self.send("patch", url, {"campaign": None}),
+            (422, [("campaign", "This field cannot be changed.")]),
+        )

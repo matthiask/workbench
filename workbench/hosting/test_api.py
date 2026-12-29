@@ -481,9 +481,3 @@ class HostingAPITest(TestCase):
             self.client.delete(f"/api/hosting/sites/{site.pk}/").status_code, 403
         )
         self.assertTrue(Site.objects.exists())
-
-    def test_without_controlling(self):
-        site = factories.SiteFactory.create()
-        with override_settings(FEATURES={FEATURES.HOSTING: F.ALWAYS}):
-            response = self.client.get(f"/api/hosting/sites/{site.pk}/")
-        self.assertIsNone(response.json()["recurring_invoices"])

@@ -555,8 +555,8 @@ class ErrorsTest(TestCase):
                 self.assertEqual(response.status_code, status)
                 self.assertEqual(response.json(), {"detail": [{"loc": [], "msg": ANY}]})
 
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            response = self.client.get("/api/invoices/")
+        with override_settings(FEATURES={FEATURES.DEALS: F.NEVER}):
+            response = self.client.get("/api/deals/")
         self.assertEqual(response.status_code, 403)
         [error] = response.json()["detail"]
         self.assertIn("feature", error["msg"])

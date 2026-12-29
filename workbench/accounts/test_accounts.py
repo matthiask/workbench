@@ -140,7 +140,7 @@ class AccountsTest(TestCase):
         """Ordering of users while falling back to different attributes"""
         self.assertTrue(User(_short_name="a") < User(_full_name="b"))
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.NEVER})
     def test_feature_required(self):
         """The feature_required decorator redirects users and adds a message"""
         user = factories.UserFactory.create()

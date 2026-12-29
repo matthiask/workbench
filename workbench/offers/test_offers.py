@@ -10,7 +10,6 @@ from django.utils.translation import deactivate_all
 from time_machine import travel
 
 from workbench import factories
-from workbench.accounts.features import FEATURES, F
 from workbench.audit.models import LoggedAction
 from workbench.invoices.models import Invoice
 from workbench.offers.models import Offer, OfferHeading, reorder_services
@@ -271,7 +270,7 @@ class OffersTest(TestCase):
         self.assertRedirects(response, project.get_absolute_url())
         self.assertEqual(messages(response), ["No offers in project."])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_external_reference(self):
         """Accepted offers' external references can be changed, one per line,
         and show up in the history"""
@@ -308,7 +307,7 @@ class OffersTest(TestCase):
         response = self.client.get(offer.project.get_absolute_url())
         self.assertContains(response, 'href="https://example.com/2"')
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_update_offer(self):
         """Offer and bound services update warnings and errors"""
         offer = factories.OfferFactory.create(title="Test")

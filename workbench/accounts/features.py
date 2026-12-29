@@ -35,7 +35,6 @@ class FEATURES(StrEnum):
     BREAKS_NAG = "BREAKS_NAG"
     CAMPAIGNS = "CAMPAIGNS"
     COFFEE = "COFFEE"
-    CONTROLLING = "CONTROLLING"
     DEALS = "DEALS"
     DISABLE_AWT_MONITORING = "DISABLE_AWT_MONITORING"
     EXPENSES = "EXPENSES"
@@ -78,9 +77,6 @@ LABELS = {
     FEATURES.COFFEE: {
         "label": _("Coffee break"),
         "help_text": _("Receive regular invites for a coffee break?"),
-    },
-    FEATURES.CONTROLLING: {
-        "label": _("Controlling"),
     },
     FEATURES.DEALS: {
         "label": _("Deals"),
@@ -149,7 +145,6 @@ class F(Enum):
 
 
 bookkeeping_only = feature_required(FEATURES.BOOKKEEPING)
-controlling_only = feature_required(FEATURES.CONTROLLING)
 deals_only = feature_required(FEATURES.DEALS)
 hosting_only = feature_required(FEATURES.HOSTING)
 labor_costs_only = feature_required(FEATURES.LABOR_COSTS)

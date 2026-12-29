@@ -3,7 +3,6 @@
 Workbench offers and invoices **services**: work packages such as "Contact
 form", priced with hours and an hourly rate and with costs, not bare
 hours. An offer belongs to a project and consists of some of its services.
-Offers and invoices need access to controlling.
 
 ## Creating an offer
 

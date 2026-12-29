@@ -153,7 +153,7 @@ invoiced ahead of work). Several reports reuse these figures, see
 
 ### Key data
 
-Web: `/report/key-data/` (URL name `report_key_data`), feature CONTROLLING. Detail modals: `key-data/gross-profit/YYYY.MM/`, `key-data/third-party-costs/YYYY.MM/`.
+Web: `/report/key-data/` (URL name `report_key_data`). Detail modals: `key-data/gross-profit/YYYY.MM/`, `key-data/third-party-costs/YYYY.MM/`.
 Answers: how much revenue, corrected for third party costs and accruals, did the agency make per month/year over the last four calendar years, per FTE, and how were hours distributed.
 
 Period: 1 Jan of (current year − 3) to 31 Dec of the current year. `workbench/reporting/views.py:key_data_view`
@@ -215,7 +215,7 @@ From `workbench/reporting/green_hours.py:green_hours_by_month` (SQL), all logged
 
 ### Key data API (JSON)
 
-`GET /api/reports/key-data/?month=YYYY-MM` (also `/api/key-data/`, hidden). Auth: static `ReportingToken` (settings.KEY_DATA_API_TOKEN) or user with CONTROLLING. Default month: last month; months which haven't started are an error (open invoices and accruals are today's). Decimals as floats (`jsonable()`). `workbench/reporting/api.py:key_data`, `workbench/reporting/key_data_api.py:key_data_for_month`
+`GET /api/reports/key-data/?month=YYYY-MM` (also `/api/key-data/`, hidden). Auth: static `ReportingToken` (settings.KEY_DATA_API_TOKEN) or users. Default month: last month; months which haven't started are an error (open invoices and accruals are today's). Decimals as floats (`jsonable()`). `workbench/reporting/api.py:key_data`, `workbench/reporting/key_data_api.py:key_data_for_month`
 Answers: the key figures of one month for integrations.
 
 Users get `squeeze_gross_margin` only with the productivity feature and
@@ -240,7 +240,7 @@ web interface; the static reporting token gets everything.
 
 ### Cash data API (no web UI label)
 
-`GET /api/reports/cash-data/?date=YYYY-MM-DD` (also `/api/cash-data/`, hidden). Auth: `ReportingToken` or CONTROLLING. Default today; future dates are an error (open invoices and overdue projections depend on what has happened). Floats via `jsonable()`. `workbench/reporting/cash_data_api.py:cash_data`
+`GET /api/reports/cash-data/?date=YYYY-MM-DD` (also `/api/cash-data/`, hidden). Auth: `ReportingToken` or users. Default today; future dates are an error (open invoices and overdue projections depend on what has happened). Floats via `jsonable()`. `workbench/reporting/cash_data_api.py:cash_data`
 Answers: what money is owed to the agency and what is expected to be invoiced, as of a date.
 
 `is_current` = date ≥ Monday of the current week. Cutoff = max(date, today) if current, else date. Projections/offers/work-not-invoiced are only returned when current (null otherwise) because they aren't versioned.
@@ -268,7 +268,7 @@ Caveats from code: "The split into planned invoicing is an approximation (rates 
 
 ### Projected gross margin
 
-Web: `/report/projected-gross-margin/` (`report_projected_gross_margin`), CONTROLLING. API: `GET /api/reports/projected-gross-margin/` (CONTROLLING). `workbench/reporting/views.py:projected_gross_margin`, `key_data.py:projected_gross_margin`
+Web: `/report/projected-gross-margin/` (`report_projected_gross_margin`). API: `GET /api/reports/projected-gross-margin/`. `workbench/reporting/views.py:projected_gross_margin`, `key_data.py:projected_gross_margin`
 Answers: which projected invoicing (as gross margin) of open projects has not been invoiced yet, and in which month it is planned.
 
 Projects: all open projects (internal not excluded) with at least one ProjectedInvoice and delta > 0.
@@ -291,7 +291,7 @@ Projected vs. invoiced chart of a project (projected invoices modal, `workbench/
 
 ### Open items list
 
-Web: `/report/open-items-list/` (`report_open_items_list`), CONTROLLING, XLSX export. API: `GET /api/reports/open-items/?date=` (CONTROLLING). `views.py:OpenItemsForm.open_items_list`
+Web: `/report/open-items-list/` (`report_open_items_list`), XLSX export. API: `GET /api/reports/open-items/?date=`. `views.py:OpenItemsForm.open_items_list`
 Answers: which invoices were sent but not paid on the cutoff date (default today).
 
 - List: invoices outstanding on the cutoff date (status SENT/PAID now, invoiced_on ≤ cutoff, closed_on > cutoff or empty), ordered by invoiced_on. Columns: Invoice, Invoiced on, Total excl. tax (`total_excl_tax`), Total (`total`, incl. tax).
@@ -304,7 +304,7 @@ Answers: which invoices were sent but not paid on the cutoff date (default today
 
 ### Third party costs ("Playing bank")
 
-Web: `/report/playing-bank/` (URL name `report_third_party_costs`, menu "Playing bank"), CONTROLLING. API: `GET /api/reports/third-party-costs/?include_closed_this_year=` (CONTROLLING). `workbench/reporting/third_party_costs.py:playing_bank`, `views.py:PlayingBankForm`
+Web: `/report/playing-bank/` (URL name `report_third_party_costs`, menu "Playing bank"). API: `GET /api/reports/third-party-costs/?include_closed_this_year=`. `workbench/reporting/third_party_costs.py:playing_bank`, `views.py:PlayingBankForm`
 Answers: per project, how much third party costs the agency has advanced (logged) vs. passed on to customers (invoiced).
 
 Project filter: "Open" (default: open projects) or "Still open or closed during the current year" (closed_on empty or ≥ 1 Jan this year). All project types. Only projects with any of the three sums are listed.
@@ -324,7 +324,7 @@ Sorting: web by delta ascending; API by delta descending.
 
 ### Project budget statistics
 
-- Web: `report_project_budget_statistics` (`/report/project-budget-statistics/`, XLSX export via `?export=xlsx`), feature **CONTROLLING** (`controlling_only`). API: `GET /api/reports/budget/` (`auth=CONTROLLING`), params `date`, `owned_by` (short name), `inactive_owners`, `internal`, `closed_during_last_year`, `filter` (`no-invoices`, `maintenance`, `old-projects`, `no-projected-gross-margin`). The campaign page reuses the table (`Campaign.statistics`, without discount/projection columns). Accruals snapshots and budget alerts reuse the function.
+- Web: `report_project_budget_statistics` (`/report/project-budget-statistics/`, XLSX export via `?export=xlsx`). API: `GET /api/reports/budget/`, params `date`, `owned_by` (short name), `inactive_owners`, `internal`, `closed_during_last_year`, `filter` (`no-invoices`, `maintenance`, `old-projects`, `no-projected-gross-margin`). The campaign page reuses the table (`Campaign.statistics`, without discount/projection columns). Accruals snapshots and budget alerts reuse the function.
 - Answers: per project, how much work (valued at effort rates) has been logged vs. what was sold and what was invoiced, i.e. which work is not invoiced yet and where we invoiced ahead (accruals).
 
 **Project selection** (`workbench/reporting/views.py:ProjectBudgetStatisticsForm.queryset`): default = projects open on the cutoff date (`closed_on IS NULL or closed_on > date`, also projects created later: invoices and logbook entries may be dated before their project was created); `closed` = projects closed during the last 366 days (cutoff still applied to logbook/invoices). Internal projects are excluded unless `internal` (then only internal ones). Cutoff date defaults to today. The cleanup filters `old-projects` and `no-projected-gross-margin` only work for open projects today; `no-invoices` (orders without any invoice, i.e. projects to invoice now) only for today, also with `closed`; it leaves out projects with incoming budget transfers (with a target, counted as of today) whose Δ is ≤ 0: the transfers count as invoiced and cover their work, nothing to invoice. Projects with incoming transfers and a positive Δ stay.
@@ -381,7 +381,7 @@ With a past cutoff date the totals (Logbook, Invoiced, delta, accruals) are as o
 
 **Campaign page** (`Campaign.statistics`): same function over all projects of the campaign (open and closed, internal included, cutoff today), plus `gross_margin_per_hour` = Σ invoiced gross margin up to today (`gross_margin_components(invoiced_until=today)`) / Σ `hours`.
 
-**Organization page** (`Organization.statistics`, CONTROLLING): the same over the organization's projects (overall row only): "Sold", "Gross profit" (invoiced), logged hours and the gross margin per hour, plus its invoices without project up to today in "invoiced" and the gross margin per hour. "Sold" is the accepted offers without budget transfers (`accepted_offers_by_project()`). No third party costs tile: the budget statistics' third party costs (logged, not invoiced yet) aren't what the gross margin deducts.
+**Organization page** (`Organization.statistics`): the same over the organization's projects (overall row only): "Sold", "Gross profit" (invoiced), logged hours and the gross margin per hour, plus its invoices without project up to today in "invoiced" and the gross margin per hour. "Sold" is the accepted offers without budget transfers (`accepted_offers_by_project()`). No third party costs tile: the budget statistics' third party costs (logged, not invoiced yet) aren't what the gross margin deducts.
 
 Code: `workbench/reporting/project_budget_statistics.py:project_budget_statistics`, `workbench/reporting/views.py:project_budget_statistics_view`, `workbench/reporting/api.py:budget`, `workbench/tools/xlsx.py:project_budget_statistics`, `workbench/templates/reporting/project_budget_statistics.html`, `workbench/templates/reporting/_budget_statistics_table.html`.
 
@@ -389,7 +389,7 @@ Code: `workbench/reporting/project_budget_statistics.py:project_budget_statistic
 
 ### Project key figures (project detail `.wb-stats`)
 
-- `projects_project_detail`, `workbench/templates/projects/project_detail.html`; "Hours" and "Cost" tiles visible to everyone, the rest requires **CONTROLLING**. No cutoff date: everything as of now, archived entries included unless stated.
+- `projects_project_detail`, `workbench/templates/projects/project_detail.html`. No cutoff date: everything as of now, archived entries included unless stated.
 - Answers: how far the project's logged hours and logged value have progressed against its budgeted services and accepted offers, and how much has been invoiced.
 
 Source: `Project.grouped_services` (dict, `workbench/projects/models.py:Project.grouped_services`), `Project.not_archived_total`, `Project.project_invoices_total_excl_tax`.
@@ -411,13 +411,13 @@ Warning (retainers): if `budget_retainment > 0` and `total_logged_cost > 1.1 × 
 
 Per offer (service list): `service_hours`, `logged_hours`, `service_cost` (Σ `Service.cost`), `logged_cost` (Σ `LoggedCost.cost`) per offer, budgeted services only for the service side.
 
-Statistics modal (`projects/project_statistics.html`, everyone): per service, offer and the project the scheduled and logged hours, the logged hours per person, and "Not assigned to an invoice": Σ `HOURS_FOR_INVOICING` and Σ `LoggedCost.cost` of entries with `archived_at IS NULL` (`not_archived_logged_hours`, `not_archived_logged_cost`), i.e. what an invoice from the logbook would take, without valuing the hours (the value is the "Not assigned to an invoice" tile, which requires CONTROLLING). All services count, also declined and optional ones. The figures link to the logbook filtered by `not_archived=1`. "Only not assigned to an invoice" hides the services and offers without such entries (CSS only).
+Statistics modal (`projects/project_statistics.html`, everyone): per service, offer and the project the scheduled and logged hours, the logged hours per person, and "Not assigned to an invoice": Σ `HOURS_FOR_INVOICING` and Σ `LoggedCost.cost` of entries with `archived_at IS NULL` (`not_archived_logged_hours`, `not_archived_logged_cost`), i.e. what an invoice from the logbook would take, without valuing the hours (the value is the "Not assigned to an invoice" tile). All services count, also declined and optional ones. The figures link to the logbook filtered by `not_archived=1`. "Only not assigned to an invoice" hides the services and offers without such entries (CSS only).
 
 **Worked example:** services A (20 h × 150 = 3,000, accepted offer), B (10 h × 150 = 1,500, offer still "offered"), C (optional, 5 h, accepted offer). Logged 25 h × 150 + 200 cost = 3,950. → Hours 25 / 30; Budgeted work and costs 4,500, Not accepted yet 1,500; Logged work and costs 3,950; Accepted offer total 3,000 (if no discount).
 
 Caveats: Budget retainer offers hold budget, real services are added later ("services without offer release it with their budgeted hours or costs", `Offer.is_budget_retainer` help text); retainment is the part of the retainer not yet released into services without an offer of their own. Other offers are added to the retainer (see `accepted_offers_by_project()`), the offer form warns when a project gets both (`budget-retainer`).
 
-Chart (CONTROLLING, `workbench/projects/charts.py:budget_chart`): cumulative per week (per month if the project spans more than 26 weeks) from the first logged entry, invoice or accepted offer until today or the closing date, or later until the last of them dated after it (e.g. an invoice dated later): logbook value (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, hours without effort rate not valued, like the tiles), invoiced (Σ `total_excl_tax` of invoiced invoices by `invoiced_on`) and accepted offers (Σ `total_excl_tax` by `closed_on`, else `offered_on`, else the project's creation date, budget retainers included). Not shown if nothing valued has been logged.
+Chart (`workbench/projects/charts.py:budget_chart`): cumulative per week (per month if the project spans more than 26 weeks) from the first logged entry, invoice or accepted offer until today or the closing date, or later until the last of them dated after it (e.g. an invoice dated later): logbook value (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, hours without effort rate not valued, like the tiles), invoiced (Σ `total_excl_tax` of invoiced invoices by `invoiced_on`) and accepted offers (Σ `total_excl_tax` by `closed_on`, else `offered_on`, else the project's creation date, budget retainers included). Not shown if nothing valued has been logged.
 
 Projected invoices warnings (open projects, at most one, the first which applies). With budgeted services, Σ `ProjectedInvoice.gross_margin` is compared to the services' gross margin = `gs.total_service_cost` − `gs.total_discount` (Σ discount of the offers not declined and not budget retainers, i.e. of the offers whose services `total_service_cost` counts) − `gs.total_service_third_party_costs` and to the invoiced gross margin of `project_gross_margin()`:
 
@@ -436,13 +436,13 @@ Without budgeted services (not internal projects): "Projected invoice total isn'
 
 ### Cost by month and service (XLSX)
 
-- `cost_by_month_and_service_xlsx` (`workbench/projects/views.py`, project page, **CONTROLLING**): the project, its offers and their services, each with the logbook value per month (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, "Logged work and costs"), "Budgeted work and costs" and "Invoiced excl. tax". All budgeted services are listed; those of declined offers only with logged work or invoice lines.
+- `cost_by_month_and_service_xlsx` (`workbench/projects/views.py`, project page): the project, its offers and their services, each with the logbook value per month (Σ `LoggedCost.cost` + Σ `effort_rate × HOURS_FOR_INVOICING`, "Logged work and costs"), "Budgeted work and costs" and "Invoiced excl. tax". All budgeted services are listed; those of declined offers only with logged work or invoice lines.
 - Project row: budgeted = `gs.total_service_cost` + max(`gs.budget_retainment`, 0), the project page's "Budgeted work and costs" plus what's left of accepted budget retainers (before discounts); invoiced = `project_invoices_total_excl_tax`, the project page's "Total invoiced excl. tax" (all invoiced invoices: fixed amounts, down payments, after discounts).
 - Offer and service rows: budgeted = Σ `service_cost` of the budgeted services (`Service.is_budgeted`, empty for others), accepted budget retainers their `total_excl_tax`; invoiced = Σ `service_cost` of the lines of invoiced services invoices linked to the service, before the invoice's discount, so the rows don't add up to the project's total. Declined offers are listed only with logged or invoiced work, services without offer only with logged work or invoice lines.
 
 ### Budget transfers
 
-- Created from the project's "New" dropdown (`projects_project_createbudgettransfer`), edited/deleted via `projects_budgettransfer_update/delete`. Requires `CONTROLLING` (the form shows the project's gross margin). Fields: to project (optional), title, amount, notes; the source is the project the transfer was created on. No date.
+- Created from the project's "New" dropdown (`projects_project_createbudgettransfer`), edited/deleted via `projects_budgettransfer_update/delete`. The form shows the project's gross margin. Fields: to project (optional), title, amount, notes; the source is the project the transfer was created on. No date.
 - Answers: which share of a project's invoiced budget is worked off on (or reserved for) another project.
 
 Formula (`workbench/projects/models.py:BudgetTransferQuerySet.adjustments`): per transfer, `from_project −= amount` immediately; `to_project += amount` only if set (otherwise "reserved", money has left but arrived nowhere).
@@ -655,9 +655,9 @@ Code: `workbench/reporting/squeeze.py:squeeze_data`, `:outreach`, `:build_xlsx`,
 ### Project profitability modal
 
 URL `projects_project_profitability` (`/projects/<pk>/profitability/`,
-`controlling_only`, button shown with feature `CONTROLLING`). The same dict
+a button on the project page). The same dict
 also feeds the project detail page (warnings about projected invoices) and
-`gross_margin` in `GET /api/projects/stats/` (`CONTROLLING`, fields
+`gross_margin` in `GET /api/projects/stats/` (fields
 gross_margin, rate, offered, projected, invoiced, budget_adjustment, quantized
 to 0.01; `amounts.sold` includes the budget adjustment too).
 
@@ -840,7 +840,7 @@ Code: `workbench/awt/reporting.py:annual_working_time`, `Months`, `holiday_days_
 
 ### Green hours
 
-- Where: `/report/green-hours/` (`report_green_hours`), `GET /api/reports/green-hours/`. Feature: `CONTROLLING`.
+- Where: `/report/green-hours/` (`report_green_hours`), `GET /api/reports/green-hours/`.
 - Answers: how much of each person's logged time in the period was within budget, beyond budget, maintenance or internal.
 
 Project factor, computed over **all time** rather than the period:
@@ -877,7 +877,7 @@ Code: `workbench/reporting/green_hours.py:green_hours`, `green_hours_by_month`.
 
 ### Hours per type
 
-- Where: `/report/hours-per-type/` (`report_hours_per_type`), `GET /api/reports/hours-per-type/`. Feature: `CONTROLLING`.
+- Where: `/report/hours-per-type/` (`report_hours_per_type`), `GET /api/reports/hours-per-type/`.
 - Answers: how each person's hours split between external work and the internal types, compared with their target shares.
 
 | Figure | Computation |
@@ -900,7 +900,7 @@ Code: `workbench/projects/reporting.py:hours_per_type`, `highlight_external`, `h
 
 ### Logging statistics
 
-- Where: `/report/logging/` (`report_logging`), `GET /api/reports/logging/`. Feature: `CONTROLLING`. All users, no team filter.
+- Where: `/report/logging/` (`report_logging`), `GET /api/reports/logging/`. All users, no team filter.
 - Answers: how much, how promptly and with which breaks people log their time.
 
 | Figure | Computation (logged hours with `rendered_on` in the period) |
@@ -1063,7 +1063,7 @@ Audit log entries (`LoggedAction` for Deal) with `created_at` between Date from 
 Web: `/cleanup/` (`cleanup`), all users; `?user=` an active user, `-1` oneself, `0` inactive users (what people who left leave behind), empty everyone (every object matching, whoever it belongs to, computed once). The start page shows the count of the current user's recommendations, cached for 15 minutes; their page refreshes it. Mondays, active users with recommendations get them by mail (`send_cleanup_mails()`, fairy tasks), without the old projects, which have their own mail; the people with BOOKKEEPING (else the admins) also get those of inactive users. A failing mail doesn't stop the others (the task fails afterwards). `workbench/cleanup.py`
 Answers: what to settle next, with the action settling it.
 
-Sections need the feature of the viewer and of the user (CONTROLLING unless noted: provisional planned work PLANNING, deals DEALS, unconfirmed paid leave PERSONNEL_ADMINISTRATION and not for people who left, ready to close and old projects none); projects of people who left go to "inactive users". In this order:
+Sections need the feature of the viewer and of the user (none unless noted: provisional planned work PLANNING, deals DEALS, unconfirmed paid leave PERSONNEL_ADMINISTRATION and not for people who left); projects of people who left go to "inactive users". In this order:
 
 | Section | Computation |
 |---|---|

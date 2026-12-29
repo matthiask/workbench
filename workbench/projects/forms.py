@@ -358,8 +358,6 @@ class ProjectForm(ModelForm):
         self.fields["internal_type"].empty_label = _("Not internal")
         if not self.request.user.features[FEATURES.INTERNAL_TYPES]:
             self.fields.pop("internal_type")
-        if not self.request.user.features[FEATURES.CONTROLLING]:
-            self.fields.pop("flat_rate")
         if not self.request.user.features[FEATURES.CAMPAIGNS]:
             self.fields.pop("campaign")
         if not self.request.user.features[FEATURES.LABOR_COSTS]:
@@ -1037,14 +1035,10 @@ class ServiceForm(ModelForm):
         self.instance.project = self.project
         # Discounts reduce totals, not negative hours
         self.fields["effort_hours"].validators.append(MinValueValidator(0))
-        # Like offers and dragging services between them
-        if not self.request.user.features[FEATURES.CONTROLLING]:
-            self.fields["offer"].disabled = True
 
         # New services of an offer (from the offer on the project page)
         if (
             not self.instance.pk
-            and not self.fields["offer"].disabled
             and (offer := self.request.GET.get("offer", "")).isascii()
             and offer.isdigit()
             and (offer := self.fields["offer"].queryset.filter(pk=offer).first())

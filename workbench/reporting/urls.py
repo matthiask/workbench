@@ -1,7 +1,6 @@
 from django.urls import path, re_path
 
 from workbench.accounts.features import (
-    controlling_only,
     deals_only,
     labor_costs_only,
     productivity_only,
@@ -40,21 +39,21 @@ urlpatterns = [
     path("annual-working-time/", annual_working_time_view, name="awt_year_report"),
     path(
         "open-items-list/",
-        controlling_only(open_items_list),
+        open_items_list,
         name="report_open_items_list",
     ),
-    path("key-data/", controlling_only(key_data_view), name="report_key_data"),
+    path("key-data/", key_data_view, name="report_key_data"),
     re_path(
         r"^key-data/gross-profit/(?P<year>[0-9]{4})\.(?P<month>[0-9]{1,2})/$",
-        controlling_only(key_data_gross_profit),
+        key_data_gross_profit,
     ),
     re_path(
         r"^key-data/third-party-costs/(?P<year>[0-9]{4})\.(?P<month>[0-9]{1,2})/$",
-        controlling_only(key_data_third_party_costs),
+        key_data_third_party_costs,
     ),
     re_path(
         r"^projected-gross-margin/",
-        controlling_only(projected_gross_margin),
+        projected_gross_margin,
         name="report_projected_gross_margin",
     ),
     path(
@@ -68,7 +67,7 @@ urlpatterns = [
     ),
     path(
         "hours-per-type/",
-        controlling_only(date_range_and_users_filter_view),
+        date_range_and_users_filter_view,
         {
             "template_name": "reporting/hours_per_type.html",
             "stats_fn": hours_per_type,
@@ -87,17 +86,17 @@ urlpatterns = [
     ),
     path(
         "project-budget-statistics/",
-        controlling_only(project_budget_statistics_view),
+        project_budget_statistics_view,
         name="report_project_budget_statistics",
     ),
     path(
         "playing-bank/",
-        controlling_only(playing_bank_view),
+        playing_bank_view,
         name="report_third_party_costs",
     ),
     path(
         "green-hours/",
-        controlling_only(date_range_and_users_filter_view),
+        date_range_and_users_filter_view,
         {"template_name": "reporting/green_hours.html", "stats_fn": green_hours},
         name="report_green_hours",
     ),
@@ -128,7 +127,7 @@ urlpatterns = [
     ),
     path("labor-costs/", labor_costs_only(labor_costs_view), name="report_labor_costs"),
     path("squeeze/", productivity_only(squeeze_view), name="report_squeeze"),
-    path("logging/", controlling_only(logging), name="report_logging"),
+    path("logging/", logging, name="report_logging"),
     path(
         "work-anniversaries/",
         work_anniversaries_view,

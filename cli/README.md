@@ -148,7 +148,7 @@ invoices or logged hours or costs are closed instead:
     wb projects delete 2026-0042
 
 Budget invoiced on one project but worked off on another moves there with a
-budget transfer (controlling feature); without `--to-project` it's only
+budget transfer; without `--to-project` it's only
 reserved, it leaves the source project anyway. Only money moves: the sold
 amount and the gross margin follow, the hours stay. Moving more than the
 project's gross margin or its accepted offers warns
@@ -670,7 +670,7 @@ object in the daily notes digest mail.
 
 Services with their hours and costs, and what has been logged on them so far.
 Rates are shown with the offers (`wb offers show`) and the project statistics;
-`--json` has the hourly rate too (with the controlling feature) and splits the
+`--json` has the hourly rate too and splits the
 logged hours into invoiced and not invoiced ones.
 
     wb services search --project 1234
@@ -781,8 +781,8 @@ interface.
 
 ## Reports
 
-The reports require the same features as in the web interface, most of them
-the controlling feature. Key figures:
+The reports require the same features as in the web interface, e.g.
+productivity or deals. Key figures:
 
     wb reports key-data
     wb reports key-data --month 2026-09
@@ -807,8 +807,7 @@ filter the users:
     wb reports logging --period 2026-09
 
 Annual working time per month, or per week until the current one. Your own
-by default, someone else's by short name, or of all active users with the
-controlling feature:
+by default, someone else's by short name, or of all active users:
 
     wb reports working-time
     wb reports working-time --weekly

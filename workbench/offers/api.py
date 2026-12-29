@@ -14,7 +14,6 @@ from ninja import Field, P, Query, Router, Schema
 from ninja.errors import HttpError, ValidationError
 from ninja.pagination import paginate
 
-from workbench.accounts.api_auth import user_auth
 from workbench.accounts.features import FEATURES
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS, OfferStatus, key
@@ -68,7 +67,7 @@ from workbench.tools.pdf import offer_filename, pdf_response
 
 
 # Same as in the web interface
-router = Router(auth=user_auth(feature=FEATURES.CONTROLLING), tags=["offers"])
+router = Router(tags=["offers"])
 
 
 class ServiceIn(InputSchema):

@@ -48,7 +48,7 @@ def invoices(ctx):
 
     Without a command, lists your invoices which may need action."""
     if ctx.invoked_subcommand is None:
-        echo_actionable("invoices", "controlling")
+        echo_actionable("invoices")
 
 
 @invoices.command("search")
@@ -813,7 +813,7 @@ def postpone_reminders(
 @cli.group("recurring-invoices", invoke_without_command=True)
 @click.pass_context
 def recurring_invoices(ctx):
-    """Recurring invoices, requires the controlling feature
+    """Recurring invoices
 
     Without a command, lists the open ones."""
     if ctx.invoked_subcommand is None:

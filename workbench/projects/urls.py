@@ -4,7 +4,7 @@ from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
 from workbench import generic
-from workbench.accounts.features import FEATURES, controlling_only, feature_required
+from workbench.accounts.features import FEATURES, feature_required
 from workbench.accounts.views import pin
 from workbench.invoices.forms import CreateProjectInvoiceForm
 from workbench.invoices.models import Invoice
@@ -194,7 +194,7 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/profitability/",
-        controlling_only(ProjectProfitabilityView.as_view()),
+        ProjectProfitabilityView.as_view(),
         name="projects_project_profitability",
     ),
     path(
@@ -204,7 +204,7 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/cost-by-month-and-service-xlsx/",
-        controlling_only(cost_by_month_and_service_xlsx),
+        cost_by_month_and_service_xlsx,
         name="projects_project_cost_by_month_and_service_xlsx",
     ),
     path(
@@ -229,27 +229,25 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/offer-history/",
-        controlling_only(offer_history),
+        offer_history,
         name="projects_project_offer_history",
     ),
     path(
         "<int:pk>/offer-history/<int:event_id>/pdf/",
-        controlling_only(offer_history_pdf),
+        offer_history_pdf,
         name="projects_project_offer_history_pdf",
     ),
     path(
         "<int:pk>/offers-pdf/",
-        controlling_only(ProjectOfferPDFView.as_view()),
+        ProjectOfferPDFView.as_view(),
         name="projects_project_offers_pdf",
     ),
     path(
         "<int:pk>/renumber-offers/",
-        controlling_only(
-            generic.UpdateView.as_view(
-                form_class=OffersRenumberForm,
-                model=Project,
-                template_name_suffix="_renumber_offers",
-            )
+        generic.UpdateView.as_view(
+            form_class=OffersRenumberForm,
+            model=Project,
+            template_name_suffix="_renumber_offers",
         ),
         name="projects_project_renumber_offers",
     ),
@@ -310,21 +308,17 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/createoffer/",
-        controlling_only(
-            generic.CreateRelatedView.as_view(
-                model=Offer, form_class=OfferForm, related_model=Project
-            )
+        generic.CreateRelatedView.as_view(
+            model=Offer, form_class=OfferForm, related_model=Project
         ),
         name="projects_project_createoffer",
     ),
     path(
         "<int:pk>/createinvoice/",
-        controlling_only(
-            generic.CreateRelatedView.as_view(
-                model=Invoice,
-                form_class=CreateProjectInvoiceForm,
-                related_model=Project,
-            )
+        generic.CreateRelatedView.as_view(
+            model=Invoice,
+            form_class=CreateProjectInvoiceForm,
+            related_model=Project,
         ),
         name="projects_project_createinvoice",
     ),
@@ -411,12 +405,10 @@ urlpatterns = [
     # Budget transfers
     path(
         "<int:pk>/createbudgettransfer/",
-        controlling_only(
-            generic.CreateRelatedView.as_view(
-                model=BudgetTransfer,
-                form_class=BudgetTransferForm,
-                related_model=Project,
-            )
+        generic.CreateRelatedView.as_view(
+            model=BudgetTransfer,
+            form_class=BudgetTransferForm,
+            related_model=Project,
         ),
         name="projects_project_createbudgettransfer",
     ),
@@ -427,19 +419,13 @@ urlpatterns = [
     ),
     path(
         "budget-transfer/<int:pk>/update/",
-        controlling_only(
-            generic.UpdateView.as_view(
-                model=BudgetTransfer, form_class=BudgetTransferForm
-            )
-        ),
+        generic.UpdateView.as_view(model=BudgetTransfer, form_class=BudgetTransferForm),
         name="projects_budgettransfer_update",
     ),
     path(
         "budget-transfer/<int:pk>/delete/",
-        controlling_only(
-            generic.DeleteView.as_view(
-                model=BudgetTransfer, template_name="modal_confirm_delete.html"
-            )
+        generic.DeleteView.as_view(
+            model=BudgetTransfer, template_name="modal_confirm_delete.html"
         ),
         name="projects_budgettransfer_delete",
     ),

@@ -53,53 +53,37 @@
     <p class="wb-description">{{ object.description|linebreaksbr|urlizetrunc:60 }}</p>
   {% endif %}
 
-  {% if request.user.features.CONTROLLING %}
-    {% with statistics=object.statistics %}
-      <div class="wb-stats wb-stats-5 mb-4">
-        <div class="wb-stat">
-          <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
-            {% translate 'sold'|capfirst %}
-          </div>
-          <div class="wb-stat-value">{{ statistics.overall.sold|currency }}</div>
+  {% with statistics=object.statistics %}
+    <div class="wb-stats wb-stats-5 mb-4">
+      <div class="wb-stat">
+        <div class="wb-stat-label" title="{% translate 'Offered and accepted' %}">
+          {% translate 'sold'|capfirst %}
         </div>
-        <div class="wb-stat">
-          <div class="wb-stat-label">{% translate 'logbook'|capfirst %}</div>
-          <div class="wb-stat-value">{{ statistics.overall.logbook|currency }}</div>
+        <div class="wb-stat-value">{{ statistics.overall.sold|currency }}</div>
+      </div>
+      <div class="wb-stat">
+        <div class="wb-stat-label">{% translate 'logbook'|capfirst %}</div>
+        <div class="wb-stat-value">{{ statistics.overall.logbook|currency }}</div>
+      </div>
+      <div class="wb-stat">
+        <div class="wb-stat-label">{% translate 'invoiced'|capfirst %}</div>
+        <div class="wb-stat-value">{{ statistics.overall.invoiced|currency }}</div>
+      </div>
+      <div class="wb-stat">
+        <div class="wb-stat-label">{% translate 'budgeted hours'|capfirst %}</div>
+        <div class="wb-stat-value">
+          {{ statistics.overall.hours|hours }}
+          <span class="wb-stat-of">/ {{ statistics.overall.service_hours|hours }}</span>
         </div>
-        <div class="wb-stat">
-          <div class="wb-stat-label">{% translate 'invoiced'|capfirst %}</div>
-          <div class="wb-stat-value">{{ statistics.overall.invoiced|currency }}</div>
-        </div>
-        <div class="wb-stat">
-          <div class="wb-stat-label">{% translate 'budgeted hours'|capfirst %}</div>
-          <div class="wb-stat-value">
-            {{ statistics.overall.hours|hours }}
-            <span class="wb-stat-of">/ {{ statistics.overall.service_hours|hours }}</span>
-          </div>
-          {% bar statistics.overall.hours statistics.overall.service_hours unit="hours" %}
-        </div>
-        <div class="wb-stat">
-          <div class="wb-stat-label">{% translate 'Gross margin / hour' %}</div>
-          <div class="wb-stat-value">
-            {% if statistics.overall.gross_margin_per_hour is not None %}{{ statistics.overall.gross_margin_per_hour|currency }}{% else %}&ndash;{% endif %}
-          </div>
+        {% bar statistics.overall.hours statistics.overall.service_hours unit="hours" %}
+      </div>
+      <div class="wb-stat">
+        <div class="wb-stat-label">{% translate 'Gross margin / hour' %}</div>
+        <div class="wb-stat-value">
+          {% if statistics.overall.gross_margin_per_hour is not None %}{{ statistics.overall.gross_margin_per_hour|currency }}{% else %}&ndash;{% endif %}
         </div>
       </div>
-      {% include "reporting/_budget_statistics_table.html" %}
-    {% endwith %}
-  {% else %}
-    <section class="card">
-      <div class="card-header">{% translate 'projects'|capfirst %}</div>
-      <div class="list-group list-group-flush">
-        {% for project in object.projects.all %}
-          <a href="{{ project.get_absolute_url }}" class="list-group-item list-group-item-action wb-row">
-            <div class="wb-row-title">{{ project|h }}</div>
-            <div class="wb-row-aside">{{ project.status_badge }}</div>
-          </a>
-        {% empty %}
-          <div class="list-group-item text-secondary">&ndash;</div>
-        {% endfor %}
-      </div>
-    </section>
-  {% endif %}
+    </div>
+    {% include "reporting/_budget_statistics_table.html" %}
+  {% endwith %}
 {% endblock content %}

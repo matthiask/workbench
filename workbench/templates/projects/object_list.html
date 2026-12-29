@@ -8,9 +8,7 @@
       href="{% url 'projects_project_list' %}"
     >{% translate 'projects'|capfirst %}</a>
     {% mark_current request.path %}
-    {% if request.user.features.CONTROLLING %}
-      <a class="nav-link" href="{% url 'offers_offer_list' %}">{% translate 'offers'|capfirst %}</a>
-    {% endif %}
+    <a class="nav-link" href="{% url 'offers_offer_list' %}">{% translate 'offers'|capfirst %}</a>
     {% if request.user.features.CAMPAIGNS %}
       <a class="nav-link" href="{% url 'projects_campaign_list' %}">{% translate 'campaigns'|capfirst %}</a>
     {% endif %}

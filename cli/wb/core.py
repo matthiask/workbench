@@ -967,12 +967,12 @@ def me():
     return request("GET", "me/")
 
 
-def echo_actionable(key, feature):
+def echo_actionable(key):
     """Echo the offers, invoices or deals of ``wb me`` which may need action,
     the default of their nouns"""
     items = request("GET", "me/overview/")[key]
     if items is None:
-        terminate(f"Requires the {feature} feature.")
+        terminate(f"Requires the {key} feature.")
     if not items:
         console.print(f"No {key} which may need action.")
         return

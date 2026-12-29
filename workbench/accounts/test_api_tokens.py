@@ -40,7 +40,7 @@ class APITokenTest(TestCase):
         token.refresh_from_db()
         self.assertIsNotNone(token.last_used_at)
 
-        # The reporting API accepts tokens of users with the controlling feature
+        # The reporting API accepts tokens of users
         self.assertEqual(
             self.client.get(
                 "/api/reports/cash-data/", headers={"authorization": f"Bearer {secret}"}
@@ -103,14 +103,12 @@ class APITokenTest(TestCase):
             },
         )
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.DEALS: F.NEVER}
-    )
+    @override_settings(FEATURES={FEATURES.PLANNING: F.ALWAYS, FEATURES.DEALS: F.NEVER})
     def test_me_features(self):
         """The user's features tell what's accessible"""
         self.client.force_login(factories.UserFactory.create())
         features = self.client.get("/api/me/").json()["features"]
-        self.assertIn("controlling", features)
+        self.assertIn("planning", features)
         self.assertNotIn("deals", features)
 
     def test_token_page(self):

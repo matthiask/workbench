@@ -105,31 +105,29 @@
     </div>
   </div>
 
-  {% if request.user.features.CONTROLLING %}
-    <section class="card my-4">
-      <div class="card-header d-flex align-items-center">
-        {% translate 'recurring invoices'|capfirst %}
-        <a
-          href="{% url 'invoices_recurringinvoice_create' %}?site={{ object.pk }}"
-          class="btn btn-quiet btn-sm ms-auto"
-        >{% include "svg/plus.svg" %} {% translate 'recurring invoice'|capfirst %}</a>
-      </div>
-      <div class="list-group list-group-flush">
-        {% for invoice in object.recurringinvoices.all %}
-          <a href="{{ invoice.get_absolute_url }}" class="list-group-item list-group-item-action wb-row">
-            <div class="wb-row-main">
-              <div class="wb-row-title">{{ invoice }}</div>
-              <div class="wb-row-meta">
-                <span>{{ invoice.get_periodicity_display }}</span>
-                <span>{{ invoice.pretty_next_period }}</span>
-              </div>
+  <section class="card my-4">
+    <div class="card-header d-flex align-items-center">
+      {% translate 'recurring invoices'|capfirst %}
+      <a
+        href="{% url 'invoices_recurringinvoice_create' %}?site={{ object.pk }}"
+        class="btn btn-quiet btn-sm ms-auto"
+      >{% include "svg/plus.svg" %} {% translate 'recurring invoice'|capfirst %}</a>
+    </div>
+    <div class="list-group list-group-flush">
+      {% for invoice in object.recurringinvoices.all %}
+        <a href="{{ invoice.get_absolute_url }}" class="list-group-item list-group-item-action wb-row">
+          <div class="wb-row-main">
+            <div class="wb-row-title">{{ invoice }}</div>
+            <div class="wb-row-meta">
+              <span>{{ invoice.get_periodicity_display }}</span>
+              <span>{{ invoice.pretty_next_period }}</span>
             </div>
-            <div class="wb-row-aside">{{ invoice.status_badge }} {% total_incl_tax invoice %}</div>
-          </a>
-        {% empty %}
-          <div class="list-group-item text-secondary">{% translate 'No results found.' %}</div>
-        {% endfor %}
-      </div>
-    </section>
-  {% endif %}
+          </div>
+          <div class="wb-row-aside">{{ invoice.status_badge }} {% total_incl_tax invoice %}</div>
+        </a>
+      {% empty %}
+        <div class="list-group-item text-secondary">{% translate 'No results found.' %}</div>
+      {% endfor %}
+    </div>
+  </section>
 {% endblock content %}

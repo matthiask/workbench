@@ -95,9 +95,7 @@ class HistoryTest(TestCase):
         # print(response, response.content.decode("utf-8"))
         self.assertContains(response, f"INSERT contacts_postaladdress {pa.pk}")
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.LABOR_COSTS: F.NEVER}
-    )
+    @override_settings(FEATURES={FEATURES.LABOR_COSTS: F.NEVER})
     def test_history_attributes(self):
         """Histories are filtered by relations the user may see, not by
         lookups or hidden fields"""
@@ -112,7 +110,7 @@ class HistoryTest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_project_related_budget_transfers(self):
         """The project's history links the budget transfers away from it and
         to it, the history of either relation alone or of hidden fields
@@ -376,15 +374,8 @@ class HistoryTest(TestCase):
             response = self.client.get(url)
             self.assertNotContains(response, text)
 
-    def test_offer_total_visibility(self):
-        """Offer totals are only visible with CONTROLLING"""
-        offer = factories.OfferFactory.create()
-        self.client.force_login(offer.owned_by)
-        url = f"/history/offers_offer/id/{offer.pk}/"
-        self.assert_only_visible_with(url, "'Total'", FEATURES.CONTROLLING)
-
-    def test_budget_transfer_visibility(self):
-        """Budget transfers are only visible with CONTROLLING"""
+    def test_budget_transfer_history(self):
+        """Budget transfers have a history"""
         project = factories.ProjectFactory.create()
         transfer = BudgetTransfer.objects.create(
             from_project=project,
@@ -396,10 +387,7 @@ class HistoryTest(TestCase):
         )
         self.client.force_login(project.owned_by)
         url = f"/history/projects_budgettransfer/id/{transfer.pk}/"
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS}):
-            self.assertContains(self.client.get(url), "Umbuchung")
-        with override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER}):
-            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertContains(self.client.get(url), "Umbuchung")
 
     def test_awt_visibility(self):
         """Others' employments and vacation days overrides are only visible
@@ -437,7 +425,7 @@ class HistoryTest(TestCase):
         cost = factories.LoggedCostFactory.create()
         self.client.force_login(cost.rendered_by)
         url = f"/history/logbook_loggedcost/id/{cost.pk}/"
-        self.assert_only_visible_with(url, "'Archived at'", FEATURES.CONTROLLING)
+        self.assertContains(self.client.get(url), "'Archived at'")
         self.assert_only_visible_with(
             url, "'Original cost'", FEATURES.FOREIGN_CURRENCIES
         )
@@ -460,13 +448,6 @@ class HistoryTest(TestCase):
             FEATURES.EXPENSES,
         )
 
-    def test_logged_hours_visibility(self):
-        """Logged hours archival is only visible with CONTROLLING"""
-        hours = factories.LoggedHoursFactory.create()
-        self.client.force_login(hours.rendered_by)
-        url = f"/history/logbook_loggedhours/id/{hours.pk}/"
-        self.assert_only_visible_with(url, "'Archived at'", FEATURES.CONTROLLING)
-
     def test_dates_and_hours_for_invoicing(self):
         """Changes of the hours for invoicing, of the announced closing and of
         the deactivation are in the history"""
@@ -488,13 +469,6 @@ class HistoryTest(TestCase):
         response = self.client.get(f"/history/accounts_user/id/{user.pk}/")
         self.assertContains(response, "Deactivated on")
 
-    def test_project_visibility(self):
-        """Project flat rates are only visible with CONTROLLING"""
-        project = factories.ProjectFactory.create()
-        self.client.force_login(project.owned_by)
-        url = f"/history/projects_project/id/{project.pk}/"
-        self.assert_only_visible_with(url, "'Flat rate'", FEATURES.CONTROLLING)
-
     def test_project_budget_alert_history(self):
         """Budget alert changes show up in the project history"""
         project = factories.ProjectFactory.create()
@@ -506,19 +480,12 @@ class HistoryTest(TestCase):
         self.assertContains(response, "Send a mail when the logged cost reaches")
         self.assertContains(response, "5000")
 
-    def test_project_service_visibility(self):
-        """Services have various fields which are only visible with some feature"""
-        service = factories.ServiceFactory.create()
-        self.client.force_login(service.project.owned_by)
-        url = f"/history/projects_service/id/{service.pk}/"
-        self.assert_only_visible_with(url, "'Cost'", FEATURES.CONTROLLING)
-
     def test_features_prettification(self):
         """Features are shown with their labels, sorted by label"""
         user = factories.UserFactory.create(
             _features=[
                 FEATURES.PERSONNEL_ADMINISTRATION,
-                FEATURES.CONTROLLING,
+                FEATURES.PLANNING,
                 FEATURES.BOOKKEEPING,
             ]
         )
@@ -527,7 +494,7 @@ class HistoryTest(TestCase):
         self.assertContains(
             response,
             "Initial value of 'Features' was"
-            " 'Bookkeeping, Controlling, Personnel administration'.",
+            " 'Bookkeeping, Personnel administration, Planning'.",
         )
 
         values = {"_features": '{OBSOLETE,"WEIRD, STUFF",DEALS}'}
@@ -585,34 +552,29 @@ class HistoryTest(TestCase):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 404)
 
-    def test_credit_entry_visibility(self):
-        """Credit entries are invisible without CONTROLLING"""
-        self.client.force_login(factories.UserFactory.create())
+    def test_history_of_amounts(self):
+        """Everyone sees the history of offers, invoices and payments, with
+        their amounts"""
+        offer = factories.OfferFactory.create()
+        service = factories.ServiceFactory.create()
+        hours = factories.LoggedHoursFactory.create(service=service)
+        invoice = factories.InvoiceFactory.create()
+        recurring = factories.RecurringInvoiceFactory.create()
         entry = factories.CreditEntryFactory.create()
-        url = f"/history/credit_control_creditentry/id/{entry.pk}/"
-        self.assert_404_without_feature(url, feature=FEATURES.CONTROLLING)
-
-    def test_invoice_visibility(self):
-        """Invoices are invisible without CONTROLLING"""
-        invoice = factories.InvoiceFactory.create()
-        self.client.force_login(invoice.owned_by)
-        url = f"/history/invoices_invoice/id/{invoice.pk}/"
-        self.assert_404_without_feature(url, feature=FEATURES.CONTROLLING)
-
-    def test_invoice_service_visibility(self):
-        """Invoice services are invisible without CONTROLLING"""
-        invoice = factories.InvoiceFactory.create()
-        self.client.force_login(invoice.owned_by)
-        service = invoice.services.create()
-        url = f"/history/invoices_service/id/{service.pk}/"
-        self.assert_404_without_feature(url, feature=FEATURES.CONTROLLING)
-
-    def test_recurring_invoice_visibility(self):
-        """Recurring invoices are invisible without CONTROLLING"""
-        invoice = factories.RecurringInvoiceFactory.create()
-        self.client.force_login(invoice.owned_by)
-        url = f"/history/invoices_recurringinvoice/id/{invoice.pk}/"
-        self.assert_404_without_feature(url, feature=FEATURES.CONTROLLING)
+        self.client.force_login(factories.UserFactory.create())
+        for table, obj, text in [
+            ("offers_offer", offer, "'Total'"),
+            ("projects_project", service.project, "'Flat rate'"),
+            ("projects_service", service, "'Cost'"),
+            ("logbook_loggedhours", hours, "'Archived at'"),
+            ("invoices_invoice", invoice, "'Total'"),
+            ("invoices_service", invoice.services.create(), "'Cost'"),
+            ("invoices_recurringinvoice", recurring, "'Total'"),
+            ("credit_control_creditentry", entry, "'Total'"),
+        ]:
+            with self.subTest(table=table), override_settings(FEATURES={}):
+                response = self.client.get(f"/history/{table}/id/{obj.pk}/")
+                self.assertContains(response, text)
 
     def test_campaign_visibility(self):
         """Campaigns are invisible without CAMPAIGNS"""

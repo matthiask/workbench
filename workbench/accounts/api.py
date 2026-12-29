@@ -49,8 +49,8 @@ class MeOut(Schema):
         " always read and write."
     )
     features: list[str] = Field(
-        description="The features of the user, e.g. controlling, deals,"
-        " bookkeeping or productivity; endpoints require the same features as"
+        description="The features of the user, e.g. deals, bookkeeping or"
+        " productivity; endpoints require the same features as"
         " the web interface."
     )
 
@@ -147,8 +147,8 @@ class Overview(Schema):
     week: dt.date
     projects: list[ProjectOut]
     planned_work: list[PlannedWorkThisWeek] | None
-    offers: list[OfferOut] | None
-    invoices: list[InvoiceOut] | None
+    offers: list[OfferOut]
+    invoices: list[InvoiceOut]
     deals: list[DealOut] | None
 
 
@@ -191,17 +191,13 @@ def overview(request):
             .maybe_actionable(user=user)
             .select_related("project__customer")
             .prefetch_related("services", "headings", "project__deals")
-        ]
-        if features[FEATURES.CONTROLLING]
-        else None,
+        ],
         "invoices": [
             invoice_out(invoice, request)
             for invoice in Invoice.objects.maybe_actionable(user=user).select_related(
                 "customer", "project__customer"
             )
-        ]
-        if features[FEATURES.CONTROLLING]
-        else None,
+        ],
         "deals": [
             deal_out(deal, request)
             for queryset in [

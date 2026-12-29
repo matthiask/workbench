@@ -2,7 +2,6 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import path
 
 from workbench import generic
-from workbench.accounts.features import controlling_only
 from workbench.offers.forms import OfferForm, OfferSearchForm
 from workbench.offers.models import Offer
 from workbench.offers.views import (
@@ -16,9 +15,7 @@ from workbench.offers.views import (
 urlpatterns = [
     path(
         "",
-        controlling_only(
-            generic.ListView.as_view(model=Offer, search_form_class=OfferSearchForm)
-        ),
+        generic.ListView.as_view(model=Offer, search_form_class=OfferSearchForm),
         name="offers_offer_list",
     ),
     path(
@@ -36,12 +33,12 @@ urlpatterns = [
     ),
     path(
         "create/",
-        controlling_only(generic.CreateView.as_view(model=Offer, form_class=OfferForm)),
+        generic.CreateView.as_view(model=Offer, form_class=OfferForm),
         name="offers_offer_create",
     ),
     path(
         "<int:pk>/update/",
-        controlling_only(generic.UpdateView.as_view(form_class=OfferForm, model=Offer)),
+        generic.UpdateView.as_view(form_class=OfferForm, model=Offer),
         name="offers_offer_update",
     ),
     path(
@@ -52,18 +49,18 @@ urlpatterns = [
     ),
     path(
         "<int:pk>/delete/",
-        controlling_only(OfferDeleteView.as_view(model=Offer)),
+        OfferDeleteView.as_view(model=Offer),
         name="offers_offer_delete",
     ),
     path(
         "<int:pk>/pdf/",
-        controlling_only(OfferPDFView.as_view()),
+        OfferPDFView.as_view(),
         name="offers_offer_pdf",
     ),
-    path("<int:pk>/copy/", controlling_only(copy_offer), name="offers_offer_copy"),
+    path("<int:pk>/copy/", copy_offer, name="offers_offer_copy"),
     path(
         "<int:pk>/set-status/",
-        controlling_only(OfferSetStatusView.as_view()),
+        OfferSetStatusView.as_view(),
         name="offers_offer_set_status",
     ),
 ]

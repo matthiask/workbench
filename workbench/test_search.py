@@ -42,28 +42,15 @@ class SearchTest(TestCase):
                 response, f'<span class="nav-link disabled">{label}</span>'
             )
 
-        with override_settings(FEATURES={"CONTROLLING": F.NEVER}):
-            response = self.client.get("/search/?q=Test")
-            self.assertContains(response, project.get_absolute_url())
-
-            self.assertContains(response, "/projects/?q=Test")
-            self.assertContains(
-                response, '<span class="nav-link disabled">People</span>'
-            )
-            for label in ["Invoices", "Recurring invoices", "Offers", "Deals"]:
-                self.assertNotContains(
-                    response, f'<span class="nav-link disabled">{label}</span>'
-                )
-
     def test_deals_require_the_deals_feature(self):
         """Deals are searched with the deals feature, like their views"""
         project = factories.ProjectFactory.create(title="Test")
         self.client.force_login(project.owned_by)
         deals = '<span class="nav-link disabled">Deals</span>'
 
-        with override_settings(FEATURES={"CONTROLLING": F.ALWAYS, "DEALS": F.NEVER}):
+        with override_settings(FEATURES={"DEALS": F.NEVER}):
             self.assertNotContains(self.client.get("/search/?q=Test"), deals)
-        with override_settings(FEATURES={"CONTROLLING": F.NEVER, "DEALS": F.ALWAYS}):
+        with override_settings(FEATURES={"DEALS": F.ALWAYS}):
             self.assertContains(self.client.get("/search/?q=Test"), deals)
 
     def test_hosting(self):
@@ -229,7 +216,7 @@ class SearchTest(TestCase):
         ]
         self.client.force_login(open_project.owned_by)
 
-        with override_settings(FEATURES={"CONTROLLING": F.ALWAYS, "DEALS": F.ALWAYS}):
+        with override_settings(FEATURES={"DEALS": F.ALWAYS}):
             content = self.client.get("/search/?q=Relaunch").content.decode()
             for first, second in pairs:
                 self.assertLess(

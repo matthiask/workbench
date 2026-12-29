@@ -138,9 +138,7 @@ class BudgetAlertsTest(TestCase):
         send_budget_alerts()
         self.assertEqual(len(mail.outbox), 1)
 
-    @override_settings(
-        FEATURES={FEATURES.BOOKKEEPING: F.USER, FEATURES.CONTROLLING: F.USER}
-    )
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_owner_who_left(self):
         """Alerts of owners who left go to the active users with
         bookkeeping"""
@@ -150,7 +148,7 @@ class BudgetAlertsTest(TestCase):
         )
         bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
         factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING], is_active=False)
-        factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
+        factories.UserFactory.create()
         self.log_cost(project, Decimal(600))
 
         send_budget_alerts()

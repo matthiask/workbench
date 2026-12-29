@@ -422,8 +422,6 @@ def _contacts_person_cfg(user):
 
 
 def _credit_control_creditentry_cfg(user):
-    if not user.features[FEATURES.CONTROLLING]:
-        raise Http404
     return {
         "fields": {
             "ledger",
@@ -469,8 +467,6 @@ def _deals_valuetype_cfg(user):
 
 
 def _invoices_invoice_cfg(user):
-    if not user.features[FEATURES.CONTROLLING]:
-        raise Http404
     return {
         "fields": EVERYTHING,
         "related": [(CreditEntry, "invoice_id")],
@@ -478,20 +474,14 @@ def _invoices_invoice_cfg(user):
 
 
 def _projects_budgettransfer_cfg(user):
-    if not user.features[FEATURES.CONTROLLING]:
-        raise Http404
     return {"fields": EVERYTHING}
 
 
 def _invoices_service_cfg(user):
-    if not user.features[FEATURES.CONTROLLING]:
-        raise Http404
     return {"fields": EVERYTHING}
 
 
 def _invoices_recurringinvoice_cfg(user):
-    if not user.features[FEATURES.CONTROLLING]:
-        raise Http404
     return {
         "fields": EVERYTHING,
         "related": [(Invoice, "recurring_invoice_id")],
@@ -499,10 +489,7 @@ def _invoices_recurringinvoice_cfg(user):
 
 
 def _invoices_projectedinvoice_cfg(user):
-    if (
-        not user.features[FEATURES.CONTROLLING]
-        or not user.features[FEATURES.PROJECTED_GROSS_MARGIN]
-    ):
+    if not user.features[FEATURES.PROJECTED_GROSS_MARGIN]:
         raise Http404
     return {"fields": EVERYTHING}
 
@@ -517,9 +504,9 @@ def _logbook_loggedcost_cfg(user):
         "cost",
         "third_party_costs",
         "description",
+        "invoice_service",
+        "archived_at",
     }
-    if user.features[FEATURES.CONTROLLING]:
-        fields |= {"invoice_service", "archived_at"}
     if user.features[FEATURES.EXPENSES]:
         fields |= {"expense_report", "are_expenses"}
     if user.features[FEATURES.FOREIGN_CURRENCIES]:
@@ -537,9 +524,9 @@ def _logbook_loggedhours_cfg(user):
         "hours",
         "hours_for_invoicing",
         "description",
+        "invoice_service",
+        "archived_at",
     }
-    if user.features[FEATURES.CONTROLLING]:
-        fields |= {"invoice_service", "archived_at"}
     return {"fields": fields}
 
 
@@ -558,9 +545,7 @@ def _offers_offer_cfg(user):
         "owned_by",
         "status",
         "postal_address",
-    }
-    if user.features[FEATURES.CONTROLLING]:
-        fields |= WITH_TOTAL
+    } | WITH_TOTAL
     return {
         "fields": fields,
         "related": [
@@ -592,17 +577,15 @@ def _projects_project_cfg(user):
         "close_announced_on",
         "budget_alert_at",
         "budget_alert_sent_at",
+        "flat_rate",
     }
-    related = []
-    if user.features[FEATURES.CONTROLLING]:
-        related.extend([
-            (Offer, "project_id"),
-            (Invoice, "project_id"),
-            (ProjectService, "project_id"),
-            # Away from the project and to it
-            (BudgetTransfer, ("from_project_id", "to_project_id")),
-        ])
-        fields |= {"flat_rate"}
+    related = [
+        (Offer, "project_id"),
+        (Invoice, "project_id"),
+        (ProjectService, "project_id"),
+        # Away from the project and to it
+        (BudgetTransfer, ("from_project_id", "to_project_id")),
+    ]
     if user.features[FEATURES.CAMPAIGNS]:
         fields |= {"campaign"}
     if user.features[FEATURES.INTERNAL_TYPES]:
@@ -634,16 +617,13 @@ def _projects_service_cfg(user):
         "offer",
         "allow_logging",
         "is_optional",
+        "service_cost",
+        "effort_type",
+        "effort_rate",
+        "effort_hours",
+        "cost",
+        "third_party_costs",
     }
-    if user.features[FEATURES.CONTROLLING]:
-        fields |= {
-            "service_cost",
-            "effort_type",
-            "effort_rate",
-            "effort_hours",
-            "cost",
-            "third_party_costs",
-        }
     return {
         "fields": fields,
         "related": [

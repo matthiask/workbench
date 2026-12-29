@@ -28,7 +28,6 @@ from workbench.tools.validation import in_days, logbook_lock
 
 @override_settings(
     FEATURES={
-        FEATURES.CONTROLLING: F.ALWAYS,
         FEATURES.LATE_LOGGING: F.USER,
     }
 )
@@ -1184,7 +1183,6 @@ class LogbookTest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.EXPENSES: F.ALWAYS,
             FEATURES.FOREIGN_CURRENCIES: F.ALWAYS,
         }

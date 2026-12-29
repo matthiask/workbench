@@ -388,10 +388,8 @@ class InvoicesAPITest(TestCase):
             [(later.project.code, "1000.00")],
         )
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
     def test_reminders(self):
-        """Overdue invoices per customer and contact, available without the
-        controlling feature like in the web interface"""
+        """Overdue invoices per customer and contact"""
         project = factories.ProjectFactory.create()
         invoice = factories.InvoiceFactory.create(
             project=project,
@@ -428,8 +426,6 @@ class InvoicesAPITest(TestCase):
         self.assertEqual(row["id"], invoice.id)
         self.assertEqual(row["days_overdue"], 30)
         self.assertIsNone(row["last_reminded_on"])
-
-        self.assertEqual(self.client.get("/api/invoices/").status_code, 403)
 
     def test_recurring_invoices(self):
         """Recurring invoices which still renew by default"""
@@ -737,9 +733,7 @@ class InvoicesAPITest(TestCase):
 
         self.assertEqual(self.client.delete(url).status_code, 404)
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.HOSTING: F.NEVER}
-    )
+    @override_settings(FEATURES={FEATURES.HOSTING: F.NEVER})
     def test_recurring_invoice_site_needs_hosting(self):
         """The site of recurring invoices needs the hosting feature like in
         the web interface"""
@@ -762,9 +756,7 @@ class InvoicesAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
-    @override_settings(
-        FEATURES={FEATURES.HOSTING: F.NEVER, FEATURES.CONTROLLING: F.ALWAYS}
-    )
+    @override_settings(FEATURES={FEATURES.HOSTING: F.NEVER})
     def test_recurring_invoice_site_hidden_without_hosting(self):
         """Without the hosting feature the site of recurring invoices is null
         and can't be filtered by, like on the page"""
@@ -831,9 +823,7 @@ class InvoicesAPITest(TestCase):
     @mock.patch.object(
         settings.WORKBENCH, "BOOKKEEPING_EMAIL", "bookkeeping@example.com"
     )
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.BOOKKEEPING: F.NEVER}
-    )
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.NEVER})
     def test_create_draft_without_private_address(self):
         """The default postal address isn't the contact's private address,
         unless the customer is a private person"""

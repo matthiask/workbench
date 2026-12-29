@@ -18,7 +18,6 @@ from django.utils.translation import deactivate_all, get_language
 from time_machine import travel
 
 from workbench import factories
-from workbench.accounts.features import F
 from workbench.contacts.models import Person
 from workbench.credit_control.models import CreditEntry
 from workbench.invoices import sending
@@ -3674,19 +3673,30 @@ class InvoicesTest(TestCase):
         ).json()
         self.assertEqual(data["send_to"], "kreditoren@alt.example.com")
 
-    @override_settings(FEATURES={"CONTROLLING": F.NEVER, "BOOKKEEPING": F.NEVER})
-    def test_credit_entries_require_controlling(self):
-        """Credit entries and the invoice autocomplete require controlling"""
+    def test_everything_requires_signing_in(self):
+        """Pages everyone may open still need signing in"""
         entry = factories.CreditEntryFactory.create()
-        self.client.force_login(factories.UserFactory.create())
+        invoice = factories.InvoiceFactory.create()
+        offer = factories.OfferFactory.create()
         for url in [
             "/credit-control/",
             entry.get_absolute_url(),
+            "/invoices/",
             "/invoices/autocomplete/?q=a",
+            invoice.get_absolute_url(),
+            invoice.urls["pdf"],
+            "/recurring-invoices/",
+            offer.urls["pdf"],
+            offer.urls["update"],
+            offer.project.urls["profitability"],
+            "/report/key-data/",
+            "/report/open-items-list/",
+            f"/history/invoices_invoice/id/{invoice.pk}/",
         ]:
             with self.subTest(url=url):
                 response = self.client.get(url)
-                self.assertNotEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/accounts/login/", response["Location"])
 
     @travel("2026-11-24 08:00")  # A Tuesday
     def test_autodunning_payments_of_friday(self):

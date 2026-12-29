@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -40,30 +38,6 @@ class FeatureRequiredTest(TestCase):
         self.client.force_login(project.owned_by)
         response = self.get(project.urls["projected_invoices"])
         self.assertNotContains(response, "projected_invoices-TOTAL_FORMS")
-
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_offers_and_invoices(self):
-        project = factories.ProjectFactory.create()
-        self.client.force_login(project.owned_by)
-        for url in [project.urls["createoffer"], project.urls["createinvoice"]]:
-            with self.subTest(url=url):
-                self.assertNotContains(self.get(url), 'name="modal-title"')
-                self.assertNotContains(self.get(url), 'name="title"')
-
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.NEVER})
-    def test_project_statistics_without_controlling(self):
-        """Without controlling, project statistics show hours but no rates
-        or amounts"""
-        service = factories.ServiceFactory.create(effort_rate=Decimal("987.65"))
-        factories.LoggedHoursFactory.create(service=service)
-        project = service.project
-        self.client.force_login(project.owned_by)
-        response = self.get(project.urls["statistics"])
-        self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "987.65")
-        self.assertNotContains(response, "cost-by-month-and-service-xlsx")
-        response = self.client.get(project.urls["cost_by_month_and_service_xlsx"])
-        self.assertRedirects(response, "/", fetch_redirect_response=False)
 
     @override_settings(FEATURES={FEATURES.PLANNING: F.NEVER})
     def test_planning_histories(self):

@@ -11,7 +11,6 @@ from django.views.decorators.http import require_POST
 from xlsxdocument import XLSXDocument
 
 from workbench import generic
-from workbench.accounts.features import FEATURES
 from workbench.invoices.models import Invoice, Service as InvoiceService
 from workbench.logbook.forms import LogbookBatchForm
 from workbench.logbook.models import HOURS_FOR_INVOICING, LoggedCost, LoggedHours
@@ -158,9 +157,7 @@ class ProjectDetailView(generic.DetailView):
 
         return super().get_context_data(
             squeeze=squeeze,
-            budget_chart=budget_chart(self.object)
-            if self.request.user.features[FEATURES.CONTROLLING]
-            else None,
+            budget_chart=budget_chart(self.object),
             projected_invoices_timeline=projected_invoices_timeline(
                 self.object.projected_invoices.all()
             ),
@@ -373,8 +370,6 @@ def move_services(request, items, *, offer):
     ]
     if not moved:
         return None
-    if not request.user.features[FEATURES.CONTROLLING]:
-        return _("Moving services to another offer requires controlling.")
     projects = {item.project_id for item in items if isinstance(item, Service)}
     if (
         (target and target.project_id not in projects)

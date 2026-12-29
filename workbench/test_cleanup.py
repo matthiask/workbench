@@ -45,9 +45,7 @@ def transfer_budget(*, to_project, amount):
 
 
 class CleanupTest(TestCase):
-    @override_settings(
-        FEATURES={FEATURES.DEALS: F.ALWAYS, FEATURES.CONTROLLING: F.ALWAYS}
-    )
+    @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
     def test_page(self):
         """The dashboard counts the recommendations, the page lists them with
         their actions, also those of others and of people who left"""
@@ -350,7 +348,6 @@ class CleanupTest(TestCase):
         inactive = factories.UserFactory.create(is_active=False)
         owner = factories.UserFactory.create()
         user = factories.UserFactory.create()
-        controlling = factories.UserFactory.create(_features=[FEATURES.CONTROLLING])
         bookkeeping = factories.UserFactory.create(_features=[FEATURES.BOOKKEEPING])
         project = factories.ProjectFactory.create(
             owned_by=owner, closed_on=dt.date.today()
@@ -366,13 +363,8 @@ class CleanupTest(TestCase):
         )
         without_project = factories.InvoiceFactory.create(subtotal=100, **overdue)
 
-        with override_settings(
-            FEATURES={FEATURES.BOOKKEEPING: F.USER, FEATURES.CONTROLLING: F.USER}
-        ):
+        with override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER}):
             self.assertEqual(list(Invoice.objects.maybe_actionable(user=user)), [])
-            self.assertEqual(
-                list(Invoice.objects.maybe_actionable(user=controlling)), []
-            )
             self.assertEqual(
                 list(Invoice.objects.maybe_actionable(user=owner)), [on_project]
             )
@@ -460,7 +452,6 @@ class CleanupTest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.USER,
             FEATURES.PERSONNEL_ADMINISTRATION: F.USER,
             FEATURES.DEALS: F.USER,
         }
@@ -469,27 +460,27 @@ class CleanupTest(TestCase):
         """The recommendations of others only show what the viewer may see"""
         boss = factories.UserFactory.create(
             _features=[
-                FEATURES.CONTROLLING,
                 FEATURES.PERSONNEL_ADMINISTRATION,
                 FEATURES.DEALS,
             ]
         )
-        factories.OfferFactory.create(owned_by=boss, title="Secret offer title")
+        factories.DealFactory.create(
+            owned_by=boss, title="Secret deal title", decision_expected_on=in_days(-10)
+        )
         absence = factories.AbsenceFactory.create(reason=Absence.PAID)
         self.client.force_login(factories.UserFactory.create())
         response = self.client.get(f"/cleanup/?user={boss.pk}")
-        self.assertNotContains(response, "Secret offer title")
+        self.assertNotContains(response, "Secret deal title")
         self.assertNotContains(response, absence.get_absolute_url())
 
         self.client.force_login(boss)
         response = self.client.get("/cleanup/?user=-1")
-        self.assertContains(response, "Secret offer title")
+        self.assertContains(response, "Secret deal title")
         # Paid leave is confirmed by personnel administration
         self.assertContains(response, absence.get_absolute_url())
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.DEALS: F.ALWAYS,
         }
     )
@@ -531,7 +522,7 @@ class CleanupTest(TestCase):
         self.assertContains(response, work.get_absolute_url())
         self.assertNotContains(response, kept.get_absolute_url())
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_down_payment_missing(self):
         """Open orders with an accepted offer or logged hours and no invoice
         get a down payment invoice"""
@@ -608,9 +599,7 @@ class CleanupTest(TestCase):
         accepted.save()
         self.assertEqual(list(down_payment_missing(user)), [logged])
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.DEALS: F.ALWAYS}
-    )
+    @override_settings(FEATURES={FEATURES.DEALS: F.ALWAYS})
     def test_work_started(self):
         """Offers with logged hours which haven't been accepted are listed
         on their own, also when their deal is listed"""
@@ -647,7 +636,6 @@ class CleanupTest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
         }
     )
@@ -663,7 +651,6 @@ class CleanupTest(TestCase):
 
     @override_settings(
         FEATURES={
-            FEATURES.CONTROLLING: F.ALWAYS,
             FEATURES.PROJECTED_GROSS_MARGIN: F.ALWAYS,
         }
     )
@@ -738,7 +725,7 @@ class CleanupTest(TestCase):
         self.assertContains(response, "Projected invoices overdue")
         self.assertContains(response, project.urls["projected_invoices"])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_ready_to_close(self):
         """Projects without hours for three weeks and nothing left to invoice
         are ready to close"""
@@ -923,7 +910,7 @@ class CleanupTest(TestCase):
         cost.save()
         self.assertEqual(ready_to_close(user), [project])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_without_budget(self):
         """Orders with hours but without budgeted hours or costs"""
         user = factories.UserFactory.create()
@@ -966,7 +953,7 @@ class CleanupTest(TestCase):
         budget.delete()
         self.assertEqual(list(without_budget(user)), [])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_maintenance_not_invoiced(self):
         """Maintenance with work older than 90 days not invoiced"""
         user = factories.UserFactory.create()
@@ -1002,7 +989,7 @@ class CleanupTest(TestCase):
         )
         self.assertEqual(maintenance_not_invoiced(user), [])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_reminders_without_email(self):
         """Overdue invoices whose reminder can't be mailed"""
         user = factories.UserFactory.create()
@@ -1039,7 +1026,7 @@ class CleanupTest(TestCase):
         invoice.save()
         self.assertEqual(list(without_email(user)), [invoice])
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_mails(self):
         """Mondays everyone with recommendations gets them by mail; old
         projects have their own mail"""
@@ -1076,9 +1063,7 @@ class CleanupTest(TestCase):
         send_cleanup_mails(today=monday())
         self.assertNotIn("Old projects", mail.outbox[0].body)
 
-    @override_settings(
-        FEATURES={FEATURES.CONTROLLING: F.ALWAYS, FEATURES.BOOKKEEPING: F.USER}
-    )
+    @override_settings(FEATURES={FEATURES.BOOKKEEPING: F.USER})
     def test_mails_of_people_who_left(self):
         """Bookkeeping (else the admins) also gets what people who left leave
         behind"""
@@ -1104,7 +1089,7 @@ class CleanupTest(TestCase):
         self.assertEqual([message.to for message in mail.outbox], [[bookkeeping.email]])
         self.assertNotIn("nobody has the feature", mail.outbox[0].body)
 
-    @override_settings(FEATURES={FEATURES.CONTROLLING: F.ALWAYS})
+    @override_settings(FEATURES={})
     def test_mails_in_the_recipients_language(self):
         """The sections are in the recipient's language, not the task's"""
         user = factories.UserFactory.create(language="en")
