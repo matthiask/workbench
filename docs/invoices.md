@@ -176,8 +176,9 @@ also when they're sent by hand:
 marking them as sent or mailing them on day 15 of the period or later
 warns, they'd be overdue at once; so does the warning about the invoices
 of several periods for those of past periods.
-Invoices get the tax rate of their invoice date, also when they're created
-before a rate change.
+Invoices get the tax rate of their service period, also when they're created
+before a rate change or dated later because of the freeze date. If the rate
+changes during the period, the higher rate applies to the whole invoice.
 The recurring invoice shows the mail it sends, with
 placeholders for the values of each invoice. As long as it's the
 proposal, it follows the owner, the contact, the customer and the title; a

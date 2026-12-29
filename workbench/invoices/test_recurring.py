@@ -1722,6 +1722,27 @@ class RecurringTest(TestCase):
         self.assertEqual(invoice.invoiced_on, dt.date(2024, 1, 1))
         self.assertEqual(invoice.tax_rate, Decimal("8.10"))
 
+    def test_tax_rate_of_the_service_period(self):
+        """The freeze date moves the invoice's date, not its tax rate"""
+        FreezeDate.objects.create(up_to=dt.date(2024, 1, 31))
+        with travel("2023-12-02 08:00"):
+            ri = factories.RecurringInvoiceFactory.create(
+                subtotal=100, starts_on=dt.date(2023, 12, 1), periodicity="monthly"
+            )
+            invoice = ri.create_invoices()[0]
+        self.assertEqual(invoice.invoiced_on, dt.date(2024, 2, 1))
+        self.assertEqual(invoice.tax_rate, Decimal("7.70"))
+
+    @travel("2023-07-02 08:00")
+    def test_tax_rate_of_periods_spanning_a_rate_change(self):
+        """The higher rate applies to the whole period (specs/mixed-vat.md)"""
+        ri = factories.RecurringInvoiceFactory.create(
+            subtotal=100, starts_on=dt.date(2023, 7, 1), periodicity="yearly"
+        )
+        (invoice,) = ri.create_invoices()
+        self.assertEqual(invoice.invoiced_on, dt.date(2023, 7, 1))
+        self.assertEqual(invoice.tax_rate, Decimal("8.10"))
+
     def test_concurrent_runs_create_each_period_once(self):
         """A second run which loaded the recurring invoice before the first
         one finished (the button clicked twice, the button and the fairy
