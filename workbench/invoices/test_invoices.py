@@ -3713,6 +3713,47 @@ class InvoicesTest(TestCase):
         autodunning()
         self.assertIn("Please update the list", mail.outbox[0].body)
 
+    def test_autodunning_total_of_the_reminder(self):
+        """The mail shows what the reminder asks for: all overdue invoices of
+        the contact, also those reminded recently. Contacts whose invoices
+        have all been reminded recently aren't listed."""
+        factories.UserFactory.create()
+        factories.CreditEntryFactory.create(notes="Note")
+        kwargs = {
+            "invoiced_on": in_days(-60),
+            "due_on": in_days(-40),
+            "status": Invoice.SENT,
+            "liable_to_vat": False,
+        }
+        invoice = factories.InvoiceFactory.create(subtotal=100, **kwargs)
+        kwargs["last_reminded_on"] = in_days(-10)
+        factories.InvoiceFactory.create(
+            customer=invoice.customer, contact=invoice.contact, subtotal=20, **kwargs
+        )
+        factories.InvoiceFactory.create(subtotal=777, **kwargs)
+        autodunning()
+        body = mail.outbox[0].body
+        self.assertIn("\n120.00", body)
+        self.assertNotIn("777", body)
+        self.assertNotIn("assigned", body)
+
+    def test_autodunning_pending_payments(self):
+        """Payments not assigned yet may belong to the invoices listed"""
+        factories.UserFactory.create()
+        for _i in range(2):
+            factories.CreditEntryFactory.create()
+        factories.CreditEntryFactory.create(notes="Not for an invoice")
+        factories.InvoiceFactory.create(
+            invoiced_on=in_days(-60),
+            due_on=in_days(-40),
+            status=Invoice.SENT,
+            subtotal=100,
+        )
+        autodunning()
+        (message,) = mail.outbox
+        self.assertIn("2 payments haven't been assigned", message.body)
+        self.assertIn("2 payments haven", html_mail(message))
+
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after
         the person has been deleted) under their customer"""

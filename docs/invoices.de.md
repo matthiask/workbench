@@ -221,7 +221,11 @@ Mit Zugriff auf die Buchhaltung:
   Rechnungen auf, deren Erinnerung sich nicht mailen lässt: ohne Kontakt
   oder ohne Emailadresse (Kontakt, Kreditoren, Organisation), aber keine,
   deren Erinnerungen aufgeschoben sind. Gutschriften und Rechnungen, deren
-  Total durch Anzahlungen gedeckt ist, erhalten keine Erinnerungen.
+  Total durch Anzahlungen gedeckt ist, erhalten keine Erinnerungen. Jeden
+  Dienstag führt ein Mail die Kontakte mit Rechnungen auf, an die in den
+  letzten 30 Tagen nicht erinnert wurde, mit dem Total aller ihrer
+  überfälligen Rechnungen, und nennt die Anzahl der noch nicht zugewiesenen
+  Zahlungen.
 
 Die definierten Suchen der Liste finden Rechnungen, die einen Blick wert
 sind: seit mehr als zwei Wochen überfällige, solche mit aufgeschobenen

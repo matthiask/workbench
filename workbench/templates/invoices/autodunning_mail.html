@@ -7,6 +7,10 @@
   {% elif not contacts %}
     <p style="margin: 0">{% translate "No overdue invoices with missing recent reminders." %}</p>
   {% else %}
+    {% if pending_payments %}
+      {% blocktranslate count counter=pending_payments asvar text %}One payment hasn't been assigned to an invoice yet. Assign it first, the invoice may be among these.{% plural %}{{ counter }} payments haven't been assigned to invoices yet. Assign them first, their invoices may be among these.{% endblocktranslate %}
+      {% include "mails/_note.html" %}
+    {% endif %}
     {% translate "Responsible" as responsible %}
     {% translate "For your information" as fyi %}
     {% mail_amounts responsible managers|join:", " fyi cc|join:", " %}

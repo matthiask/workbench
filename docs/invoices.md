@@ -213,7 +213,10 @@ With access to bookkeeping:
   invoices whose reminder can't be mailed: without contact or without any
   email address (contact, accounts payable, organization), but not those
   whose reminders are postponed. Credits and invoices whose down
-  payments cover the total get no reminders.
+  payments cover the total get no reminders. Every Tuesday a mail lists
+  the contacts with invoices not reminded in the last 30 days, with the
+  total of all their overdue invoices, and says how many payments haven't
+  been assigned yet.
 
 The list's defined searches find invoices to look at: overdue for more
 than two weeks, with postponed reminders, due more than 31 days after

@@ -211,20 +211,27 @@ def autodunning():
             .select_related("customer", "contact__organization", "owned_by", "project")
             .order_by("customer", "contact")
         )
-        contacts = {}
-        for invoice in invoices:
-            # Invoices lose their contact when the person is deleted
-            contacts.setdefault((invoice.customer, invoice.contact), []).append(invoice)
+        # What the reminder asks for: all overdue invoices of the contact, also
+        # those reminded recently
+        totals = defaultdict(lambda: Z2)
+        for customer_id, contact_id, total in Invoice.objects.overdue().values_list(
+            "customer", "contact", "total"
+        ):
+            totals[customer_id, contact_id] += total
         context["contacts"] = [
             {
                 # The contact may have moved to another organization since
                 "customer": customer,
                 "contact": contact,
-                # The amounts the customers owe, like the reminders
-                "total": sum(invoice.total for invoice in contact_invoices),
+                "total": totals[customer.pk, contact.pk if contact else None],
             }
-            for (customer, contact), contact_invoices in contacts.items()
+            # Invoices lose their contact when the person is deleted
+            for customer, contact in dict.fromkeys(
+                (invoice.customer, invoice.contact) for invoice in invoices
+            )
         ]
+        # Some of the invoices may have been paid already
+        context["pending_payments"] = CreditEntry.objects.pending().count()
         context["cc"] = list({
             invoice.owned_by.email for invoice in invoices if invoice.owned_by.is_active
         })

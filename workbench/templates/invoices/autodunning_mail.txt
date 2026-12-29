@@ -1,6 +1,8 @@
 {% load i18n workbench %}{% autoescape off %}{% translate "Auto dunning" %}
 
-{% if outdated %}{% translate "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information." %}{% elif not contacts %}{% translate "No overdue invoices with missing recent reminders." %}{% else %}{% translate "Responsible" %}: {{ managers|join:", " }}
+{% if outdated %}{% translate "Please update the list of credit entries. Generating dunning letters doesn't make sense without up-to-date payment information." %}{% elif not contacts %}{% translate "No overdue invoices with missing recent reminders." %}{% else %}{% if pending_payments %}{% blocktranslate count counter=pending_payments %}One payment hasn't been assigned to an invoice yet. Assign it first, the invoice may be among these.{% plural %}{{ counter }} payments haven't been assigned to invoices yet. Assign them first, their invoices may be among these.{% endblocktranslate %}
+
+{% endif %}{% translate "Responsible" %}: {{ managers|join:", " }}
 {% translate "For your information" %}: {{ cc|join:", " }}
 {% for row in contacts %}
 {% if row.customer %}{{ row.customer }}
