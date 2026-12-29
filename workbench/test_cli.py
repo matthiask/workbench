@@ -3418,6 +3418,15 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         service = invoice.services.get(title="Hosting")
         self.assertIn(f"Created {service.pk} Hosting", result.output)
+        args = ["invoices", "services", "update", service.pk]
+        args += ["--third-party-costs", 150]
+        result = self.wb(*args)
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("--ignore-warning third-party-costs-higher", result.output)
+        result = self.wb(*args, "--ignore-warning", "third-party-costs-higher")
+        self.assertEqual(result.exit_code, 0, result.output)
+        result = self.wb(*args[:-1], 0)
+        self.assertEqual(result.exit_code, 0, result.output)
 
         result = self.wb("invoices", "services", "update", service.pk, "--cost", "150")
         self.assertEqual(result.exit_code, 0, result.output)

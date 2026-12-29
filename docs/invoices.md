@@ -50,7 +50,8 @@ been logged on them; as offered invoices the whole option). The
 something to invoice are listed, "List all services of the project"
 shows the rest. A service invoiced with 0 still links its open entries,
 which writes them off. Lowering a cost below its third party costs lowers
-those too. Hours logged on services without hourly rate
+those too; third party costs higher than the cost warn, also on fixed
+amount and recurring invoices. Hours logged on services without hourly rate
 warn when invoicing them as logged: set a rate to invoice them.
 Entries logged after opening the form stay for the next invoice; entries
 changed, deleted or moved onto a service meanwhile warn, open the form

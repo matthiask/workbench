@@ -982,12 +982,14 @@ def invoice_service_create(
     data: InvoiceServiceCreate,
     *,
     dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Add a service to a services invoice in preparation (by ID or code),
     validated with the form of the web interface
 
     Returns the service and the invoice with its new total; the ID is null
-    with ``dry_run``."""
+    with ``dry_run``. Warnings of the web interface are errors here unless
+    ignored by their code."""
     invoice = by_id_or_code(Invoice.objects.all(), invoice_id)
     if invoice.type != Invoice.SERVICES:
         raise ValidationError([
@@ -1002,6 +1004,7 @@ def invoice_service_create(
         _invoice_service_patch(data),
         request,
         out=lambda service: _invoice_service_detail(service, request),
+        ignore_warnings=ignore_warnings,
         dry_run=dry_run,
     )
     if dry_run:
@@ -1016,11 +1019,13 @@ def invoice_service_update(
     data: InvoiceServiceFields,
     *,
     dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Change a service of an invoice in preparation, validated with the
     form of the web interface
 
-    Returns the service and the invoice with its new total."""
+    Returns the service and the invoice with its new total. Warnings of the
+    web interface are errors here unless ignored by their code."""
     service = get_object_or_404(
         Service.objects.select_related("invoice", "project_service__offer"),
         pk=service_id,
@@ -1031,6 +1036,7 @@ def invoice_service_update(
         _invoice_service_patch(data),
         request,
         out=lambda service: _invoice_service_detail(service, request),
+        ignore_warnings=ignore_warnings,
         dry_run=dry_run,
     )
 

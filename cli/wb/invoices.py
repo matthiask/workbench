@@ -640,15 +640,15 @@ def _echo_invoice_service(data, *, prefix="", dry_run=False, as_json=False):
 @invoice_services.command("create")
 @click.argument("invoice_id")
 @_invoice_service_options
-@change_options(warnings=False)
-def create_invoice_service(invoice_id, dry_run, as_json, **values):
+@change_options()
+def create_invoice_service(invoice_id, dry_run, ignore_warnings, as_json, **values):
     """Add a service to a services invoice in preparation, by ID or code"""
     if not values["title"]:
         terminate("Pass --title.")
     data = request(
         "POST",
         f"invoices/{invoice_id}/services/",
-        params=change_params(dry_run),
+        params=change_params(dry_run, ignore_warnings),
         json=_invoice_service_data(values),
     )
     _echo_invoice_service(data, prefix="Created ", dry_run=dry_run, as_json=as_json)
@@ -661,9 +661,9 @@ def create_invoice_service(invoice_id, dry_run, as_json, **values):
     "--clear-effort", is_flag=True, help="Remove the effort type, hours and rate."
 )
 @click.option("--clear-cost", is_flag=True, help="Remove the cost.")
-@change_options(warnings=False)
+@change_options()
 def update_invoice_service(
-    service_id, clear_effort, clear_cost, dry_run, as_json, **values
+    service_id, clear_effort, clear_cost, dry_run, ignore_warnings, as_json, **values
 ):
     """Change a service of an invoice in preparation, only the given fields"""
     data = _invoice_service_data(values)
@@ -680,7 +680,7 @@ def update_invoice_service(
     data = request(
         "PATCH",
         f"invoices/services/{service_id}/",
-        params=change_params(dry_run),
+        params=change_params(dry_run, ignore_warnings),
         json=data,
     )
     _echo_invoice_service(data, dry_run=dry_run, as_json=as_json)

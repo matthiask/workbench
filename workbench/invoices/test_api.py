@@ -1104,7 +1104,11 @@ class InvoicesAPITest(TestCase):
             ({"cost": "0"}, 0),
         ]:
             with self.subTest(data=data):
-                response = self.client.patch(url, data, content_type="application/json")
+                response = self.client.patch(
+                    f"{url}?ignore_warnings=third-party-costs-higher",
+                    data,
+                    content_type="application/json",
+                )
                 self.assertEqual(response.status_code, 200, response.content)
                 line.refresh_from_db()
                 self.assertEqual(line.third_party_costs, expected)

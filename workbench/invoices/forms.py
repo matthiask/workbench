@@ -254,6 +254,23 @@ def warn_about_tax_rate(form, data):
             )
 
 
+def warn_about_third_party_costs(form, data, field):
+    """Like logged costs; only when they change, so that confirmed amounts save
+    unchanged"""
+    if (
+        (third_party_costs := data.get("third_party_costs"))
+        and (amount := data.get(field)) is not None
+        and amount < third_party_costs
+        and (
+            not form.instance.pk or {field, "third_party_costs"} & {*form.changed_data}
+        )
+    ):
+        form.add_warning(
+            _("Third party costs shouldn't be higher than costs."),
+            code="third-party-costs-higher",
+        )
+
+
 def warn_about_future_invoice_date(form, data):
     if (
         (invoiced_on := data.get("invoiced_on"))
@@ -1304,6 +1321,9 @@ class InvoiceForm(PostalAddressSelectionForm):
             cancel_with_payment_warning(self, self.instance)
 
         warn_about_tax_rate(self, data)
+        # Those of services invoices are the sum of their lines
+        if self.instance.type != Invoice.SERVICES:
+            warn_about_third_party_costs(self, data, "subtotal")
 
         if (
             has_status
@@ -2252,6 +2272,7 @@ class CreatePersonInvoiceForm(PostalAddressSelectionForm):
                 ).format(local_date_format(freeze)),
             )
         warn_about_tax_rate(self, data)
+        warn_about_third_party_costs(self, data, "subtotal")
         warn_about_future_invoice_date(self, data)
         warn_about_late_due_date(self, data)
         return data
@@ -2403,6 +2424,8 @@ class ServiceForm(ModelForm):
             and cost < (self.initial.get("cost") or Z2)
         ):
             data["third_party_costs"] = min(data["third_party_costs"], cost)
+        # The cost may be empty
+        warn_about_third_party_costs(self, data | {"cost": cost}, "cost")
         if data.get("effort_hours") and data.get("effort_rate"):
             cost += data["effort_hours"] * data["effort_rate"]
         subtotal = (
@@ -2881,6 +2904,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         data = super().clean()
         self.update_mail(data)
         self.clean_mail(data)
+        warn_about_third_party_costs(self, data, "subtotal")
         if (
             (starts_on := data.get("starts_on"))
             and (ends_on := data.get("ends_on"))

@@ -56,7 +56,7 @@ schliesst eine Leistung für die Erfassung; das Projekt zeigt sie als
 verrechnen werden aufgeführt, «Alle Leistungen des Projekts anzeigen»
 zeigt den Rest. Eine mit 0 verrechnete Leistung verknüpft trotzdem ihre
 offenen Einträge und schreibt sie so ab. Werden Kosten unter die darin
-enthaltenen Fremdkosten gesenkt, sinken diese mit. Stunden auf Leistungen ohne
+enthaltenen Fremdkosten gesenkt, sinken diese mit; Fremdkosten, die höher als die Kosten sind, warnen, auch auf Pauschal- und wiederkehrenden Rechnungen. Stunden auf Leistungen ohne
 Stundenansatz warnen, wenn sie wie erfasst verrechnet werden: Setze einen
 Ansatz, um sie zu verrechnen.
 Einträge, die nach dem Öffnen des Formulars erfasst wurden, bleiben für

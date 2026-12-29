@@ -3754,6 +3754,55 @@ class InvoicesTest(TestCase):
         self.assertIn("2 payments haven't been assigned", message.body)
         self.assertIn("2 payments haven", html_mail(message))
 
+    def test_third_party_costs_higher(self):
+        """Third party costs above the amount they're contained in warn, as
+        for logged costs, once"""
+        invoice = factories.InvoiceFactory.create(
+            type=Invoice.FIXED,
+            subtotal=100,
+            third_party_costs=50,
+            postal_address="A\nB\nC",
+        )
+        self.client.force_login(invoice.owned_by)
+        data = loaded_form_data(self.client.get(invoice.urls["update"]))
+        warning = "Third party costs shouldn&#x27;t be higher than costs."
+        response = self.client.post(
+            invoice.urls["update"], data | {"third_party_costs": 150}
+        )
+        self.assertContains(response, warning)
+        response = self.client.post(
+            invoice.urls["update"],
+            data
+            | {
+                "third_party_costs": 150,
+                WarningsForm.ignore_warnings_id: "third-party-costs-higher",
+            },
+        )
+        self.assertEqual(response.status_code, 302, response.context)
+        # Saving something else doesn't warn again
+        data = loaded_form_data(self.client.get(invoice.urls["update"]))
+        response = self.client.post(invoice.urls["update"], data | {"title": "Other"})
+        self.assertEqual(response.status_code, 302)
+
+    def test_third_party_costs_higher_on_lines(self):
+        """Lines of services invoices warn too"""
+        project = factories.ProjectFactory.create()
+        invoice = factories.InvoiceFactory.create(
+            project=project,
+            customer=project.customer,
+            contact=project.contact,
+            type=Invoice.SERVICES,
+        )
+        self.client.force_login(invoice.owned_by)
+        data = {"title": "Print", "cost": 100, "third_party_costs": 150}
+        url = invoice.urls["createservice"]
+        self.assertContains(
+            self.client.post(url, data, headers=MODAL),
+            "Third party costs shouldn&#x27;t be higher than costs.",
+        )
+        response = self.client.post(url, data | {"cost": 150}, headers=MODAL)
+        self.assertEqual(response.headers.get("HX-Refresh"), "true")
+
     def test_autodunning_without_contact(self):
         """Auto dunning lists overdue invoices without a contact (e.g. after
         the person has been deleted) under their customer"""
