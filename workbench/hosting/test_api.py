@@ -143,6 +143,13 @@ class HostingAPITest(TestCase):
         person = factories.PersonFactory.create(organization=organization)
         person.emailaddresses.create(email="hans@example.com")
         response = self.client.post(
+            "/api/hosting/sites/www.example.com/contacts/?dry_run=true",
+            {"person": person.pk, "role": "outage"},
+            content_type="application/json",
+        )
+        [contact] = response.json()["contacts"]
+        self.assertEqual((contact["id"], contact["contact_id"]), (person.pk, None))
+        response = self.client.post(
             "/api/hosting/sites/www.example.com/contacts/",
             {"person": person.pk, "role": "outage"},
             content_type="application/json",

@@ -1116,9 +1116,15 @@ class PersonIn(DetailsIn):
     )
 
 
+class OrganizationCreated(OrganizationOut):
+    id: int | None = Field(description="Null for a new one with dry_run.")
+    url: str | None = Field(description="Null for a new one with dry_run.")
+
+
 class PersonCreated(PersonDetailOut):
     id: int | None
     url: str | None
+    organization: OrganizationCreated | None
 
 
 class PersonContext(Schema):
@@ -1420,6 +1426,8 @@ def person_create(
             transaction.set_rollback(True)
             _without_new_ids(result, details)
             result |= {"id": None, "url": None}
+            if data.new_organization:
+                result["organization"] |= {"id": None, "url": None}
     return result
 
 

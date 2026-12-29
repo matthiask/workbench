@@ -1857,6 +1857,26 @@ class ContactsAPITest(TestCase):
         self.assertEqual(Person.objects.get().primary_contact, other)
         self.assertEqual(Organization.objects.get().primary_contact, other)
 
+    def test_create_organization_dry_run(self):
+        """The new organization of a dry run has no ID"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.post(
+            "/api/contacts/people/?dry_run=true",
+            {
+                "given_name": "Hans",
+                "family_name": "Muster",
+                "address": "Herr",
+                "salutation": "Lieber Hans",
+                "new_organization": "Beispiel AG",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        organization = response.json()["organization"]
+        self.assertEqual(organization["name"], "Beispiel AG")
+        self.assertEqual((organization["id"], organization["url"]), (None, None))
+        self.assertFalse(Organization.objects.exists())
+
     def test_create_unknown_fields(self):
         """Unknown fields are errors, the data would be lost silently"""
         self.client.force_login(factories.UserFactory.create())

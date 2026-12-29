@@ -258,7 +258,9 @@ def server_delete(request, server_id: str, *, dry_run: DryRun = False):
 
 
 class SiteContactOut(PersonSummary):
-    contact_id: int = Field(description="ID of the site contact.")
+    contact_id: int | None = Field(
+        description="ID of the site contact, null for a new one with dry_run."
+    )
     role: Role
     role_label: str
     organization: OrganizationOut | None
@@ -560,11 +562,15 @@ def site_contact_add(
     )
     if not form.is_valid(ignore_warnings=True):
         raise_form_errors(form)
+    known = set(site.contacts.values_list("pk", flat=True))
     with transaction.atomic():
         form.save()
         result = _site_out(_sites().get(pk=site.pk), request)
         if dry_run:
             transaction.set_rollback(True)
+            for contact in result["contacts"]:
+                if contact["contact_id"] not in known:
+                    contact["contact_id"] = None
     return result
 
 

@@ -150,7 +150,7 @@ def _echo_site(data):
         for contact in data["contacts"]:
             organization = contact["organization"]
             table.add_row(
-                str(contact["contact_id"]),
+                str(contact["contact_id"] or ""),
                 str(contact["id"]),
                 link(contact["full_name"], contact["url"]),
                 contact["role_label"],
