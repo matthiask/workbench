@@ -810,6 +810,23 @@ class CLITest(TestCase):
         # Another invoice is in preparation
         self.assertEqual(result.exit_code, 1)
         self.assertIn("already-one-in-preparation", result.output)
+        # Services are for services invoices only
+        result = self.wb(
+            "invoices",
+            "create",
+            "--project",
+            project.pk,
+            "--type",
+            "down-payment",
+            "--subtotal",
+            "500",
+            "--service",
+            project.services.first().pk,
+            "--ignore-warning",
+            "already-one-in-preparation",
+        )
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("Only services invoices", result.output)
         result = self.wb(
             "invoices",
             "create",
@@ -3000,6 +3017,15 @@ planned_work:
         self.assertEqual(result.exit_code, 0, result.output)
         invoice.refresh_from_db()
         self.assertEqual(invoice.owned_by, successor)
+
+        # The owner has been changed already: nothing would change
+        invoice.owned_by = owner
+        invoice.save()
+        for extra in [[], ["--owned-by", successor.get_short_name()]]:
+            result = self.wb(*args[:3], "--change-invoices-owner", *extra)
+            self.assertEqual(result.exit_code, 1, result.output)
+            self.assertIn("wb invoices update", result.output.replace("\n", " "))
+        invoice.owned_by = successor
 
         # Ignored when there's nothing to ask
         invoice.status = Invoice.SENT

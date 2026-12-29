@@ -707,6 +707,8 @@ def _invoice_form(request, data, error):  # noqa: C901
                 ["services"],
                 _("Select the services to invoice, or invoice an offer."),
             )
+    elif data.services:
+        error(["services"], _("Only services invoices have services."))
     form = make_form(values)
     # Given values override the source, also when they equal its amounts
     form.explicit_lines = frozenset(explicit)
@@ -1319,7 +1321,7 @@ class RecurringInvoicePatch(InputSchema):
         default=None,
         description="Required when changing the owner of a recurring invoice"
         " with invoices in preparation: change their owner too or keep"
-        " theirs. Ignored otherwise.",
+        " theirs. Only when changing the owner.",
     )
 
 
@@ -1434,6 +1436,18 @@ def recurring_invoice_update(
     Warnings of the web interface are errors here unless ignored by their
     code; nothing is saved if anything is invalid or with ``dry_run``."""
     invoice = get_object_or_404(RecurringInvoice, pk=invoice_id)
+    owner = invoice.owned_by.get_short_name().lower()
+    if data.change_invoices_owner and (data.owned_by or owner).lower() == owner:
+        raise ValidationError([
+            {
+                "loc": ["body", "data", "change_invoices_owner"],
+                "msg": _(
+                    "The owner of the recurring invoice doesn't change. Change"
+                    " the owner of its invoices one by one (wb invoices update"
+                    " --owned-by)."
+                ),
+            }
+        ])
     return patch_with_form(
         RecurringInvoiceForm,
         invoice,
