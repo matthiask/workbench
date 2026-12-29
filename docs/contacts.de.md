@@ -95,8 +95,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   archivierten Site (ihre Kontakte für Störungen) oder einer
   Stapelrechnung, die wieder läuft.
   Beim Archivieren einer
-  Organisation bietet Workbench an, ihre Personen mitzuarchivieren, und
-  warnt vor ihren offenen Projekten, Geschäften und Rechnungen, ihrer
+  Organisation werden auch ihre Personen archiviert; Workbench warnt
+  davor sowie vor ihren offenen Projekten, Geschäften und Rechnungen, ihrer
   Kundenarbeit auf offenen Projekten, ihren aktiven Sites und laufenden
   Stapelrechnungen sowie vor ihren Personen, die Kontaktperson offener
   Projekte, Geschäfte und Rechnungen oder laufender Stapelrechnungen
