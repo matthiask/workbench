@@ -414,6 +414,15 @@ class SendInvoiceForm(ModelForm):
             raise forms.ValidationError(NEGATIVE_TOTAL)
         if error := budget_transferred_error(self.instance, status=Invoice.SENT):
             raise forms.ValidationError(error)
+        # The service period of services invoices is only known after they
+        # have been created
+        warn_about_tax_rate(
+            self,
+            {
+                field: getattr(self.instance, field)
+                for field in ["liable_to_vat", "tax_rate", "service_period_until"]
+            },
+        )
         if (
             self.instance.type in {Invoice.FIXED, Invoice.SERVICES}
             and self.instance.project_id

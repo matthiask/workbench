@@ -4647,6 +4647,31 @@ class InvoicesTest(TestCase):
                 else:
                     self.assertRedirects(response, invoice.urls["detail"])
 
+    def test_tax_rate_when_sending(self):
+        """The send dialog warns like the invoice form, the service period of
+        services invoices is only known after creating them"""
+        invoice = factories.InvoiceFactory.create(
+            subtotal=100,
+            tax_rate=Decimal("8.10"),
+            service_period_from=dt.date(2023, 12, 1),
+            service_period_until=dt.date(2023, 12, 31),
+        )
+        self.client.force_login(invoice.owned_by)
+        data = {
+            "modal-email": "kunde@example.com",
+            "modal-invoiced_on": dt.date.today().isoformat(),
+            "modal-due_on": in_days(14).isoformat(),
+            "modal-subject": "Rechnung",
+            "modal-body": "Rechnung",
+        }
+        response = self.client.post(invoice.urls["send"], data, headers=MODAL)
+        self.assertContains(response, 'value="tax-rate"')
+        self.assertEqual(mail.outbox, [])
+
+        Invoice.objects.update(service_period_until=dt.date(2024, 1, 31))
+        response = self.client.post(invoice.urls["send"], data, headers=MODAL)
+        self.assertNotContains(response, 'value="tax-rate"')
+
     def test_invoice_date_validation(self):
         """Warn when invoice date is too far in the future"""
         project = factories.ProjectFactory.create()
