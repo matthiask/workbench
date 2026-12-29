@@ -36,7 +36,8 @@ are set in the service's own form on the project.
   the hours logged on it. Offer work at different rates as separate
   services.
 - **Third party costs** are the part of the costs paid to others
-  (including tax), not added on top.
+  (including tax), not added on top. Third party costs higher than the
+  costs warn.
 - **Optional** services don't count towards the total; the PDF lists
   them with their own total.
 - The total is the sum of the services minus the discount, plus VAT,

@@ -918,6 +918,29 @@ class ProjectsTest(TestCase):
         self.assertEqual(form["budget_alert_at"].value(), 5000)
         self.assertTrue(form["suppress_planning_update_mails"].value())
 
+    def test_service_third_party_costs_higher_than_cost(self):
+        """Services with third party costs higher than their cost warn, in the
+        web interface and the API"""
+        project = factories.ProjectFactory.create()
+        self.client.force_login(project.owned_by)
+        data = {"title": "Printing", "cost": "100", "third_party_costs": "1000"}
+
+        response = self.client.post(project.urls["createservice"], data, headers=MODAL)
+        self.assertContains(response, "third-party-costs-higher")
+        url = "/api/services/"
+        data["project"] = project.pk
+        response = self.client.post(url, data, content_type="application/json")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["code"], "third-party-costs-higher"
+        )
+        response = self.client.post(
+            f"{url}?ignore_warnings=third-party-costs-higher",
+            data,
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_copy(self):
         """Copying projects works"""
         project = factories.ProjectFactory.create()

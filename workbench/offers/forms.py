@@ -564,7 +564,29 @@ class OfferForm(PostalAddressSelectionForm):
         ]:
             self.add_error("is_budget_retainer", errors)
             return False
+        if self.warn_about_third_party_costs():
+            return super().is_valid(ignore_warnings=ignore_warnings)
         return True
+
+    def warn_about_third_party_costs(self):
+        """Like the form of a single service, only for changed amounts"""
+        if not (self.services_changeable and self.with_items):
+            return False
+        titles = [
+            form.instance.title
+            for form in self.formsets["services"]
+            if form.has_changed()
+            and form.cleaned_data.get("in_offer")
+            and {"cost", "third_party_costs"} & set(form.changed_data)
+            and (form.instance.third_party_costs or Z2) > (form.instance.cost or Z2)
+        ]
+        if titles:
+            self.add_warning(
+                _("Third party costs shouldn't be higher than costs: %s.")
+                % ", ".join(titles),
+                code="third-party-costs-higher",
+            )
+        return bool(titles)
 
     def services_in_offer(self):
         """The services as they would be saved in the offer, and whether

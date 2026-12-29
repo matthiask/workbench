@@ -813,6 +813,15 @@ class OfferServicesAPITest(TestCase):
             ],
         )
 
+        service = {"title": "Printing", "cost": 100, "third_party_costs": 1000}
+        response = self.send(
+            "put", data={"title": "Relaunch", "services": [service]}, dry_run=True
+        )
+        self.assertIn(
+            "Third party costs shouldn't be higher than costs: Printing.",
+            [warning["msg"] for warning in response.json()["warnings"]],
+        )
+
         # Each reopened service, also when others stay closed
         self.offer.services.create(
             project=self.project, title="Extra", cost=1, allow_logging=False

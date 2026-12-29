@@ -63,6 +63,7 @@ from workbench.tools.forms import (
     Textarea,
     add_prefix,
     percentage_input,
+    warn_about_third_party_costs,
 )
 from workbench.tools.pdf import PDFDocument, pdf_response
 from workbench.tools.validation import in_days
@@ -252,23 +253,6 @@ def warn_about_tax_rate(form, data):
                 ),
                 code="tax-rate",
             )
-
-
-def warn_about_third_party_costs(form, data, field):
-    """Like logged costs; only when they change, so that confirmed amounts save
-    unchanged"""
-    if (
-        (third_party_costs := data.get("third_party_costs"))
-        and (amount := data.get(field)) is not None
-        and amount < third_party_costs
-        and (
-            not form.instance.pk or {field, "third_party_costs"} & {*form.changed_data}
-        )
-    ):
-        form.add_warning(
-            _("Third party costs shouldn't be higher than costs."),
-            code="third-party-costs-higher",
-        )
 
 
 def warn_about_future_invoice_date(form, data):

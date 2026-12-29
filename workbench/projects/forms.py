@@ -41,6 +41,7 @@ from workbench.tools.forms import (
     add_prefix,
     delete_planned_work_field,
     validate_dates,
+    warn_about_third_party_costs,
 )
 from workbench.tools.validation import in_days, is_only_url, is_title_specific
 
@@ -1114,6 +1115,7 @@ class ServiceForm(ModelForm):
                 },
                 code="work-completed",
             )
+        warn_about_third_party_costs(self, data, "cost")
         # Only warn about what's changed, not about old services
         if (
             "title" in self.changed_data

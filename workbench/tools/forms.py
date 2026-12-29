@@ -237,6 +237,23 @@ class WarningsForm:
         return _ignore_warnings_ids()[0]
 
 
+def warn_about_third_party_costs(form, data, field):
+    """Like logged costs; only when they change, so that confirmed amounts save
+    unchanged"""
+    if (
+        (third_party_costs := data.get("third_party_costs"))
+        and (amount := data.get(field)) is not None
+        and amount < third_party_costs
+        and (
+            not form.instance.pk or {field, "third_party_costs"} & {*form.changed_data}
+        )
+    ):
+        form.add_warning(
+            _("Third party costs shouldn't be higher than costs."),
+            code="third-party-costs-higher",
+        )
+
+
 def delete_planned_work_field(label):
     """Asks whether the planned work of offers which aren't pursued anymore
     should be deleted, there's no default"""

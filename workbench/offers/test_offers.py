@@ -1704,6 +1704,34 @@ class OffersTest(TestCase):
         )
         self.assertEqual(offer.planned_work.count(), 1)
 
+    def test_third_party_costs_higher_than_cost(self):
+        """Changed services with third party costs higher than their cost warn"""
+        offer = factories.OfferFactory.create()
+        service = factories.ServiceFactory.create(
+            project=offer.project, offer=offer, cost=100, title="Printing"
+        )
+        self.client.force_login(offer.owned_by)
+        data = offer_form_data(
+            offer, service_data(service, third_party_costs="1000")
+        ) | {WarningsForm.ignore_warnings_id: ""}
+
+        response = self.client.post(offer.urls["update"], data)
+        self.assertContains(response, "higher than costs: Printing")
+        response = self.client.post(
+            offer.urls["update"],
+            data | {WarningsForm.ignore_warnings_id: "third-party-costs-higher"},
+        )
+        self.assertEqual(response.status_code, 302)
+        service.refresh_from_db()
+        self.assertEqual(service.third_party_costs, 1000)
+
+        # Not again when something else is changed
+        data = offer_form_data(offer, service_data(service, title="Flyers")) | {
+            WarningsForm.ignore_warnings_id: ""
+        }
+        response = self.client.post(offer.urls["update"], data)
+        self.assertEqual(response.status_code, 302)
+
     def test_sending_with_an_old_tax_rate(self):
         """Offers sent with another tax rate than the current one (e.g.
         prepared before a rate change) warn, unless they're without VAT"""
@@ -1717,13 +1745,13 @@ class OffersTest(TestCase):
         self.assertContains(
             self.client.post(url, data, headers=MODAL), "The current tax rate is 8.1%"
         )
-        # Sent before the change
+        # Today's rate counts, also when sent again with its previous date
         response = self.client.post(
             url,
             {"offered_on": "2023-12-01", "valid_until": "2024-01-31"},
             headers=MODAL,
         )
-        self.assertNotContains(response, "current tax rate")
+        self.assertContains(response, "The current tax rate is 8.1%")
 
         Offer.objects.update(status=Offer.IN_PREPARATION, offered_on=None)
         Offer.objects.update(liable_to_vat=False)

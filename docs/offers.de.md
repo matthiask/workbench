@@ -41,7 +41,8 @@ Projekt ein.
   die darauf erfassten Stunden gilt. Offeriere Arbeit zu verschiedenen
   Ansätzen als verschiedene Leistungen.
 - **Fremdkosten** sind der Teil der Kosten, der an andere bezahlt wird
-  (inklusive MwSt), nicht zusätzlich.
+  (inklusive MwSt), nicht zusätzlich. Fremdkosten, die höher als die
+  Kosten sind, warnen.
 - **Optionale** Leistungen zählen nicht zum Total; das PDF führt sie mit
   einem eigenen Total auf.
 - Das Total ist die Summe der Leistungen minus Rabatt, plus MwSt,

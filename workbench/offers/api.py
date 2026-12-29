@@ -63,6 +63,7 @@ from workbench.tools.api import (
     user_by_short_name,
     validate_form,
 )
+from workbench.tools.formats import Z2
 from workbench.tools.pdf import offer_filename, pdf_response
 
 
@@ -502,6 +503,13 @@ def _apply_service(service, values, *, service_types, loc, errors, warnings):
         warnings.append({
             "loc": [*loc],
             "msg": _("%s: Neither hours nor a cost have been given yet.")
+            % service.title,
+        })
+
+    if (service.third_party_costs or Z2) > (service.cost or Z2):
+        warnings.append({
+            "loc": [*loc, "third_party_costs"],
+            "msg": _("Third party costs shouldn't be higher than costs: %s.")
             % service.title,
         })
 
