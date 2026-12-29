@@ -595,7 +595,7 @@ class ProjectBudgetStatisticsForm(Form):
 def project_budget_statistics_view(request, form):
     statistics = form.statistics()
 
-    if request.GET.get("export") == "xlsx" and statistics["statistics"]:
+    if request.GET.get("export") == "xlsx":
         xlsx = WorkbenchXLSXDocument()
         xlsx.project_budget_statistics(statistics)
         return xlsx.to_response("project-budget-statistics.xlsx")

@@ -112,6 +112,15 @@ class StatisticsTest(TestCase):
         code("internal=on")
         code("export=xlsx")
 
+    def test_project_budget_statistics_xlsx_without_projects(self):
+        """The export is a file also when nothing matches"""
+        self.client.force_login(factories.UserFactory.create())
+        response = self.client.get("/report/project-budget-statistics/?export=xlsx")
+        rows = load_workbook(io.BytesIO(response.content)).active.iter_rows(
+            values_only=True
+        )
+        self.assertGreater(len(next(rows)), 5)
+
     def test_project_budget_statistics_xlsx_headers(self):
         """Every column of the project budget statistics XLSX has a header"""
         project = factories.ProjectFactory.create()
