@@ -1705,6 +1705,33 @@ class OffersTest(TestCase):
         )
         self.assertEqual(offer.planned_work.count(), 1)
 
+    def test_sending_with_an_old_tax_rate(self):
+        """Offers sent with another tax rate than the current one (e.g.
+        prepared before a rate change) warn, unless they're without VAT"""
+        offer = factories.OfferFactory.create(tax_rate=Decimal("7.70"))
+        self.client.force_login(offer.owned_by)
+        url = f"{offer.urls['set_status']}?status={Offer.OFFERED}"
+        data = {
+            "offered_on": in_days(0).isoformat(),
+            "valid_until": in_days(60).isoformat(),
+        }
+        self.assertContains(
+            self.client.post(url, data, headers=MODAL), "The current tax rate is 8.1%"
+        )
+        # Sent before the change
+        response = self.client.post(
+            url,
+            {"offered_on": "2023-12-01", "valid_until": "2024-01-31"},
+            headers=MODAL,
+        )
+        self.assertNotContains(response, "current tax rate")
+
+        Offer.objects.update(status=Offer.IN_PREPARATION, offered_on=None)
+        Offer.objects.update(liable_to_vat=False)
+        self.assertNotContains(
+            self.client.post(url, data, headers=MODAL), "current tax rate"
+        )
+
     def test_set_status(self):
         """The status dialog changes the status and its dates only, with the
         offer form's warnings and the planned work decision"""

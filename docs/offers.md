@@ -69,7 +69,9 @@ on.
 
 "Set status" in the offer's menu on the project changes the status
 without opening the offer, asking only for the dates the new status needs
-(sent offers are valid for 60 days unless you change it).
+(sent offers are valid for 60 days unless you change it). Sending an offer
+with another tax rate than the one valid that day warns, e.g. if it was
+prepared before a rate change.
 
 The services, the discount and the tax settings of offered, accepted
 and declined offers stay as they were sent. To change them, set the offer back to "In preparation" and save,

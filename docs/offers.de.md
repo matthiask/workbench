@@ -77,6 +77,9 @@ dort wieder akzeptiert, mit dem Datum, an dem sie akzeptiert wurden.
 «Status setzen» im Menü der Offerte beim Projekt ändert den Status, ohne
 die Offerte zu öffnen, und fragt nur nach den Daten, die der neue Status
 braucht (versandte Offerten sind 60 Tage gültig, ausser du änderst es).
+Eine Offerte mit einem anderen MwSt-Satz als dem an diesem Tag gültigen zu
+versenden warnt, z. B. wenn sie vor einer Änderung des Satzes vorbereitet
+wurde.
 
 Die Leistungen, der Rabatt und die Mehrwertsteuer offerierter, akzeptierter
 und abgelehnter Offerten bleiben, wie sie versandt wurden. Um sie zu ändern, setze die Offerte zurück auf

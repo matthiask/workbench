@@ -29,7 +29,7 @@ from workbench.tools.forms import (
     delete_planned_work_field,
     percentage_input,
 )
-from workbench.tools.models import ProtectedError, SlowCollector
+from workbench.tools.models import ProtectedError, SlowCollector, default_tax_rate
 
 
 class OfferSearchForm(Form):
@@ -255,6 +255,29 @@ class OfferForm(PostalAddressSelectionForm):
             raise forms.ValidationError(_("Work cannot be completed in the future."))
         return value
 
+    def warn_about_tax_rate(self, data):
+        # The offer may have been prepared (or copied) before a rate change; the
+        # status dialog has no field for the rate
+        offered_on = data.get("offered_on") or dt.date.today()
+        if (
+            data["status"] == Offer.OFFERED
+            and "status" in self.changed_data
+            and data.get("liable_to_vat", self.instance.liable_to_vat)
+            and (tax_rate := data.get("tax_rate", self.instance.tax_rate))
+            and tax_rate != default_tax_rate(offered_on)
+        ):
+            self.add_warning(
+                _(
+                    "The current tax rate is %(current)s%%, but the offer has"
+                    " %(rate)s%%. Change the rate in the offer before sending it."
+                )
+                % {
+                    "current": f"{default_tax_rate(offered_on):.1f}",
+                    "rate": f"{tax_rate:.1f}",
+                },
+                code="tax-rate",
+            )
+
     def clean(self):
         data = super().clean()
         if "status" not in data:
@@ -317,6 +340,7 @@ class OfferForm(PostalAddressSelectionForm):
                 code="service-group-but-sent",
             )
 
+        self.warn_about_tax_rate(data)
         if data["status"] == Offer.DECLINED and "status" in self.changed_data:
             self.add_warning(
                 _(

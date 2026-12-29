@@ -4818,6 +4818,11 @@ msgid "This offer has been sent. As a service group it doesn't count as offered 
 msgstr "Diese Offerte wurde versandt. Als Leistungsgruppe zählt sie nicht mehr als offeriert, und ihre Leistungen lassen sich wieder ändern."
 
 #: workbench/offers/forms.py
+#, python-format
+msgid "The current tax rate is %(current)s%%, but the offer has %(rate)s%%. Change the rate in the offer before sending it."
+msgstr "Der aktuelle MwSt-Satz ist %(current)s%%, die Offerte hat aber %(rate)s%%. Ändere den Satz in der Offerte, bevor Du sie versendest."
+
+#: workbench/offers/forms.py
 msgid "You are setting the offer status to 'Declined'. However, if you just want to change a few things and send the offer to the client again then you could just as well put the offer back into preparation."
 msgstr "Du hast den Offertenstatus auf 'Abgelehnt' gesetzt. Wenn Du nur einige Dinge anpassen willst und die Offerte nochmals der Kundschaft senden willst, kannst Du die Offerte auch einfach zurück auf 'In Vorbereitung' setzen."
 
