@@ -913,6 +913,33 @@ class CreditEntriesTest(TestCase):
 
         self.assertContains(response, "Error while parsing the statement.")
 
+    def test_unusable_values_in_account_statement(self):
+        """Values which can't be stored are reported instead of crashing"""
+        ledger = factories.LedgerFactory.create()
+        self.client.force_login(factories.UserFactory.create())
+        for amount, reference in [
+            ("NaN", "Z1"),
+            ("Infinity", "Z1"),
+            ("100000000", "Z1"),
+            ("100", "Z" * 41),
+            ("100", "Z\x001"),
+        ]:
+            with self.subTest(amount=amount, reference=reference):
+                f = io.BytesIO(
+                    "Valuta;Gutschrift CHF;ZKB-Referenz;Buchungstext;Zahlungszweck;Details\n"
+                    f"01.12.2026;{amount};{reference};A;B;C\n".encode()
+                )
+                f.name = "statement.csv"
+                response = self.client.post(
+                    "/credit-control/upload/",
+                    {
+                        "statement": f,
+                        "ledger": ledger.pk,
+                        WarningsForm.ignore_warnings_id: "no-known-payments",
+                    },
+                )
+                self.assertContains(response, "Error while parsing the statement.")
+
     def test_collision(self):
         """Selecting the same invoice in two credit entries doesn't crash"""
 

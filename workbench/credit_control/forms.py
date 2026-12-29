@@ -190,6 +190,11 @@ class AccountStatementUploadForm(Form):
         if data.get("statement") and data.get("ledger"):
             try:
                 self.statement_list = data["ledger"].parse_fn(data["statement"].read())
+                # Values which can't be stored; negative amounts can
+                for entry in self.statement_list:
+                    CreditEntry(**entry | {"total": abs(entry["total"])}).clean_fields(
+                        exclude=["ledger", "invoice"]
+                    )
                 messages.info(
                     self.request,
                     _("Found {count} credit entries.").format(

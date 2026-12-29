@@ -10,8 +10,11 @@ from django.utils.text import Truncator
 
 
 def parse_zkb_csv(data):
+    text = force_str(data, encoding="utf-8", errors="ignore")
+    if "\0" in text:
+        raise ValueError("The file contains NUL characters.")
     f = io.StringIO()
-    f.write(force_str(data, encoding="utf-8", errors="ignore"))
+    f.write(text)
     f.seek(0)
     # Not sniffed: doubled quotes were only recognized near the beginning
     reader = csv.reader(f, delimiter=";", doublequote=True)
