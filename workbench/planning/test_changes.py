@@ -437,6 +437,21 @@ class ChangesTest(TestCase):
             updates.absence_changes(since=timezone.now() - dt.timedelta(days=1)), {}
         )
 
+    def test_absence_changed_twice_by_the_same_person(self):
+        """People who changed an absence several times are named once"""
+        user = self.set_current_user()
+        pw = factories.PlannedWorkFactory.create(weeks=[in_days(d) for d in (7, 14)])
+        absence = factories.AbsenceFactory.create(
+            user=pw.user, starts_on=in_days(7), days=1
+        )
+        absence.ends_on = in_days(8)
+        absence.days = 2
+        absence.save()
+
+        c = updates.absence_changes(since=timezone.now() - dt.timedelta(days=1))
+        [change] = c[pw.project.owned_by]
+        self.assertEqual(change["by"], [user])
+
     @travel("2021-10-18")
     def test_absence_changed_into_correction(self):
         """Absences changed into working time corrections are gone for the

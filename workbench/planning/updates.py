@@ -676,7 +676,7 @@ def _absence_change(actions, *, users, today):
         for action in actions
         for data in (action.row_data, action.new_row_data)
     )
-    by = sorted(filter(None, (users.get(audit_user_id(a.user_name)) for a in actions)))
+    by = sorted({users.get(audit_user_id(a.user_name)) for a in actions} - {None})
     if deleted_as_correction:
         return {
             "type": DELETE if type != CREATE_AND_DELETE else type,
