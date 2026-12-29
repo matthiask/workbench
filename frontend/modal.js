@@ -225,15 +225,30 @@ function failed(e) {
   console.error(e.detail.error || e.detail.ctx?.response?.status)
 }
 
+// Parts of the dialog which load their content on their own (hx-get)
+const modalPart = (e) => {
+  const target = e.detail.ctx?.target
+  return target !== dialog && dialog?.contains(target) ? target : null
+}
+function partFailed(e, part) {
+  part.textContent = gettext("Unable to load the content")
+  console.error(e.detail.error || e.detail.ctx.response?.status)
+}
+
 // Errors (no permission, a server error) keep what's in the dialog: many
 // forms only exist in a dialog
 document.addEventListener("htmx:after:request", (e) => {
-  if (!isModal(e) || e.detail.ctx.response.status < 400) return
+  if (!(e.detail.ctx?.response?.status >= 400)) return
+  const part = modalPart(e)
+  if (!part && !isModal(e)) return
   e.preventDefault()
-  failed(e)
+  if (part) partFailed(e, part)
+  else failed(e)
 })
 document.addEventListener("htmx:error", (e) => {
-  if (isModal(e)) failed(e)
+  const part = modalPart(e)
+  if (part) partFailed(e, part)
+  else if (isModal(e)) failed(e)
 })
 
 // All dialogs (also those in the page, opened with data-modal-show): close

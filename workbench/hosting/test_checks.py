@@ -299,7 +299,14 @@ class CheckSiteViewTest(TestCase):
             patch.object(checks, "has_no_address", lambda name: name in failing),
             patch.object(checks, "RETRY_AFTER", 0),
         ):
+            # The dialog opens at once and loads the results
             response = self.client.get(self.site.urls["check"], headers=MODAL)
+            self.assertContains(response, "Checking")
+            self.assertEqual(self.checked, [])
+            url = f"{self.site.urls['check']}?results=1"
+            self.assertContains(response, f'hx-get="{url}"')
+            response = self.client.get(url, headers=MODAL)
+            self.assertNotContains(response, "modal-dialog")
         # No second chance, somebody is waiting for the answer
         self.assertEqual(len(self.checked), len(set(self.checked)))
         return response

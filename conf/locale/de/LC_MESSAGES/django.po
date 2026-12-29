@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:39+0100\n"
+"POT-Creation-Date: 2026-12-29 11:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4810,17 +4810,17 @@ msgstr "Die Arbeit kann nicht in der Zukunft abgeschlossen werden."
 
 #: workbench/offers/forms.py
 #, python-format
+msgid "The current tax rate is %(current)s%%, but the offer has %(rate)s%%. Change the rate in the offer before sending it."
+msgstr "Der aktuelle MwSt-Satz ist %(current)s%%, die Offerte hat aber %(rate)s%%. Ändere den Satz in der Offerte, bevor Du sie versendest."
+
+#: workbench/offers/forms.py
+#, python-format
 msgid "The offer has been closed on %(closed)s. Enter this date again as \"closed on\" when setting it back to '%(status)s'."
 msgstr "Die Offerte wurde am %(closed)s geschlossen. Gib dieses Datum wieder als «Geschlossen am» ein, wenn du sie zurück auf «%(status)s» setzt."
 
 #: workbench/offers/forms.py
 msgid "This offer has been sent. As a service group it doesn't count as offered anymore and its services can be changed again."
 msgstr "Diese Offerte wurde versandt. Als Leistungsgruppe zählt sie nicht mehr als offeriert, und ihre Leistungen lassen sich wieder ändern."
-
-#: workbench/offers/forms.py
-#, python-format
-msgid "The current tax rate is %(current)s%%, but the offer has %(rate)s%%. Change the rate in the offer before sending it."
-msgstr "Der aktuelle MwSt-Satz ist %(current)s%%, die Offerte hat aber %(rate)s%%. Ändere den Satz in der Offerte, bevor Du sie versendest."
 
 #: workbench/offers/forms.py
 msgid "You are setting the offer status to 'Declined'. However, if you just want to change a few things and send the offer to the client again then you could just as well put the offer back into preparation."
@@ -7429,6 +7429,18 @@ msgstr "Kapitel der Hilfe"
 msgid "History"
 msgstr "Geschichte"
 
+#: workbench/templates/hosting/_site_check_results.html
+msgid "Everything responds"
+msgstr "Alles antwortet"
+
+#: workbench/templates/hosting/_site_check_results.html
+msgid "Checked host names"
+msgstr "Geprüfte Hostnamen"
+
+#: workbench/templates/hosting/_site_check_results.html
+msgid "Certificate valid until"
+msgstr "Zertifikat gültig bis"
+
 #: workbench/templates/hosting/check_sites.html
 #: workbench/templates/hosting/check_sites.txt
 #, python-format
@@ -7465,16 +7477,8 @@ msgid "Check of %(site)s"
 msgstr "Prüfung von %(site)s"
 
 #: workbench/templates/hosting/site_check.html
-msgid "Everything responds"
-msgstr "Alles antwortet"
-
-#: workbench/templates/hosting/site_check.html
-msgid "Checked host names"
-msgstr "Geprüfte Hostnamen"
-
-#: workbench/templates/hosting/site_check.html
-msgid "Certificate valid until"
-msgstr "Zertifikat gültig bis"
+msgid "Checking…"
+msgstr "Wird geprüft…"
 
 #: workbench/templates/hosting/site_check.html
 msgid "Check again"

@@ -20,9 +20,17 @@ class SiteCheckView(generic.DetailView):
     """Checks the host names of one site now, like the daily mail"""
 
     model = Site
-    template_name = "hosting/site_check.html"
+
+    def get_template_names(self):
+        return [
+            "hosting/_site_check_results.html"
+            if self.request.GET.get("results")
+            else "hosting/site_check.html"
+        ]
 
     def get_context_data(self, **kwargs):
+        if not self.request.GET.get("results"):
+            return super().get_context_data(site=self.object, **kwargs)
         hosts = self.object.host_names()
         # No second chance, somebody is waiting
         checks = check_hosts(hosts, retry=False)

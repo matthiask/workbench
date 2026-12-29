@@ -145,7 +145,8 @@ is fine. Without `--mailto` it prints the mail.
   doesn't answer, that's an interruption and says nothing about the address.
 - Host names with problems are checked again after 20 seconds.
 - The subject counts the sites with problems, not their host names.
-- "Check now" on the site page checks a single site in a dialog, with the same
+- "Check now" on the site page checks a single site in a dialog, which opens at
+  once and loads the results, with the same
   rules (also all host names in its certificates) but without
   the second chance, because somebody is waiting.
 - The run reports to Sentry's cron monitoring (monitor `check-sites`, created

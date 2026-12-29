@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:27+0100\n"
+"POT-Creation-Date: 2026-12-29 11:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -277,6 +277,10 @@ msgstr "Titel"
 #: conf/strings.js frontend/timer/timer.js
 msgid "Today"
 msgstr "Heute"
+
+#: conf/strings.js frontend/modal.js
+msgid "Unable to load the content"
+msgstr "Konnte Inhalt nicht laden"
 
 #: conf/strings.js frontend/modal.js
 msgid "Unable to open the form"

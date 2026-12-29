@@ -1,0 +1,18 @@
+{% load i18n %}
+{% for renewal in renewals %}
+  <div class="alert alert-warning py-2">{{ renewal }}</div>
+{% endfor %}
+{% for check in failed %}
+  <div class="alert alert-warning py-2"><strong>{{ check.host }}</strong>: {{ check.problem }}</div>
+{% endfor %}
+{% if not failed and not renewals %}
+  <div class="alert alert-success py-2">{% translate "Everything responds" %}</div>
+{% endif %}
+<dl class="wb-fields mb-0">
+  <dt>{% translate "Checked host names" %}</dt>
+  <dd>{% for host in hosts %}{{ host }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd>
+  {% if next_to_expire %}
+    <dt>{% translate "Certificate valid until" %}</dt>
+    <dd>{{ next_to_expire.expires_on|date:"d.m.Y" }}</dd>
+  {% endif %}
+</dl>
