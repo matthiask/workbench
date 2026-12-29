@@ -42,6 +42,11 @@ class PersonAdmin(admin.ModelAdmin):
     raw_id_fields = ["organization", "primary_contact"]
     search_fields = ["given_name", "family_name", "notes"]
 
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # The search text contains the details saved just now
+        form.instance.save()
+
 
 @admin.register(Group)
 class GroupAdmin(admin.ReadWriteModelAdmin):

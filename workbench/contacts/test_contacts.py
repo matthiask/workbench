@@ -2,6 +2,7 @@ import datetime as dt
 import importlib
 import io
 import re
+from types import SimpleNamespace
 from unittest import mock
 
 import requests
@@ -3055,6 +3056,46 @@ Other street 42
             name="Test", is_archived=True
         )
         self.assertEqual(str(organization), "Test (archived)")
+
+
+class PersonAdminTest(TestCase):
+    def test_search_text(self):
+        """The admin saves people before their email addresses, the search
+        finds the new ones anyway"""
+        self.client.force_login(factories.UserFactory.create(is_admin=True))
+        workbench = SimpleNamespace(
+            **vars(settings.WORKBENCH) | {"READ_WRITE_ADMIN": True}
+        )
+        self.enterContext(override_settings(WORKBENCH=workbench))
+        person = factories.PersonFactory.create()
+        email = person.emailaddresses.create(type="work", email="old@example.com")
+        person.save()
+
+        data = {
+            "given_name": person.given_name,
+            "family_name": person.family_name,
+            "primary_contact": person.primary_contact_id,
+            "salutation": "Frau",
+            "address": "Frau",
+        }
+        for prefix in ["phonenumbers", "emailaddresses", "postaladdresses"]:
+            data |= {f"{prefix}-TOTAL_FORMS": 0, f"{prefix}-INITIAL_FORMS": 0}
+        response = self.client.post(
+            f"/admin/contacts/person/{person.pk}/change/",
+            data
+            | {
+                "emailaddresses-TOTAL_FORMS": 1,
+                "emailaddresses-INITIAL_FORMS": 1,
+                "emailaddresses-0-id": email.pk,
+                "emailaddresses-0-person": person.pk,
+                "emailaddresses-0-type": "work",
+                "emailaddresses-0-position": 0,
+                "emailaddresses-0-email": "new@example.com",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(list(Person.objects.search("new@example.com")), [person])
+        self.assertEqual(list(Person.objects.search("old@example.com")), [])
 
 
 class ArchiveContactsTest(TestCase):
