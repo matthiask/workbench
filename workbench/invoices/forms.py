@@ -2852,7 +2852,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         """What the texts and the recipient which stay (``kept``) contain of
         the values which changed (``moved``); ``proposal`` is the text for the
         new ones"""
-        old = self.instance
+        old = self.copied or self.instance
         text = "\n".join([kept.get("mail_subject", ""), kept.get("mail_body", "")])
         outdated = []
         for field, value in [
@@ -2896,16 +2896,28 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
         if not (proposal := recurring_mail_proposal(data, user=self.request.user)):
             self.add_error("send_to", _("No email address."))
             return
+        kept = {
+            field: value
+            for field in ["send_to", "mail_subject", "mail_body"]
+            if (value := data.get(field))
+        }
         data["send_to"], subject, body = proposal
         data["mail_subject"] = data.get("mail_subject") or subject
         data["mail_body"] = data.get("mail_body") or body
-        if (
-            self.copied
-            and data.get("owned_by") != self.copied.owned_by
-            and (name := self.copied.owned_by.get_full_name())
-            and name in f"{data['mail_subject']}\n{data['mail_body']}"
+        # Copies keep changed mails, which may be for another customer
+        if self.copied and (
+            outdated := self._outdated_in_mail(
+                data,
+                kept=kept,
+                moved={
+                    field
+                    for field in ["owned_by", "contact", "customer", "title"]
+                    if data.get(field) != getattr(self.copied, field)
+                },
+                proposal=body,
+            )
         ):
-            self.add_mail_outdated_warning([name])
+            self.add_mail_outdated_warning(outdated)
 
     def add_mail_outdated_warning(self, outdated):
         self.add_warning(
@@ -3034,8 +3046,9 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
             )
 
         # Invoices would go to the previous customer's address
+        old = self.copied or self.instance
         if (
-            self.instance.pk
+            old.pk
             and "customer" in self.changed_data
             and (
                 kept := [
@@ -3047,8 +3060,8 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     # The recipient may have been proposed again
                     and normalized_text(value)
                     in {
-                        normalized_text(getattr(self.instance, field)),
-                        *sending.suggested_emails(self.instance)[:1],
+                        normalized_text(getattr(old, field)),
+                        *sending.suggested_emails(old)[:1],
                     }
                 ]
             )

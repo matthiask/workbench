@@ -1253,6 +1253,62 @@ class RecurringTest(TestCase):
         self.assertEqual(copy.send_to, "copy@example.com")
         self.assertIn(invoice.owned_by.get_full_name(), copy.mail_body)
 
+    def test_copy_for_another_customer(self):
+        """Copies for another customer warn like changing the customer: the
+        invoices would be sent to the previous one"""
+        old = factories.OrganizationFactory.create(email="info@alt.example")
+        contact = factories.PersonFactory.create(organization=old)
+        # Not the first suggestion, which would be proposed again
+        contact.emailaddresses.create(email="contact@alt.example", type="Work")
+        contact.emailaddresses.create(email="billing@alt.example", type="Work")
+        new = factories.OrganizationFactory.create(email="info@neu.example")
+        new_contact = factories.PersonFactory.create(organization=new)
+        invoice = factories.RecurringInvoiceFactory.create(
+            customer=old,
+            contact=contact,
+            title="Hosting alt.example",
+            postal_address="Alt AG\nMusterweg 1\n8000 Zürich",
+            new_invoices=RecurringInvoice.SEND,
+            send_to="billing@alt.example",
+            mail_subject="Hosting alt.example",
+            mail_body="Dear Alt\n\nThe invoice.",
+        )
+        self.client.force_login(invoice.owned_by)
+        url = f"{invoice.urls['create']}?copy={invoice.pk}"
+        page = self.client.get(url)
+        data = loaded_form_data(page, starts_on=in_days(0).isoformat())
+
+        # Unchanged copies don't warn
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+
+        data |= {
+            "customer": new.pk,
+            "contact": new_contact.pk,
+            "title": "Hosting neu.example",
+        }
+        response = self.client.post(url, data)
+        self.assertContains(
+            response,
+            "previous values: Hosting alt.example, Dear Alt, billing@alt.example.",
+        )
+        self.assertContains(
+            response, "billing@alt.example; Alt AG, Musterweg 1, 8000 Zürich"
+        )
+
+        # Everything adapted
+        response = self.client.post(
+            url,
+            data
+            | {
+                "postal_address": "Neu AG\nNeuweg 1\n8000 Zürich",
+                "send_to": "info@neu.example",
+                "mail_subject": "Hosting neu.example",
+                "mail_body": "Dear Neu\n\nThe invoice.",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
     def test_renewal_candidates(self):
         """Renewal candidates depends on start date and the day of period when
         the invoice is created"""
