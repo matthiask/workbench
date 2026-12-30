@@ -7,6 +7,7 @@ from django import forms
 from django.apps import apps
 from django.contrib import messages
 from django.db import connections
+from django.db.models import Max
 from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
@@ -41,12 +42,19 @@ def split_more(objects, shown):
     return objects, []
 
 
-def _todays_hours(user):
+def _own_hours(user):
+    """The user's hours of today and of the last day before with hours (on
+    Mondays usually Friday), if it's in the last seven days"""
+    today = dt.date.today()
+    queryset = LoggedHours.objects.filter(rendered_by=user)
+    previous = queryset.filter(
+        rendered_on__gte=in_days(-7), rendered_on__lt=today
+    ).aggregate(Max("rendered_on"))["rendered_on__max"]
     return (
-        LoggedHours.objects
-        .filter(rendered_by=user, rendered_on=dt.date.today())
+        queryset
+        .filter(rendered_on__in=[day for day in (today, previous) if day])
         .select_related("service__project__owned_by", "rendered_by", "timestamp")
-        .order_by("-created_at")[:15]
+        .order_by("-rendered_on", "-created_at")
     )
 
 
@@ -116,7 +124,7 @@ def start(request):
         "start.html",
         {
             "cleanup_count": cleanup.cached_count(request.user),
-            "todays_hours": _todays_hours(request.user),
+            "own_hours": _own_hours(request.user),
             "others_hours": others_hours,
             "more_others_hours": more_others_hours,
             "birthdays": _birthdays(),

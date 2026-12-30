@@ -65,16 +65,22 @@
           <a
             href="{% url 'logbook_loggedhours_list' %}?rendered_by={{ request.user.pk }}"
             class="text-reset"
-          >{% translate "today's hours"|capfirst %}</a>
+          >{% translate 'my latest hours'|capfirst %}</a>
         </div>
-        {% if todays_hours %}
+        {% if own_hours %}
           <div class="list-group list-group-flush">
-            {% for hours in todays_hours %}
-              {% include 'logbook/_loggedhours_row.html' %}
+            {% for day, sum, instances in own_hours|group_hours_by_day %}
+              <div class="list-group-item wb-list-heading">
+                <span>{{ day|local_date_format }}</span>
+                <span>{{ sum|hours }}</span>
+              </div>
+              {% for hours in instances %}
+                {% include 'logbook/_loggedhours_row.html' %}
+              {% endfor %}
             {% endfor %}
           </div>
         {% else %}
-          <div class="card-body text-secondary">{% translate 'no hours today'|capfirst %}</div>
+          <div class="card-body text-secondary">{% translate 'no hours in the last seven days'|capfirst %}</div>
         {% endif %}
       </section>
     </div>

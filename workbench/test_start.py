@@ -44,6 +44,44 @@ class StartTest(TestCase):
         self.assertContains(response, "wb-feed-row", count=OTHERS_HOURS_SHOWN + 3)
         self.assertContains(response, "Show 3 more")
 
+    @travel("2026-12-07 08:00")
+    def test_own_hours(self):
+        """The user's own hours of today and of the last day before with
+        hours, on Mondays Friday's"""
+        user = factories.UserFactory.create()
+        service = factories.ServiceFactory.create()
+        for day, description in [
+            (dt.date(2026, 12, 3), "Thursday's work"),
+            (dt.date(2026, 12, 4), "Friday's work"),
+            (dt.date(2026, 12, 7), "Monday's work"),
+        ]:
+            factories.LoggedHoursFactory.create(
+                rendered_by=user,
+                rendered_on=day,
+                service=service,
+                description=description,
+            )
+        self.client.force_login(user)
+
+        response = self.client.get("/")
+        self.assertContains(response, "Monday&#x27;s work")
+        self.assertContains(response, "Friday&#x27;s work")
+        self.assertNotContains(response, "Thursday&#x27;s work")
+        self.assertContains(response, "wb-list-heading", count=2)
+
+        # Nothing logged yet today
+        with travel("2026-12-08 08:00"):
+            self.client.force_login(user)
+            response = self.client.get("/")
+            self.assertContains(response, "Monday&#x27;s work")
+            self.assertNotContains(response, "Friday&#x27;s work")
+
+        # Not after more than a week
+        with travel("2026-12-15 08:00"):
+            self.client.force_login(user)
+            response = self.client.get("/")
+            self.assertContains(response, "No hours in the last seven days")
+
     def test_hours_rings_link(self):
         """The rings show today's and this week's hours, their link this week's"""
         user = factories.UserFactory.create()

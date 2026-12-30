@@ -9062,12 +9062,12 @@ msgid "no active projects"
 msgstr "Keine aktiven Projekte"
 
 #: workbench/templates/start.html
-msgid "today's hours"
-msgstr "Stunden von heute"
+msgid "my latest hours"
+msgstr "Meine letzten Stunden"
 
 #: workbench/templates/start.html
-msgid "no hours today"
-msgstr "keine Stunden heute"
+msgid "no hours in the last seven days"
+msgstr "keine Stunden in den letzten sieben Tagen"
 
 #: workbench/templates/start.html
 msgid "What others are doing"
