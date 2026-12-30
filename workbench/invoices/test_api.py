@@ -460,6 +460,8 @@ class InvoicesAPITest(TestCase):
         response = self.client.post(invoice.urls["update"], data)
         self.assertRedirects(response, invoice.urls["detail"])
         invoice.refresh_from_db()
+        # The texts aren't in the history either
+        self.assertEqual(invoice.description, "January\nFebruary")
         self.assertEqual(invoice.owned_by, new_owner)
 
     def test_recurring_invoices(self):

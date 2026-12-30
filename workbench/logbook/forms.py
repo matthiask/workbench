@@ -45,6 +45,7 @@ from workbench.tools.forms import (
     Textarea,
     add_prefix,
     querystring,
+    same_text,
 )
 from workbench.tools.validation import (
     in_days,
@@ -809,11 +810,10 @@ class LoggedHoursForm(LoggingServicesMixin, ModelForm):
         except LoggedHours.DoesNotExist:
             pass
         else:
-            fields = ["rendered_by", "rendered_on", "service", "hours", "description"]
-            for field in fields:
-                if data.get(field) != getattr(latest, field):
-                    break
-            else:
+            fields = ["rendered_by", "rendered_on", "service", "hours"]
+            if all(
+                data.get(field) == getattr(latest, field) for field in fields
+            ) and same_text(data.get("description"), latest.description):
                 self.add_warning(
                     _("This seems to be a duplicate. Is it?"), code="maybe-duplicate"
                 )
@@ -1064,7 +1064,6 @@ class LoggedCostForm(LoggingServicesMixin, ModelForm):
                 "third_party_costs",
                 "expense_currency",
                 "expense_cost",
-                "description",
             )
             if field in self.fields
         ]
@@ -1074,11 +1073,17 @@ class LoggedCostForm(LoggingServicesMixin, ModelForm):
                 data.get(field)
                 for field in ("service", "rendered_by", "rendered_on", "cost")
             )
-            and (not self.instance.pk or set(duplicate_fields) & set(self.changed_data))
-            and LoggedCost.objects
-            .filter(**{field: data.get(field) for field in duplicate_fields})
-            .exclude(pk=self.instance.pk)
-            .exists()
+            and (
+                not self.instance.pk
+                or {*duplicate_fields, "description"} & set(self.changed_data)
+            )
+            and any(
+                same_text(description, data.get("description"))
+                for description in LoggedCost.objects
+                .filter(**{field: data.get(field) for field in duplicate_fields})
+                .exclude(pk=self.instance.pk)
+                .values_list("description", flat=True)
+            )
         ):
             self.add_warning(
                 _("This seems to be a duplicate. Is it?"), code="maybe-duplicate"

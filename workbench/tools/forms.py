@@ -362,6 +362,16 @@ class LoadedStateField(forms.CharField):
         return False
 
 
+def same_text(a, b):
+    """Whether two texts are the same or only differ in their line endings or
+    surrounding whitespace: browsers submit CRLF, texts from the API have LF"""
+    return (
+        isinstance(a, str)
+        and isinstance(b, str)
+        and a.strip().replace("\r\n", "\n") == b.strip().replace("\r\n", "\n")
+    )
+
+
 def _digest(value):
     return hashlib.sha256(repr(value).encode()).hexdigest()[:12]
 
@@ -433,17 +443,12 @@ class ModelForm(WarningsForm, forms.ModelForm):
 
     @cached_property
     def changed_data(self):
-        """Without texts which only differ in their line endings: browsers
-        submit CRLF, texts from the API have LF"""
+        """Without texts which only differ in their line endings"""
         return [name for name in super().changed_data if not self._same_lines(name)]
 
     def _same_lines(self, name):
-        old, new = self[name].initial, self[name].data
-        return (
-            isinstance(self.fields[name], forms.CharField)
-            and isinstance(old, str)
-            and isinstance(new, str)
-            and old.strip().replace("\r\n", "\n") == new.strip().replace("\r\n", "\n")
+        return isinstance(self.fields[name], forms.CharField) and same_text(
+            self[name].initial, self[name].data
         )
 
     def stored_state(self):
@@ -507,6 +512,14 @@ class ModelForm(WarningsForm, forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+
+        # Only other line endings: keep the stored text, the history would
+        # show a change
+        if self.instance.pk:
+            for name in self.fields.keys() & data.keys():
+                value, stored = data[name], getattr(self.instance, name, None)
+                if same_text(stored, value) and stored == self[name].initial:
+                    data[name] = stored
 
         if changes := self.changed_since_loaded():
             self.add_warning(

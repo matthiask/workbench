@@ -1127,6 +1127,13 @@ class ProjectsAPITest(TestCase):
         service.refresh_from_db()
         self.assertEqual(service.external_reference, "")
 
+        # Unchanged texts are accepted, whatever their line endings
+        type(service).objects.filter(pk=service.pk).update(description="A\r\nB")
+        response = patch({"description": "A\nB"})
+        self.assertEqual(response.status_code, 200, response.content)
+        service.refresh_from_db()
+        self.assertEqual(service.description, "A\r\nB")
+
         response = patch({"external_reference": "https://example.com/issues/1"})
         self.assertEqual(response.json()["offer"], offer.code)
         service.refresh_from_db()

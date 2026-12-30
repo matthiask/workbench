@@ -549,6 +549,27 @@ class LogbookChangesAPITest(TestCase):
             ["third_party_costs"],
         )
 
+    def test_duplicates_with_other_line_endings(self):
+        """Entries logged through the API have LF, browsers send CRLF"""
+        service = factories.ServiceFactory.create()
+        self.client.force_login(service.project.owned_by)
+        for kind in ["hours", "costs"]:
+            with self.subTest(kind=kind):
+                url = f"/api/logbook/{kind}/"
+                data = {
+                    "service": service.pk,
+                    kind.replace("costs", "cost"): 1,
+                    "description": "Print\nFlyer",
+                }
+                response = self.post(url, data)
+                self.assertEqual(response.status_code, 200, response.content)
+                response = self.post(url, data | {"description": "Print\r\nFlyer"})
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(
+                    [error.get("code") for error in response.json()["detail"]],
+                    ["maybe-duplicate"],
+                )
+
     def test_create_cost_duplicate(self):
         """Posting the same cost twice (e.g. a retried request) warns, the
         expense isn't reimbursed twice by accident"""

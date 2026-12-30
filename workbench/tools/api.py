@@ -25,7 +25,7 @@ from pydantic_core import PydanticCustomError
 from workbench.accounts.models import Team, User
 from workbench.api_codes import by_id_or_code
 from workbench.api_keys import KEYS
-from workbench.tools.forms import LoadedStateField
+from workbench.tools.forms import LoadedStateField, same_text
 from workbench.tools.validation import DATES, monday, validate_date  # noqa: F401
 
 
@@ -411,7 +411,8 @@ def unchanged_attribute(instance, name, value):
 def unchanged_value(field, current, value):
     """Whether the value given for a disabled field is its current value"""
     try:
-        return field.to_python(value) == field.to_python(current)
+        value, current = field.to_python(value), field.to_python(current)
+        return value == current or same_text(value, current)
     except ValidationError:
         return False
 
