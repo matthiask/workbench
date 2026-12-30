@@ -1631,6 +1631,17 @@ a:hover {
   }
 }
 
+// Narrow screens scroll charts sideways, their labels would be too small
+@include media-breakpoint-down(md) {
+  .wb-chart-scroll {
+    overflow-x: auto;
+
+    svg {
+      min-width: 48rem;
+    }
+  }
+}
+
 [data-bs-theme="dark"] .wb-chart {
   --wb-series-1: #3987e5;
   --wb-series-2: #d95926;
