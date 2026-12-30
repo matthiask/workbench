@@ -7,7 +7,7 @@ Rules:
 - planned_hours is the total of hours over all weeks of an entry, not the hours per week. For a fixed number of hours every week give hours_per_week instead (the total then follows the weeks), not both. Hours have at most one decimal place.
 - Respect each person's free_hours per week: their employment and holidays less their absences and all planned work, also the existing planned work of this project. Negative hours mean overbooked, missing weeks are outside the list. Leave some room, plans change.
 - Only use the listed people (by short name), service types and offers (by code).
-- Planned work references new milestones by their key and existing milestones by their ID.
+- Planned work references new milestones by their key and existing milestones by their ID. Its weeks end before the week of the milestone: the week of the milestone's date and later ones are refused.
 - The import adds to the existing milestones and planned work, so do not repeat them.
 - Use the offers and their services to estimate the hours. Hours should add up to the offered hours.
 - Mark work as provisional (is_provisional: true) unless told otherwise.
