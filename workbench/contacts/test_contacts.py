@@ -50,7 +50,7 @@ from workbench.planning.models import ExternalWork
 from workbench.projects.models import BudgetTransfer, Project
 from workbench.tools.forms import WarningsForm
 from workbench.tools.testing import MODAL, html_mail, loaded_form_data, messages
-from workbench.tools.validation import monday
+from workbench.tools.validation import in_days, monday
 from workbench.tools.vcard import person_to_vcard
 
 
@@ -1358,6 +1358,58 @@ class ContactsTest(TestCase):
             cursor.execute(migration.SQL)
         self.assertEqual(list(queryset.values_list("_fts", flat=True)), expected)
         self.assertEqual(expected[0], no_contact.customer.name)
+
+    def test_merge_organization_warns_about_recurring_invoices(self):
+        """Running recurring invoices keep their postal address with the name
+        of the merged organization"""
+        duplicate = factories.OrganizationFactory.create(name="Alt AG")
+        keep = factories.OrganizationFactory.create(name="Neu AG")
+        address = "Alt AG\nMusterweg 1\n8000 Zürich"
+        create = factories.RecurringInvoiceFactory.create
+        invoice = create(
+            customer=duplicate, contact=None, title="Hosting", postal_address=address
+        )
+        create(
+            customer=duplicate,
+            contact=None,
+            title="Ended",
+            postal_address=address,
+            ends_on=in_days(-1),
+        )
+        create(
+            customer=duplicate,
+            contact=None,
+            title="Neutral",
+            postal_address="Musterweg 1\n8000 Zürich",
+        )
+        self.client.force_login(keep.primary_contact)
+
+        response = self.client.post(duplicate.urls["merge"], {"modal-into": keep.pk})
+        self.assertContains(response, "recurring-invoice-address")
+        self.assertContains(response, "Alt AG: Hosting.")
+
+        url = f"/api/contacts/organizations/{duplicate.pk}/merge/"
+        response = self.client.post(
+            url, {"into": keep.pk}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["detail"][0]["code"], "recurring-invoice-address"
+        )
+        response = self.client.post(
+            f"{url}?ignore_warnings=recurring-invoice-address",
+            {"into": keep.pk},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.customer, keep)
+
+        # Duplicates with the same name need no other address
+        same = factories.OrganizationFactory.create(name="neu ag ")
+        create(customer=same, contact=None, postal_address="Neu AG\nMusterweg 1")
+        response = self.client.post(same.urls["merge"], {"modal-into": keep.pk})
+        self.assertRedirects(response, keep.urls["detail"])
 
     def test_merge_into_person_without_organization(self):
         """The organization taken over gets the groups belonging to

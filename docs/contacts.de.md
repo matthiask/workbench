@@ -82,6 +82,8 @@ Adressfelder folgen zum Sortieren und Filtern.
   keine Organisation, erhält sie die des Duplikats. Beim Zusammenführen einer
   Person einer anderen Organisation warnt Workbench vor ihren
   Geschäftsadressen, die zu Adressen der behaltenen Organisation würden.
+  Beim Zusammenführen einer Organisation warnt Workbench vor laufenden
+  Stapelrechnungen mit ihrem Namen in der Postadresse: Sie behalten sie.
   «Mögliche Duplikate» auf den Listen und bei Personen findet
   Kandidaten.
 - **Archiviere** Kontakte, die nicht mehr gebraucht werden: Sie bleiben

@@ -5067,6 +5067,15 @@ msgstr ""
 msgid "Unknown planned work %r."
 msgstr "Unbekannte geplante Arbeit %r."
 
+#: workbench/contacts/merge.py
+#, python-format
+msgid ""
+"New invoices of these recurring invoices are still addressed to "
+"%(duplicate)s: %(titles)s. Update their postal address after merging."
+msgstr ""
+"Neue Rechnungen dieser Stapelrechnungen sind weiterhin an %(duplicate)s "
+"adressiert: %(titles)s. Passe ihre Postadresse nach dem Zusammenführen an."
+
 #: workbench/planning/api.py
 #, python-format
 msgid "%(what)s %(id)s is listed twice."

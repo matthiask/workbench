@@ -113,6 +113,36 @@ def merge_warnings(*, duplicate, keep, user):
     return warnings
 
 
+def organization_merge_warnings(*, duplicate, keep):
+    """``(message, code)`` of things to confirm before merging: running
+    recurring invoices keep their postal address with the previous name"""
+    from workbench.invoices.models import RecurringInvoice
+
+    name = duplicate.name.strip()
+    if not name or name.casefold() in keep.name.casefold():
+        return []
+    titles = list(
+        RecurringInvoice.objects
+        .open()
+        .filter(customer=duplicate, postal_address__icontains=name)
+        .order_by("title", "pk")
+        .values_list("title", flat=True)
+    )
+    if not titles:
+        return []
+    return [
+        (
+            _(
+                "New invoices of these recurring invoices are still addressed to"
+                " %(duplicate)s: %(titles)s. Update their postal address after"
+                " merging."
+            )
+            % {"duplicate": name, "titles": ", ".join(titles)},
+            "recurring-invoice-address",
+        )
+    ]
+
+
 def _take_primary_contact(*, duplicate, keep):
     """The duplicate's primary contact replaces an inactive one, returns
     whether it did"""

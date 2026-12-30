@@ -23,6 +23,7 @@ from workbench.contacts.merge import (
     merge_organizations,
     merge_people,
     merge_warnings,
+    organization_merge_warnings,
 )
 from workbench.contacts.models import (
     ADDRESS_FIELDS,
@@ -570,6 +571,15 @@ class OrganizationMergeForm(Form):
                 " is deleted."
             ),
         )
+
+    def clean(self):
+        data = super().clean()
+        if keep := data.get("into"):
+            for message, code in organization_merge_warnings(
+                duplicate=self.instance, keep=keep
+            ):
+                self.add_warning(message, code=code)
+        return data
 
     def save(self):
         keep = self.cleaned_data["into"]

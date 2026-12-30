@@ -75,7 +75,9 @@ fields follow for sorting and filtering.
   billing address) go into the notes. A person kept without organization
   gets the duplicate's. Merging someone of another
   organization warns about their work addresses, which would become
-  addresses of the organization kept. "Possible duplicates" on the
+  addresses of the organization kept. Merging an organization warns about
+  running recurring invoices with its name in their postal address: they
+  keep it. "Possible duplicates" on the
   lists and on people finds candidates.
 - **Archive** contacts which aren't needed anymore: they stay with their
   history but aren't offered for new projects, deals and invoices. The

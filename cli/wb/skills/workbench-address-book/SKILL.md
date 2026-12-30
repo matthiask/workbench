@@ -97,7 +97,11 @@ older one:
     wb organizations merge <duplicate_id> --into <keep_id> --dry-run
 
 People, projects, deals, invoices and groups move; missing email and billing
-addresses are taken over. Duplicate people of the merged organizations show
+addresses are taken over. Running recurring invoices keep their postal
+address: Workbench warns (`recurring-invoice-address`) when it has the
+duplicate's name. After the user confirms, pass `--ignore-warning
+recurring-invoice-address` and propose new postal addresses for them
+(`wb recurring-invoices update`). Duplicate people of the merged organizations show
 up in `wb people duplicates` afterwards.
 
 ## 2. People of users who left

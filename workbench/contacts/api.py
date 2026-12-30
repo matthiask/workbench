@@ -874,16 +874,20 @@ def organization_merge(
     data: MergeIn,
     *,
     dry_run: DryRun = False,
+    ignore_warnings: list[str] = IGNORE_WARNINGS,
 ):
     """Merge a duplicate organization into the organization to keep, like
     in the web interface: people, projects, deals, invoices and groups move,
     the duplicate is deleted. An inactive primary contact of the
-    organization kept is replaced by the duplicate's active one."""
+    organization kept is replaced by the duplicate's active one.
+
+    Running recurring invoices with the duplicate's name in their postal
+    address are a warning (``recurring-invoice-address``), they keep it."""
     duplicate = get_object_or_404(Organization, pk=organization_id)
     form = OrganizationMergeForm(
         {"into": data.into}, instance=duplicate, request=request, prefix=""
     )
-    validate_form(form)
+    validate_form(form, ignore_warnings=ignore_warnings)
     with transaction.atomic():
         keep = form.save()
         result = _organization_detail_out(keep, request)

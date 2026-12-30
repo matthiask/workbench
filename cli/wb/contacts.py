@@ -529,19 +529,19 @@ def organizations_duplicates(limit, offset, as_json):
 @organizations.command("merge")
 @click.argument("organization_id", type=int)
 @click.option("--into", type=int, required=True, help="ID of the organization to keep.")
-@click.option("--dry-run", is_flag=True, help="Validate and show the result only.")
-@click.option("--json", "as_json", is_flag=True)
-def merge_organization(organization_id, into, dry_run, as_json):
+@change_options()
+def merge_organization(organization_id, into, dry_run, ignore_warnings, as_json):
     """Merge a duplicate into the organization to keep and delete it
 
     People, projects, deals, invoices and groups move. An inactive primary
     contact of the organization kept is replaced by the duplicate's active
-    one."""
+    one. Running recurring invoices keep their postal address: a warning
+    (recurring-invoice-address) lists those with the duplicate's name."""
     data = request(
         "POST",
         f"contacts/organizations/{organization_id}/merge/",
         json={"into": into},
-        params={"dry_run": format_bool(dry_run)},
+        params=change_params(dry_run, ignore_warnings),
     )
     if as_json:
         echo_json(data)
