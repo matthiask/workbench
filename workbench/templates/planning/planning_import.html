@@ -81,6 +81,9 @@
   <div class="mt-3">
     <div id="planning-errors" class="alert alert-danger" hidden>
       <ul class="mb-0"></ul>
+      <button type="button" id="planning-ignore" class="btn btn-quiet btn-sm mt-2" hidden>
+        {% translate 'Ignore warnings' %}
+      </button>
     </div>
     <div id="planning-warnings" class="alert alert-warning" hidden>
       <ul class="mb-0"></ul>
@@ -137,7 +140,16 @@
       const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value
       const json = document.getElementById("planning-json")
       const importButton = document.getElementById("planning-import")
+      const ignoreButton = document.getElementById("planning-ignore")
       let checked = null
+      // The codes of the warnings ignored for the current text; other errors
+      // have no code
+      let ignored = new Set()
+      const query = (params = {}) => {
+        const search = new URLSearchParams(params)
+        for (const code of ignored) search.append("ignore_warnings", code)
+        return `?${search}`
+      }
 
       const cell = (text, className = "") => {
         const td = document.createElement("td")
@@ -220,10 +232,15 @@
           data = { detail: response.statusText }
         }
         if (!response.ok) {
-          fillList(
-            "planning-errors",
-            Array.isArray(data.detail) ? data.detail : [{ msg: String(data.detail) }],
+          const errors = Array.isArray(data.detail)
+            ? data.detail
+            : [{ msg: String(data.detail) }]
+          fillList("planning-errors", errors)
+          const codes = errors.map((error) => error.code)
+          ignoreButton.hidden = !codes.every(
+            (code) => code && code !== "null" && !ignored.has(code),
           )
+          ignoreButton.dataset.codes = codes.join(" ")
           fillList("planning-warnings", [])
           fillList("planning-deleted", [])
           document.getElementById("planning-preview").hidden = true
@@ -239,21 +256,27 @@
       })
 
       json.addEventListener("input", () => {
+        ignored = new Set()
         importButton.disabled = json.value !== checked
       })
 
-      document.getElementById("planning-check").addEventListener("click", async () => {
+      const check = async () => {
         // The text may be edited while it's being checked
         const text = json.value
-        const result = await post(`${urls.import}?dry_run=true`)
+        const result = await post(urls.import + query({ dry_run: true }))
         checked = result ? text : null
         importButton.disabled = json.value !== checked
         if (result) showResult(result)
+      }
+      document.getElementById("planning-check").addEventListener("click", check)
+      ignoreButton.addEventListener("click", () => {
+        for (const code of ignoreButton.dataset.codes.split(" ")) ignored.add(code)
+        check()
       })
 
       importButton.addEventListener("click", async () => {
         importButton.disabled = true
-        if (await post(urls.import)) window.location.href = urls.planning
+        if (await post(urls.import + query())) window.location.href = urls.planning
       })
     })
   </script>

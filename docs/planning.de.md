@@ -101,7 +101,8 @@ Kurznamen) und ihren Abwesenheiten (ohne Gründe). Der Prompt enthält die
 Beschreibung und die Kundschaft des Projekts; füge ihn nur in Werkzeuge
 ein, mit denen du das teilen darfst. Füge die Antwort wieder ein:
 «Prüfen» zeigt Fehler, Warnungen und eine Vorschau, «Importieren»
-übernimmt sie.
+übernimmt sie. Warnungen, z.B. zu Arbeit in der Woche ihres
+Meilensteins, lassen sich ignorieren.
 
 ## Mails
 

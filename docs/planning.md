@@ -95,7 +95,8 @@ with the project, its offers, the people (by short name) and their
 absences (without reasons). The prompt contains the project's
 description and customer; only paste it into tools you may share that
 with. Paste the tool's answer back: "Check" shows errors, warnings and a
-preview, "Import" applies it.
+preview, "Import" applies it. Warnings, e.g. about work planned in the
+week of its milestone, can be ignored.
 
 ## Mails
 
