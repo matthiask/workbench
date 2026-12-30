@@ -69,7 +69,7 @@
         </div>
         {% if own_hours %}
           <div class="list-group list-group-flush">
-            {% for day, sum, instances in own_hours|group_hours_by_day %}
+            {% for day, sum, instances in own_hours|group_hours_by_day:own_totals %}
               <div class="list-group-item wb-list-heading">
                 <span>{{ day|local_date_format }}</span>
                 <span>{{ sum|hours }}</span>
@@ -78,6 +78,20 @@
                 {% include 'logbook/_loggedhours_row.html' %}
               {% endfor %}
             {% endfor %}
+            {% include "_show_more.html" with more=more_own_hours %}
+            {% with last=own_hours|last %}
+              {% for day, sum, instances in more_own_hours|group_hours_by_day:own_totals %}
+                {% if day != last.rendered_on %}
+                  <div class="list-group-item wb-list-heading wb-more" hidden>
+                    <span>{{ day|local_date_format }}</span>
+                    <span>{{ sum|hours }}</span>
+                  </div>
+                {% endif %}
+                {% for hours in instances %}
+                  {% include 'logbook/_loggedhours_row.html' with more=True %}
+                {% endfor %}
+              {% endfor %}
+            {% endwith %}
           </div>
         {% else %}
           <div class="card-body text-secondary">{% translate 'no hours in the last seven days'|capfirst %}</div>

@@ -1,5 +1,6 @@
 import datetime as dt
 import operator
+from collections import defaultdict
 from functools import reduce
 from urllib.parse import urlencode
 
@@ -20,12 +21,13 @@ from workbench.audit.models import LoggedAction
 from workbench.logbook import wrapped
 from workbench.logbook.models import LoggedHours
 from workbench.search import list_url, search_sources
-from workbench.tools.formats import local_date_format
+from workbench.tools.formats import Z1, local_date_format
 from workbench.tools.history import HISTORY, changes, generic_related
 from workbench.tools.validation import in_days
 
 
 # Long lists show their first entries, the others on request
+OWN_HOURS_SHOWN = 10
 OTHERS_HOURS_SHOWN = 10
 OTHERS_HOURS_LIMIT = 30
 SEARCH_SHOWN = 5
@@ -44,18 +46,23 @@ def split_more(objects, shown):
 
 def _own_hours(user):
     """The user's hours of today and of the last day before with hours (on
-    Mondays usually Friday), if it's in the last seven days"""
+    Mondays usually Friday), if it's in the last seven days: those shown
+    right away, the others, and the totals per day"""
     today = dt.date.today()
     queryset = LoggedHours.objects.filter(rendered_by=user)
     previous = queryset.filter(
         rendered_on__gte=in_days(-7), rendered_on__lt=today
     ).aggregate(Max("rendered_on"))["rendered_on__max"]
-    return (
+    hours = list(
         queryset
         .filter(rendered_on__in=[day for day in (today, previous) if day])
         .select_related("service__project__owned_by", "rendered_by", "timestamp")
         .order_by("-rendered_on", "-created_at")
     )
+    totals = defaultdict(lambda: Z1)
+    for logged in hours:
+        totals[logged.rendered_on] += logged.hours
+    return *split_more(hours, OWN_HOURS_SHOWN), totals
 
 
 def _others_hours(user):
@@ -118,13 +125,16 @@ def start(request):
     request.user.take_a_break_warning(request=request)
     request.user.unlogged_timestamps_warning(request=request)
 
+    own_hours, more_own_hours, own_totals = _own_hours(request.user)
     others_hours, more_others_hours = _others_hours(request.user)
     return render(
         request,
         "start.html",
         {
             "cleanup_count": cleanup.cached_count(request.user),
-            "own_hours": _own_hours(request.user),
+            "own_hours": own_hours,
+            "more_own_hours": more_own_hours,
+            "own_totals": own_totals,
             "others_hours": others_hours,
             "more_others_hours": more_others_hours,
             "birthdays": _birthdays(),
