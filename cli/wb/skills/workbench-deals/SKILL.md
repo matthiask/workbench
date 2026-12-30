@@ -22,7 +22,7 @@ do it twice.
     wb deals search                          # Open deals, earliest decision first
     wb deals search --owned-by <short name>
     wb deals search --status accepted --project <project_id>
-    wb deals search --period this-month      # Decision expected (or closed) this month
+    wb deals search --period this-month      # Open deals with their decision expected this month
     wb deals show <deal_id>
     wb notes search --deal <deal_id>         # What happened so far
 

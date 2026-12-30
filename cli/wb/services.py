@@ -5,6 +5,7 @@ import click
 from wb.core import (
     NUMBER,
     change_params,
+    clear_field,
     cli,
     console,
     echo_csv,
@@ -255,6 +256,9 @@ def create_service(
 )
 @click.option("--clear-hours", is_flag=True, help="Remove the hours.")
 @click.option("--clear-cost", is_flag=True, help="Remove the cost.")
+@click.option(
+    "--clear-third-party-costs", is_flag=True, help="Remove the third party costs."
+)
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)
@@ -267,6 +271,7 @@ def update_service(
     logging,
     clear_hours,
     clear_cost,
+    clear_third_party_costs,
     ignore_warnings,
     dry_run,
     as_json,
@@ -286,11 +291,9 @@ def update_service(
         data["offer"] = offer
     if logging is not None:
         data["allow_logging"] = logging
-    for flag, field in [(clear_hours, "hours"), (clear_cost, "cost")]:
-        if flag and data.get(field) is not None:
-            terminate(f"--clear-{field} and --{field} contradict each other.")
-        if flag:
-            data[field] = None
+    clear_field(data, "hours", clear_hours)
+    clear_field(data, "cost", clear_cost)
+    clear_field(data, "third_party_costs", clear_third_party_costs)
     if not data:
         terminate("Nothing to change.")
     data = request(

@@ -6,6 +6,7 @@ from wb.core import (
     NUMBER,
     change_options,
     change_params,
+    clear_field,
     cli,
     complete_short_names,
     console,
@@ -64,14 +65,6 @@ def _values(**values):
     if "description" in data:
         data["description"] = text_or_stdin(data["description"])
     return data
-
-
-def _clear(data, field, flag):
-    if flag and data.get(field) is not None:
-        option = field.replace("_", "-")
-        terminate(f"--clear-{option} and --{option} contradict each other.")
-    if flag:
-        data[field] = None
 
 
 def _rendered_on_option(help):
@@ -315,7 +308,7 @@ def update_hours(
         rendered_by=rendered_by,
         hours_for_invoicing=hours_for_invoicing,
     )
-    _clear(data, "hours_for_invoicing", clear_hours_for_invoicing)
+    clear_field(data, "hours_for_invoicing", clear_hours_for_invoicing)
     if not data:
         terminate("Nothing to change.")
     data = request(
@@ -561,7 +554,7 @@ def update_cost(
     not when they have been invoiced or their project has been closed."""
     values["rendered_on"] = _date(values["rendered_on"])
     data = _values(**values, are_expenses=expenses)
-    _clear(data, "third_party_costs", clear_third_party_costs)
+    clear_field(data, "third_party_costs", clear_third_party_costs)
     if not data:
         terminate("Nothing to change.")
     data = request(

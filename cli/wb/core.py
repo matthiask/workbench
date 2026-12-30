@@ -1039,6 +1039,15 @@ def change_params(dry_run, ignore_warnings=()):
     return {"dry_run": format_bool(dry_run), "ignore_warnings": list(ignore_warnings)}
 
 
+def clear_field(data, field, flag):
+    """The ``--clear-…`` options empty a field"""
+    if flag and data.get(field) is not None:
+        option = field.replace("_", "-")
+        terminate(f"--clear-{option} and --{option} contradict each other.")
+    if flag:
+        data[field] = None
+
+
 def echo_deleted(data, echo, *, what, dry_run, as_json):
     """The deleted object (shown with ``echo(data)``) and what happened,
     there's no confirmation: ``--dry-run`` shows what would be deleted"""

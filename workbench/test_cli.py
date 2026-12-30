@@ -1211,6 +1211,20 @@ headings:
         self.assertEqual(result.exit_code, 0, result.output)
         hosting.refresh_from_db()
         self.assertIsNone(hosting.cost)
+        # Third party costs need a cost, both can be removed together
+        type(hosting).objects.filter(pk=hosting.pk).update(
+            cost=600, third_party_costs=100
+        )
+        result = self.wb(
+            "services",
+            "update",
+            hosting.pk,
+            "--clear-cost",
+            "--clear-third-party-costs",
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        hosting.refresh_from_db()
+        self.assertEqual((hosting.cost, hosting.third_party_costs), (None, None))
         result = self.wb("services", "update", hosting.pk, "--cost", 600, "--optional")
         self.assertEqual(result.exit_code, 0, result.output)
         hosting.refresh_from_db()
