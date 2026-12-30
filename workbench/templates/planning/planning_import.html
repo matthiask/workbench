@@ -243,9 +243,11 @@
       })
 
       document.getElementById("planning-check").addEventListener("click", async () => {
+        // The text may be edited while it's being checked
+        const text = json.value
         const result = await post(`${urls.import}?dry_run=true`)
-        checked = result ? json.value : null
-        importButton.disabled = !result
+        checked = result ? text : null
+        importButton.disabled = json.value !== checked
         if (result) showResult(result)
       })
 
