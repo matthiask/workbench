@@ -427,6 +427,34 @@ class PlanningAPITest(TestCase):
         pw.refresh_from_db()
         self.assertEqual((pw.title, pw.milestone), ("Changed", None))
 
+    def test_import_changes_only_the_date_of_a_milestone(self):
+        """Milestones keep the fields left out like planned work, new ones
+        need them"""
+        milestone = factories.MilestoneFactory.create(date=in_days(30))
+        self.client.force_login(milestone.project.owned_by)
+        url = f"/api/projects/{milestone.project_id}/planning/import/"
+
+        def errors(item):
+            response = self.client.post(
+                url, {"milestones": [item]}, content_type="application/json"
+            )
+            return response.status_code, response.json().get("detail")
+
+        date = in_days(60).isoformat()
+        self.assertEqual(errors({"id": milestone.pk, "date": date})[0], 200)
+        title = milestone.title
+        milestone.refresh_from_db()
+        self.assertEqual((milestone.title, milestone.date), (title, in_days(60)))
+
+        self.assertEqual(errors({"id": milestone.pk, "title": "Launch"})[0], 200)
+        milestone.refresh_from_db()
+        self.assertEqual((milestone.title, milestone.date), ("Launch", in_days(60)))
+
+        self.assertEqual(errors({"id": milestone.pk, "date": None})[0], 422)
+        status, [error] = errors({"date": date})
+        self.assertEqual(status, 422)
+        self.assertIn("require title", error["msg"])
+
     def test_import_deletes_same_id_twice(self):
         """Deleting the same milestone or planned work twice is an error, not
         a crash which only the import has and the check hasn't"""

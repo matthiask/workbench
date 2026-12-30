@@ -34,8 +34,16 @@ class MilestoneIn(InputSchema):
         description="Identifies a new milestone inside this import. Planned work"
         " references it in its milestone field.",
     )
-    title: str = Field(min_length=1, max_length=200)
-    date: PlanningDate
+    # Required for new milestones, see below
+    title: str = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="Existing milestones keep it if left out.",
+    )
+    date: PlanningDate = Field(
+        default=None, description="Existing milestones keep it if left out."
+    )
     phase_starts_on: PlanningDate | None = Field(
         default=None, description="Existing milestones keep it if left out."
     )
@@ -49,6 +57,18 @@ class MilestoneIn(InputSchema):
         " (blue), #7048e8 (violet) and #d6336c (pink); empty for the color of"
         " the service type. Existing milestones keep it if left out.",
     )
+
+    @model_validator(mode="after")
+    def new_milestone_is_complete(self):
+        if self.id is None and (
+            missing := [
+                field
+                for field in ["title", "date"]
+                if field not in self.model_fields_set
+            ]
+        ):
+            raise ValueError(f"New milestones require {', '.join(missing)}.")
+        return self
 
 
 class PlannedWorkIn(InputSchema):

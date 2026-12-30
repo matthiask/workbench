@@ -797,9 +797,11 @@ def planning_import(  # noqa: C901
                     "msg": _("Duplicate milestone key %r.") % item.key,
                 })
             new_milestones[item.key] = milestone
-        milestone.title = item.title
-        milestone.date = item.date
-        # Existing milestones keep the optional fields which aren't given
+        # Existing milestones keep the fields which aren't given
+        if "title" in item.model_fields_set:
+            milestone.title = item.title
+        if "date" in item.model_fields_set:
+            milestone.date = item.date
         if item.id is None or "phase_starts_on" in item.model_fields_set:
             milestone.phase_starts_on = item.phase_starts_on
         if item.id is None or "estimated_total_hours" in item.model_fields_set:
