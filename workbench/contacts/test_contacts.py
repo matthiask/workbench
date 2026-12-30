@@ -44,7 +44,7 @@ from workbench.contacts.models import (
 from workbench.contacts.urls import autocomplete_filter
 from workbench.deals.models import Deal
 from workbench.hosting.models import SiteContact
-from workbench.invoices.models import Invoice
+from workbench.invoices.models import Invoice, RecurringInvoice
 from workbench.offers.models import Offer
 from workbench.planning.models import ExternalWork
 from workbench.projects.models import BudgetTransfer, Project
@@ -1307,6 +1307,57 @@ class ContactsTest(TestCase):
         for queryset, instance in querysets:
             with self.subTest(model=queryset.model):
                 self.assertEqual(list(queryset.search("Gammakeep")), [instance])
+
+    def test_recurring_invoices_are_found_by_customer_and_contact(self):
+        """Also after renaming and merging them"""
+        customer = factories.OrganizationFactory.create(name="Zebra AG")
+        contact = factories.PersonFactory.create(
+            organization=customer, given_name="Hans", family_name="Quokka"
+        )
+        invoice = factories.RecurringInvoiceFactory.create(
+            customer=customer, contact=contact, postal_address="Musterweg 1"
+        )
+
+        def found(query):
+            return list(RecurringInvoice.objects.search(query)) == [invoice]
+
+        self.assertTrue(found("Zebra Quokka"))
+
+        customer.name = "Giraffe AG"
+        customer.save()
+        contact.family_name = "Lemur"
+        contact.save()
+        self.assertTrue(found("Giraffe Lemur"))
+        self.assertFalse(found("Zebra"))
+
+        keep = factories.OrganizationFactory.create(name="Okapi AG")
+        merge_organizations(duplicate=customer, keep=keep)
+        self.assertTrue(found("Okapi"))
+        Person.objects.get().delete()
+        self.assertFalse(found("Lemur"))
+
+        # The search text isn't in the history
+        self.assertFalse(
+            any(
+                "_fts" in (action.changed_fields or {}) or "_fts" in action.row_data
+                for action in LoggedAction.objects.for_model(RecurringInvoice)
+            )
+        )
+
+        # The migration computes the same
+        migration = importlib.import_module(
+            "workbench.invoices.migrations.0047_refresh_recurringinvoice_fts"
+        )
+        no_contact = factories.RecurringInvoiceFactory.create(contact=None)
+        full = factories.RecurringInvoiceFactory.create()
+        ids = [no_contact.pk, full.pk]
+        queryset = RecurringInvoice.objects.filter(pk__in=ids).order_by("pk")
+        expected = list(queryset.values_list("_fts", flat=True))
+        queryset.update(_fts="")
+        with connection.cursor() as cursor:
+            cursor.execute(migration.SQL)
+        self.assertEqual(list(queryset.values_list("_fts", flat=True)), expected)
+        self.assertEqual(expected[0], no_contact.customer.name)
 
     def test_merge_into_person_without_organization(self):
         """The organization taken over gets the groups belonging to

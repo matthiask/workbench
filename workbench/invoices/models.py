@@ -1136,6 +1136,8 @@ class RecurringInvoice(ModelWithTotal):
         ),
     )
 
+    _fts = models.TextField(editable=False, blank=True)
+
     objects = RecurringInvoiceQuerySet.as_manager()
 
     class Meta:
@@ -1148,6 +1150,16 @@ class RecurringInvoice(ModelWithTotal):
 
     def __html__(self):
         return format_html("{} - {}", self.title, self.owned_by.get_short_name())
+
+    def fts_text(self):
+        parts = [self.customer.name, self.contact.full_name if self.contact else ""]
+        return " ".join(filter(None, parts))
+
+    def save(self, *args, **kwargs):
+        self._fts = self.fts_text()
+        super().save(*args, **kwargs)
+
+    save.alters_data = True
 
     @property
     def pretty_status(self):

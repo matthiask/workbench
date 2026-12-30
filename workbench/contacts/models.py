@@ -304,7 +304,7 @@ class Organization(Model):
     def refresh_related_fts(self):
         """The search texts of related objects contain the name"""
         from workbench.deals.models import Deal
-        from workbench.invoices.models import Invoice
+        from workbench.invoices.models import Invoice, RecurringInvoice
         from workbench.offers.models import Offer
         from workbench.projects.models import Campaign, Project
 
@@ -314,6 +314,7 @@ class Organization(Model):
         refresh_fts(Offer.objects.filter(project__customer=self))
         refresh_fts(Deal.objects.filter(customer=self))
         refresh_fts(Invoice.objects.filter(customer=self))
+        refresh_fts(RecurringInvoice.objects.filter(customer=self))
         refresh_fts(self.sites.all())
 
     @classmethod
@@ -642,7 +643,7 @@ class Person(Model):
     def _related_fts(self):
         """The related objects whose search texts contain the name"""
         from workbench.deals.models import Deal
-        from workbench.invoices.models import Invoice
+        from workbench.invoices.models import Invoice, RecurringInvoice
         from workbench.offers.models import Offer
         from workbench.projects.models import Project
 
@@ -651,6 +652,7 @@ class Person(Model):
             Offer.objects.filter(project__contact=self),
             Deal.objects.filter(contact=self),
             Invoice.objects.filter(contact=self),
+            RecurringInvoice.objects.filter(contact=self),
         ]
 
     def refresh_related_fts(self):
