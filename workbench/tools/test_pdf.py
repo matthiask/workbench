@@ -114,6 +114,25 @@ class PDFTest(TestCase):
             ["Seite 1", "Seite 1", "Seite 2", "Seite 1", "Seite 2"],
         )
 
+    def test_long_postal_address(self):
+        """Addresses with many lines stay above the text instead of leaving
+        the rest of the first page empty"""
+        invoice = self.invoice(postal_address="\n".join(f"Line {i}" for i in range(12)))
+        offer = factories.OfferFactory.create(
+            postal_address=invoice.postal_address, offered_on=in_days(0)
+        )
+
+        def build(pdf):
+            pdf.init_invoice_letter()
+            pdf.process_invoice(invoice)
+
+        self.assertEqual(len(drawn(build)), 1)
+        for fn in [
+            lambda pdf: pdf.offers_pdf(project=offer.project, offers=[offer]),
+            lambda pdf: pdf.dunning_letter(invoices=[invoice]),
+        ]:
+            self.assertEqual(len(drawn(fn)), 2)
+
     @mock.patch.object(settings.WORKBENCH, "QRBILL", QRBILL, create=True)
     def test_long_invoice(self):
         """Later pages use the whole page, the QR bill has its own however

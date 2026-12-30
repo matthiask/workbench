@@ -28,7 +28,7 @@ from pdfdocument.document import (
     sanitize as _sanitize,
 )
 from pdfdocument.utils import pdf_response as _pdf_response
-from reportlab.platypus import PageBreak
+from reportlab.platypus import KeepInFrame, PageBreak
 
 from workbench.invoices.models import Invoice
 from workbench.tools.formats import Z2, currency, hours, local_date_format
@@ -332,7 +332,13 @@ class PDFDocument(_PDFDocument):
         self._watermarks[index] = watermark
 
     def postal_address(self, postal_address):
+        """Addresses with many lines are made smaller, the text would only
+        start on the next page otherwise"""
         self.p(postal_address)
+        frame = self.address_frame
+        self.story.append(
+            KeepInFrame(frame._width, frame._height, [self.story.pop()], mode="shrink")
+        )
         self.next_frame()
 
     def service_description(self, service):
@@ -747,8 +753,7 @@ class PDFDocument(_PDFDocument):
         """Offers of earlier states (``version`` is a datetime) have their
         ``history_items``"""
         self.init_letter()
-        self.p(offers[-1].postal_address)
-        self.next_frame()
+        self.postal_address(offers[-1].postal_address)
         self.p(
             "Zürich, %s"
             % local_date_format(
@@ -816,8 +821,9 @@ class PDFDocument(_PDFDocument):
 
         self.init_letter()
         # The newest address, it may have changed since older invoices
-        self.p(max(invoices, key=lambda i: (i.invoiced_on, i.pk)).postal_address)
-        self.next_frame()
+        self.postal_address(
+            max(invoices, key=lambda i: (i.invoiced_on, i.pk)).postal_address
+        )
         self.p("Zürich, %s" % local_date_format(dt.date.today()))
         self.spacer()
         self.h1("Zahlungserinnerung")
