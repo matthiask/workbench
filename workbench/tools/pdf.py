@@ -149,8 +149,8 @@ class PDFDocument(_PDFDocument):
             *self.style.table,
             ("TOPPADDING", (0, 0), (-1, -1), 5 * mm),
             ("RIGHTPADDING", (0, 0), (-1, -1), 2 * mm),
-            ("LINEBELOW", (2, 0), (2, -2), 0.2, colors.black),
-            ("LINEBELOW", (4, 0), (4, -2), 0.2, colors.black),
+            ("LINEBELOW", (2, 0), (2, -1), 0.2, colors.black),
+            ("LINEBELOW", (4, 0), (4, -1), 0.2, colors.black),
         )
 
         self.style.tableHeadLine = (
