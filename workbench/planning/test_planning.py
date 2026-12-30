@@ -319,7 +319,7 @@ class PlanningTest(TestCase):
         )
         ws = load_workbook(BytesIO(response.content))["Gantt Chart"]
         self.assertEqual(
-            [row[1] for row in ws.iter_rows(min_row=2, max_col=2, values_only=True)],
+            [row[1] for row in ws.iter_rows(min_row=3, max_col=2, values_only=True)],
             [milestone.title, pw.title, ew.title, other.title],
         )
 
@@ -339,7 +339,7 @@ class PlanningTest(TestCase):
         workbook = load_workbook(BytesIO(response.content))
         ws = workbook["Gantt Chart"]
         self.assertEqual(
-            [row[1] for row in ws.iter_rows(min_row=2, max_col=2, values_only=True)],
+            [row[1] for row in ws.iter_rows(min_row=3, max_col=2, values_only=True)],
             [milestone.title, pw.title, ew.title],
         )
         self.assertEqual(
@@ -445,7 +445,7 @@ class PlanningTest(TestCase):
         titles = [
             row[1]
             for row in workbook["Gantt Chart"].iter_rows(
-                min_row=2, max_col=2, values_only=True
+                min_row=3, max_col=2, values_only=True
             )
         ]
         self.assertEqual(titles[0], milestone.title)
@@ -1153,9 +1153,9 @@ class PlanningTest(TestCase):
         )
         ws = load_workbook(BytesIO(response.content))["Gantt Chart"]
         rows = list(ws.iter_rows(values_only=True))
-        start, end = rows[0].index("Start"), rows[0].index("End")
+        start, end = rows[1].index("Start"), rows[1].index("End")
         self.assertEqual(
-            [(row[0], row[start], row[end]) for row in rows[1:]],
+            [(row[0], row[start], row[end]) for row in rows[2:]],
             [
                 (
                     "Milestone",
@@ -1169,6 +1169,32 @@ class PlanningTest(TestCase):
                 ),
             ],
         )
+
+    @travel("2026-12-14 08:00")
+    def test_gantt_chart_months(self):
+        """The months with their year are above the weeks, week numbers occur
+        several times in long projects"""
+        work = factories.PlannedWorkFactory.create(
+            weeks=[monday() + dt.timedelta(days=7 * i) for i in range(4)]
+        )
+        doc = PlanningXLSXDocument()
+        doc.gantt_chart(work.project)
+        ws = doc.workbook["Gantt Chart"]
+        months = {
+            str(cells): ws.cell(row=1, column=cells.min_col).value
+            for cells in ws.merged_cells.ranges
+        }
+        self.assertEqual(
+            [months[cells] for cells in ["J1:M1", "N1:O1"]], ["Dec 2026", "Jan 2027"]
+        )
+        self.assertEqual(
+            [cell.value for cell in ws[2]][8:],
+            ["CW49", "CW50", "CW51", "CW52", "CW53", "CW1", "CW2"],
+        )
+        # A month with a single week needs a wider column
+        self.assertEqual(ws["I1"].value, "Nov 2026")
+        self.assertGreater(ws.column_dimensions["I"].width, 9)
+        self.assertLess(ws.column_dimensions["J"].width, 10)
 
     def test_gantt_chart_phase_began_earlier(self):
         """The weeks include the whole phase of milestones without work"""

@@ -1,4 +1,5 @@
 from io import BytesIO
+from itertools import groupby
 
 from django.http import HttpResponse
 from django.utils.http import content_disposition_header
@@ -9,7 +10,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from workbench.planning.reporting import project_planning
-from workbench.tools.formats import hours
+from workbench.tools.formats import hours, local_date_format
 
 
 class PlanningXLSXDocument:
@@ -118,9 +119,32 @@ class PlanningXLSXDocument:
             for week_data in planning_data["weeks"]
         )
 
+        # The months above the weeks, long projects have weeks with the same
+        # number
+        single_weeks = set()
+        for (_year, _month), weeks in groupby(
+            enumerate(planning_data["weeks"], week_start_col),
+            key=lambda item: (item[1]["monday"].year, item[1]["monday"].month),
+        ):
+            columns_of_month = [(col, week["monday"]) for col, week in weeks]
+            first, day = columns_of_month[0]
+            cell = self.cell(
+                ws, row=1, column=first, value=local_date_format(day, fmt="M Y")
+            )
+            cell.font = Font(bold=True)
+            if len(columns_of_month) == 1:
+                single_weeks.add(get_column_letter(first))
+                continue
+            ws.merge_cells(
+                start_row=1,
+                end_row=1,
+                start_column=first,
+                end_column=columns_of_month[-1][0],
+            )
+
         # Write headers
         for col, header in enumerate(headers, 1):
-            cell = self.cell(ws, row=1, column=col, value=header)
+            cell = self.cell(ws, row=2, column=col, value=header)
             cell.font = Font(bold=True)
             cell.alignment = Alignment(horizontal="center")
 
@@ -222,7 +246,7 @@ class PlanningXLSXDocument:
             return not work["is_provisional"] and (not offer or offer["is_accepted"])
 
         # Process project data
-        current_row = 2
+        current_row = 3
 
         for project_data in planning_data["projects_offers"]:
             project_info = project_data["project"]
@@ -284,7 +308,9 @@ class PlanningXLSXDocument:
         for column in ws.columns:
             max_length = 0
             column_letter = get_column_letter(column[0].column)
-            for cell in column:
+            # Not the months which span several weeks
+            merged = column_letter not in single_weeks
+            for cell in column[merged:]:
                 try:
                     max_length = max(max_length, len(str(cell.value)))
                 except Exception:  # noqa: BLE001, S110
