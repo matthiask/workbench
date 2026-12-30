@@ -1308,6 +1308,19 @@ class ContactsTest(TestCase):
             with self.subTest(model=queryset.model):
                 self.assertEqual(list(queryset.search("Gammakeep")), [instance])
 
+    def test_merge_into_person_without_organization(self):
+        """The organization taken over gets the groups belonging to
+        organizations of both people"""
+        industry = Group.objects.create(title="Industry", applies_to_organizations=True)
+        organization = factories.OrganizationFactory.create()
+        duplicate = factories.PersonFactory.create(organization=organization)
+        keep = factories.PersonFactory.create(organization=None)
+        keep.groups.add(industry)
+
+        merge_people(duplicate=duplicate, keep=keep)
+        self.assertEqual(list(organization.groups.all()), [industry])
+        self.assertEqual(list(keep.groups.all()), [])
+
     def test_merge_people(self):
         """Merging moves relations, details and groups to the person to keep
         and drops details the person to keep has already"""

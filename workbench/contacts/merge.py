@@ -245,7 +245,8 @@ def merge_people(*, duplicate, keep):
                     details.append(detail)
             ordered_details.append(details)
 
-        for group in duplicate.groups.all():
+        # Also the kept person's: the organization may be new to them
+        for group in [*keep.groups.all(), *duplicate.groups.all()]:
             keep.add_to_group(group)
 
         # One newsletter outreach per address (only one mail is sent), the
