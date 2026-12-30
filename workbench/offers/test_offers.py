@@ -75,6 +75,26 @@ def offer_form_data(offer, *services, **kwargs):
 
 
 class OffersTest(TestCase):
+    def test_browsers_do_not_restore_services(self):
+        """Browsers would restore which services are in the offer after a
+        reload, but not which ones are shown"""
+        service = factories.ServiceFactory.create()
+        offer = factories.OfferFactory.create(project=service.project)
+        self.client.force_login(offer.owned_by)
+        response = self.client.get(offer.urls["update"])
+        self.assertContains(
+            response,
+            '<input type="checkbox" name="services-0-in_offer" hidden'
+            ' autocomplete="off" id="id_services-0-in_offer">',
+            html=True,
+        )
+        self.assertContains(
+            response,
+            '<input type="hidden" name="headings-TOTAL_FORMS" value="0"'
+            ' autocomplete="off" id="id_headings-TOTAL_FORMS">',
+            html=True,
+        )
+
     def test_closed_on_constraint(self):
         """Accepted, declined and discarded offers have a closing date, the
         reports count them by it; others haven't"""

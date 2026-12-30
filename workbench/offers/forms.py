@@ -723,8 +723,11 @@ class ServiceForm(forms.ModelForm):
         label=ServiceType._meta.verbose_name,
         required=False,
     )
+    # Browsers restore the checkbox after a reload or when going back, but not
+    # which services are shown
     in_offer = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={"hidden": True})
+        required=False,
+        widget=forms.CheckboxInput(attrs={"hidden": True, "autocomplete": "off"}),
     )
 
     class Meta:

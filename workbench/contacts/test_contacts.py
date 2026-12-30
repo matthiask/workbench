@@ -1321,6 +1321,19 @@ class ContactsTest(TestCase):
         self.assertEqual(list(organization.groups.all()), [industry])
         self.assertEqual(list(keep.groups.all()), [])
 
+    def test_browsers_do_not_restore_the_number_of_forms(self):
+        """After a reload the added forms are gone, their number has to be the
+        rendered one"""
+        person = factories.PersonFactory.create()
+        self.client.force_login(person.primary_contact)
+        response = self.client.get(person.urls["update"])
+        self.assertContains(
+            response,
+            '<input type="hidden" name="phonenumbers-TOTAL_FORMS" value="0"'
+            ' autocomplete="off" id="id_phonenumbers-TOTAL_FORMS">',
+            html=True,
+        )
+
     def test_merge_people(self):
         """Merging moves relations, details and groups to the person to keep
         and drops details the person to keep has already"""

@@ -63,8 +63,8 @@
             </tr>
           </thead>
           <tbody data-services>
-            {{ services.management_form }}
-            {{ headings.management_form }}
+            {{ services|management_form }}
+            {{ headings|management_form }}
             {% if editable %}
               <script type="text/template" id="services-empty">
               {% include "offers/offer_form_service.html" with form=services.empty_form form_id="services-empty" %}

@@ -22,6 +22,16 @@ def formset(parser, token):
     return DynamicFormsetNode(tokens[1], tokens[2], nodelist)
 
 
+@register.filter
+def management_form(formset):
+    """Browsers restore the number of forms after a reload or when going back,
+    but not the added forms"""
+    form = formset.management_form
+    for field in form.fields.values():
+        field.widget.attrs["autocomplete"] = "off"
+    return form
+
+
 class DynamicFormsetNode(template.Node):
     def __init__(self, formset, slug, nodelist):
         self.formset = template.Variable(formset)
@@ -49,7 +59,7 @@ class DynamicFormsetNode(template.Node):
         formset = self.formset.resolve(context)
         slug = self.slug.resolve(context)
 
-        result = [str(formset.management_form)]
+        result = [str(management_form(formset))]
 
         with context.push(form_id="%s-empty" % slug, form=formset.empty_form):
             result.extend((
