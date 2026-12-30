@@ -812,6 +812,29 @@ comparing it with the audit log fail now and then (e.g.
 
 ## Decided
 
+### Round 60 (2026-12-30)
+
+- The reports have been compared with an independent calculation from
+  `docs/metrics.md` (21 random sets of data over 14 months, before and after
+  random changes, about 122,000 figures): no difference.
+- Copies of recurring invoices for another customer warn like changing the
+  customer. They keep whether projects are created.
+- Texts which only differ in their line endings keep the stored ones when
+  saving, so that the history doesn't show them.
+- The planning import updates milestones with only the given fields; the web
+  page can ignore warnings, errors not.
+- The dashboard shows the own hours of today and the last day before with hours
+  (up to seven days ago). Hours logged ahead appear on their day.
+- Merging organizations warns about running recurring invoices with the
+  previous name in their postal address (`recurring-invoice-address`), not when
+  the name stays the same; it doesn't change the address.
+- Addresses with many lines are made smaller in PDFs.
+- `wb deals search --period` keeps showing only open deals unless `--status` is
+  given.
+- Not covered: PDFs of expense reports and the annual working time, Safari,
+  access to all pages without features (only read), real changes by others in
+  between, deal funnel and squeeze targets in the comparison of the figures.
+
 ### Round 59 (2026-12-29)
 
 - Services in projects and offers warn about third party costs higher than
