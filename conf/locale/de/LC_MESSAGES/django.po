@@ -5069,6 +5069,11 @@ msgstr "Unbekannte geplante Arbeit %r."
 
 #: workbench/planning/api.py
 #, python-format
+msgid "%(what)s %(id)s is listed twice."
+msgstr "%(what)s %(id)s ist doppelt aufgeführt."
+
+#: workbench/planning/api.py
+#, python-format
 msgid "Planned work %r is listed twice."
 msgstr "Die geplante Arbeit %r ist doppelt aufgeführt."
 

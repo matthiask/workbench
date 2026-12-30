@@ -725,7 +725,13 @@ def _existing(objects, ids, loc, errors, what):
     """The objects of the project with the given IDs"""
     found = []
     for index, pk in enumerate(ids):
-        if pk in objects:
+        if pk in ids[:index]:
+            errors.append({
+                "loc": [*loc, index],
+                "msg": _("%(what)s %(id)s is listed twice.")
+                % {"what": capfirst(what), "id": pk},
+            })
+        elif pk in objects:
             found.append(objects[pk])
         else:
             errors.append({

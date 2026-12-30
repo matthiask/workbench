@@ -427,6 +427,30 @@ class PlanningAPITest(TestCase):
         pw.refresh_from_db()
         self.assertEqual((pw.title, pw.milestone), ("Changed", None))
 
+    def test_import_deletes_same_id_twice(self):
+        """Deleting the same milestone or planned work twice is an error, not
+        a crash which only the import has and the check hasn't"""
+        user = factories.UserFactory.create()
+        self.client.force_login(user)
+        pw = factories.PlannedWorkFactory.create(weeks=[monday()])
+        milestone = factories.MilestoneFactory.create(
+            project=pw.project, date=in_days(30)
+        )
+        for key, pk in [
+            ("delete_milestones", milestone.pk),
+            ("delete_planned_work", pw.pk),
+        ]:
+            with self.subTest(key=key):
+                response = self.client.post(
+                    f"/api/projects/{pw.project_id}/planning/import/?dry_run=true",
+                    json.dumps({key: [pk, pk]}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 422)
+                [error] = response.json()["detail"]
+                self.assertEqual(error["loc"], ["body", "data", key, 1])
+                self.assertIn(f"{pk} is listed twice", error["msg"])
+
     def test_import_updates_and_deletes_same_work(self):
         """Planned work can't be updated and deleted in the same import, the
         deletion would win silently"""
