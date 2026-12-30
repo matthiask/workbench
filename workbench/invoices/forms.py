@@ -2630,6 +2630,7 @@ class RecurringInvoiceForm(PostalAddressSelectionForm):
                     "discount": invoice.discount,
                     "third_party_costs": invoice.third_party_costs,
                     "liable_to_vat": invoice.liable_to_vat,
+                    "create_project": invoice.create_project,
                     "new_invoices": invoice.new_invoices,
                     **mail_to_copy(invoice),
                 })

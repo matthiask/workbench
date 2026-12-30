@@ -1184,11 +1184,12 @@ class RecurringTest(TestCase):
         self.assertEqual(response.status_code, 200)  # No crash
 
     def test_copy_owner_and_site(self):
-        """Copies keep the owner, except for one who left, and the site"""
+        """Copies keep the owner, except for one who left, the site and
+        whether projects are created"""
         user = factories.UserFactory.create()
         site = factories.SiteFactory.create()
         invoice = factories.RecurringInvoiceFactory.create(
-            site=site, customer=site.customer, contact=None
+            site=site, customer=site.customer, contact=None, create_project=True
         )
         self.client.force_login(user)
         url = f"{invoice.urls['create']}?copy={invoice.pk}"
@@ -1197,6 +1198,7 @@ class RecurringTest(TestCase):
         self.assertEqual(form["owned_by"].value(), invoice.owned_by_id)
         self.assertEqual(form["site"].value(), site.pk)
         self.assertIn(site, form.fields["site"].queryset)
+        self.assertTrue(form["create_project"].value())
 
         invoice.owned_by.is_active = False
         invoice.owned_by.save()
