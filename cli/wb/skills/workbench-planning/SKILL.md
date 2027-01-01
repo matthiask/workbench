@@ -120,7 +120,10 @@ Planned work needs a service type. Planning work for a declined offer is a
 warning (`offer-is-declined`): ask the user before passing `--ignore-warning`.
 So is planning someone in weeks outside their employment, e.g. after they
 leave (`weeks-outside-employment`): plan someone else instead. Work in or
-after the week of its milestone warns too (`weeks-after-milestone`).
+after the week of its milestone warns too (`weeks-after-milestone`), and so
+do weeks after the project's `logging_until` date
+(`weeks-after-logging-until`): the work probably belongs to the following
+year's project, ask the user.
 
 Milestones and external work (done by the customer or someone else, e.g.
 content or photos) are changed the same way, validated like in the web

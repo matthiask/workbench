@@ -31,6 +31,7 @@ from workbench.planning.models import (
     PlannedWork,
     emptied_milestones,
     future_weeks_on_closed_project,
+    logging_until_warning,
     outside_employment_message,
     weeks_outside_employment,
 )
@@ -526,6 +527,16 @@ def _apply_planned_work(  # noqa: C901
             errors.append({
                 "loc": [*loc, "weeks"],
                 "msg": _("The project is closed."),
+            })
+        if (
+            pw.project_id
+            and "weeks-after-logging-until" not in ignore_warnings
+            and (warning := logging_until_warning(pw.project, pw.weeks or [], weeks))
+        ):
+            errors.append({
+                "loc": [*loc, "weeks"],
+                "msg": warning,
+                "code": "weeks-after-logging-until",
             })
         pw.weeks = weeks
     _apply_hours(

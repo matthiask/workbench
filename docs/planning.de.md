@@ -62,7 +62,8 @@ deine Installation sie eingeschaltet hat.
   hinweg, z.B. um die künftige Arbeit von jemandem zu übergeben, der
   geht, mit `wb planning work batch`.
 
-Workbench warnt, wenn Arbeit nach ihrem Meilenstein geplant ist oder zu
+Workbench warnt, wenn Arbeit nach ihrem Meilenstein oder nach dem Datum
+geplant ist, bis zu dem auf ihrem Projekt erfasst werden kann, oder zu
 einer abgelehnten Offerte gehört, auch in der Batch-Bearbeitung, und
 wenn Arbeit mit Wochen vor dieser Woche jemand anderem zugewiesen wird
 (sie gehen ebenfalls an die neue Person).

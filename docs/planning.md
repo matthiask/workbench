@@ -58,7 +58,8 @@ enabled it.
   to hand over the future work of someone who leaves, use
   `wb planning work batch`.
 
-Workbench warns when work is planned after its milestone or belongs to
+Workbench warns when work is planned after its milestone, after the date
+until which hours can be logged on its project, or belongs to
 a declined offer, also in the batch update, and when work with weeks
 before this week is reassigned to someone else (they go to the new
 person too). Closed projects don't get

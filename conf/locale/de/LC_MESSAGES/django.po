@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 10:25+0100\n"
+"POT-Creation-Date: 2027-01-01 10:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5276,6 +5276,11 @@ msgstr "%(user)s hat in den Wochen vom %(weeks)s kein Anstellungsverhältnis."
 msgid "Weeks more than two years ahead aren't allowed: %s."
 msgstr "Wochen mehr als zwei Jahre voraus sind nicht erlaubt: %s."
 
+#: workbench/planning/models.py
+#, python-format
+msgid "Hours on the project %(project)s can only be logged until %(date)s, but work is planned after that, in the weeks of %(weeks)s."
+msgstr "Auf dem Projekt %(project)s kann nur bis am %(date)s erfasst werden, es ist aber danach Arbeit geplant, in den Wochen vom %(weeks)s."
+
 #: workbench/planning/models.py workbench/reporting/squeeze.py
 #: workbench/tools/xlsx.py
 msgid "total hours"
@@ -5664,6 +5669,11 @@ msgstr "Die Kampagne %(campaign)s gehört einer anderen Kundschaft (%(customer)s
 #, python-format
 msgid "Hours or costs are dated after %(logging_until)s already, the latest on %(latest)s. They stay on this project unless you move them."
 msgstr "Es sind schon Stunden oder Kosten nach dem %(logging_until)s datiert, die letzten am %(latest)s. Sie bleiben auf diesem Projekt, ausser du verschiebst sie."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Work is planned after %(logging_until)s, move it to another project or delete it: %(work)s."
+msgstr "Nach dem %(logging_until)s ist Arbeit geplant, verschiebe sie auf ein anderes Projekt oder lösche sie: %(work)s."
 
 #: workbench/projects/forms.py
 #, python-brace-format

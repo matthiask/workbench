@@ -17,6 +17,7 @@ from workbench.planning.models import (
     PlannedWork,
     delete_emptied_milestones,
     future_weeks_on_closed_project,
+    logging_until_warning,
     outside_employment_message,
     too_far_ahead_message,
     weeks_outside_employment,
@@ -331,6 +332,12 @@ class PlannedWorkForm(ModelForm):
             too_late := weeks_too_far_ahead(self.instance.weeks or [], weeks)
         ):
             self.add_error("weeks", too_far_ahead_message(too_late))
+        if weeks and (
+            warning := logging_until_warning(
+                self.project, self.instance.weeks or [], weeks
+            )
+        ):
+            self.add_warning(warning, code="weeks-after-logging-until")
 
         # Only when new or when the weeks or the milestone change, so that
         # saving the work unchanged isn't blocked
@@ -651,6 +658,24 @@ class PlannedWorkBatchForm(Form):
                     % {"work": ", ".join(str(unit) for unit in after)},
                     code="weeks-after-milestone",
                 )
+
+        delta = dt.timedelta(days=7 * (move_by_weeks or 0))
+        if after := [
+            str(warning)
+            for unit in work
+            if (
+                warning := logging_until_warning(
+                    data["project"] if self._moves(unit) else unit.project,
+                    [] if self._moves(unit) else unit.weeks,
+                    [week + delta for week in unit.weeks],
+                )
+            )
+        ]:
+            self.add_warning(
+                # Often the same project and weeks
+                " ".join(dict.fromkeys(after)),
+                code="weeks-after-logging-until",
+            )
 
         if move_by_weeks or data.get("assign_to"):
             delta = dt.timedelta(days=7 * (move_by_weeks or 0))

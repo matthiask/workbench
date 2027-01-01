@@ -556,26 +556,7 @@ class ProjectForm(ModelForm):
                 code="campaign-of-another-customer",
             )
 
-        if (
-            self.instance.pk
-            and "logging_until" in self.changed_data
-            and (logging_until := data.get("logging_until"))
-            and (latest := self.instance.latest_logged_on())
-            and latest > logging_until
-        ):
-            self.add_warning(
-                _(
-                    "Hours or costs are dated after %(logging_until)s already, the"
-                    " latest on %(latest)s. They stay on this project unless you"
-                    " move them."
-                )
-                % {
-                    "logging_until": local_date_format(logging_until),
-                    "latest": local_date_format(latest),
-                },
-                code="entries-after-logging-until",
-            )
-
+        self._logging_until_warnings(data)
         self._closing_warnings(data)
         self._reopening_warnings(data)
 
@@ -608,6 +589,44 @@ class ProjectForm(ModelForm):
             )
 
         return data
+
+    def _logging_until_warnings(self, data):
+        """Entries and planned work after the date logging now ends on"""
+        if (
+            not self.instance.pk
+            or "logging_until" not in self.changed_data
+            or not (logging_until := data.get("logging_until"))
+        ):
+            return
+        if (latest := self.instance.latest_logged_on()) and latest > logging_until:
+            self.add_warning(
+                _(
+                    "Hours or costs are dated after %(logging_until)s already, the"
+                    " latest on %(latest)s. They stay on this project unless you"
+                    " move them."
+                )
+                % {
+                    "logging_until": local_date_format(logging_until),
+                    "latest": local_date_format(latest),
+                },
+                code="entries-after-logging-until",
+            )
+        if work := [
+            str(work)
+            for work in self.instance.planned_work.select_related("user")
+            if max(work.weeks) > logging_until
+        ]:
+            self.add_warning(
+                _(
+                    "Work is planned after %(logging_until)s, move it to another"
+                    " project or delete it: %(work)s."
+                )
+                % {
+                    "logging_until": local_date_format(logging_until),
+                    "work": ", ".join(work),
+                },
+                code="planned-work-after-logging-until",
+            )
 
     def _reopening_warnings(self, data):
         """Projected invoices of closed projects count nowhere, reopened they

@@ -7,7 +7,7 @@ from workbench import factories
 from workbench.logbook.models import LoggedCost, LoggedHours
 from workbench.projects.models import Project
 from workbench.tools.testing import MODAL
-from workbench.tools.validation import in_days
+from workbench.tools.validation import in_days, monday
 
 
 class LoggingUntilTest(TestCase):
@@ -189,3 +189,82 @@ class LoggingUntilTest(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["logging_until"], "2027-12-31")
+
+    def test_planning(self):
+        """Planning new weeks after the date warns, the week it's in doesn't"""
+        weeks = [monday() + dt.timedelta(days=7 * n) for n in range(4)]
+        Project.objects.update(logging_until=weeks[1])
+        code = "weeks-after-logging-until"
+        ignore = f"?ignore_warnings={code}"
+        work = factories.PlannedWorkFactory.create(
+            project=self.project, user=self.project.owned_by, weeks=weeks[:1]
+        )
+        url = f"/api/planning/work/{work.pk}/"
+
+        def codes(response):
+            self.assertEqual(response.status_code, 422, response.content)
+            return [error.get("code") for error in response.json()["detail"]]
+
+        def iso(*weeks):
+            return [week.isoformat() for week in weeks]
+
+        response = self.patch(url, {"weeks": iso(*weeks[:2])})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(codes(self.patch(url, {"weeks": iso(*weeks[:3])})), [code])
+        response = self.patch(url + ignore, {"weeks": iso(*weeks[:3])})
+        self.assertEqual(response.status_code, 200, response.content)
+        # Not again for the same weeks
+        response = self.patch(url, {"title": "New", "weeks": iso(*weeks[:3])})
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # The form of the web interface
+        form = {
+            "modal-title": "Work",
+            "modal-user": self.project.owned_by_id,
+            "modal-service_type": work.service_type_id
+            or factories.service_types().consulting.pk,
+            "modal-total_hours": "10",
+            "modal-weeks": iso(weeks[2]),
+        }
+        create = self.project.urls["creatework"]
+        response = self.client.post(create, form, headers=MODAL)
+        self.assertContains(response, "can only be logged until")
+        response = self.client.post(
+            create, form | {"modal-weeks": iso(weeks[1])}, headers=MODAL
+        )
+        self.assertNotContains(response, "can only be logged until")
+
+        # The batch update, also moving work to the project
+        def batch(work, query="", **kwargs):
+            return self.client.post(
+                f"/api/planning/work/batch/{query}",
+                {"work": [work.pk]} | kwargs,
+                content_type="application/json",
+            )
+
+        self.assertEqual(codes(batch(work, move_by_weeks=1)), [code])
+        self.assertEqual(batch(work, ignore, move_by_weeks=1).status_code, 200)
+        self.assertEqual(batch(work, provisional=True).status_code, 200)
+        other = factories.PlannedWorkFactory.create(weeks=weeks[2:3])
+        self.assertEqual(codes(batch(other, project=self.project.pk)), [code])
+        self.assertEqual(batch(work, project=other.project_id).status_code, 200)
+
+    def test_planned_work_after_new_date(self):
+        """Setting the date points out the work planned after it"""
+        Project.objects.update(logging_until=None)
+        work = factories.PlannedWorkFactory.create(
+            project=self.project,
+            title="Next year",
+            weeks=[monday(), monday() + dt.timedelta(days=7)],
+        )
+        url = f"/api/projects/{self.project.pk}/"
+        until = monday() + dt.timedelta(days=6)
+        response = self.patch(url, {"logging_until": until.isoformat()})
+        self.assertEqual(response.status_code, 422)
+        (error,) = response.json()["detail"]
+        self.assertEqual(error["code"], "planned-work-after-logging-until")
+        self.assertIn(work.title, error["msg"])
+
+        until += dt.timedelta(days=1)
+        response = self.patch(url, {"logging_until": until.isoformat()})
+        self.assertEqual(response.status_code, 200, response.content)

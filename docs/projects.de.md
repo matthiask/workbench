@@ -83,7 +83,8 @@ möglich:
   solchen können nicht auf das Projekt verschoben werden.
 
 Sind schon Stunden oder Kosten später datiert, warnt das Formular; sie
-bleiben, bis du sie verschiebst. Geplante Arbeit wird nicht geprüft. Kopien
+bleiben, bis du sie verschiebst. Es warnt auch vor geplanter Arbeit in
+späteren Wochen, und die Planung, wenn nach dem Datum Arbeit geplant wird. Kopien
 des Projekts übernehmen das Datum nicht. Leere das Datum, um das Erfassen
 wieder zuzulassen.
 

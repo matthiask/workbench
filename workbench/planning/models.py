@@ -324,6 +324,25 @@ def future_weeks_on_closed_project(project, old_weeks, new_weeks):
     return any(week > this_week and week not in old_weeks for week in new_weeks)
 
 
+def logging_until_warning(project, old_weeks, new_weeks):
+    """Warning (``weeks-after-logging-until``) when work gets weeks it didn't
+    have before in which nobody can log on the project anymore, or None"""
+    if not (until := project.logging_until) or not (
+        after := sorted(
+            week for week in set(new_weeks) if week > until and week not in old_weeks
+        )
+    ):
+        return None
+    return _(
+        "Hours on the project %(project)s can only be logged until %(date)s, but"
+        " work is planned after that, in the weeks of %(weeks)s."
+    ) % {
+        "project": project,
+        "date": local_date_format(until),
+        "weeks": ", ".join(local_date_format(week) for week in after),
+    }
+
+
 class PlannedWorkQuerySet(SearchQuerySet):
     def after_this_week(self):
         """Planned work in weeks after the current one"""

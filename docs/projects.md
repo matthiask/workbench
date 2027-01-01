@@ -75,7 +75,8 @@ possible:
   to the project.
 
 If hours or costs are dated later already, the form warns; they stay until
-you move them. Planned work isn't checked. Copies of the project don't
+you move them. It also warns about work planned in later weeks, and so
+does the planning when work is planned after the date. Copies of the project don't
 take the date over. Clear the date to allow logging again.
 
 ## Closing a project
