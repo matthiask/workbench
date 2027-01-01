@@ -65,6 +65,28 @@ Leistung mit Budget hinzu, mache das Projekt intern, wenn es Akquise
 ist, oder zur Wartung bei laufender Arbeit nach Aufwand. Budgetverschiebungen, die 90% der erfassten Arbeit decken, zählen als
 Budget.
 
+## Das Erfassen beenden, ohne zu schliessen
+
+Jahresprojekte (Wartung, Mandate, interne Projekte) müssen im Januar oft
+noch offen bleiben: Sie werden noch verrechnet und Stunden verschoben.
+Setze **Erfassen bis** im Formular des Projekts (z.B. auf den
+31. Dezember), damit niemand die Arbeit des neuen Jahres auf dem alten
+Projekt erfasst: Später datierte Stunden und Kosten werden abgelehnt, für
+alle und auch mit dem Timer, der API und `wb`
+(`wb projects update ID --logging-until 2026-12-31`). Alles andere bleibt
+möglich:
+
+- bis zum Datum erfassen, soweit es sonst erlaubt ist (Stunden des
+  vergangenen Jahres nur für Personen, die nachträglich erfassen dürfen),
+- verrechnen, sowie Einträge korrigieren oder verschieben, innerhalb des
+  Projekts oder auf andere; später datierte Einträge und Leistungen mit
+  solchen können nicht auf das Projekt verschoben werden.
+
+Sind schon Stunden oder Kosten später datiert, warnt das Formular; sie
+bleiben, bis du sie verschiebst. Geplante Arbeit wird nicht geprüft. Kopien
+des Projekts übernehmen das Datum nicht. Leere das Datum, um das Erfassen
+wieder zuzulassen.
+
 ## Ein Projekt schliessen
 
 Wähle «Projekt schliessen» im Menü des Projekts, oder setze «Geschlossen

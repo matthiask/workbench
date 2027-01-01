@@ -44,7 +44,8 @@ late (where enabled) can also be logged in past weeks (past years warn,
 like absences; so do changing their date, person or hours, moving them
 out of a past year and deleting them), the limits in advance apply to them too. Projects stay open for logging for 14 days
 after they have been closed; after that, their entries can't be changed
-or deleted anymore.
+or deleted anymore. Projects can also end logging on a date without being
+closed (**logging until**, see [projects](projects.md)).
 
 The form warns about entries which look wrong: a duplicate of the
 previous entry of the same person (also when logging for someone else), a project closed recently, an entry already invoiced,

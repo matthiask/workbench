@@ -435,7 +435,22 @@ def past_year(day):
     return day.year < today.year
 
 
-class LoggingServicesMixin:
+class LoggingMixin:
+    def _logging_until_hint(self):
+        if (until := self.project.logging_until) and until < dt.date.today():
+            self.fields["rendered_on"].help_text = _(
+                "Logging on this project is possible until %s."
+            ) % local_date_format(until)
+
+    def _logging_until_error(self, data):
+        """Entries dated later may be corrected, but neither added nor moved
+        to another day after the project's last one"""
+        day = data.get("rendered_on")
+        # changed_data needs the hidden initial value of fields with a default
+        if self.instance.pk and day == self.instance.rendered_on:
+            return None
+        return self.project.logging_until_error(day)
+
     def _logging_services(self):
         """The services which allow logging and the entry's own: entries may
         stay on services which don't allow logging anymore"""
@@ -446,7 +461,7 @@ class LoggingServicesMixin:
 
 
 @add_prefix("modal")
-class LoggedHoursForm(LoggingServicesMixin, ModelForm):
+class LoggedHoursForm(LoggingMixin, ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
     # The next page view celebrates new hours; not the API's (``dry_run``
     # would celebrate what's rolled back)
@@ -522,6 +537,7 @@ class LoggedHoursForm(LoggingServicesMixin, ModelForm):
         # The choices contain the services which allow logging, the
         # queryset (which validates) at least only those of the project
         self.fields["service"].queryset = self.project.services.all()
+        self._logging_until_hint()
         self.fields["service"].widget = ComboboxSelect()
         self.fields["service"].choices = self._logging_services().choices_with_pins(
             project=self.project, user=self.request.user
@@ -711,6 +727,9 @@ class LoggedHoursForm(LoggingServicesMixin, ModelForm):
                     code="you-are-late",
                 )
 
+        if "rendered_on" not in errors and (error := self._logging_until_error(data)):
+            errors["rendered_on"] = error
+
         if "rendered_on" not in errors and self._changes_past_years(data):
             # Only with LATE_LOGGING, like absences of past years
             self.add_warning(
@@ -880,7 +899,7 @@ class LoggedHoursForm(LoggingServicesMixin, ModelForm):
 
 
 @add_prefix("modal")
-class LoggedCostForm(LoggingServicesMixin, ModelForm):
+class LoggedCostForm(LoggingMixin, ModelForm):
     user_fields = default_to_current_user = ("rendered_by",)
 
     class Meta:
@@ -934,6 +953,7 @@ class LoggedCostForm(LoggingServicesMixin, ModelForm):
         # The choices contain the services which allow logging, the
         # queryset (which validates) at least only those of the project
         self.fields["service"].queryset = self.project.services.all()
+        self._logging_until_hint()
         self.fields["service"].widget = ComboboxSelect()
         self.fields["service"].choices = self._logging_services().choices()
         self.fields["cost"].help_text = mark_safe(
@@ -1050,6 +1070,8 @@ class LoggedCostForm(LoggingServicesMixin, ModelForm):
                 ),
                 code="past-years-costs",
             )
+        if "rendered_on" not in errors and (error := self._logging_until_error(data)):
+            errors["rendered_on"] = error
 
         # Any identical entry of the same day, not only the latest one:
         # costs are often logged in batches (e.g. from receipts), and a
@@ -1260,6 +1282,15 @@ class LoggedMoveForm(ModelForm):
         data = super().clean()
         if self.move_forbidden:
             self.add_error("__all__", self.move_forbidden)
+        elif (
+            (service := data.get("service"))
+            # Within the project everything may be moved
+            and service.project_id != self.instance.service.project_id
+            and (
+                error := service.project.logging_until_error(self.instance.rendered_on)
+            )
+        ):
+            self.add_error("service", error)
         return data
 
 

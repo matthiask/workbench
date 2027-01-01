@@ -172,6 +172,9 @@ class ProjectOut(Schema):
     suppress_planning_update_mails: bool
     internal_type: str | None
     created_at: dt.datetime
+    logging_until: dt.date | None = Field(
+        description="Hours and costs dated later are refused, the project stays open."
+    )
     closed_on: dt.date | None
     close_announced_on: dt.date | None = Field(
         description="Closing old projects announced closing the project on"
@@ -209,6 +212,7 @@ def project_out(project, request):
         "budget_alert_at": project.budget_alert_at,
         "suppress_planning_update_mails": project.suppress_planning_update_mails,
         "created_at": project.created_at,
+        "logging_until": project.logging_until,
         "closed_on": project.closed_on,
         "close_announced_on": project.close_announced_on,
     }
@@ -1074,6 +1078,11 @@ class ProjectIn(InputSchema):
         default=None,
         description="Short name of the owner, defaults to the authenticated user.",
     )
+    logging_until: dt.date | None = Field(
+        default=None,
+        description="Hours and costs dated later are refused, e.g. because they"
+        " belong to the next year's project.",
+    )
 
 
 class ProjectCreated(ProjectOut):
@@ -1146,6 +1155,7 @@ def project_create(
             "type": data.type,
             "internal_type": _internal_type(data.internal_type),
             "owned_by": owned_by.pk,
+            "logging_until": data.logging_until or "",
         },
         request=request,
     )
@@ -1198,6 +1208,11 @@ class ProjectPatch(InputSchema):
     suppress_planning_update_mails: bool | None = Field(
         default=None,
         description="Suppress the planning update mails of this project for everyone.",
+    )
+    logging_until: dt.date | None = Field(
+        default=None,
+        description="Hours and costs dated later are refused, the project stays"
+        " open; null removes the date.",
     )
     closed_on: dt.date | None = Field(
         default=None, description="Closes the project, null reopens it."

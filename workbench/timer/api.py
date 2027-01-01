@@ -177,6 +177,8 @@ def _project_and_service(user, data):
             "service" if data.service is not None else "project",
             _("This project has been closed too long ago."),
         )
+    if project and (error := project.logging_until_error(localdate())):
+        raise _error("service" if data.service is not None else "project", error)
     return project, service
 
 

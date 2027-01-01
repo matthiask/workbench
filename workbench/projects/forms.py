@@ -25,6 +25,7 @@ from workbench.projects.models import (
     Project,
     Service,
     budget_available,
+    latest_rendered_on,
 )
 from workbench.reporting.models import FreezeDate
 from workbench.reporting.squeeze import gross_margin_components, project_gross_margin
@@ -289,6 +290,7 @@ class ProjectForm(ModelForm):
             "suppress_planning_update_mails",
             "flat_rate",
             "budget_alert_at",
+            "logging_until",
             "closed_on",
         )
         widgets = {
@@ -399,6 +401,22 @@ class ProjectForm(ModelForm):
                     ),
                 ),
             )
+
+        # Not copied above: copies are mostly for the next year
+        year = dt.date.today().year
+        self.fields["logging_until"].help_text = format_html(
+            "{} {} {}",
+            self.fields["logging_until"].help_text,
+            _("Set predefined value:"),
+            format_html_join(
+                ", ",
+                '<a href="#" data-field-value="{}">{}</a>',
+                (
+                    (day.isoformat(), local_date_format(day))
+                    for day in (dt.date(y, 12, 31) for y in range(year - 1, year + 2))
+                ),
+            ),
+        )
 
         if self.instance.pk:
             self.fields["closed_on"].help_text = format_html(
@@ -536,6 +554,26 @@ class ProjectForm(ModelForm):
                 )
                 % {"campaign": campaign, "customer": campaign.customer},
                 code="campaign-of-another-customer",
+            )
+
+        if (
+            self.instance.pk
+            and "logging_until" in self.changed_data
+            and (logging_until := data.get("logging_until"))
+            and (latest := self.instance.latest_logged_on())
+            and latest > logging_until
+        ):
+            self.add_warning(
+                _(
+                    "Hours or costs are dated after %(logging_until)s already, the"
+                    " latest on %(latest)s. They stay on this project unless you"
+                    " move them."
+                )
+                % {
+                    "logging_until": local_date_format(logging_until),
+                    "latest": local_date_format(latest),
+                },
+                code="entries-after-logging-until",
             )
 
         self._closing_warnings(data)
@@ -1360,6 +1398,14 @@ class ServiceMoveForm(ModelForm):
         if data.get("project") == self.instance.project:
             self.add_error("project", _("The service is already in this project."))
             return data
+        if data.get("project") and (
+            error := data["project"].logging_until_error(
+                latest_rendered_on(
+                    self.instance.loggedhours.all(), self.instance.loggedcosts.all()
+                )
+            )
+        ):
+            self.add_error("project", error)
         moved = data.get("project") and data["project"] != self.instance.project
         # Like LoggedMoveForm: the logbook of closed projects stays as it is,
         # services without logged hours or costs may move

@@ -80,6 +80,8 @@ message and code (e.g. `maybe-duplicate`, `take-a-break`, `you-are-late`,
 told you beforehand to accept that warning. Errors (e.g. hours of past
 weeks, a project closed too long ago, a service which doesn't allow logging
 anymore) can't be ignored: tell the user, don't work around them.
+If a project can only be logged on until a date, the work probably belongs to
+the following year's project (`wb projects search`): suggest it to the user.
 
 ## 5. Corrections
 

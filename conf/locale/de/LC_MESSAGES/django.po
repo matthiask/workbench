@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 21:14+0100\n"
+"POT-Creation-Date: 2027-01-01 10:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1764,6 +1764,11 @@ msgstr "%(keep)s gehört nicht zur Organisation von %(duplicate)s. Die %(related
 #, python-format
 msgid "The work addresses of %(duplicate)s become addresses of %(organization)s, e.g. proposed for its invoices: %(addresses)s. Delete or change them before merging if they don't belong there."
 msgstr "Die Geschäftsadressen von %(duplicate)s werden zu Adressen von %(organization)s und z.B. für deren Rechnungen vorgeschlagen: %(addresses)s. Lösche oder ändere sie vor dem Zusammenführen, falls sie nicht dorthin gehören."
+
+#: workbench/contacts/merge.py
+#, python-format
+msgid "New invoices of these recurring invoices are still addressed to %(duplicate)s: %(titles)s. Update their postal address after merging."
+msgstr "Neue Rechnungen dieser Stapelrechnungen sind weiterhin an %(duplicate)s adressiert: %(titles)s. Passe ihre Postadresse nach dem Zusammenführen an."
 
 #: workbench/contacts/merge.py
 msgid "An organization cannot be merged with itself."
@@ -4214,6 +4219,11 @@ msgstr "Mit Stunden für Verrechnung"
 msgid "External"
 msgstr "Extern"
 
+#: workbench/logbook/forms.py
+#, python-format
+msgid "Logging on this project is possible until %s."
+msgstr "Auf diesem Projekt kann bis am %s erfasst werden."
+
 #: workbench/logbook/forms.py workbench/offers/models.py
 #: workbench/projects/models.py
 msgid "external reference"
@@ -5044,6 +5054,11 @@ msgstr "Arbeit ist in oder nach der Woche des Meilensteins %(milestone)r geplant
 
 #: workbench/planning/api.py
 #, python-format
+msgid "%(what)s %(id)s is listed twice."
+msgstr "%(what)s %(id)s ist doppelt aufgeführt."
+
+#: workbench/planning/api.py
+#, python-format
 msgid "%(what)s %(id)s doesn't belong to this project."
 msgstr "%(what)s %(id)s gehört nicht zu diesem Projekt."
 
@@ -5066,20 +5081,6 @@ msgstr ""
 #, python-format
 msgid "Unknown planned work %r."
 msgstr "Unbekannte geplante Arbeit %r."
-
-#: workbench/contacts/merge.py
-#, python-format
-msgid ""
-"New invoices of these recurring invoices are still addressed to "
-"%(duplicate)s: %(titles)s. Update their postal address after merging."
-msgstr ""
-"Neue Rechnungen dieser Stapelrechnungen sind weiterhin an %(duplicate)s "
-"adressiert: %(titles)s. Passe ihre Postadresse nach dem Zusammenführen an."
-
-#: workbench/planning/api.py
-#, python-format
-msgid "%(what)s %(id)s is listed twice."
-msgstr "%(what)s %(id)s ist doppelt aufgeführt."
 
 #: workbench/planning/api.py
 #, python-format
@@ -5660,6 +5661,11 @@ msgid "The campaign %(campaign)s belongs to another customer (%(customer)s). Is 
 msgstr "Die Kampagne %(campaign)s gehört einer anderen Kundschaft (%(customer)s). Gehört dieses Projekt dazu?"
 
 #: workbench/projects/forms.py
+#, python-format
+msgid "Hours or costs are dated after %(logging_until)s already, the latest on %(latest)s. They stay on this project unless you move them."
+msgstr "Es sind schon Stunden oder Kosten nach dem %(logging_until)s datiert, die letzten am %(latest)s. Sie bleiben auf diesem Projekt, ausser du verschiebst sie."
+
+#: workbench/projects/forms.py
 #, python-brace-format
 msgid "This project has been closed on or before {}. Reopening it or changing the closing date changes the statistics of frozen periods."
 msgstr "Dieses Projekt wurde am oder vor dem {} geschlossen. Wenn Du es wieder öffnest oder das Schliessdatum änderst, ändern sich die Statistiken von eingefrorenen Zeiträumen."
@@ -5922,6 +5928,15 @@ msgstr "Verwende dieses Feld nicht für die Offertenbeschreibung. Diese kannst D
 msgid "Set this if you want all services to have the same hourly rate."
 msgstr "Setze dies, falls alle Leistungen den gleichen Stundensatz haben sollen."
 
+#: workbench/projects/models.py
+#: workbench/templates/projects/project_detail.html
+msgid "logging until"
+msgstr "Erfassen bis"
+
+#: workbench/projects/models.py
+msgid "Hours and costs dated later can't be logged, e.g. because they belong to the next year's project. The project itself stays open."
+msgstr "Später datierte Stunden und Kosten können nicht erfasst werden, z.B. weil sie auf das Projekt des nächsten Jahres gehören. Das Projekt selbst bleibt offen."
+
 #: workbench/projects/models.py workbench/reporting/models.py
 msgid "cost center"
 msgstr "Kostenstelle"
@@ -5970,6 +5985,11 @@ msgstr "Dieses Projekt verwendet Offerten, welche das Budget zurückhalten. Die 
 #, python-format
 msgid "All offers of project %(project)s are declined. You might want to close the project now?"
 msgstr "Alle Offerten des Projektes %(project)s sind abgelehnt. Vielleicht möchtest Du das Projekt jetzt schliessen?"
+
+#: workbench/projects/models.py
+#, python-format
+msgid "Hours and costs of the project %(project)s can only be logged until %(date)s."
+msgstr "Stunden und Kosten des Projekts %(project)s können nur bis am %(date)s erfasst werden."
 
 #: workbench/projects/models.py
 msgid "This project already has an invoice in preparation."
@@ -7410,6 +7430,7 @@ msgid "Save"
 msgstr "Sichern"
 
 #: workbench/templates/fineforms/warnings.html
+#: workbench/templates/planning/planning_import.html
 msgid "Ignore warnings"
 msgstr "Warnungen ignorieren"
 
@@ -9837,10 +9858,6 @@ msgstr "%(model)s mit %(attribute)s=%(id)s"
 
 #~ msgid "keep open until"
 #~ msgstr "offen lassen bis"
-
-#, python-format
-#~ msgid "The project is kept open until %(date)s."
-#~ msgstr "Das Projekt bleibt bis am %(date)s offen."
 
 #~ msgid "Keep a project open from its page (“Keep open” in the menu)."
 #~ msgstr "Lass ein Projekt auf seiner Seite offen («Offen lassen» im Menü)."

@@ -39,6 +39,10 @@
             {% endif %}
           {% endwith %}
         {% endif %}
+        {% if project.logging_until %}
+          <span><span class="wb-meta-label">{% translate 'logging until'|capfirst %}</span>
+            {{ project.logging_until|local_date_format }}</span>
+        {% endif %}
         {% if project.announced_closing %}
           <span
             class="text-warning-emphasis"

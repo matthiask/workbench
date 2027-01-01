@@ -384,6 +384,14 @@ class CLITest(TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertTrue(Project.objects.filter(title="Second").exists())
 
+        update = ["projects", "update", project.pk]
+        result = self.wb(*update, "--logging-until", "2099-12-31")
+        self.assertIn("Logging until  2099-12-31", result.output)
+        result = self.wb(*update, "--logging-until", "2099-12-31", "--no-logging-until")
+        self.assertIn("Use either --logging-until", result.output)
+        result = self.wb(*update, "--no-logging-until")
+        self.assertNotIn("Logging until", result.output)
+
         result = self.wb("projects", "update", project.pk, "--title", "Relaunch 2027")
         self.assertEqual(result.exit_code, 0, result.output)
         deal = factories.DealFactory.create(project=project, title="Phase 2")

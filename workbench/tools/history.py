@@ -575,6 +575,7 @@ def _projects_project_cfg(user):
         "created_at",
         "closed_on",
         "close_announced_on",
+        "logging_until",
         "budget_alert_at",
         "budget_alert_sent_at",
         "flat_rate",

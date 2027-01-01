@@ -50,7 +50,9 @@ ebenso Datum, Person oder Stunden ändern, Einträge aus einem
 vergangenen Jahr verschieben und sie löschen),
 die Grenzen im Voraus gelten auch für sie. Auf
 geschlossenen Projekten kann noch 14 Tage lang erfasst werden; danach
-lassen sich ihre Einträge weder ändern noch löschen.
+lassen sich ihre Einträge weder ändern noch löschen. Das Erfassen kann
+auch an einem Datum enden, ohne dass das Projekt geschlossen wird
+(**Erfassen bis**, siehe [Projekte](projects.de.md)).
 
 Das Formular warnt vor Einträgen, die falsch aussehen: ein Duplikat
 des vorherigen Eintrags derselben Person (auch beim Erfassen für jemand anderen), ein kürzlich geschlossenes Projekt, ein schon

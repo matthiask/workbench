@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import capfirst
@@ -36,12 +36,16 @@ def timestamp_project(user, value):
                 raise ValidationError(
                     gettext("This project has been closed too long ago.")
                 )
+            if error := project.logging_until_error(dt.date.today()):
+                raise ValidationError(error)
             return project
         if isinstance(value, int):
             raise ValidationError(gettext("This project doesn't exist."))
     projects = list(
         Project.objects
         .open()
+        # The next year's project often has the same title
+        .filter(Q(logging_until__isnull=True) | Q(logging_until__gte=dt.date.today()))
         .search(value)
         .annotate(
             is_pinned=Exists(

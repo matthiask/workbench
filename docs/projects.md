@@ -58,6 +58,26 @@ budget, make the project internal if it's acquisition, or maintenance
 for ongoing work invoiced by effort. Budget
 transfers covering 90% of the logged work count as budget.
 
+## Ending logging without closing
+
+Yearly projects (maintenance, mandates, internal projects) often have to
+stay open in January: they're still being invoiced, and hours moved. Set
+**logging until** in the project's form (e.g. to 31 December) so that
+nobody logs the new year's work on the old project: hours and costs dated
+later are refused, for everyone and also with the timer, the API and `wb`
+(`wb projects update ID --logging-until 2026-12-31`). Everything else stays
+possible:
+
+- logging up to the date, as far as it's allowed otherwise (hours of the
+  past year can only be logged by people allowed to log late),
+- invoicing, and correcting entries or moving them, within the project or
+  to others; entries and services with entries dated later can't be moved
+  to the project.
+
+If hours or costs are dated later already, the form warns; they stay until
+you move them. Planned work isn't checked. Copies of the project don't
+take the date over. Clear the date to allow logging again.
+
 ## Closing a project
 
 Choose "Close project" in the project's menu, or set "closed on" in the

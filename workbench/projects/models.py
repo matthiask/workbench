@@ -8,7 +8,7 @@ from admin_ordering.models import OrderableModel
 from django.contrib import messages
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Sum
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import ExtractYear
 from django.utils import timezone
@@ -317,6 +317,20 @@ class ProjectQuerySet(SearchQuerySet):
         )
 
 
+def latest_rendered_on(*querysets):
+    """The latest date of these logged hours and costs, or None"""
+    return max(
+        filter(
+            None,
+            (
+                queryset.aggregate(day=Max("rendered_on"))["day"]
+                for queryset in querysets
+            ),
+        ),
+        default=None,
+    )
+
+
 @model_urls
 @total_ordering
 class Project(Model):
@@ -373,6 +387,15 @@ class Project(Model):
     )
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
     closed_on = models.DateField(_("closed on"), blank=True, null=True)
+    logging_until = models.DateField(
+        _("logging until"),
+        blank=True,
+        null=True,
+        help_text=_(
+            "Hours and costs dated later can't be logged, e.g. because they belong"
+            " to the next year's project. The project itself stays open."
+        ),
+    )
 
     _code = models.IntegerField(_("code"))
     # Duplicates from before Workbench got letters (2008-0001a, 2008-0001b)
@@ -935,6 +958,25 @@ class Project(Model):
     @property
     def is_logbook_locked(self):
         return self.closed_on and self.closed_on < in_days(-14)
+
+    def logging_until_error(self, day):
+        """The error if hours and costs dated ``day`` are too late for this
+        project, or None"""
+        if not self.logging_until or not day or day <= self.logging_until:
+            return None
+        return gettext(
+            "Hours and costs of the project %(project)s can only be logged until"
+            " %(date)s."
+        ) % {"project": self, "date": local_date_format(self.logging_until)}
+
+    def latest_logged_on(self):
+        """The latest date of the logged hours and costs, or None"""
+        from workbench.logbook.models import LoggedCost, LoggedHours
+
+        return latest_rendered_on(
+            LoggedHours.objects.filter(service__project=self),
+            LoggedCost.objects.filter(service__project=self),
+        )
 
     def create_invoice_warnings(self, invoice_type):
         invoice_class = self.invoices.model

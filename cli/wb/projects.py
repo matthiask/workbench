@@ -131,6 +131,7 @@ def show_project(project_id, as_json):
                 "Planning mails",
                 "suppressed" if project.get("suppress_planning_update_mails") else None,
             ),
+            ("Logging until", project.get("logging_until")),
             ("Closed on", project["closed_on"]),
             ("Closing announced on", project.get("close_announced_on")),
             ("Deals", deal_links(project.get("deals"))),
@@ -295,6 +296,12 @@ def list_internal_types(as_json):
     callback=read_text,
     help="The text, or - to read it from stdin.",
 )
+@click.option(
+    "--logging-until",
+    type=click.DateTime(formats=["%Y-%m-%d"]),
+    help="Refuse hours and costs dated later, e.g. because they belong to the"
+    " next year's project.",
+)
 @ignore_warnings_option
 @click.option("--dry-run", is_flag=True, help="Validate only.")
 @click.option("--json", "as_json", is_flag=True)
@@ -306,6 +313,7 @@ def create_project(
     internal_type,
     owned_by,
     description,
+    logging_until,
     ignore_warnings,
     dry_run,
     as_json,
@@ -328,7 +336,10 @@ def create_project(
             "type": type_,
             "internal_type": internal_type,
             "owned_by": owned_by,
-        },
+        }
+        | (
+            {"logging_until": logging_until.date().isoformat()} if logging_until else {}
+        ),
     )
     _echo_saved_project(data, dry_run=dry_run, as_json=as_json)
 
@@ -358,6 +369,7 @@ def _echo_saved_project(data, *, dry_run, as_json):
                 "Planning mails",
                 "suppressed" if data.get("suppress_planning_update_mails") else None,
             ),
+            ("Logging until", data.get("logging_until")),
             ("Closed on", data["closed_on"]),
             ("URL", data["url"]),
         ],
@@ -414,6 +426,14 @@ def _echo_saved_project(data, *, dry_run, as_json):
     default=None,
     help="Planning update mails of this project for everyone.",
 )
+@click.option(
+    "--logging-until",
+    type=click.DateTime(formats=["%Y-%m-%d"]),
+    help="Refuse hours and costs dated later, the project stays open.",
+)
+@click.option(
+    "--no-logging-until", is_flag=True, help="Allow logging without end again."
+)
 @click.option("--close", is_flag=True, help="Close the project today.")
 @click.option(
     "--closed-on",
@@ -449,6 +469,8 @@ def update_project(
     budget_alert_at,
     no_budget_alert,
     suppress_planning_update_mails,
+    logging_until,
+    no_logging_until,
     close,
     closed_on,
     reopen,
@@ -470,6 +492,7 @@ def update_project(
         ("--cost-center", cost_center, "--no-cost-center", no_cost_center),
         ("--flat-rate", flat_rate, "--no-flat-rate", no_flat_rate),
         ("--budget-alert-at", budget_alert_at, "--no-budget-alert", no_budget_alert),
+        ("--logging-until", logging_until, "--no-logging-until", no_logging_until),
     ]:
         if value is not None and empty:
             terminate(f"Use either {option} or {empty_option}.")
@@ -488,6 +511,10 @@ def update_project(
             ("flat_rate", flat_rate),
             ("budget_alert_at", budget_alert_at),
             ("suppress_planning_update_mails", suppress_planning_update_mails),
+            (
+                "logging_until",
+                logging_until.date().isoformat() if logging_until else None,
+            ),
         ]
         if value is not None
     }
@@ -497,6 +524,7 @@ def update_project(
         ("cost_center", no_cost_center),
         ("flat_rate", no_flat_rate),
         ("budget_alert_at", no_budget_alert),
+        ("logging_until", no_logging_until),
     ]:
         if empty:
             data[key] = None
