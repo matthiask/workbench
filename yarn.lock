@@ -43,10 +43,10 @@
   dependencies:
     tslib "^2.4.0"
 
-"@fontsource-variable/inter@5":
-  version "5.3.2"
-  resolved "https://registry.yarnpkg.com/@fontsource-variable/inter/-/inter-5.3.2.tgz#645bd03c4122c3aec900498e842283d3bd9c45de"
-  integrity sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==
+"@fontsource-variable/inter@6":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource-variable/inter/-/inter-6.0.1.tgz#eefe3985e75ee0edb7d2c767b95e3804ccb360c7"
+  integrity sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==
 
 "@napi-rs/wasm-runtime@1.2.7":
   version "1.2.7"
@@ -249,17 +249,17 @@
   dependencies:
     "@rspack/binding" "2.3.7"
 
-"@rspack/dev-middleware@^2.0.6":
-  version "2.0.6"
-  resolved "https://registry.yarnpkg.com/@rspack/dev-middleware/-/dev-middleware-2.0.6.tgz#4a266e506b3be4093c5e55f68e81c7669480e974"
-  integrity sha512-Rcx7dlDZQ9ddUJGuutFvnSeAKl+ZOc1fnC3htibs8yew3zMD9VgvSUe4MAwEn94Gb390l5heA+s/j5KhoSG5MQ==
+"@rspack/dev-middleware@^2.0.7":
+  version "2.0.7"
+  resolved "https://registry.yarnpkg.com/@rspack/dev-middleware/-/dev-middleware-2.0.7.tgz#2b906a0f1b3f82c9a0b42fbd2f204bf2e8c7f725"
+  integrity sha512-lavjRx3Gb3oGBkZH5Oici7Bwf5JFRphJ7/fFt5LfOSn+GrORbk420jxLlexGvtdJ4G/zKLVWY3gVRzW5XoBQCQ==
 
-"@rspack/dev-server@^2.2.3":
-  version "2.2.3"
-  resolved "https://registry.yarnpkg.com/@rspack/dev-server/-/dev-server-2.2.3.tgz#ab7c46a7f537e8a9b2f27f05775b7881564bd691"
-  integrity sha512-MGv34e1xJaTLUUNVMFv5t1jKAO91POds8Tr0dg65XEO7a3BT3Vyw4XqfQEV9JmwZSg/6kw0NzfcDZz+ZxtN/9Q==
+"@rspack/dev-server@^2.2.5":
+  version "2.2.5"
+  resolved "https://registry.yarnpkg.com/@rspack/dev-server/-/dev-server-2.2.5.tgz#0241d2b9fca38902ee6e00958ec255f378659cb7"
+  integrity sha512-81MJm2gIogWLFC72KDRcdUbx0UU42QPmRWMPqQiLzu2cV9vaWJXOYUaspYkvUKHRPNE3hQUQUGnLxW1+yLjG4Q==
   dependencies:
-    "@rspack/dev-middleware" "^2.0.6"
+    "@rspack/dev-middleware" "^2.0.7"
 
 "@swc/helpers@^0.5.24":
   version "0.5.24"
@@ -570,10 +570,10 @@ react-draggable@^5.0.0:
   resolved "https://registry.yarnpkg.com/react-draggable/-/react-draggable-5.0.0.tgz#2b52a769b41b61df442d427ef37b0206870969b0"
   integrity sha512-lP1enxAHwAPZZw7Lu/WhuPJKTbSTZAMW/CsR1o6d1d82OMyHodTTjdQQ8eYZFk5B1a0Gm4BlFXkTc21/gZZuXg==
 
-react-redux@^9.3.2:
-  version "9.3.2"
-  resolved "https://registry.yarnpkg.com/react-redux/-/react-redux-9.3.2.tgz#0bf9f80f95bab155a8a8ce181af676c8f9ea6890"
-  integrity sha512-epJxEu+axW2y3O8EwYmRoqYL9/rCc64hLuctha/jeuOIZZknev/n32liFE1gi3tOxJmZ9igUybStBNiNx/mCXg==
+react-redux@^9.3.3:
+  version "9.3.3"
+  resolved "https://registry.yarnpkg.com/react-redux/-/react-redux-9.3.3.tgz#d6c348cf2c05842347b8056dbb346fdfb00af0b2"
+  integrity sha512-fP3qV5wbxt6frixn4FPlFrwNZU2fbw2c8L3Xu8p0dpmP+YM9JFG3/A+tFb2559t84ZWJRRBERG+y9Ck/pXE66A==
 
 readdirp@^5.0.0:
   version "5.1.1"
