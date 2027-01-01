@@ -189,7 +189,9 @@ ones and is sent automatically. It keeps the mail when the contact's salutation 
 mode of address changes: "Propose again" below the text proposes it anew
 for the recipient and contact in the form. With
 "Create project?" each invoice gets its own maintenance project and is a
-down payment on it, deducted when the work logged there is invoiced.
+down payment on it, deducted when the work logged there is invoiced. Hours
+and costs can be logged on the project until the service period ends
+("logging until", see [projects](projects.md)).
 The invoices link to their recurring invoice, which lists them.
 
 ## Payments and reminders

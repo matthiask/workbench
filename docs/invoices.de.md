@@ -192,7 +192,8 @@ verschickt (die Liste filtert danach); Owner erhält eine Mail (die Personen mit
 Mail, die sie verschickt, mit Platzhaltern für die Werte jeder Rechnung. Solange es der Vorschlag ist, folgt es Owner, Kontakt, Kund:in und Titel; ein von Dir geändertes Mail bleibt, mit einer Warnung, falls es noch die bisherigen enthält und automatisch verschickt wird. Sie behält das Mail, wenn sich Anrede oder Du/Sie des Kontakts ändern: «Neu vorschlagen» unter dem Text schlägt es für Empfänger:in und Kontakt im Formular neu vor. Mit «Projekt
 erstellen?» erhält jede Rechnung ihr eigenes Wartungsprojekt und ist eine
 Anzahlung darauf, die beim Verrechnen der dort erfassten Arbeit
-abgezogen wird. Die Rechnungen verlinken ihre Stapelrechnung, die sie
+abgezogen wird. Auf dem Projekt kann bis zum Ende der Leistungsperiode
+erfasst werden («Erfassen bis», siehe [Projekte](projects.de.md)). Die Rechnungen verlinken ihre Stapelrechnung, die sie
 auflistet.
 
 ## Zahlungen und Zahlungserinnerungen

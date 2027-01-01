@@ -1363,6 +1363,11 @@ class RecurringTest(TestCase):
         invoices = r.create_invoices()
         self.assertIsNotNone(invoices[0].project)
         self.assertEqual(invoices[0].type, invoices[0].DOWN_PAYMENT)
+        # Work of the next period belongs to the next period's project
+        self.assertIsNotNone(invoices[0].service_period_until)
+        self.assertEqual(
+            invoices[0].project.logging_until, invoices[0].service_period_until
+        )
 
     def test_mark_as_sent(self):
         """Recurring invoices may optionally create sent invoices; invoice

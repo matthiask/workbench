@@ -1301,7 +1301,9 @@ class RecurringInvoicePatch(InputSchema):
     discount: Decimal | None = None
     liable_to_vat: bool | None = None
     create_project: bool | None = Field(
-        default=None, description="Create a project for each invoice."
+        default=None,
+        description="Create a project for each invoice, with logging until the"
+        " end of its service period.",
     )
     new_invoices: NewInvoices | None = Field(
         default=None,

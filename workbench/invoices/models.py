@@ -1207,6 +1207,8 @@ class RecurringInvoice(ModelWithTotal):
                 description=self.description,
                 owned_by=self.owned_by,
                 type=Project.MAINTENANCE,
+                # The next period gets its own project
+                logging_until=period_ends_on,
             )
 
         # Not in the frozen period, invoices couldn't be sent anymore
