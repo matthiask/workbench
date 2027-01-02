@@ -7,13 +7,13 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils.translation import gettext, gettext_lazy, ngettext
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_safe
 
 from workbench import generic
 from workbench.contacts.models import Organization, Person
 from workbench.invoices import sending
 from workbench.invoices.forms import (
-    CreateInAdvanceForm,
+    CreateInvoicesForm,
     RecurringMailProposalForm,
     SendReminderForm,
     recurring_mail_proposal,
@@ -142,45 +142,33 @@ class InvoiceXLSXView(generic.DetailView):
 # Each period is committed on its own before its invoice is mailed, see
 # RecurringInvoice.create_invoices()
 @transaction.non_atomic_requests
-@require_POST
 def create_recurring_invoices(request, pk):
     recurring_invoice = get_object_or_404(RecurringInvoice, pk=pk)
-    invoices = recurring_invoice.create_invoices()
-    _created_messages(request, invoices)
-    return redirect("invoices_invoice_list" if len(invoices) else recurring_invoice)
-
-
-@transaction.non_atomic_requests
-def create_recurring_invoices_in_advance(request, pk):
-    recurring_invoice = get_object_or_404(RecurringInvoice, pk=pk)
     args = (request.POST,) if request.method == "POST" else ()
-    form = CreateInAdvanceForm(
+    form = CreateInvoicesForm(
         *args, recurring_invoice=recurring_invoice, request=request
     )
     if form.is_valid():
-        _created_messages(request, form.process(), only_unsent=True)
+        invoices = form.process()
+        messages.info(
+            request,
+            ngettext("Created %s invoice.", "Created %s invoices.", len(invoices))
+            % len(invoices),
+        )
+        # The page lists the invoices with their status, say why some haven't
+        # been sent
+        for invoice in invoices:
+            if invoice.status != Invoice.SENT and (
+                outcome := getattr(invoice, "sending", None)
+            ):
+                messages.info(request, f"{invoice}: {outcome}")
         return modal_redirect(recurring_invoice.get_absolute_url())
 
     return render(
         request,
-        "invoices/create_in_advance.html",
-        {"form": form, "title": gettext("Create invoices in advance")},
+        "invoices/create_invoices.html",
+        {"form": form, "title": gettext("Create invoices")},
     )
-
-
-def _created_messages(request, invoices, *, only_unsent=False):
-    """How many and what happened with their mails; ``only_unsent`` for many
-    invoices whose status is listed on the page anyway"""
-    messages.info(
-        request,
-        ngettext("Created %s invoice.", "Created %s invoices.", len(invoices))
-        % len(invoices),
-    )
-    for invoice in invoices:
-        if only_unsent and invoice.status == Invoice.SENT:
-            continue
-        if outcome := getattr(invoice, "sending", None):
-            messages.info(request, f"{invoice}: {outcome}")
 
 
 class RecurringInvoiceDetailView(generic.DetailView):

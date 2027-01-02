@@ -3241,14 +3241,15 @@ class SendReminderForm(Form):
 
 
 @add_prefix("modal")
-class CreateInAdvanceForm(Form):
-    """Creates the invoices of the next periods of a recurring invoice now,
-    e.g. of a full year"""
+class CreateInvoicesForm(Form):
+    """Creates the invoices of the next periods of a recurring invoice now:
+    those which are due, or more of them, e.g. of a full year"""
 
+    MAX_COUNT = 150
     PER_YEAR = {"yearly": 1, "quarterly": 4, "monthly": 12, "weekly": 52}
 
     count = forms.IntegerField(
-        label=_("Number of invoices"), min_value=1, max_value=150
+        label=_("Number of invoices"), min_value=1, max_value=MAX_COUNT
     )
     # Submitting the dialog twice would create twice as many
     next_period = forms.DateField(widget=forms.HiddenInput)
@@ -3256,12 +3257,34 @@ class CreateInAdvanceForm(Form):
     def __init__(self, *args, recurring_invoice, **kwargs):
         self.recurring_invoice = ri = recurring_invoice
         self.next_period_starts_on = ri.next_period_starts_on or ri.starts_on
+        self.due = len(ri.pending_periods())
         kwargs["initial"] = {
-            "count": self.PER_YEAR[ri.periodicity],
+            # None may be due yet
+            "count": min(max(self.due, 1), self.MAX_COUNT),
             "next_period": self.next_period_starts_on.isoformat(),
         }
         super().__init__(*args, **kwargs)
-        self.fields["count"].help_text = ri.pretty_next_period
+        self.fields["count"].help_text = format_html(
+            '{}<br>{}: {}<br>{} <a href="#" data-field-value="{}">{}</a>',
+            self._due_text(),
+            capfirst(ri._meta.get_field("new_invoices").verbose_name),
+            ri.get_new_invoices_display(),
+            _("Set predefined value:"),
+            self.PER_YEAR[ri.periodicity],
+            _("one year"),
+        )
+
+    def _due_text(self):
+        return (
+            ngettext(
+                "%(count)s invoice is due to be created.",
+                "%(count)s invoices are due to be created.",
+                self.due,
+            )
+            % {"count": self.due}
+            if self.due
+            else self.recurring_invoice.pretty_next_period
+        )
 
     def clean(self):
         data = super().clean()
@@ -3288,7 +3311,7 @@ class CreateInAdvanceForm(Form):
         return data
 
     def _confirm(self):
-        """What is going to be created and sent"""
+        """What is going to be created and sent, unless it's what is due"""
         ri = self.recurring_invoice
         count = len(self.periods)
         parts = [
@@ -3306,6 +3329,15 @@ class CreateInAdvanceForm(Form):
                 "until": local_date_format(self.periods[-1][1]),
             }
         ]
+        if count < self.due:
+            parts.append(
+                ngettext(
+                    "%(count)s more is due, the daily run creates it.",
+                    "%(count)s more are due, the daily run creates them.",
+                    self.due - count,
+                )
+                % {"count": self.due - count}
+            )
         if ri.create_project:
             parts.append(gettext("Each invoice gets its own project."))
         if ri.new_invoices == RecurringInvoice.MARK_AS_SENT:
@@ -3326,7 +3358,8 @@ class CreateInAdvanceForm(Form):
             -15
         ):
             parts.append(gettext("Sent invoices of past periods are overdue at once."))
-        self.add_warning(" ".join(parts), code="create-in-advance")
+        if count != self.due:
+            self.add_warning(" ".join(parts), code="not-the-invoices-due")
 
     def process(self):
         # The date, not the count: concurrent requests create each period once

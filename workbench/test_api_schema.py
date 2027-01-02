@@ -28,7 +28,6 @@ WRITING_FUNCTION_VIEWS = {
     "create_timestamp",
     "credit_control_export_debtors",
     "delete_timestamp",
-    "invoices_recurringinvoice_create_in_advance",
     "invoices_recurringinvoice_create_invoices",
     "invoices_reminders",
     "invoices_send_reminder",
@@ -214,7 +213,6 @@ NOT_IN_API = {
     "expenses_expensereport_delete": "out of scope: bookkeeping",
     "expenses_expensereport_update": "out of scope: bookkeeping",
     "invoices_invoice_send": "out of scope: sending mail",
-    "invoices_recurringinvoice_create_in_advance": "out of scope: sending mail",
     "invoices_recurringinvoice_create_invoices": (
         "out of scope: sending mail (the fairy tasks create them daily)"
     ),

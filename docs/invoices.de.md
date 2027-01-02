@@ -188,14 +188,16 @@ Postadresse noch zur bisherigen Kundschaft gehören. Owner zu ändern bietet
 an, auch Owner der Rechnungen in Vorbereitung zu ändern (sonst behalten sie
 ihre, eine Warnung). Neue Rechnungen werden in
 Vorbereitung erstellt, als versendet markiert oder automatisch
-verschickt (die Liste filtert danach); Owner erhält eine Mail (die Personen mit Buchhaltung, wenn Owner nicht mehr da ist, die Admins, solange niemand Buchhaltung hat; ihr Mail bittet sie, jemandem Buchhaltung zu geben). «Rechnungen erstellen» erstellt sie sofort; es und der tägliche Lauf erstellen jede Periode einmal, auch wenn sie gleichzeitig laufen. «Im Voraus
-erstellen» erstellt die Rechnungen der nächsten Perioden jetzt, z.B. die zwölf
+verschickt (die Liste filtert danach); Owner erhält eine Mail (die Personen mit Buchhaltung, wenn Owner nicht mehr da ist, die Admins, solange niemand Buchhaltung hat; ihr Mail bittet sie, jemandem Buchhaltung zu geben). «Rechnungen erstellen» erstellt sie sofort:
+Es schlägt so viele vor, wie fällig sind, und nimmt auch mehr, z.B. die zwölf
 einer monatlichen Stapelrechnung für ein ganzes Jahr, ohne dass sich ändert, wann
 Rechnungen sonst erstellt werden. Sie sind wie alle neuen Rechnungen datiert,
-fällig und werden gleich verschickt (der Dialog sagt vorher, wie viele Mails er
-verschickt); der tägliche Lauf fährt mit der Periode danach weiter. Jene in
-Vorbereitung erscheinen erst ab dem Tag im Aufräumen, an dem sie sonst erstellt
-worden wären. Eine Rechnung, deren Mail sich nicht verschicken lässt, bleibt in Vorbereitung, das Mail an Owner und die Meldung nach «Rechnungen erstellen» sagen weshalb; verschicke sie von der Rechnung aus, die Empfänger:in, Betreff und Text der Stapelrechnung vorschlägt. Rechnungen sind auf den Beginn ihrer Periode datiert und 15 Tage später fällig, auch wenn sie von Hand verschickt werden: Sie am 15. Tag der Periode oder später als versendet zu markieren oder zu verschicken warnt, sie wären sofort überfällig; ebenso die Warnung vor den Rechnungen mehrerer Perioden für jene vergangener Perioden. Rechnungen erhalten den MwSt-Satz ihrer Leistungsperiode, auch wenn sie vor einer Änderung des Satzes erstellt oder wegen des Einfrierdatums später datiert werden. Ändert der Satz während der Periode, gilt der höhere Satz für die ganze Rechnung. Die Stapelrechnung zeigt die
+fällig und werden gleich verschickt; der Dialog sagt, was er erstellt und wie
+viele Mails er verschickt, wenn es nicht die fälligen sind. Es und der tägliche
+Lauf erstellen jede Periode einmal, auch wenn sie gleichzeitig laufen, der
+tägliche Lauf fährt mit der Periode danach weiter. Im Voraus erstellte Rechnungen
+in Vorbereitung erscheinen erst ab dem Tag im Aufräumen, an dem sie sonst
+erstellt worden wären. Eine Rechnung, deren Mail sich nicht verschicken lässt, bleibt in Vorbereitung, das Mail an Owner und die Meldung nach «Rechnungen erstellen» sagen weshalb; verschicke sie von der Rechnung aus, die Empfänger:in, Betreff und Text der Stapelrechnung vorschlägt. Rechnungen sind auf den Beginn ihrer Periode datiert und 15 Tage später fällig, auch wenn sie von Hand verschickt werden: Sie am 15. Tag der Periode oder später als versendet zu markieren oder zu verschicken warnt, sie wären sofort überfällig; ebenso die Warnung vor den Rechnungen mehrerer Perioden für jene vergangener Perioden. Rechnungen erhalten den MwSt-Satz ihrer Leistungsperiode, auch wenn sie vor einer Änderung des Satzes erstellt oder wegen des Einfrierdatums später datiert werden. Ändert der Satz während der Periode, gilt der höhere Satz für die ganze Rechnung. Die Stapelrechnung zeigt die
 Mail, die sie verschickt, mit Platzhaltern für die Werte jeder Rechnung. Solange es der Vorschlag ist, folgt es Owner, Kontakt, Kund:in und Titel; ein von Dir geändertes Mail bleibt, mit einer Warnung, falls es noch die bisherigen enthält und automatisch verschickt wird. Sie behält das Mail, wenn sich Anrede oder Du/Sie des Kontakts ändern: «Neu vorschlagen» unter dem Text schlägt es für Empfänger:in und Kontakt im Formular neu vor. Mit «Projekt
 erstellen?» erhält jede Rechnung ihr eigenes Wartungsprojekt und ist eine
 Anzahlung darauf, die beim Verrechnen der dort erfassten Arbeit

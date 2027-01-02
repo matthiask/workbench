@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 12:56+0100\n"
+"POT-Creation-Date: 2027-01-02 13:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3698,6 +3698,21 @@ msgstr "Keine überfälligen Rechnungen für diesen Kontakt."
 msgid "Number of invoices"
 msgstr "Anzahl Rechnungen"
 
+#: workbench/invoices/forms.py workbench/projects/forms.py
+msgid "Set predefined value:"
+msgstr "Vordefinierten Wert setzen:"
+
+#: workbench/invoices/forms.py
+msgid "one year"
+msgstr "ein Jahr"
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "%(count)s invoice is due to be created."
+msgid_plural "%(count)s invoices are due to be created."
+msgstr[0] "%(count)s Rechnung ist zum Erstellen fällig."
+msgstr[1] "%(count)s Rechnungen sind zum Erstellen fällig."
+
 #: workbench/invoices/forms.py
 msgid "Invoices of this recurring invoice have been created in the meantime. Please open this dialog again."
 msgstr "In der Zwischenzeit wurden Rechnungen dieser Stapelrechnung erstellt. Bitte öffne diesen Dialog nochmals."
@@ -3713,6 +3728,13 @@ msgid "This creates %(count)s invoice of %(total)s (incl. tax) for the period fr
 msgid_plural "This creates %(count)s invoices of %(total)s (incl. tax) each for the periods from %(from)s to %(until)s."
 msgstr[0] "Damit wird %(count)s Rechnung über %(total)s (inkl. MwSt) für die Periode vom %(from)s bis %(until)s erstellt."
 msgstr[1] "Damit werden %(count)s Rechnungen über je %(total)s (inkl. MwSt) für die Perioden vom %(from)s bis %(until)s erstellt."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "%(count)s more is due, the daily run creates it."
+msgid_plural "%(count)s more are due, the daily run creates them."
+msgstr[0] "%(count)s weitere ist fällig, der tägliche Lauf erstellt sie."
+msgstr[1] "%(count)s weitere sind fällig, der tägliche Lauf erstellt sie."
 
 #: workbench/invoices/forms.py
 msgid "Each invoice gets its own project."
@@ -4158,15 +4180,17 @@ msgid "logbook"
 msgstr "Logbuch"
 
 #: workbench/invoices/views.py
-msgid "Create invoices in advance"
-msgstr "Rechnungen im Voraus erstellen"
-
-#: workbench/invoices/views.py
 #, python-format
 msgid "Created %s invoice."
 msgid_plural "Created %s invoices."
 msgstr[0] "%s Rechnung erstellt."
 msgstr[1] "%s Rechnungen erstellt."
+
+#: workbench/invoices/views.py
+#: workbench/templates/invoices/create_invoices.html
+#: workbench/templates/invoices/recurringinvoice_detail.html
+msgid "Create invoices"
+msgstr "Rechnungen erstellen"
 
 #: workbench/invoices/views.py
 msgid "Send reminder"
@@ -5669,10 +5693,6 @@ msgstr "Nicht intern"
 #, python-brace-format
 msgid "Cost cap: {cost_cap}. Use {percentages}."
 msgstr "Kostendach: {cost_cap}. Verwende {percentages}."
-
-#: workbench/projects/forms.py
-msgid "Set predefined value:"
-msgstr "Vordefinierten Wert setzen:"
 
 #: workbench/projects/forms.py
 msgid "Selecting an internal type is required for internal projects."
@@ -7603,11 +7623,6 @@ msgstr[1] "%(counter)s Zahlungen sind noch keiner Rechnung zugewiesen. Weise sie
 msgid "For your information"
 msgstr "Zur Kenntnisnahme"
 
-#: workbench/templates/invoices/create_in_advance.html
-#: workbench/templates/invoices/recurringinvoice_detail.html
-msgid "Create invoices"
-msgstr "Rechnungen erstellen"
-
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/send_invoice.html
 msgid "Release and send"
@@ -7737,10 +7752,6 @@ msgstr "davon Leistungen ohne Fremdkosten"
 #: workbench/tools/pdf.py
 msgid "tax"
 msgstr "MwSt"
-
-#: workbench/templates/invoices/recurringinvoice_detail.html
-msgid "Create in advance"
-msgstr "Im Voraus erstellen"
 
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/logbook/loggedcost_detail.html
@@ -9537,6 +9548,12 @@ msgstr "Suchanfrage fehlt."
 #, python-format
 msgid "%(model)s with %(attribute)s=%(id)s"
 msgstr "%(model)s mit %(attribute)s=%(id)s"
+
+#~ msgid "Create invoices in advance"
+#~ msgstr "Rechnungen im Voraus erstellen"
+
+#~ msgid "Create in advance"
+#~ msgstr "Im Voraus erstellen"
 
 #~ msgid "Controlling"
 #~ msgstr "Controlling"

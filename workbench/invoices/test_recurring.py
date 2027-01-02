@@ -282,13 +282,12 @@ class RecurringTest(TestCase):
         self.assertContains(response, 'name="postal_address"')
         self.assertContains(response, 'data-field-value="')
 
-        response = self.client.post(ri.urls["create_invoices"])
-        self.assertRedirects(response, Invoice.urls["list"])
-        self.assertEqual(messages(response), ["Created 1 invoice."])
-
-        response = self.client.post(ri.urls["create_invoices"])
+        response = self.client.post(
+            ri.urls["create_invoices"],
+            {"modal-count": 1, "modal-next_period": ri.starts_on.isoformat()},
+        )
         self.assertRedirects(response, ri.urls["detail"])
-        self.assertEqual(messages(response), ["Created 0 invoices."])
+        self.assertEqual(messages(response), ["Created 1 invoice."])
 
     def test_periods_keep_the_start_day(self):
         """Periods stay on the day of the month the recurring invoice starts
@@ -1819,20 +1818,6 @@ class RecurringTest(TestCase):
         self.assertEqual(form["invoiced_on"].value(), in_days(10))
         self.assertEqual(form["due_on"].value(), in_days(25))
 
-    def test_send_automatically_manually(self):
-        """Creating the invoices by hand shows what has been sent"""
-        r = factories.RecurringInvoiceFactory.create(
-            subtotal=100, postal_address="Name\nStreet\nCity", new_invoices="send"
-        )
-        r.contact.emailaddresses.create(email="contact@example.com")
-        self.client.force_login(r.owned_by)
-        response = self.client.post(r.urls["create_invoices"])
-        invoice = Invoice.objects.get()
-        self.assertEqual(
-            messages(response),
-            ["Created 1 invoice.", f"{invoice}: Sent to contact@example.com"],
-        )
-
     def test_send_automatically_notification(self):
         """The owners' mail says whether new invoices have been sent"""
         r = factories.RecurringInvoiceFactory.create(
@@ -1930,29 +1915,10 @@ class RecurringTest(TestCase):
             [dt.date(2018, month, 1) for month in range(1, 5)],
         )
 
-    def test_create_invoices_needs_post(self):
-        """Creating invoices is a POST, a GET (e.g. the old link, a crawler,
-        the browser's history) creates nothing"""
-        ri = factories.RecurringInvoiceFactory.create()
-        self.client.force_login(ri.owned_by)
-        url = ri.urls["create_invoices"]
-
-        response = self.client.get(ri.urls["detail"])
-        self.assertContains(response, f'action="{url}"')
-
-        self.assertEqual(self.client.get(url).status_code, 405)
-        self.client.get(ri.urls["detail"] + "?create_invoices=1")
-        self.assertEqual(Invoice.objects.count(), 0)
-
-        response = self.client.post(url)
-        self.assertRedirects(response, Invoice.urls["list"])
-        self.assertEqual(messages(response), ["Created 1 invoice."])
-        self.assertEqual(Invoice.objects.count(), 1)
-
 
 @travel("2027-01-02 12:00")
-class CreateInAdvanceTest(TestCase):
-    """The invoices of later periods, e.g. of a full year, created at once"""
+class CreateInvoicesTest(TestCase):
+    """Creating the invoices which are due, or more, e.g. of a full year"""
 
     def setUp(self):
         self.ri = factories.RecurringInvoiceFactory.create(
@@ -1963,7 +1929,7 @@ class CreateInAdvanceTest(TestCase):
             periodicity="monthly",
             postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
         )
-        self.url = self.ri.urls["create_in_advance"]
+        self.url = self.ri.urls["create_invoices"]
         self.client.force_login(self.ri.owned_by)
 
     def tearDown(self):
@@ -1975,7 +1941,7 @@ class CreateInAdvanceTest(TestCase):
             "modal-next_period": "2027-02-01",
         } | {f"modal-{key}": value for key, value in data.items()}
         if confirm:
-            data[WarningsForm.ignore_warnings_id] = "create-in-advance"
+            data[WarningsForm.ignore_warnings_id] = "not-the-invoices-due"
         return self.client.post(self.url, data, headers=MODAL)
 
     def starts(self):
@@ -1986,13 +1952,38 @@ class CreateInAdvanceTest(TestCase):
         )
 
     def test_dialog(self):
-        """The dialog proposes a year, opening it creates nothing"""
+        """The dialog proposes what is due (at least one invoice), opening it
+        creates nothing"""
         self.assertContains(
             self.client.get(self.ri.urls["detail"]), f'href="{self.url}"'
         )
-        response = self.client.get(self.url, headers=MODAL)
-        self.assertEqual(response.context["form"]["count"].value(), 12)
+        for day, count, text in [
+            ("2027-01-02", 1, "Next period starts on 01.02.2027"),
+            ("2027-01-12", 1, "1 invoice is due to be created."),
+            ("2027-03-15", 3, "3 invoices are due to be created."),
+        ]:
+            with self.subTest(day=day), travel(f"{day} 12:00"):
+                self.client.force_login(self.ri.owned_by)
+                response = self.client.get(self.url, headers=MODAL)
+                self.assertEqual(response.context["form"]["count"].value(), count)
+                self.assertContains(response, text)
+                self.assertContains(response, 'data-field-value="12"')
+                self.assertContains(response, "Create them in preparation")
+        # Links of the time when they created invoices
+        self.client.get(self.ri.urls["detail"] + "?create_invoices=1")
         self.assertEqual(self.starts(), [])
+
+    @travel("2027-03-15 12:00")
+    def test_due(self):
+        """What is due is created without another question, fewer warn"""
+        self.client.force_login(self.ri.owned_by)
+        response = self.post(count=2, confirm=False)
+        self.assertContains(response, "1 more is due, the daily run creates it.")
+        self.assertEqual(self.starts(), [])
+        self.post(count=3, confirm=False)
+        self.assertEqual(
+            self.starts(), [dt.date(2027, month, 1) for month in range(2, 5)]
+        )
 
     def test_count(self):
         """The number of invoices, after a summary has been confirmed"""

@@ -22,15 +22,11 @@
       </div>
     </div>
     <div class="wb-page-actions">
-      <form method="post" action="{{ object.urls.create_invoices }}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-primary">{% translate 'Create invoices' %}</button>
-      </form>
       <a
-        href="{{ object.urls.create_in_advance }}"
-        class="btn btn-quiet"
+        href="{{ object.urls.create_invoices }}"
+        class="btn btn-primary"
         data-modal
-      >{% translate 'Create in advance' %}</a>
+      >{% translate 'Create invoices' %}</a>
       <a href="{{ object.urls.update }}" class="btn btn-quiet">{% translate 'Update' %}</a>
       <span class="dropdown">
         <button

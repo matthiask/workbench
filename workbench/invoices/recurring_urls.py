@@ -6,7 +6,6 @@ from workbench.invoices.models import RecurringInvoice
 from workbench.invoices.views import (
     RecurringInvoiceDetailView,
     create_recurring_invoices,
-    create_recurring_invoices_in_advance,
     recurring_invoice_mail_proposal,
 )
 
@@ -28,11 +27,6 @@ urlpatterns = [
         "<int:pk>/create-invoices/",
         create_recurring_invoices,
         name="invoices_recurringinvoice_create_invoices",
-    ),
-    path(
-        "<int:pk>/create-in-advance/",
-        create_recurring_invoices_in_advance,
-        name="invoices_recurringinvoice_create_in_advance",
     ),
     path(
         "mail-proposal/",
