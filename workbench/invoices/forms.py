@@ -16,7 +16,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join, mark_safe
 from django.utils.text import capfirst
-from django.utils.translation import gettext, gettext_lazy as _, override, pgettext_lazy
+from django.utils.translation import (
+    gettext,
+    gettext_lazy as _,
+    ngettext,
+    override,
+    pgettext_lazy,
+)
 from django_fast_export.csv import StreamingCSVResponse
 
 from workbench.accounts.features import FEATURES
@@ -3232,3 +3238,96 @@ class SendReminderForm(Form):
         mail.send()
 
         self.invoices.update(last_reminded_on=dt.date.today())
+
+
+@add_prefix("modal")
+class CreateInAdvanceForm(Form):
+    """Creates the invoices of the next periods of a recurring invoice now,
+    e.g. of a full year"""
+
+    PER_YEAR = {"yearly": 1, "quarterly": 4, "monthly": 12, "weekly": 52}
+
+    count = forms.IntegerField(
+        label=_("Number of invoices"), min_value=1, max_value=150
+    )
+    # Submitting the dialog twice would create twice as many
+    next_period = forms.DateField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, recurring_invoice, **kwargs):
+        self.recurring_invoice = ri = recurring_invoice
+        self.next_period_starts_on = ri.next_period_starts_on or ri.starts_on
+        kwargs["initial"] = {
+            "count": self.PER_YEAR[ri.periodicity],
+            "next_period": self.next_period_starts_on.isoformat(),
+        }
+        super().__init__(*args, **kwargs)
+        self.fields["count"].help_text = ri.pretty_next_period
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        ri = self.recurring_invoice
+        if data["next_period"] != self.next_period_starts_on:
+            self.add_error(
+                None,
+                _(
+                    "Invoices of this recurring invoice have been created in the"
+                    " meantime. Please open this dialog again."
+                ),
+            )
+        elif periods := ri.pending_periods(count=data["count"]):
+            self.periods = periods
+            self._confirm()
+        else:
+            self.add_error(
+                None,
+                _("The auto-renewal has been cancelled on %s, no periods are left.")
+                % local_date_format(ri.ends_on),
+            )
+        return data
+
+    def _confirm(self):
+        """What is going to be created and sent"""
+        ri = self.recurring_invoice
+        count = len(self.periods)
+        parts = [
+            ngettext(
+                "This creates %(count)s invoice of %(total)s (incl. tax) for the"
+                " period from %(from)s to %(until)s.",
+                "This creates %(count)s invoices of %(total)s (incl. tax) each for"
+                " the periods from %(from)s to %(until)s.",
+                count,
+            )
+            % {
+                "count": count,
+                "total": currency(ri.total),
+                "from": local_date_format(self.periods[0][0]),
+                "until": local_date_format(self.periods[-1][1]),
+            }
+        ]
+        if ri.create_project:
+            parts.append(gettext("Each invoice gets its own project."))
+        if ri.new_invoices == RecurringInvoice.MARK_AS_SENT:
+            parts.append(gettext("They are marked as sent."))
+        elif ri.new_invoices == RecurringInvoice.SEND:
+            if not (mail := sending.automatic_mail(ri)):
+                self.add_error(None, _("No email address."))
+                return
+            parts.append(
+                ngettext(
+                    "%(count)s email is sent to %(to)s right away.",
+                    "%(count)s emails are sent to %(to)s right away.",
+                    count,
+                )
+                % {"count": count, "to": mail["to"]}
+            )
+        if ri.new_invoices != RecurringInvoice.PREPARE and self.periods[0][0] < in_days(
+            -15
+        ):
+            parts.append(gettext("Sent invoices of past periods are overdue at once."))
+        self.add_warning(" ".join(parts), code="create-in-advance")
+
+    def process(self):
+        # The date, not the count: concurrent requests create each period once
+        return self.recurring_invoice.create_invoices(until=self.periods[-1][0])

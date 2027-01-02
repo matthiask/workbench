@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 10:58+0100\n"
+"POT-Creation-Date: 2027-01-02 12:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3694,6 +3694,41 @@ msgstr "Rechnungen späterer Perioden wurden schon erstellt: %s. Ändere, storni
 msgid "No overdue invoices for this contact."
 msgstr "Keine überfälligen Rechnungen für diesen Kontakt."
 
+#: workbench/invoices/forms.py
+msgid "Number of invoices"
+msgstr "Anzahl Rechnungen"
+
+#: workbench/invoices/forms.py
+msgid "Invoices of this recurring invoice have been created in the meantime. Please open this dialog again."
+msgstr "In der Zwischenzeit wurden Rechnungen dieser Stapelrechnung erstellt. Bitte öffne diesen Dialog nochmals."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "The auto-renewal has been cancelled on %s, no periods are left."
+msgstr "Die automatische Verlängerung wurde am %s aufgehoben, es sind keine Perioden mehr übrig."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "This creates %(count)s invoice of %(total)s (incl. tax) for the period from %(from)s to %(until)s."
+msgid_plural "This creates %(count)s invoices of %(total)s (incl. tax) each for the periods from %(from)s to %(until)s."
+msgstr[0] "Damit wird %(count)s Rechnung über %(total)s (inkl. MwSt) für die Periode vom %(from)s bis %(until)s erstellt."
+msgstr[1] "Damit werden %(count)s Rechnungen über je %(total)s (inkl. MwSt) für die Perioden vom %(from)s bis %(until)s erstellt."
+
+#: workbench/invoices/forms.py
+msgid "Each invoice gets its own project."
+msgstr "Jede Rechnung erhält ihr eigenes Projekt."
+
+#: workbench/invoices/forms.py
+msgid "They are marked as sent."
+msgstr "Sie werden als versendet markiert."
+
+#: workbench/invoices/forms.py
+#, python-format
+msgid "%(count)s email is sent to %(to)s right away."
+msgid_plural "%(count)s emails are sent to %(to)s right away."
+msgstr[0] "%(count)s Mail wird sofort an %(to)s verschickt."
+msgstr[1] "%(count)s Mails werden sofort an %(to)s verschickt."
+
 #: workbench/invoices/migrations/0034_backfill_payment_notice.py
 #: workbench/invoices/models.py
 msgid "Paid"
@@ -4121,6 +4156,10 @@ msgstr "Kosten"
 #: workbench/timer/models.py
 msgid "logbook"
 msgstr "Logbuch"
+
+#: workbench/invoices/views.py
+msgid "Create invoices in advance"
+msgstr "Rechnungen im Voraus erstellen"
 
 #: workbench/invoices/views.py
 #, python-format
@@ -5666,16 +5705,6 @@ msgid "The campaign %(campaign)s belongs to another customer (%(customer)s). Is 
 msgstr "Die Kampagne %(campaign)s gehört einer anderen Kundschaft (%(customer)s). Gehört dieses Projekt dazu?"
 
 #: workbench/projects/forms.py
-#, python-format
-msgid "Hours or costs are dated after %(logging_until)s already, the latest on %(latest)s. They stay on this project unless you move them."
-msgstr "Es sind schon Stunden oder Kosten nach dem %(logging_until)s datiert, die letzten am %(latest)s. Sie bleiben auf diesem Projekt, ausser du verschiebst sie."
-
-#: workbench/projects/forms.py
-#, python-format
-msgid "Work is planned after %(logging_until)s, move it to another project or delete it: %(work)s."
-msgstr "Nach dem %(logging_until)s ist Arbeit geplant, verschiebe sie auf ein anderes Projekt oder lösche sie: %(work)s."
-
-#: workbench/projects/forms.py
 #, python-brace-format
 msgid "This project has been closed on or before {}. Reopening it or changing the closing date changes the statistics of frozen periods."
 msgstr "Dieses Projekt wurde am oder vor dem {} geschlossen. Wenn Du es wieder öffnest oder das Schliessdatum änderst, ändern sich die Statistiken von eingefrorenen Zeiträumen."
@@ -5684,6 +5713,16 @@ msgstr "Dieses Projekt wurde am oder vor dem {} geschlossen. Wenn Du es wieder �
 #, python-brace-format
 msgid "Cannot close a project with a date of {} or earlier anymore."
 msgstr "Kann Projekte nicht mehr mit einem Datum von {} oder früher schliessen."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Hours or costs are dated after %(logging_until)s already, the latest on %(latest)s. They stay on this project unless you move them."
+msgstr "Es sind schon Stunden oder Kosten nach dem %(logging_until)s datiert, die letzten am %(latest)s. Sie bleiben auf diesem Projekt, ausser du verschiebst sie."
+
+#: workbench/projects/forms.py
+#, python-format
+msgid "Work is planned after %(logging_until)s, move it to another project or delete it: %(work)s."
+msgstr "Nach dem %(logging_until)s ist Arbeit geplant, verschiebe sie auf ein anderes Projekt oder lösche sie: %(work)s."
 
 #: workbench/projects/forms.py
 #, python-format
@@ -7564,6 +7603,11 @@ msgstr[1] "%(counter)s Zahlungen sind noch keiner Rechnung zugewiesen. Weise sie
 msgid "For your information"
 msgstr "Zur Kenntnisnahme"
 
+#: workbench/templates/invoices/create_in_advance.html
+#: workbench/templates/invoices/recurringinvoice_detail.html
+msgid "Create invoices"
+msgstr "Rechnungen erstellen"
+
 #: workbench/templates/invoices/invoice_detail.html
 #: workbench/templates/invoices/send_invoice.html
 msgid "Release and send"
@@ -7695,8 +7739,8 @@ msgid "tax"
 msgstr "MwSt"
 
 #: workbench/templates/invoices/recurringinvoice_detail.html
-msgid "Create invoices"
-msgstr "Rechnungen erstellen"
+msgid "Create in advance"
+msgstr "Im Voraus erstellen"
 
 #: workbench/templates/invoices/recurringinvoice_detail.html
 #: workbench/templates/logbook/loggedcost_detail.html

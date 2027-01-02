@@ -48,6 +48,21 @@ def overdue_q():
     ) & ~Q(type=Invoice.CREDIT)
 
 
+def drafts_q(*, days=0):
+    """Invoices in preparation; those of recurring invoices created in advance
+    only count from the day they would have been created otherwise (``days``
+    after it)"""
+    day = in_days(-days)
+    return Q(
+        Q(recurring_invoice__isnull=True)
+        | Q(service_period_from__isnull=True)
+        | Q(
+            service_period_from__lte=day - F("recurring_invoice__create_invoice_on_day")
+        ),
+        status=Invoice.IN_PREPARATION,
+    )
+
+
 class InvoiceQuerySet(SearchQuerySet):
     def open(self):
         return self.filter(status__in=(Invoice.IN_PREPARATION, Invoice.SENT))
@@ -86,7 +101,7 @@ class InvoiceQuerySet(SearchQuerySet):
     def old_drafts(self):
         """In preparation for more than 30 days"""
         return self.filter(
-            status=Invoice.IN_PREPARATION,
+            drafts_q(days=30),
             created_at__lt=timezone.now() - dt.timedelta(days=30),
         )
 
@@ -116,7 +131,7 @@ class InvoiceQuerySet(SearchQuerySet):
         who left nobody else takes care of (e.g. of their recurring
         invoices and their projects), for bookkeeping (``user=None``: only those); ``everyone``:
         all of them"""
-        actionable = Q(status=Invoice.IN_PREPARATION) | overdue_q()
+        actionable = drafts_q() | overdue_q()
         return (
             self
             .filter(
@@ -1246,9 +1261,10 @@ class RecurringInvoice(ModelWithTotal):
             third_party_costs=self.third_party_costs,
         )
 
-    def pending_periods(self):
+    def pending_periods(self, *, until=None, count=None):
         """The periods ``(starts_on, ends_on)`` whose invoices are due to be
-        created now"""
+        created now; in advance, those starting ``until`` a date or the next
+        ``count`` ones"""
         periods = []
         # The periods start on the days recurring from ``starts_on``;
         # recurring from ``next_period_starts_on`` would move them to the
@@ -1258,16 +1274,17 @@ class RecurringInvoice(ModelWithTotal):
         next_period = next(days)
         while next_period <= this_period:
             next_period = next(days)
-        generate_until = min(
-            filter(None, (in_days(-self.create_invoice_on_day), self.ends_on))
-        )
-        while this_period <= generate_until:
+        if until is None:
+            until = dt.date.max if count else in_days(-self.create_invoice_on_day)
+        generate_until = min(filter(None, (until, self.ends_on)))
+        while this_period <= generate_until and len(periods) != count:
             periods.append((this_period, next_period - dt.timedelta(days=1)))
             this_period, next_period = next_period, next(days)
         return periods
 
-    def create_invoices(self):
-        """Creates the invoices of the pending periods, one period at a time:
+    def create_invoices(self, *, until=None):
+        """Creates the invoices of the pending periods (in advance: of those
+        starting ``until`` a date), one period at a time:
         each period's invoice and the advanced ``next_period_starts_on`` are
         saved together while the recurring invoice is locked, so concurrent
         runs (the button clicked twice, the button and the fairy task) don't
@@ -1278,21 +1295,21 @@ class RecurringInvoice(ModelWithTotal):
         the invoices created before them (``exc.invoices``)."""
         invoices = []
         try:
-            while invoice := self._create_next_invoice():
+            while invoice := self._create_next_invoice(until=until):
                 invoices.append(invoice)
         except Exception as exc:
             exc.invoices = invoices
             raise
         return invoices
 
-    def _create_next_invoice(self):
+    def _create_next_invoice(self, *, until):
         """The invoice of the next pending period, ``None`` if there's none"""
         from workbench.invoices.sending import send_automatically
 
         with transaction.atomic():
             locked = RecurringInvoice.objects.select_for_update().get(pk=self.pk)
             self.next_period_starts_on = locked.next_period_starts_on
-            if not (periods := locked.pending_periods()):
+            if not (periods := locked.pending_periods(until=until)):
                 return None
             starts_on, ends_on = periods[0]
             invoice = locked.create_single_invoice(

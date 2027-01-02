@@ -1948,3 +1948,152 @@ class RecurringTest(TestCase):
         self.assertRedirects(response, Invoice.urls["list"])
         self.assertEqual(messages(response), ["Created 1 invoice."])
         self.assertEqual(Invoice.objects.count(), 1)
+
+
+@travel("2027-01-02 12:00")
+class CreateInAdvanceTest(TestCase):
+    """The invoices of later periods, e.g. of a full year, created at once"""
+
+    def setUp(self):
+        self.ri = factories.RecurringInvoiceFactory.create(
+            title="Hosting",
+            subtotal=100,
+            starts_on=dt.date(2026, 1, 1),
+            next_period_starts_on=dt.date(2027, 2, 1),
+            periodicity="monthly",
+            postal_address="Beispiel AG\nMusterweg 1\n8000 Zürich",
+        )
+        self.url = self.ri.urls["create_in_advance"]
+        self.client.force_login(self.ri.owned_by)
+
+    def tearDown(self):
+        deactivate_all()
+
+    def post(self, *, confirm=True, **data):
+        data = {
+            "modal-count": "",
+            "modal-next_period": "2027-02-01",
+        } | {f"modal-{key}": value for key, value in data.items()}
+        if confirm:
+            data[WarningsForm.ignore_warnings_id] = "create-in-advance"
+        return self.client.post(self.url, data, headers=MODAL)
+
+    def starts(self):
+        return list(
+            Invoice.objects.order_by("service_period_from").values_list(
+                "service_period_from", flat=True
+            )
+        )
+
+    def test_dialog(self):
+        """The dialog proposes a year, opening it creates nothing"""
+        self.assertContains(
+            self.client.get(self.ri.urls["detail"]), f'href="{self.url}"'
+        )
+        response = self.client.get(self.url, headers=MODAL)
+        self.assertEqual(response.context["form"]["count"].value(), 12)
+        self.assertEqual(self.starts(), [])
+
+    def test_count(self):
+        """The number of invoices, after a summary has been confirmed"""
+        response = self.post(count=12, confirm=False)
+        self.assertContains(response, "This creates 12 invoices")
+        self.assertEqual(self.starts(), [])
+
+        response = self.post(count=12)
+        self.assertEqual(response.headers["HX-Redirect"], self.ri.get_absolute_url())
+        self.assertEqual(
+            self.starts(),
+            [dt.date(2027, month, 1) for month in range(2, 13)] + [dt.date(2028, 1, 1)],
+        )
+        invoice = Invoice.objects.order_by("service_period_from").last()
+        self.assertEqual(invoice.status, Invoice.IN_PREPARATION)
+        self.assertEqual(invoice.invoiced_on, dt.date(2028, 1, 1))
+        self.assertEqual(invoice.due_on, dt.date(2028, 1, 16))
+        self.assertEqual(invoice.service_period_until, dt.date(2028, 1, 31))
+
+        # The daily run continues afterwards
+        create_recurring_invoices_and_notify()
+        self.assertEqual(len(self.starts()), 12)
+        with travel("2028-01-15 12:00"):
+            create_recurring_invoices_and_notify()
+        self.assertEqual(self.starts()[12:], [dt.date(2028, 2, 1)])
+
+    def test_refused(self):
+        """At least one invoice and not decades of them"""
+        for count, message in [
+            ("", "This field is required."),
+            (0, "greater than or equal to 1"),
+            (151, "less than or equal to 150"),
+        ]:
+            with self.subTest(count=count):
+                self.assertContains(self.post(count=count), message)
+        self.assertEqual(self.starts(), [])
+
+    def test_submitted_twice(self):
+        """A dialog submitted twice doesn't create two years"""
+        self.post(count=3)
+        self.assertContains(self.post(count=3), "have been created in the meantime")
+        self.assertEqual(len(self.starts()), 3)
+
+    def test_cancelled_auto_renewal(self):
+        """No periods after the end date"""
+        RecurringInvoice.objects.update(ends_on=dt.date(2027, 3, 15))
+        self.assertContains(self.post(count=12, confirm=False), "creates 2 invoices")
+        self.post(count=12)
+        self.assertEqual(self.starts(), [dt.date(2027, 2, 1), dt.date(2027, 3, 1)])
+        self.assertContains(
+            self.post(count=12, next_period="2027-04-01"), "has been cancelled"
+        )
+
+    def test_sending(self):
+        """The invoices are sent like all new ones, the dialog says so before"""
+        RecurringInvoice.objects.update(new_invoices="send")
+        self.assertContains(self.post(count=2), "No email address")
+        self.ri.contact.emailaddresses.create(email="contact@example.com")
+        response = self.post(count=2, confirm=False)
+        self.assertContains(response, "2 emails are sent to contact@example.com")
+        self.assertEqual(mail.outbox, [])
+
+        # The second mail fails
+        original = EmailMessage.send
+
+        def send(message, *args, **kwargs):
+            if mail.outbox:
+                raise OSError("Boom")
+            return original(message, *args, **kwargs)
+
+        with mock.patch.object(EmailMessage, "send", send):
+            self.post(count=2)
+        self.assertEqual([m.to for m in mail.outbox], [["contact@example.com"]])
+        sent, unsent = Invoice.objects.order_by("service_period_from")
+        self.assertEqual(sent.status, Invoice.SENT)
+        self.assertEqual(unsent.status, Invoice.IN_PREPARATION)
+        # The page lists the status of the others
+        self.assertEqual(
+            messages(self.client.get(self.ri.urls["detail"])),
+            ["Created 2 invoices.", f"{unsent}: Not sent: Boom"],
+        )
+
+        RecurringInvoice.objects.update(new_invoices="mark_as_sent")
+        response = self.post(count=1, next_period="2027-04-01", confirm=False)
+        self.assertContains(response, "They are marked as sent.")
+
+    def test_not_in_the_clean_up_ahead_of_time(self):
+        """Invoices in preparation are listed from the day they would have
+        been created without doing so in advance"""
+        self.post(count=12)
+        user = self.ri.owned_by
+        # 20 days before the period
+        for day, actionable, old in [
+            ("2027-01-02", 0, 0),
+            ("2027-01-12", 1, 0),
+            ("2027-02-08", 1, 0),
+            ("2027-02-12", 2, 1),
+            ("2028-03-01", 12, 12),
+        ]:
+            with self.subTest(day=day), travel(f"{day} 12:00"):
+                self.assertEqual(
+                    Invoice.objects.maybe_actionable(user=user).count(), actionable
+                )
+                self.assertEqual(Invoice.objects.old_drafts().count(), old)

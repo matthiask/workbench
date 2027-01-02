@@ -170,7 +170,13 @@ preparation, marked as sent, or mailed automatically (the list filters by it); t
 owner gets a mail (the people with bookkeeping if the owner has left, the
 admins while nobody has bookkeeping; their mail tells them to give it to
 someone). "Create invoices" creates them right away; it and the daily run
-create each period once, also when they run at the same time. An invoice
+create each period once, also when they run at the same time. "Create in
+advance" creates the invoices of the next periods now, e.g. the twelve of a
+monthly invoice for a full year, without changing when invoices are created
+otherwise. They are dated, due, and sent like all new ones (the dialog says
+how many emails it sends before doing so); the daily run continues with the
+period after them. Those in preparation appear in the clean-up only from the
+day they would have been created otherwise. An invoice
 whose mail can't be sent stays in preparation, the owner's mail and the
 message after "Create invoices" say why; send it from the invoice, which proposes the recipient, subject and text of the recurring invoice.
 Invoices are dated on the day their period starts and due 15 days later,
