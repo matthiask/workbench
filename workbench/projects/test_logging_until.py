@@ -177,7 +177,7 @@ class LoggingUntilTest(TestCase):
         response = self.client.get(
             f"{Project.urls['create']}?copy={self.project.pk}", headers=MODAL
         )
-        self.assertNotContains(response, in_days(-2).isoformat())
+        self.assertIsNone(response.context["form"]["logging_until"].value())
         response = self.client.post(
             "/api/projects/?ignore_warnings=no-contact",
             {
